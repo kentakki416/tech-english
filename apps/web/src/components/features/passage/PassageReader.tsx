@@ -6,8 +6,11 @@ import { createPortal } from "react-dom"
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
+import { listPassageCodeLabels } from "@/features/passage/passage-code-label"
 import { defineClassNames } from "@/libs/class-names"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
@@ -211,6 +214,7 @@ function TranslationText({ text }: { text: string }) {
 function ReaderBlock({
   block,
   blockIndex,
+  codeLabel,
   highlightEnd,
   highlightStart,
   isPlayingBlock,
@@ -224,6 +228,10 @@ function ReaderBlock({
 }: {
   block: AttemptBlock
   blockIndex: number
+  /**
+   * code のブロックの区画の読み上げの名前。code 以外は undefined
+   */
+  codeLabel: string | undefined
   highlightEnd: number | null
   highlightStart: number | null
   /**
@@ -301,9 +309,16 @@ function ReaderBlock({
 
       <div className="min-w-0 max-w-[68ch]">
         {isCode ? (
-          <pre className="my-5 overflow-x-auto rounded-lg border border-line bg-surface p-4 font-code text-[13.5px] leading-[1.7] text-fg">
-            <code><HighlightedCode code={block.text} /></code>
-          </pre>
+          <HorizontalScrollArea
+            className="my-5"
+            frameClassName="rounded-lg border border-line bg-surface"
+            ground="surface"
+            label={codeLabel ?? "コード"}
+          >
+            <pre className={`p-4 font-code text-[13.5px] leading-[1.7] text-fg ${HORIZONTAL_SCROLL_CONTENT_CLASS}`}>
+              <code><HighlightedCode code={block.text} /></code>
+            </pre>
+          </HorizontalScrollArea>
         ) : isTranslated && translation !== null ? (
           <p
             className={`border-l-2 border-primary/50 pl-4 font-ui text-[0.92em] leading-[1.95] text-fg ${isHeading ? "mt-1 mb-5 font-semibold" : "mb-[1.15em]"}`}
@@ -495,6 +510,7 @@ export function PassageReader({
   const requestIdRef = useRef(0)
 
   const glossaryById = useMemo(() => new Map(glossary.map(entry => [entry.id, entry])), [glossary])
+  const codeLabels = useMemo(() => listPassageCodeLabels(blocks), [blocks])
 
   /**
    * 単語のカードを閉じ、待っている辞書の結果を捨てる（requestIdRef を進める）
@@ -615,6 +631,7 @@ export function PassageReader({
               key={blockIndex}
               block={block}
               blockIndex={blockIndex}
+              codeLabel={codeLabels[blockIndex]}
               highlightEnd={isHighlighted ? highlight.segmentEnd : null}
               highlightStart={isHighlighted ? highlight.segmentStart : null}
               isPlayingBlock={readAloud?.playingBlockIndex === blockIndex}

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
 import { DEMO_BLOCKS, DEMO_GLOSSARY, lookUpDemoDictionary } from "@/components/features/auth/sign-in-demo-data"
+import { SignInConsentNote } from "@/components/features/auth/SignInConsentNote"
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import { useWordCard, WordCard } from "@/components/features/passage/WordCard"
 import { appStyles } from "@/components/ui/app-styles"
@@ -22,7 +23,8 @@ const DEV_LOGIN_USERS = [
 
 /**
  * ログイン画面。見出し・説明と、単語をタップすると意味が出て段落を長押しすると和訳になる本文を表示し、最初の画面でその体験を試せるようにする。
- * 「GitHub でログイン」でログインし、失敗したらその知らせを出す。開発中は dev ユーザーでログインするリンクも出す
+ * 「GitHub でログイン」でログインし、失敗したらその知らせを出す。ボタンの下に、ログインすると利用規約とプライバシーポリシーに同意したとみなす文を出す。
+ * 開発中は dev ユーザーでログインするリンクも出す
  */
 export default function SignInScreen() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
@@ -73,42 +75,47 @@ export default function SignInScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Wordmark />
-        <Text style={styles.headline}>公式ドキュメントの{"\n"}英語で、毎日 1 問。</Text>
-        <Text style={styles.lead}>GitHub の README や公式ドキュメントの実際の英文を読んで、4 択の設問に答える長文読解です。</Text>
+      {/**
+        * 単語のカードを、下のログインの区画の高さに依らずその上に出すため、本文の領域を包んでその中で下に寄せる
+        */}
+      <View style={styles.body}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Wordmark />
+          <Text style={styles.headline}>公式ドキュメントの{"\n"}英語で、毎日 1 問。</Text>
+          <Text style={styles.lead}>GitHub の README や公式ドキュメントの実際の英文を読んで、4 択の設問に答える長文読解です。</Text>
 
-        <View style={[appStyles.card, styles.demo]}>
-          <View style={styles.demoHeader}>
-            <Text style={appStyles.caption}>React 公式ドキュメント</Text>
+          <View style={[appStyles.card, styles.demo]}>
+            <View style={styles.demoHeader}>
+              <Text style={appStyles.caption}>React 公式ドキュメント</Text>
+            </View>
+            <View style={{ paddingRight: 14, paddingTop: 14 }}>
+              {/**
+                * 画面全体の ScrollView の中に置くので、本文の FlatList はスクロールさせない（1 段落だけ）
+                */}
+              <PassageReader
+                blocks={DEMO_BLOCKS}
+                fontSize={15}
+                glossary={DEMO_GLOSSARY}
+                peekBlock={peekBlock}
+                scrollEnabled={false}
+                translatedBlocks={translatedBlocks}
+                onLookupDictionary={lookUpDemoDictionary}
+                onPeekEnd={endPeek}
+                onPeekStart={setPeekBlock}
+                onToggleTranslation={toggleBlockTranslation}
+                onWordCard={showWordCard}
+              />
+            </View>
+            <Text style={styles.demoNote}>単語をタップすると意味が出ます。段落を長押しすると、押している間だけ和訳になります。</Text>
           </View>
-          <View style={{ paddingRight: 14, paddingTop: 14 }}>
-            {/**
-              * 画面全体の ScrollView の中に置くので、本文の FlatList はスクロールさせない（1 段落だけ）
-              */}
-            <PassageReader
-              blocks={DEMO_BLOCKS}
-              fontSize={15}
-              glossary={DEMO_GLOSSARY}
-              peekBlock={peekBlock}
-              scrollEnabled={false}
-              translatedBlocks={translatedBlocks}
-              onLookupDictionary={lookUpDemoDictionary}
-              onPeekEnd={endPeek}
-              onPeekStart={setPeekBlock}
-              onToggleTranslation={toggleBlockTranslation}
-              onWordCard={showWordCard}
-            />
-          </View>
-          <Text style={styles.demoNote}>単語をタップすると意味が出ます。段落を長押しすると、押している間だけ和訳になります。</Text>
-        </View>
-      </ScrollView>
+        </ScrollView>
 
-      {wordCard && (
-        <View style={styles.wordCardWrapper}>
-          <WordCard content={wordCard} onClose={closeWordCard} />
-        </View>
-      )}
+        {wordCard && (
+          <View style={styles.wordCardWrapper}>
+            <WordCard content={wordCard} onClose={closeWordCard} />
+          </View>
+        )}
+      </View>
 
       <View style={styles.footer}>
         <Pressable
@@ -124,6 +131,7 @@ export default function SignInScreen() {
         {isFailed && (
           <Text accessibilityRole="alert" style={styles.error}>ログインに失敗しました。もう一度お試しください。</Text>
         )}
+        <SignInConsentNote />
         <Text style={styles.footnote}>初回はアカウントが自動で作られます。GitHub のリポジトリにはアクセスしません。</Text>
         {__DEV__ && (
           <Text style={styles.devLogin}>
@@ -149,6 +157,9 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
+  body: {
+    flex: 1,
+  },
   content: {
     padding: 20,
     paddingBottom: 24,
@@ -201,7 +212,7 @@ const styles = StyleSheet.create({
     color: THEME_COLORS.fgFaint,
     fontSize: 11,
     lineHeight: 17,
-    marginTop: 10,
+    marginTop: 16,
     textAlign: "center",
   },
   githubButton: {
@@ -232,7 +243,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   wordCardWrapper: {
-    bottom: 140,
+    bottom: 12,
     left: 12,
     position: "absolute",
     right: 12,

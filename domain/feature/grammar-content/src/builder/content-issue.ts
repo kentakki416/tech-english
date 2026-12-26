@@ -6,6 +6,8 @@ export const CONTENT_ISSUE_CODES = [
   "chapter_missing",
   "chapter_status_mixed",
   "choice_answer_skewed",
+  "choice_blank_words_mismatch",
+  "choice_position_word",
   "choices_duplicated",
   "code_without_sentence",
   "duplicate_key",

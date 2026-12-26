@@ -37,6 +37,7 @@ exercises:
     sentence: "Please send us ____ about the new dashboard."
     choices: ["some feedback", "a feedback", "feedbacks", "many feedbacks"]
     answer: 0
+    hint_ja: "「技術文書でよく出る数えない名詞」で `feedback` がどちらの名詞かを確かめてから、「数えられる名詞と、数えない名詞」の表で、その名詞に付けられる語と形を見る。"
     explanation_ja: "feedback（意見）は数えない名詞なので、a も -s も付けない。量を言うときは some（いくらかの）を前に置いて some feedback にする。a feedback・feedbacks・many feedbacks は、どれも feedback を数えられる名詞として扱っているので誤り。"
     mistake_ja: "日本語の「フィードバックを 2 つもらった」の感覚で feedbacks と書きやすい。1 件ずつ数えたいときは a piece of feedback / two comments のように、数えられる名詞を足す。"
   - key: dependencies-plural
@@ -46,6 +47,7 @@ exercises:
     sentence: "This tool checks all ____ in package.json for known security problems."
     choices: ["dependency", "dependencys", "dependencies", "dependencyes"]
     answer: 2
+    hint_ja: "空所の前の `all` から単数か複数かを決める。「複数形の作り方」で、y で終わる語のうち、y の前が母音の語と子音の語のどちらに当たるかを見て、作り方を選ぶ。"
     explanation_ja: "all（すべての）の後ろなので複数形。dependency は「子音 + y」で終わる語なので、y を i に変えて -es を付け、dependencies にする。dependency は単数のまま、dependencys と dependencyes は綴りの誤り。"
     mistake_ja: "y で終わる語にそのまま -s を付けて dependencys としやすい。key → keys のように y の前が母音なら -s だけ、query → queries のように子音なら y を i に変えて -es。"
   - key: lot-of-information
@@ -56,6 +58,7 @@ exercises:
     tokens: ["information", "contains", "of", "The", "request", "a", "about", "log", "lot", "the"]
     answers:
       - ["The", "log", "contains", "a", "lot", "of", "information", "about", "the", "request"]
+    hint_ja: "主語・動詞・「何を」・「何についての」の順に組む。`information` が数えない名詞であることから、`a` をどの語と組むかを「数えられる名詞と、数えない名詞」の表で確かめる。"
     explanation_ja: "主語 The log → 動詞 contains（含む）→ 何を a lot of information（多くの情報）→ 何についての about the request。information は数えない名詞なので -s が付かず、a lot of（たくさんの）と組む。"
     mistake_ja: "a を information の前に置いて a information としやすいが、数えない名詞に a は付かない。ここの a は lot と組んで a lot of（たくさんの）になる。"
   - key: three-libraries
@@ -65,6 +68,7 @@ exercises:
     prompt_ja: "（ ）の名詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "We have three ____ (library) for date handling. Let's keep only one."
     accepted: ["libraries"]
+    hint_ja: "空所の前の `three` から複数形にする。「複数形の作り方」で、`library` の最後の y の前の文字が母音か子音かを見て、作り方を選ぶ。"
     explanation_ja: "three（3 つの）の後ろなので複数形。library は「子音 r + y」で終わるので、y を i に変えて -es を付け、libraries にする。"
     mistake_ja: "librarys と書きやすい。y の前が子音（r）なので、y を i に変えて -es。"
 ---
@@ -78,7 +82,7 @@ exercises:
 | 1 つのとき | `a file` / `the file` | `information`（a を付けない） |
 | 2 つ以上 | `files` / `two files` | 形は変わらない（-s を付けない） |
 | いくつか・少し | `some files` / `a few files` | `some information` / `a little information` |
-| たくさん | `many files` | `much information` |
+| たくさん | `many files` | `much information`（主に否定・疑問の文で使う） |
 | どちらにも使える | `a lot of files` | `a lot of information` |
 
 ## 複数形の作り方
@@ -87,7 +91,7 @@ exercises:
 - s / x / ch / sh で終わる語は -es：`processes`、`indexes`、`patches`、`hashes`
 - 子音 + y で終わる語は、y を i に変えて -es：`dependencies`、`queries`、`libraries`
 - 母音 + y で終わる語は -s だけ：`keys`、`arrays`、`delays`
-- 形が変わる語：`child` → `children`（子プロセスは child processes）、`index` → `indexes` または `indices`（どちらも使う）
+- 形が変わる語：`child` → `children`（子プロセスの `child processes` では、`child` は説明の語なので単数のまま）、`index` → `indexes` または `indices`（どちらも使う）
 
 ::example{#status-codes}
 

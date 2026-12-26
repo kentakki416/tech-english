@@ -80,3 +80,18 @@ export const paginatedResponseSchema = <ItemSchema extends z.ZodTypeAny>(itemSch
     has_more: z.boolean(),
     next_cursor: z.number().nullable(),
   })
+
+// ========================================================
+// 共通: web のサーバーが渡す利用者の IP
+// ========================================================
+
+/**
+ * web のサーバーが api を呼ぶときに、利用者の IP を入れる header の名前
+ */
+export const WEB_CLIENT_IP_HEADER = "x-web-client-ip"
+
+/**
+ * WEB_CLIENT_IP_HEADER と一緒に、web と api で共有する秘密（env の `WEB_CLIENT_IP_SECRET`）を入れる header の名前。
+ * api は秘密が合うときだけ WEB_CLIENT_IP_HEADER の IP を使う
+ */
+export const WEB_CLIENT_IP_SECRET_HEADER = "x-web-client-ip-secret"

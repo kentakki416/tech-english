@@ -85,7 +85,7 @@ export type DailyNewPassageUsage = {
 }
 
 /**
- * 単語帳の Free の上限で数える、使った数。cardCount はカードの数、reviewedTodayCount は今日答えた復習の数（数え方は PLAN_LIMITS の vocabularyCards・vocabularyDailyReviews）
+ * 単語帳の Free の上限で数える、使った数。cardCount は覚えた単語を除いたカードの数、reviewedTodayCount は今日答えた復習の数（数え方は PLAN_LIMITS の vocabularyCards・vocabularyDailyReviews）
  */
 export type VocabularyUsage = {
   cardCount: number
@@ -99,6 +99,24 @@ export type ReachedVocabularyLimit = {
   key: "vocabularyCards" | "vocabularyDailyReviews"
   limit: number
   used: number
+}
+
+/**
+ * 今日の単語帳を Free の上限が止めているか。キーは PLAN_LIMITS のキー。
+ * blockingLimits は止めている上限（止めていなければ null）で、vocabularyCards はカードの数の上限で新しい単語をカードにできないとき、
+ * vocabularyDailyReviews は 1 日の復習の上限で今日の復習を明日に回したとき。
+ * remaining は上限までの残り（上限が無ければ null）、newWordsResumeTomorrow は今日の新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が明日また出るか
+ */
+export type TodayVocabularyLimitStatus = {
+  blockingLimits: {
+    vocabularyCards: { limit: number } | null
+    vocabularyDailyReviews: { limit: number } | null
+  }
+  newWordsResumeTomorrow: boolean
+  remaining: {
+    vocabularyCards: number | null
+    vocabularyDailyReviews: number | null
+  }
 }
 
 export type ResolvedPlan = {

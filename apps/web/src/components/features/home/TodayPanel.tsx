@@ -7,13 +7,15 @@ import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
-import type { WeeklyGoalSummary } from "@/features/home/home-state"
+import { describeTodayDetailsLabel, type WeeklyGoalSummary } from "@/features/home/home-state"
 import { findTodayPlanDay, type WeeklyPlan } from "@/features/learning-record/weekly-plan"
 import type { StreakRescueRule } from "@/features/streak/streak-rescue"
+import type { WeeklyMission } from "@/features/weekly-mission/weekly-mission"
 import { defineClassNames } from "@/libs/class-names"
 
 import { TodayStreakValue } from "./TodayStreakValue"
 import { TodayTarget } from "./TodayTarget"
+import { WeeklyMissionValue } from "./WeeklyMissionValue"
 
 /**
  * 値（dd）が名前と同じ行に入りきらないときは次の行へ回す。dd には ml-auto を付け、回った後も右に寄せる
@@ -46,16 +48,27 @@ type TodayPanelProps = {
   vocabularyDueCount: number | null
   weeklyGoal: WeeklyGoalSummary | null
   /**
+   * 予定も今週の課題も無ければ null
+   */
+  weeklyMission: WeeklyMission | null
+  /**
    * 予定が無ければ null
    */
   weeklyPlan: WeeklyPlan | null
 }
 
 /**
- * 週の目標の行（進みのバーと数）・今週の予定の行（7 日のマス）と、今日の単語の復習の行（枚数と単語帳へのリンク。0 枚なら無いこと）を出す。
- * 予定が無ければ週の目標と今週の予定の行を出さず（予定を決めるカードが代わりに出る）、復習の枚数が取れなかった（null）ときは単語の復習の行を出さない
+ * 週の目標の行（進みのバーと数）・今週の予定の行（7 日のマス）・今週のミッションの行（札と課題ごとの進み）と、今日の単語の復習の行（枚数と単語帳へのリンク。0 枚なら無いこと）を出す。
+ * 予定が無ければ週の目標と今週の予定の行を出さず（予定を決めるカードが代わりに出る）、ミッションが無ければその行を出さず、復習の枚数が取れなかった（null）ときは単語の復習の行を出さない
  */
-function TodayDetailRows({ today, vocabularyDueCount, weeklyGoal, weeklyPlan }: Pick<TodayPanelProps, "today" | "vocabularyDueCount" | "weeklyGoal" | "weeklyPlan">) {
+function TodayDetailRows({
+  rescues,
+  today,
+  vocabularyDueCount,
+  weeklyGoal,
+  weeklyMission,
+  weeklyPlan,
+}: Pick<TodayPanelProps, "rescues" | "today" | "vocabularyDueCount" | "weeklyGoal" | "weeklyMission" | "weeklyPlan">) {
   return (
     <>
       {weeklyGoal && (
@@ -72,6 +85,13 @@ function TodayDetailRows({ today, vocabularyDueCount, weeklyGoal, weeklyPlan }: 
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">今週の予定</dt>
           <dd className="ml-auto"><WeeklyPlanStrip plan={weeklyPlan} today={today} /></dd>
+        </div>
+      )}
+
+      {weeklyMission && (
+        <div className={ROW_CLASS}>
+          <dt className="text-fg-muted">今週のミッション</dt>
+          <WeeklyMissionValue mission={weeklyMission} rescues={rescues} />
         </div>
       )}
 
@@ -93,7 +113,7 @@ function TodayDetailRows({ today, vocabularyDueCount, weeklyGoal, weeklyPlan }: 
 }
 
 /**
- * 今日の記録の区画（主要ボタンは持たない）。連続学習日数・読解の一覧への入口・今日の目安・週の目標・今週の予定・今日の単語の復習の行を出す。
+ * 今日の記録の区画（主要ボタンは持たない）。連続学習日数・読解の一覧への入口・今日の目安・週の目標・今週の予定・今週のミッション・今日の単語の復習の行を出す。
  * 予定が無ければ、今日の目安の代わりに予定を決めるカードを出す。1024px 以上は全部の行を出して張り付き、1024px 未満は週の目標から下を開閉の中に入れる
  */
 export function TodayPanel({
@@ -106,16 +126,28 @@ export function TodayPanel({
   today,
   vocabularyDueCount,
   weeklyGoal,
+  weeklyMission,
   weeklyPlan,
 }: TodayPanelProps) {
   const todayPlanDay = weeklyPlan && findTodayPlanDay(weeklyPlan, today)
-  const detailsLabel = weeklyPlan ? "今週の予定と単語の復習" : "単語の復習"
+  const detailsLabel = describeTodayDetailsLabel({ hasMission: weeklyMission !== null, hasPlan: weeklyPlan !== null })
+  const detailRows = (
+    <TodayDetailRows
+      rescues={rescues}
+      today={today}
+      vocabularyDueCount={vocabularyDueCount}
+      weeklyGoal={weeklyGoal}
+      weeklyMission={weeklyMission}
+      weeklyPlan={weeklyPlan}
+    />
+  )
 
   /**
-   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる
+   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる。画面より高くなると下の行に届かないので、
+   * 画面の高さから top-10 の分を引いた高さで止め、収まらない分はパネルの中で送る
    */
   return (
-    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 ${className}`}>
+    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto ${className}`}>
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
       {resumeNotice && <div className="mt-3 hidden lg:block">{resumeNotice}</div>}
 
@@ -157,11 +189,9 @@ export function TodayPanel({
         * 1024px 未満はボードの上に来るので、週の目標から下の行は開閉に入れる。
         * 同じ行を 2 か所に描き、見えない方は display: none で読み上げからも外れる
         */}
-      <dl className="hidden lg:block">
-        <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
-      </dl>
+      <dl className="hidden lg:block">{detailRows}</dl>
 
-      {(weeklyPlan !== null || vocabularyDueCount !== null) && (
+      {(weeklyPlan !== null || weeklyMission !== null || vocabularyDueCount !== null) && (
         <details className="group border-t border-line lg:hidden">
           <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md text-sm text-fg-muted ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
             {detailsLabel}
@@ -169,9 +199,7 @@ export function TodayPanel({
               <path d="m6 9 6 6 6-6" />
             </svg>
           </summary>
-          <dl>
-            <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
-          </dl>
+          <dl>{detailRows}</dl>
         </details>
       )}
     </Panel>

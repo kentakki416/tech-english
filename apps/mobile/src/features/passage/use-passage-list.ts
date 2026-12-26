@@ -37,7 +37,7 @@ export type PassageListState = {
 }
 
 /**
- * 問題一覧を cursor ページングで取得し、一覧・タグ・件数・読み込みの状態と、続きを読む・取り直す関数を返す。
+ * 読解の一覧を cursor ページングで取得し、一覧・タグ・件数・読み込みの状態と、続きを読む・取り直す関数を返す。
  * filter の参照が変わるたびに 1 ページ目から取り直す（同じ条件でも参照が変われば取り直す）
  */
 export function usePassageList(filter: PassageFilterQuery): PassageListState {

@@ -31,7 +31,7 @@ const stubReducedMotion = (matches: boolean) => {
 }
 
 /**
- * 連続日数の報酬を、5 日目・その日の最初の学習・節目と救済なしで作る。override で項目を差し替える
+ * 連続日数の報酬を、5 日目・その日の最初の学習・節目と救済なし・週のミッションの達成なしで作る。override で項目を差し替える
  */
 const buildStreak = (override: Partial<StreakRewardSummary> = {}): StreakRewardSummary => ({
   current: 5,
@@ -39,6 +39,7 @@ const buildStreak = (override: Partial<StreakRewardSummary> = {}): StreakRewardS
   isFirstOfDay: true,
   milestone: null,
   rescuedDates: [],
+  weeklyMission: null,
   ...override,
 })
 
@@ -147,6 +148,13 @@ describe("CompletionHero", () => {
       expect(screen.getByText("学習しなかった 1 日を救済でお休みにして、連続日数をつなぎました")).toBeTruthy()
       expect(screen.getByText("連続 7 日の節目です")).toBeTruthy()
       expect(screen.getByText("連続 7 日のごほうびに、救済が 1 つ増えました")).toBeTruthy()
+    })
+
+    it("その日 2 回目でも、週のミッションを達成したら達成の 1 行だけを出す", () => {
+      renderHero({ isAnimated: false, streak: buildStreak({ current: 7, isFirstOfDay: false, weeklyMission: { rescueEarned: true } }) })
+
+      expect(screen.getByText("今週のミッションを達成しました。救済が 1 つ増えました")).toBeTruthy()
+      expect(screen.queryByText(/連続 \d+ 日目/)).toBeNull()
     })
 
     it("救済が効いた 1 行を出したら、同じ救済の日をホームで知らせ直さないよう覚える", () => {

@@ -20,6 +20,7 @@ import {
   userSubscriptions,
   vocabularyCards,
   vocabularyReviews,
+  weeklyMissions,
 } from "@repo/db"
 
 import { testDb } from "./setup"
@@ -295,6 +296,13 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
       await testDb.insert(streakRescues).values({ earnedOn: "2026-10-07", usedOn: "2026-10-09", userId })
     },
     tableName: "streak_rescues",
+  },
+  {
+    countRows: async (userId) => testDb.$count(weeklyMissions, eq(weeklyMissions.userId, userId)),
+    seed: async (userId) => {
+      await testDb.insert(weeklyMissions).values({ grammarTarget: 2, readingTarget: 2, userId, vocabularyTarget: 20, weekStart: "2026-10-05" })
+    },
+    tableName: "weekly_missions",
   },
 ]
 

@@ -41,7 +41,8 @@ exercises:
       - "The request was rejected."
       - "The request will reject."
     answer: 2
-    explanation_ja: "短いメッセージでは、主語の冠詞（The）と be 動詞（was）が省かれる。rejected の後ろに「何を」が無いので、リクエストは拒否「された」側で、補うと The request was rejected.（リクエストは拒否された）。「The request rejected something.」と「The request will reject.」は「リクエストが何かを拒否する」能動態、「Please reject the request.」は「拒否してください」という命令の文。"
+    hint_ja: "`rejected` の後ろに「何を」があるかを見る。「短いメッセージは be 動詞を省く」の表で、省かれた語を補うとどうなるかを確かめる。"
+    explanation_ja: "短いメッセージでは、主語の冠詞（The）と be 動詞（was）が省かれる。rejected の後ろに「何を」が無いので、リクエストは拒否「された」側で、補うと The request was rejected.（リクエストは拒否された）。「The request rejected something.」は「リクエストが何かを拒否した」、「The request will reject.」は「リクエストが（これから）拒否する」という能動態、「Please reject the request.」は「拒否してください」という命令の文。"
     mistake_ja: "Request が文の頭にあるので、リクエストがした動作（能動態）だと思いやすい。過去分詞の後ろに「何を」が無ければ、be 動詞が省かれた受動態を疑う。"
   - key: fixed-memory-leak
     type: choice
@@ -54,6 +55,7 @@ exercises:
       - "画像の縮小の処理が、メモリリークを直すようになった"
       - "画像の縮小の処理のメモリリークを、これから直す予定"
     answer: 1
+    hint_ja: "`Fixed` の後ろに「何を」が続いているかを確かめ、「後ろに『何を』があれば、受動態ではない」の表のどちらの行に当たるかを考える。主語が省かれているなら、誰が直したのかも考える。"
     explanation_ja: "Fixed の後ろに a memory leak（何を）があるので、これは受動態ではなく、We fixed ... の We を省いた能動態の過去形。リリースノートの項目でよく見る形。「メモリリークが見つかった」は直したことが書かれていない、「メモリリークを直すようになった」は処理が直す側になっている、「これから直す予定」は will fix の意味。"
     mistake_ja: "-ed の形を見ると何でも受動態だと思いやすい。過去分詞（または過去形）の後ろに「何を」が続いていれば、主語を省いた能動態の文。"
   - key: error-occurred
@@ -63,6 +65,7 @@ exercises:
     sentence: "An unexpected error ____ while saving the file."
     choices: ["was occurred", "is occurred", "has been occurred", "occurred"]
     answer: 3
+    hint_ja: "エラーが自分で起きたのか、誰かに起こされたのかを考える。`occur` が「何を」を取る動詞かどうかで、受動態にできるかが決まる。"
     explanation_ja: "occur（起きる）は「何を」を取らない動詞なので、受動態にできない。エラーは自分で「起きた」ので、過去形の occurred。was occurred・is occurred・has been occurred はどれも受動態の形で、誤り。"
     mistake_ja: "日本語の「エラーが発生した」を「発生させられた」と考えて、was occurred としやすい。occur / happen / exist / arrive のように「何を」を取らない動詞は、受動態にしない。"
   - key: option-will-be-removed
@@ -72,6 +75,7 @@ exercises:
     tokens: ["removed", "in", "This", "will", "v3", "be", "option"]
     answers:
       - ["This", "option", "will", "be", "removed", "in", "v3"]
+    hint_ja: "削除される側を主語にする。6-2 の「助動詞 + be + 過去分詞」で助動詞の付いた受動態の語の順を確かめ、「v3 で」に当たるかたまりはその後で置き場所を考える。"
     explanation_ja: "削除される側の This option を主語にし、will → be → removed（助動詞 + be + 過去分詞）で「これから削除される」。in v3（v3 で）は最後に置く。"
     mistake_ja: "will removed のように be を抜かしやすい。助動詞の後ろには動詞の原形が要るので、will removed は文の形にならない。助動詞の付いた受動態は、助動詞と過去分詞の間に be を挟む。"
   - key: can-be-overridden
@@ -80,6 +84,7 @@ exercises:
     prompt_ja: "能動態の文 You can override this value with a flag. を受動態に書き換えます。空所に入る語を入れてください（3 語）。"
     sentence: "This value ____ with a flag."
     accepted: ["can be overridden"]
+    hint_ja: "能動態の文の「何を」を主語にし、`can` をどう残すかを「能動態と受動態の読み替え」の表で確かめる。`override` の過去分詞の綴りにも気を付ける。"
     explanation_ja: "能動態の目的語（this value）を受動態の主語にし、can override を can be overridden（上書きできる）にする。override の過去分詞は overridden。する側の you は、誰でもよいので書かない。"
     mistake_ja: "過去分詞を overrided としたり、d を 1 つ落として overriden としたりしやすい。override は ride と同じ変化で、過去分詞は overridden（d が 2 つ）。"
 ---
@@ -110,15 +115,17 @@ exercises:
 | `Fixed a crash.` | ある（a crash） | （私たちは）不具合を直した |
 | `Crash fixed.` | 無い | 不具合が直された |
 
+短いメッセージでは、語の順も目安になる。名詞の後ろの -ed の語は、be 動詞を省いた受動態のことが多い。文の頭の -ed の語は、`Fixed a crash.` のように「何を」が続けば主語を省いた能動態だが、`Removed in v2.`（`This option was removed in v2.` を短くした形）のように「何を」が続かなければ受動態。決め手は、いつも後ろに「何を」があるかどうか。
+
 ::example{#fixed-a-crash}
 
 ## 能動態と受動態の読み替え
 
 | 能動態（する側が主語） | 受動態（される側が主語） |
 | --- | --- |
-| `The server rejected the request.` | `The request was rejected (by the server).` |
+| `The admin disabled the account.` | `The account was disabled (by the admin).` |
 | `You can change this value.` | `This value can be changed.` |
-| `We will remove this option in v3.` | `This option will be removed in v3.` |
+| `We will rename this flag in v4.` | `This flag will be renamed in v4.` |
 
 能動態の「何を」が、受動態の主語になる。時制と助動詞はそのまま be の側に移す。
 
@@ -126,4 +133,6 @@ exercises:
 
 :::note{tone="pitfall"}
 `occur`（起きる）・`happen`（起きる）・`exist`（ある）のように「何を」を取らない動詞は、受動態にしない。`An error was occurred.` は誤りで、`An error occurred.` が正しい。
+
+エラーメッセージの `The token is expired.`（トークンは期限切れになっている）は受動態ではない。`expire`（期限が切れる）もふつうは「何を」を取らない動詞で、`expired` はここでは「期限切れの」という状態を表す語として使われている（`The token has expired.` とも書く）。
 :::

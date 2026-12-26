@@ -26,7 +26,7 @@ const PROPOSAL_POSES = [
 
 type ProposalPose = (typeof PROPOSAL_POSES)[number]["pose"]
 
-const CHARACTER_PROPOSALS = [
+export const CHARACTER_PROPOSALS = [
   {
     id: "hex",
     appeal: "フード・伏せた目・牙のある笑みで、ハッカーの不敵さを出す。丸い頭と大きな目でかわいさも残す",
@@ -51,6 +51,13 @@ const CHARACTER_PROPOSALS = [
 ] as const
 
 type ProposalId = (typeof CHARACTER_PROPOSALS)[number]["id"]
+
+export const CHARACTER_PROPOSAL_GALLERY_ID = "character-proposals"
+
+/**
+ * キャラクターの案 1 つ（id）の札の、ページ内リンクの行き先の id を返す
+ */
+export const buildCharacterProposalAnchorId = (id: ProposalId): string => `character-proposal-${id}`
 
 const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)"
 
@@ -96,7 +103,7 @@ export function CharacterProposalGallery() {
   const size = Number(sizeOption)
 
   return (
-    <section aria-labelledby="character-proposal-gallery-heading" className="mt-10" id="character-proposals">
+    <section aria-labelledby="character-proposal-gallery-heading" className="mt-10" id={CHARACTER_PROPOSAL_GALLERY_ID}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-fg" id="character-proposal-gallery-heading">キャラクターの案</h2>
@@ -130,7 +137,7 @@ export function CharacterProposalGallery() {
 
       <ul className="mt-6 grid gap-6">
         {CHARACTER_PROPOSALS.map(proposal => (
-          <li key={proposal.id}>
+          <li key={proposal.id} id={buildCharacterProposalAnchorId(proposal.id)}>
             <Panel as="div">
               <h3 className="text-base font-semibold text-fg">{proposal.name}</h3>
               <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[8rem_1fr]">

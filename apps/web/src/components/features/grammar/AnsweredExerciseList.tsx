@@ -1,14 +1,42 @@
-import type { GrammarPublicExercise } from "@repo/api-schema"
+import { Fragment } from "react"
 
+import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
+
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { ExerciseRecord } from "@/features/grammar/exercise-flow"
-import { describeGrammarAnswer } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, fillBlanksWithCorrectAnswer, type SentenceExercise } from "@/features/grammar/exercise-text"
 
+import { ExerciseBlank } from "./ExerciseBlank"
 import { GrammarInlineText } from "./GrammarInlineText"
 import { ResultMark } from "./ResultMark"
 
 /**
- * 答えた問題の一覧を、開閉（「答えた問題 n」）の中に records の順（節の順）で出す。問題ごとに 1 回目の正誤（2 回以上答えたら最後の正誤も）・問い・自分の答え・正しい答え・解説を、
- * 答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
+ * 問題の文を、正しい答えの語を正解の色の空所に入れて描く。正しい答えを空所ごとに分けられなければ、文をそのまま（空所は ____ のまま）描く
+ */
+function CorrectAnswerSentence({
+  correctAnswer,
+  exercise,
+}: {
+  correctAnswer: GrammarAnswerResponse
+  exercise: SentenceExercise
+}) {
+  const { blanks, firstSegment } = fillBlanksWithCorrectAnswer({ correctAnswer, exercise })
+  return (
+    <p className="font-reading text-[15px]" lang="en">
+      <GrammarInlineText text={firstSegment} />
+      {blanks.map(({ segmentAfter, word }, blankIndex) => (
+        <Fragment key={blankIndex}>
+          <ExerciseBlank isCompact tone="correct" word={word} />
+          <GrammarInlineText text={segmentAfter} />
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
+/**
+ * 答えた問題の一覧を、開閉（「答えた問題 n」）の中に records の順（節の順）で出す。問題ごとに 1 回目の正誤（2 回以上答えたら最後の正誤も）・問い・
+ * 正しい答えを空所に入れた文・自分の答え・正しい答え・解説を、答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
  */
 export function AnsweredExerciseList({
   choiceOrders,
@@ -22,9 +50,12 @@ export function AnsweredExerciseList({
   if (records.length === 0) return null
 
   return (
-    <details className="mt-4 rounded-card border border-line bg-surface px-4 sm:px-6">
-      <summary className="flex min-h-12 cursor-pointer items-center text-sm font-bold text-fg">
+    <details className="group mt-4 rounded-card border border-line bg-surface px-4 sm:px-6">
+      <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between rounded-md text-sm font-bold text-fg ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
         答えた問題 {records.length}
+        <svg aria-hidden className="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </summary>
       <ol className="divide-y divide-line pb-2">
         {records.map(record => {
@@ -42,9 +73,7 @@ export function AnsweredExerciseList({
                 )}
               </p>
               <p className="font-bold"><GrammarInlineText text={exercise.prompt_ja} /></p>
-              {exercise.type !== "reorder" && (
-                <p className="font-reading text-[15px]" lang="en"><GrammarInlineText text={exercise.sentence} /></p>
-              )}
+              {exercise.type !== "reorder" && <CorrectAnswerSentence correctAnswer={record.last_result.correct_answer} exercise={exercise} />}
               <p>
                 <span className="text-fg-muted">あなたの答え：</span>
                 <GrammarInlineText text={describeGrammarAnswer({ answer: record.last_answer, choiceOrder, exercise })} />

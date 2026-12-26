@@ -8,6 +8,7 @@ import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabular
 const buildRewards = (xp: LearningActivityRewards["xp"]): LearningActivityRewards => ({
   path: { completed_tiles: [] },
   streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+  weekly_mission: null,
   xp,
 })
 
@@ -67,7 +68,7 @@ describe("summarizeSessionStreak", () => {
       expect(summarizeSessionStreak([
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: true }) },
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
-      ])).toEqual({ current: 5, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] })
+      ])).toEqual({ current: 5, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [], weeklyMission: null })
     })
 
     it("その日 2 回目の 1 回分なら isFirstOfDay は false", () => {
@@ -76,6 +77,13 @@ describe("summarizeSessionStreak", () => {
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
       ])?.isFirstOfDay).toBe(false)
     })
+
+    it("どれか 1 枚の答えで週のミッションを達成したら、この 1 回分の達成にする", () => {
+      expect(summarizeSessionStreak([
+        { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
+        { rewards: { ...buildStreakRewards({ current: 5, isFirstOfDay: false }), weekly_mission: { rescue_earned: false } } },
+      ])?.weeklyMission).toEqual({ rescueEarned: false })
+    })
   })
 
   describe("異常系", () => {
@@ -83,7 +91,7 @@ describe("summarizeSessionStreak", () => {
       expect(summarizeSessionStreak([
         { rewards: buildStreakRewards({ current: 1, isFirstOfDay: true }) },
         { rewards: null },
-      ])).toEqual({ current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] })
+      ])).toEqual({ current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [], weeklyMission: null })
     })
 
     it("保存できた答えが無ければ null", () => {

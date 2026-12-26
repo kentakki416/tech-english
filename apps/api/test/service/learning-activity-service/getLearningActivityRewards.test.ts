@@ -1,5 +1,6 @@
 import { getLearningActivityRewards } from "../../../src/service/learning-activity-service"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
@@ -10,7 +11,12 @@ const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
-  return { learningRecordRepository, streakRescueRepository: createMockStreakRescueRepository(), userRepository }
+  return {
+    learningRecordRepository,
+    streakRescueRepository: createMockStreakRescueRepository(),
+    userRepository,
+    weeklyMissionRepository: createMockWeeklyMissionRepository(),
+  }
 }
 
 const READING_SUBMISSION = { attemptId: 11, kind: "reading_submission" } as const
@@ -64,6 +70,7 @@ describe("getLearningActivityRewards", () => {
         value: {
           path: { completedTiles: [] },
           streak: { current: 3, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -181,6 +188,7 @@ describe("getLearningActivityRewards", () => {
         value: {
           path: { completedTiles: [] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
           xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
         },
       })
@@ -208,6 +216,7 @@ describe("getLearningActivityRewards", () => {
         value: {
           path: { completedTiles: [] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
           xp: {
             breakdown: [
               { amount: 5, count: 1, kind: "grammar_section_completed" },
@@ -244,6 +253,7 @@ describe("getLearningActivityRewards", () => {
         value: {
           path: { completedTiles: [] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "grammar_test_completed" },
@@ -287,7 +297,12 @@ describe("getLearningActivityRewards", () => {
 
       expect(result).toEqual({
         ok: true,
-        value: { path: { completedTiles: [] }, streak: { current: 2, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] }, xp: { breakdown: [], earned: 0 } },
+        value: {
+          path: { completedTiles: [] },
+          streak: { current: 2, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
+          xp: { breakdown: [], earned: 0 },
+        },
       })
       expect(repo.learningRecordRepository.hasActivityBefore).not.toHaveBeenCalled()
     })
@@ -395,6 +410,19 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
       })
     })
 
+    it("今日増えたのが週のミッションの救済だけなら、earnedRescue は false（連続日数のごほうびとして知らせない）", async () => {
+      const repo = setupReadingSubmission({ isFirstOfDay: true })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-02", "2026-12-03", TODAY])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY, reason: "weekly_mission" })])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: { streak: { current: 3, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] } },
+      })
+    })
+
     it("昨日の活動の結果を今日開いたときも知らせない", async () => {
       const repo = setupReadingSubmission({ isFirstOfDay: true, studyDate: "2026-12-03" })
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS.slice(0, 6))
@@ -406,6 +434,125 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
         ok: true,
         value: { streak: { current: 6, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] } },
       })
+    })
+  })
+})
+
+/**
+ * TODAY（2026-12-04）は金曜で、週は 2026-11-30（月）〜 2026-12-06（日）
+ */
+describe("getLearningActivityRewards（週のミッション）", () => {
+  const WEEK_START = "2026-11-30"
+
+  /**
+   * 今日の提出（挑戦 11）の事実を返す repo の mock を作る
+   */
+  const setupReadingSubmission = (studyDate = TODAY) => {
+    const repo = setup()
+    repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
+      correctCount: 0,
+      isFirstSubmission: false,
+      studyDate,
+      submittedAt: SUBMITTED_AT,
+    })
+    return repo
+  }
+
+  describe("正常系", () => {
+    it("この活動で今週のミッションを達成していれば、救済が増えたかを返し、今週の行を primary から読む", async () => {
+      const repo = setupReadingSubmission()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: "reading_submission:11",
+        completedAt: SUBMITTED_AT,
+        rescueEarned: true,
+        weekStart: WEEK_START,
+      }))
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
+      expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, WEEK_START, { fromPrimary: true })
+    })
+
+    it("救済が上限で増えなかった達成は rescueEarned が false", async () => {
+      const repo = setupReadingSubmission()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: "reading_submission:11",
+        completedAt: SUBMITTED_AT,
+        rescueEarned: false,
+        weekStart: WEEK_START,
+      }))
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: false })
+    })
+
+    it("先週の活動の報酬を今週読むと、先週の行で決める（週は活動の学習日で決める）", async () => {
+      const repo = setupReadingSubmission("2026-11-27")
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: "reading_submission:11",
+        completedAt: new Date("2026-11-27T02:00:00.000Z"),
+        rescueEarned: true,
+        weekStart: "2026-11-23",
+      }))
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
+      expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, "2026-11-23", { fromPrimary: true })
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ週のほかの活動で達成していれば null", async () => {
+      const repo = setupReadingSubmission()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: "reading_submission:12",
+        completedAt: SUBMITTED_AT,
+        rescueEarned: true,
+        weekStart: WEEK_START,
+      }))
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toBeNull()
+    })
+
+    it("種類の違う活動の ID が同じでも null（キーは種類と ID で比べる）", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ studyDate: TODAY, createdAt: SUBMITTED_AT })
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: `grammar_section_completion:${VOCABULARY_REVIEW.clientReviewId}`,
+        completedAt: SUBMITTED_AT,
+        rescueEarned: true,
+        weekStart: WEEK_START,
+      }))
+
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toBeNull()
+    })
+
+    it.each([
+      ["今週の行が無い", null],
+      ["今週の行が未達成", buildWeeklyMission({ weekStart: WEEK_START })],
+    ])("%s なら null", async (_label, mission) => {
+      const repo = setupReadingSubmission()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(mission)
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toBeNull()
+    })
+
+    it("保存されなかった単語帳の答えは null で、週のミッションの行を読まない", async () => {
+      const repo = setup()
+
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toBeNull()
+      expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
     })
   })
 })

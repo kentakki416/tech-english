@@ -42,9 +42,10 @@ export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSamplePr
   return (
     <figure aria-labelledby={isBoardOnly ? undefined : CAPTION_ID}>
       {/**
-        * 見本の中身は押せず、意味は下の説明で伝えるので、読み上げない飾りにする
+        * 見本の中身は押せず、意味は下の説明で伝えるので、読み上げない飾りにする。
+        * マスの位置は 320px の幅で決めてあり、左右の余白を含めると幅が 352px 要るので、360px より狭い画面では全体を 3/4 に縮めて描く
         */}
-      <div aria-hidden className="mx-auto max-w-full" style={{ width: LANDING_BOARD_WIDTH }}>
+      <div aria-hidden className="mx-auto max-w-full max-[360px]:[zoom:0.75]" style={{ width: LANDING_BOARD_WIDTH }}>
         {!isBoardOnly && (
           <div className={`${UNIT_BAND_CLASS} ${UNIT_BAND_RESTING_CLASS}`}>
             <p className={EYEBROW_CLASS}>ユニット {unit.order}</p>

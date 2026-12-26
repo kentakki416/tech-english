@@ -20,6 +20,7 @@ import {
 } from "@/components/features/read-aloud/ReadAloudBar"
 import { useDictionaryLookup } from "@/features/dictionary/use-dictionary-lookup"
 import { useReadAloud } from "@/features/read-aloud/use-read-aloud"
+import { useReadAloudEntitlements } from "@/features/read-aloud/use-read-aloud-entitlements"
 import { useReadingAutoScroll } from "@/features/read-aloud/use-reading-auto-scroll"
 
 import { ResultBottomBar } from "./ResultBottomBar"
@@ -44,15 +45,17 @@ const CONTENT_BOTTOM_SPACE = 32
  * - 本文は解答画面と同じ部品で、単語のカード・段落の「訳」・長押しの和訳・読み上げが使える。
  *   調べた単語・聞いた段落は記録しない（onLookupWord・onBlockListened を渡さない）。開いただけでは再生しない
  * - 読み上げのミニプレーヤーは下端の操作（もう一度解く・次の問題を解く）の上に浮かべる
+ * - 読み上げの Pro だけの使い方（速度の変更・段落ごとの再生・単語の追従）は、今のプランで使えるときだけ出す
  */
 export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   const readerRef = useRef<FlatList<AttemptBlock>>(null)
   const lookupDictionary = useDictionaryLookup()
   const { closeWordCard, showWordCard, wordCard } = useWordCard()
   const { blocks, questions } = result
-  const readAloud = useReadAloud({ attemptId: result.id, blocks })
+  const readAloudEntitlements = useReadAloudEntitlements()
+  const readAloud = useReadAloud({ attemptId: result.id, blocks, canChangeRate: readAloudEntitlements.can_change_playback_rate })
   const { playBlock: playReadAloudBlock } = readAloud
-  const autoScroll = useReadingAutoScroll(readerRef, readAloud.playback?.blockIndex ?? null)
+  const autoScroll = useReadingAutoScroll(readerRef, readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
 
   /**
@@ -140,8 +143,8 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloud.reading,
-    onPlayBlock: playBlock,
+    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
+    onPlayBlock: readAloudEntitlements.can_play_by_paragraph ? playBlock : null,
   }
 
   /**
@@ -183,10 +186,11 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
           * body は下端の操作の上で終わるので、その上に浮かぶ。単語のカード（zIndex 35）より下に重ねる
           */}
         <View style={styles.readAloudWrapper}>
-          {readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onPress={resumeFollowing} />}
+          {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onPress={resumeFollowing} />}
           <ReadAloudBar
             availability={readAloud.availability}
             blocks={blocks}
+            canChangeRate={readAloudEntitlements.can_change_playback_rate}
             playback={readAloud.playback}
             progress={readAloud.progress}
             rate={readAloud.rate}

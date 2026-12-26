@@ -65,7 +65,10 @@ export const describeXpBreakdownSummary = ({
 }): string => {
   const breakdownTexts = buildXpBreakdownLines(breakdown).map(line => `${line.label} +${formatXpAmount(line.amount)}`)
   const earnedText = breakdownTexts.length > 0 ? breakdownTexts.join("、") : "この回で得た XP はありません"
-  return total === null ? earnedText : `${earnedText}（累計 ${formatXpAmount(total)} XP）`
+  /**
+   * 括弧の中（「累計」・数・「XP」）は改行しない空白でつなぎ、「XP）」だけや「30 XP）」だけが次の行に落ちないようにする
+   */
+  return total === null ? earnedText : `${earnedText}（累計\u00a0${formatXpAmount(total)}\u00a0XP）`
 }
 
 export const forTesting = { buildXpBreakdownLines }

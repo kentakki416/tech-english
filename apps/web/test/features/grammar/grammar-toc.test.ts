@@ -83,9 +83,9 @@ describe("grammar-toc", () => {
       expect(buildGrammarChapterHref("sentence-core")).toBe("/grammar/sentence-core")
     })
 
-    it("番号は章の番号と節の番号、所要時間は「約 N 分」", () => {
+    it("番号は章の番号と節の番号、所要時間は「約 N 分」（間は改行しない空白）", () => {
       expect(formatGrammarSectionNumber(6, 1)).toBe("6-1")
-      expect(formatGrammarMinutes(9)).toBe("約 9 分")
+      expect(formatGrammarMinutes(9)).toBe("約\u00a09\u00a0分")
     })
 
     it("2 つ目の章の節も、章と章の中の位置が分かる", () => {
@@ -313,7 +313,7 @@ describe("grammar-toc（章の進み）", () => {
     describe("正常系", () => {
       it("未着手は「始める」で最初の節へ", () => {
         expect(resolveGrammarChapterPrimaryAction(passive, buildGrammarProgress({}))).toEqual({
-          caption: "6-1 受動態の基本・約 9 分",
+          caption: "6-1 受動態の基本・約\u00a09\u00a0分",
           href: "/grammar/passive-voice/basics",
           label: "始める",
         })
@@ -328,7 +328,7 @@ describe("grammar-toc（章の進み）", () => {
 
       it("全部の節が完了で章末テストを受けていなければ「章末テストを受ける」", () => {
         expect(resolveGrammarChapterPrimaryAction(passive, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS }))).toEqual({
-          caption: "章末テスト：受動態・9 問・約 10 分",
+          caption: "章末テスト：受動態・9 問・約\u00a010\u00a0分",
           href: "/grammar/passive-voice/test",
           label: "章末テストを受ける",
         })
@@ -342,7 +342,7 @@ describe("grammar-toc（章の進み）", () => {
       it("全部の節が完了で章末テストが不合格なら「章末テストを受け直す」で章末テストへ。下の行は最高点と所要時間", () => {
         const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }] })
         expect(resolveGrammarChapterPrimaryAction(passive, progress)).toEqual({
-          caption: "章末テスト 最高 3 / 9（約 10 分）",
+          caption: "章末テスト 最高 3 / 9（約\u00a010\u00a0分）",
           href: "/grammar/passive-voice/test",
           label: "章末テストを受け直す",
         })
@@ -450,7 +450,7 @@ describe("grammar-toc（章の進み）", () => {
     it("合格の印がまだの章があれば、その章末テストを受け直す", () => {
       const retakeTest = { bestScore: "最高 3 / 9", chapterLabel: "第 6 章 受動態", chapterNumber: 6, href: "/grammar/passive-voice/test", minutes: 10 }
       expect(resolveGrammarStepAfterAllChapters(retakeTest, true)).toEqual({
-        caption: "合格の印がまだです（最高 3 / 9、約 10 分）",
+        caption: "合格の印がまだです（最高 3 / 9、約\u00a010\u00a0分）",
         href: "/grammar/passive-voice/test",
         label: "章末テストを受け直す",
         title: "第 6 章 受動態 章末テスト",

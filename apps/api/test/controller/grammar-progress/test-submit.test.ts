@@ -1,8 +1,12 @@
 import request from "supertest"
 
 import { and, eq, grammarActivities, grammarSectionProgress, learningPathCompletions } from "@repo/db"
+import { getWeekRange } from "@repo/domain"
 
-import { createTestUser } from "../helper"
+import { insertUserGoal } from "../../fixture/learning-record"
+import { insertReadPassage, insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
+import { insertWeeklyMission, selectWeeklyMissions } from "../../fixture/weekly-mission"
+import { createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 import { answerSectionCorrectly, completeSectionWithCorrectAnswers, createGrammarProgressTestApp } from "./app"
@@ -125,6 +129,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         rewards: {
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+          weekly_mission: null,
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "grammar_test_completed" },
@@ -156,6 +161,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [ALPHA_TEST_TILE] },
         streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: { breakdown: [{ amount: 10, count: 1, kind: "grammar_test_completed" }, UNIT_COMPLETED_XP], earned: 30 },
       })
       expect(await countPathRows(user.id)).toBe(3)
@@ -343,6 +349,55 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       const res = await request(app).post("/api/grammar-progress/tests/alpha").send(buildSubmitRequestBody(7))
 
       expect(res.status).toBe(401)
+    })
+  })
+})
+
+describe("POST /api/grammar-progress/tests/:chapter_key（週のミッション）", () => {
+  describe("正常系", () => {
+    it("予定のあるユーザーの今週の最初の採点で週のミッションの行を作り、文法の課題は残り 2 つ（alpha.one と alpha.two）+ 今週の 1 つまでにする", async () => {
+      const { token, user } = await createTestUser()
+      await insertUserGoal(user.id)
+
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(7))
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toBeNull()
+      expect(await selectWeeklyMissions(user.id)).toMatchObject([{
+        completedAt: null,
+        grammarTarget: 2,
+        readingTarget: 2,
+        vocabularyTarget: 20,
+        weekStart: getWeekRange(formatToday(user.timezone)).start,
+      }])
+    })
+
+    it("課題の残りが文法 1 つなら、その採点で達成し、報酬の weekly_mission で救済が増えたことを返す", async () => {
+      const { token, user } = await createTestUser()
+      const today = formatToday(user.timezone)
+      await insertUserGoal(user.id)
+      await insertWeeklyMission(user.id, getWeekRange(today).start, { grammar: 1, reading: 1, vocabulary: 1 })
+      await insertReadPassage(user.id, `${today}T03:00:00.000Z`)
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      await insertVocabularyReview(user.id, card.id, { studyDate: today })
+      const body = buildSubmitRequestBody(7)
+
+      const res = await submitGrammarTest(token, body)
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
+      expect(await selectWeeklyMissions(user.id)).toMatchObject([{ completedActivityKey: `grammar_test_submission:${body.client_activity_id}` }])
+    })
+  })
+
+  describe("異常系", () => {
+    it("予定の無いユーザーの採点では、週のミッションの行を作らない", async () => {
+      const { token, user } = await createTestUser()
+
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(7))
+
+      expect(res.status).toBe(200)
+      expect(await selectWeeklyMissions(user.id)).toEqual([])
     })
   })
 })

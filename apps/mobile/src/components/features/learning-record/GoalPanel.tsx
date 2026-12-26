@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import type { GetUserStatsResponse } from "@repo/api-schema"
 
 import { appStyles } from "@/components/ui/app-styles"
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 
 type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
 
@@ -11,6 +11,17 @@ type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
  * 週の目標の線を目標値の数だけ並べる上限（問題数のとき）。超えたら 1 本の線を進捗の割合で塗る（web と同じ）
  */
 const SEGMENTED_TARGET_MAX = 10
+
+/**
+ * 「編集」と「目標を設定する」の文字の行の高さ
+ */
+const EDIT_LINE_HEIGHT = 18
+const LINK_LINE_HEIGHT = 21
+
+/**
+ * 「目標を設定する」の上の間
+ */
+const LINK_MARGIN_TOP = 10
 
 /**
  * 目標に、目標の文・目標日・週の目標のどれかが入っているか。どれも空なら目標が無いのと同じに扱う（設定画面ですべて空欄にして保存した場合）
@@ -60,14 +71,14 @@ export function GoalPanel({ goal, onEdit }: { goal: GetUserStatsResponse["goal"]
     <View style={styles.section}>
       <View style={styles.rowBetween}>
         <Text style={appStyles.caption}>目標</Text>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={onEdit}>
-          <Text style={appStyles.caption}>編集</Text>
+        <Pressable accessibilityRole="button" style={styles.editTouchArea} onPress={onEdit}>
+          <Text style={[appStyles.caption, styles.editText]}>編集</Text>
         </Pressable>
       </View>
       {goal === null || !hasGoalContent(goal) ? (
         <>
           <Text style={styles.faintText}>目標はまだありません。</Text>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={onEdit}>
+          <Pressable accessibilityRole="button" style={styles.linkTouchArea} onPress={onEdit}>
             <Text style={styles.link}>目標を設定する</Text>
           </Pressable>
         </>
@@ -96,6 +107,19 @@ const styles = StyleSheet.create({
   daysLeft: {
     color: THEME_COLORS.fg,
   },
+  editText: {
+    lineHeight: EDIT_LINE_HEIGHT,
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  editTouchArea: {
+    alignItems: "flex-end",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - EDIT_LINE_HEIGHT) / 2,
+    minWidth: MIN_TOUCH_SIZE,
+  },
   faintText: {
     color: THEME_COLORS.fgFaint,
     fontSize: 12,
@@ -110,12 +134,25 @@ const styles = StyleSheet.create({
   link: {
     color: THEME_COLORS.amber,
     fontSize: 14,
-    marginTop: 10,
+    lineHeight: LINK_LINE_HEIGHT,
   },
+  /**
+   * 並びの中では上の間と文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  linkTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginBottom: -(MIN_TOUCH_SIZE - LINK_LINE_HEIGHT) / 2,
+    marginTop: LINK_MARGIN_TOP - (MIN_TOUCH_SIZE - LINK_LINE_HEIGHT) / 2,
+  },
+  /**
+   * 「編集」の押せる範囲が下の行にはみ出すので、下の行より上に重ねる
+   */
   rowBetween: {
     alignItems: "baseline",
     flexDirection: "row",
     justifyContent: "space-between",
+    zIndex: 1,
   },
   section: {
     padding: 16,

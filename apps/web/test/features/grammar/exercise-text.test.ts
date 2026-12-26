@@ -8,6 +8,7 @@ import {
   describeGrammarAnswer,
   describeMissingAnswer,
   EMPTY_EXERCISE_DRAFT,
+  fillBlanksWithCorrectAnswer,
   forTesting,
   isAnswerForExercise,
   isJapaneseText,
@@ -16,7 +17,9 @@ import {
   removeReorderToken,
   restoreExerciseDraft,
   restoreReorderPlacement,
+  type SentenceExercise,
   splitSentenceAtBlank,
+  splitSentenceAtBlanks,
 } from "@/features/grammar/exercise-text"
 
 const { hasFillBlankAnswerText, listJapaneseInputCharacters } = forTesting
@@ -57,6 +60,21 @@ describe("splitSentenceAtBlank", () => {
   describe("異常系", () => {
     it("空所が無ければ null", () => {
       expect(splitSentenceAtBlank("The old API keys will be revoked on March 1.")).toBeNull()
+    })
+  })
+})
+
+describe("splitSentenceAtBlanks", () => {
+  describe("正常系", () => {
+    it("空所の前後の文字に分け、要素は空所の数より 1 つ多い", () => {
+      expect(splitSentenceAtBlanks("I found ____ bug. ____ bug only happens.")).toEqual(["I found ", " bug. ", " bug only happens."])
+      expect(splitSentenceAtBlanks("an error ____.")).toEqual(["an error ", "."])
+    })
+  })
+
+  describe("境界値", () => {
+    it("空所が無ければ文だけの 1 要素", () => {
+      expect(splitSentenceAtBlanks("The old API keys will be revoked on March 1.")).toEqual(["The old API keys will be revoked on March 1."])
     })
   })
 })
@@ -240,6 +258,7 @@ describe("describeGrammarAnswer", () => {
 
 describe("buildChoiceAnswerView", () => {
   const choices = ["throws", "is thrown", "is throwing", "has thrown"]
+  const pairedChoices = ["the / A", "a / The", "a / A", "the / The"]
   /**
    * 4 択の問題（正解は 1 番目）に choiceIndex で答えたときの、答えの帯の内容を作る
    */
@@ -252,18 +271,115 @@ describe("buildChoiceAnswerView", () => {
 
   describe("正常系", () => {
     it("採点の前は選んだ選択肢（元の 0 番目も）を空所に入れる", () => {
-      expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: 0 })).toEqual({ answeredIndex: null, blankChoice: "throws", blankTone: "open", correctIndex: null })
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: null, selectedIndex: 0 })).toEqual({ answeredIndex: null, blankTones: ["open"], blankWords: ["throws"], correctIndex: null })
     })
 
     it("採点の後は答えた選択肢を空所に入れ、正解なら correct、不正解なら wrong", () => {
-      expect(buildChoiceAnswerView({ choices, feedback: buildFeedback(1), selectedIndex: 1 })).toEqual({ answeredIndex: 1, blankChoice: "is thrown", blankTone: "correct", correctIndex: 1 })
-      expect(buildChoiceAnswerView({ choices, feedback: buildFeedback(0), selectedIndex: 0 })).toEqual({ answeredIndex: 0, blankChoice: "throws", blankTone: "wrong", correctIndex: 1 })
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: buildFeedback(1), selectedIndex: 1 })).toEqual({ answeredIndex: 1, blankTones: ["correct"], blankWords: ["is thrown"], correctIndex: 1 })
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: buildFeedback(0), selectedIndex: 0 })).toEqual({ answeredIndex: 0, blankTones: ["wrong"], blankWords: ["throws"], correctIndex: 1 })
+    })
+
+    it("空所が 2 つなら、選択肢を / で区切った語を空所の順に入れる", () => {
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: null, selectedIndex: 1 }).blankWords).toEqual(["a", "The"])
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: buildFeedback(0), selectedIndex: 0 }).blankWords).toEqual(["the", "A"])
+    })
+
+    it("空所が 2 つなら、採点の前はどの空所も open", () => {
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: null, selectedIndex: 2 }).blankTones).toEqual(["open", "open"])
+    })
+
+    it("空所が 2 つで答えた後は、空所ごとに正解の選択肢の語と比べて色を付ける", () => {
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: buildFeedback(1), selectedIndex: 1 }).blankTones).toEqual(["correct", "correct"])
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: buildFeedback(2), selectedIndex: 2 }).blankTones).toEqual(["correct", "wrong"])
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: buildFeedback(3), selectedIndex: 3 }).blankTones).toEqual(["wrong", "correct"])
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: buildFeedback(0), selectedIndex: 0 }).blankTones).toEqual(["wrong", "wrong"])
+    })
+
+    it("空所が 1 つなら、/ を含む選択肢も区切らずに入れる", () => {
+      expect(buildChoiceAnswerView({ blankCount: 1, choices: ["and/or"], feedback: null, selectedIndex: 0 }).blankWords).toEqual(["and/or"])
     })
   })
 
   describe("異常系", () => {
     it("未選択なら空所は空", () => {
-      expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: null }).blankChoice).toBeNull()
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: null, selectedIndex: null }).blankWords).toBeNull()
+    })
+
+    it("空所が 2 つ以上で、区切った数が空所の数と違うか空の語があれば、どの空所にも入れない", () => {
+      const mismatchedChoices = ["a", "a / an / the", "a / ", "the / The"]
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: mismatchedChoices, feedback: null, selectedIndex: 0 }).blankWords).toBeNull()
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: mismatchedChoices, feedback: null, selectedIndex: 1 }).blankWords).toBeNull()
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: mismatchedChoices, feedback: null, selectedIndex: 2 }).blankWords).toBeNull()
+    })
+
+    it("空所が 2 つで、答えた選択肢か正解の選択肢を空所ごとに分けられなければ、答えた後はどの空所も wrong", () => {
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: ["a", "a / The", "a / A", "the / The"], feedback: buildFeedback(0), selectedIndex: 0 }).blankTones).toEqual(["wrong", "wrong"])
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: ["a / A", "a The", "the / A", "the / The"], feedback: buildFeedback(0), selectedIndex: 0 }).blankTones).toEqual(["wrong", "wrong"])
+    })
+
+    it("空所が無ければ、選んでも空所に入れる語も色も無い", () => {
+      expect(buildChoiceAnswerView({ blankCount: 0, choices, feedback: null, selectedIndex: 0 })).toMatchObject({ blankTones: [], blankWords: null })
+    })
+  })
+})
+
+describe("fillBlanksWithCorrectAnswer", () => {
+  const oneBlankChoice: SentenceExercise = { ...BASE, choices: ["throws", "is thrown", "is throwing", "has thrown"], key: "error-thrown", sentence: "If the file cannot be found, an error ____.", type: "choice" }
+  const twoBlankChoice: SentenceExercise = {
+    ...BASE,
+    choices: ["the / A", "a / The", "a / A", "the / The"],
+    key: "a-then-the",
+    sentence: "I found ____ bug in the parser. ____ bug only happens with empty files.",
+    type: "choice",
+  }
+  const fillBlank: SentenceExercise = { ...BASE, key: "handler-called", sentence: "The `onChange` handler ____ (call) every time.", type: "fill_blank" }
+
+  describe("正常系", () => {
+    it("空所が 1 つの 4 択は、正しい選択肢をそのまま空所に入れる", () => {
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { choice_index: 1, type: "choice" }, exercise: oneBlankChoice }))
+        .toEqual({ blanks: [{ segmentAfter: ".", word: "is thrown" }], firstSegment: "If the file cannot be found, an error " })
+    })
+
+    it("空所が 2 つの 4 択は、正しい選択肢を / で区切った語を空所の順に入れる", () => {
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { choice_index: 1, type: "choice" }, exercise: twoBlankChoice })).toEqual({
+        blanks: [{ segmentAfter: " bug in the parser. ", word: "a" }, { segmentAfter: " bug only happens with empty files.", word: "The" }],
+        firstSegment: "I found ",
+      })
+    })
+
+    it("穴埋めは、正しい答えの文字を空所に入れる", () => {
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: "is called", type: "fill_blank" }, exercise: fillBlank }))
+        .toEqual({ blanks: [{ segmentAfter: " (call) every time.", word: "is called" }], firstSegment: "The `onChange` handler " })
+    })
+  })
+
+  describe("異常系", () => {
+    it("正しい選択肢を空所ごとに分けられなければ、文を ____ のまま出す", () => {
+      const mismatched: SentenceExercise = { ...twoBlankChoice, choices: ["the / A", "a", "a / A", "the / The"] }
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { choice_index: 1, type: "choice" }, exercise: mismatched }))
+        .toEqual({ blanks: [], firstSegment: "I found ____ bug in the parser. ____ bug only happens with empty files." })
+    })
+
+    it("正しい選択肢の番号が選択肢に無い・答えの形式が問題と違う・穴埋めの正しい答えが空白だけなら、文を ____ のまま出す", () => {
+      const unfilled = { blanks: [], firstSegment: "If the file cannot be found, an error ____." }
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { choice_index: 4, type: "choice" }, exercise: oneBlankChoice })).toEqual(unfilled)
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: "is thrown", type: "fill_blank" }, exercise: oneBlankChoice })).toEqual(unfilled)
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: " ", type: "fill_blank" }, exercise: fillBlank }))
+        .toEqual({ blanks: [], firstSegment: "The `onChange` handler ____ (call) every time." })
+    })
+
+    it("穴埋めの文に空所が 2 つあれば、文を ____ のまま出す", () => {
+      const twoBlankFill: SentenceExercise = { ...fillBlank, sentence: "____ handler ____ (call) every time." }
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: "is called", type: "fill_blank" }, exercise: twoBlankFill }))
+        .toEqual({ blanks: [], firstSegment: "____ handler ____ (call) every time." })
+    })
+  })
+
+  describe("境界値", () => {
+    it("文に空所が無ければ、文をそのまま出す", () => {
+      const noBlank: SentenceExercise = { ...oneBlankChoice, sentence: "The old API keys will be revoked on March 1." }
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { choice_index: 1, type: "choice" }, exercise: noBlank }))
+        .toEqual({ blanks: [], firstSegment: "The old API keys will be revoked on March 1." })
     })
   })
 })

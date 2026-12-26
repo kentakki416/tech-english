@@ -55,8 +55,10 @@ describe("getUserPlan", () => {
           checkout: CHECKOUT_AVAILABLE,
           endsAt: null,
           entitlements: getEntitlements("free"),
+          isPromoOnlyPro: false,
           plan: "free",
           plans: ALL_PLANS,
+          shouldShowPromoEndingNotice: false,
           subscription: null,
           usage: { dailyNewPassages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
         },
@@ -87,7 +89,7 @@ describe("getUserPlan", () => {
       })
     })
 
-    it("Pro の行があれば Pro で、上限は null。今日の新しい問題も数える", async () => {
+    it("Pro の行があれば Pro で、上限は null。今日の新しい問題も数える。手で付けた Pro の間は申し込みを始められない（manualPro）", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
       repo.readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(3)
@@ -97,11 +99,13 @@ describe("getUserPlan", () => {
       expect(result).toEqual({
         ok: true,
         value: {
-          checkout: CHECKOUT_AVAILABLE,
+          checkout: { ...CHECKOUT_AVAILABLE, blockReason: "manualPro" },
           endsAt: null,
           entitlements: getEntitlements("pro"),
+          isPromoOnlyPro: false,
           plan: "pro",
           plans: ALL_PLANS,
+          shouldShowPromoEndingNotice: false,
           subscription: null,
           usage: { dailyNewPassages: { limit: null, used: 3 } },
         },
@@ -118,7 +122,7 @@ describe("getUserPlan", () => {
       expect(result.ok && result.value).toMatchObject({ endsAt, plan: "pro" })
     })
 
-    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、申し込みは期間の終わりまで始められない（promoPeriod）", async () => {
+    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、全員 Pro の期間だけで Pro とし、申し込みは期間の終わりまで始められない（promoPeriod）", async () => {
       const repo = setup()
       const promoProUntil = new Date("2027-01-31T00:00:00.000Z")
 
@@ -127,9 +131,30 @@ describe("getUserPlan", () => {
       expect(result.ok && result.value).toMatchObject({
         checkout: { blockReason: "promoPeriod", isYearlyTrialAvailable: true, promoEndsAt: promoProUntil },
         endsAt: promoProUntil,
+        isPromoOnlyPro: true,
         plan: "pro",
+        shouldShowPromoEndingNotice: false,
         usage: { dailyNewPassages: { limit: null, used: 0 } },
       })
+    })
+
+    it("全員 Pro の期間だけで Pro で、期間の終わりまで 14 日以内なら、終わりの知らせを出す", async () => {
+      const repo = setup()
+      const promoProUntil = new Date("2026-10-24T15:30:00.000Z")
+
+      const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
+
+      expect(result.ok && result.value).toMatchObject({ isPromoOnlyPro: true, shouldShowPromoEndingNotice: true })
+    })
+
+    it("期間の終わりまで 14 日以内でも、手で付けた Pro の行で Pro なら、終わりの知らせを出さない", async () => {
+      const repo = setup()
+      const promoProUntil = new Date("2026-10-24T15:30:00.000Z")
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
+
+      const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
+
+      expect(result.ok && result.value).toMatchObject({ isPromoOnlyPro: false, shouldShowPromoEndingNotice: false })
     })
 
     it("決済の購読があれば、その状態・支払いの期間の単位・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない（subscriptionOngoing）", async () => {
@@ -155,13 +180,29 @@ describe("getUserPlan", () => {
       expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id)
     })
 
-    it("手で付けた Pro の行は、決済の購読として返さない", async () => {
+    it("全員 Pro の期間の中でも、決済の購読が支払い中なら、申し込めない理由は subscriptionOngoing（期間の終わりは返す）", async () => {
+      const repo = setup()
+      const promoProUntil = new Date("2027-01-31T00:00:00.000Z")
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "month",
+        endsAt: new Date("2026-11-17T00:00:00.000Z"),
+        source: "stripe",
+        status: "active",
+        stripeSubscriptionId: "sub_1",
+      }))
+
+      const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
+
+      expect(result.ok && result.value).toMatchObject({ checkout: { blockReason: "subscriptionOngoing", promoEndsAt: promoProUntil }, isPromoOnlyPro: false })
+    })
+
+    it("手で付けた期限つきの Pro の行は、決済の購読として返さず、期限の前は申し込みを始められない（manualPro）", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: new Date("2027-01-31T00:00:00.000Z") }))
 
       const result = await getUserPlan(USER.id, repo, DEPS)
 
-      expect(result.ok && result.value).toMatchObject({ checkout: CHECKOUT_AVAILABLE, subscription: null })
+      expect(result.ok && result.value).toMatchObject({ checkout: { ...CHECKOUT_AVAILABLE, blockReason: "manualPro" }, subscription: null })
     })
   })
 
@@ -178,13 +219,14 @@ describe("getUserPlan", () => {
       expect(repo.readingAttemptRepository.countNewPassagesStartedOn).not.toHaveBeenCalled()
     })
 
-    it("期限を過ぎた行は Free", async () => {
+    it("期限を過ぎた行は Free で、申し込みを始められる", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: new Date("2026-10-10T15:30:00.000Z") }))
 
       const result = await getUserPlan(USER.id, repo, DEPS)
 
       expect(result.ok && result.value).toMatchObject({
+        checkout: CHECKOUT_AVAILABLE,
         endsAt: null,
         plan: "free",
         usage: { dailyNewPassages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },

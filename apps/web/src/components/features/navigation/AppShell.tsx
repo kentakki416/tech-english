@@ -49,7 +49,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <header className="sticky top-0 z-30 flex h-(--nav-bar-h) items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md sm:hidden" id={TOP_NAV_BAR_ID}>
-        <Wordmark />
+        {/**
+          * 右の連続学習日数と XP は桁で幅が変わり、ロゴの文字を出すと狭い幅で「tech- / english」と折れるので、幅に依らずロゴは印だけにする
+          */}
+        <Wordmark isTextHidden />
         <div className="ml-auto">
           <Suspense fallback={<NavStatusPlaceholder layout="top" />}>
             <NavStatus layout="top" />

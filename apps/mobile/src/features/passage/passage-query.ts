@@ -3,7 +3,7 @@ import type { GetPassageListQueryString } from "@repo/api-schema"
 import { buildQueryString } from "@/libs/query-string"
 
 /**
- * 絞り込みの条件（問題一覧の API・ランダムに 1 問で共通）
+ * 絞り込みの条件（読解の一覧の API・ランダムに 1 問で共通）
  */
 export type PassageFilterQuery = {
   difficulty: GetPassageListQueryString["difficulty"]
@@ -20,7 +20,7 @@ export const EMPTY_PASSAGE_FILTER: PassageFilterQuery = {
 }
 
 /**
- * 問題一覧の絞り込みの条件（未挑戦のみ・難易度・タグ）が 1 つでも付いているかを判定する
+ * 読解の一覧の絞り込みの条件（未挑戦のみ・難易度・タグ）が 1 つでも付いているかを判定する
  */
 export const isPassageFilterActive = (filter: PassageFilterQuery): boolean =>
   filter.unattemptedOnly || filter.difficulty.length > 0 || filter.tag.length > 0

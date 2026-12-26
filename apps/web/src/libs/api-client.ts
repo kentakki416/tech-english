@@ -2,6 +2,7 @@ import { env } from "@/env"
 
 import { getAccessToken } from "./auth"
 import { resolveDevApiDelayMs, waitForDevApiDelay } from "./dev-api-delay"
+import { buildWebClientIpHeaders } from "./web-client-ip"
 
 const API_BASE_URL = env.API_URL
 
@@ -27,13 +28,15 @@ export class ApiClientError extends Error {
 }
 
 /**
- * api へのリクエストの header を作る。cookie に access token があれば Authorization（Bearer）を付け、Content-Type を JSON にし、extra で上書きする
+ * api へのリクエストの header を作る。cookie に access token があれば Authorization（Bearer）を付け、Content-Type を JSON にし、
+ * 利用者の IP を渡す header（buildWebClientIpHeaders）を付け、extra で上書きする
  */
 const buildHeaders = async (extra?: HeadersInit): Promise<HeadersInit> => {
   const accessToken = await getAccessToken()
   return {
     ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     "Content-Type": "application/json",
+    ...(await buildWebClientIpHeaders()),
     ...extra,
   }
 }

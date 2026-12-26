@@ -53,7 +53,7 @@ const checkoutBlockedError = (reason: CheckoutBlockReason) =>
  * 申し込み（Stripe Checkout）を始める。Checkout の画面の URL と、年額の無料体験を付けたか・その体験の終わり（無ければ null）を返す。
  * 顧客が無ければ Stripe に作って覚え、年額の体験は 1 人 1 回（体験を使った記録が DB にも Stripe の購読にも無いときだけ付ける）。
  * ユーザーの行をロックした中で、顧客の開いている Checkout を閉じ、Stripe の購読も見てから作る。完了の画面の URL には Session の ID が付く。
- * 決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
+ * 決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か手で付けた Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
  */
 export const createCheckoutSession = async (
   userId: number,

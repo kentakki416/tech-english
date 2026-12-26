@@ -2,13 +2,15 @@ import type { Metadata } from "next"
 
 import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { AdSlot } from "@/components/features/ad/AdSlot"
+import { BottomNotice } from "@/components/features/home/BottomNotice"
 import { ResumeAttemptNotice } from "@/components/features/home/ResumeAttemptNotice"
 import { TodayPanel } from "@/components/features/home/TodayPanel"
 import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 import { PathBoard } from "@/components/features/path/PathBoard"
 import { PathBoardEmpty } from "@/components/features/path/PathBoardEmpty"
 import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavailable"
-import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
+import { RESCUE_NOTICE_STORAGE_KEY } from "@/components/features/streak/rescue-notice-store"
+import { ButtonLink } from "@/components/ui/Button"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
@@ -30,6 +32,8 @@ import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
 import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
+import { getUserPlan } from "@/features/plan/get-user-plan"
+import { buildPlanPageHref, describePromoEndingNotice } from "@/features/plan/plan-page"
 import { buildRescueNoticeMessage, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
@@ -42,6 +46,11 @@ export const metadata: Metadata = {
 }
 
 /**
+ * 値は最後に知らせた全員 Pro の期間の終わり（プランの `ends_at`）。期間を延ばして終わりが変われば、また知らせる
+ */
+const PROMO_ENDING_NOTICE_STORAGE_KEY = "tech-english:promo-ending-notice"
+
+/**
  * 文法の目次と自分の文法の進みを取得し、見える章をすべて終えた後の章末テストの受け直しの行き先を返す（無ければ null）
  */
 const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
@@ -51,19 +60,22 @@ const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
 
 /**
  * ホームの頁。今日の記録のパネル（連続学習日数・今日の目安・週の目標と今週の予定・単語の復習・挑戦中の読解の再開の知らせ。予定が無ければ予定を決めるカード）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
- * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する
+ * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する。
+ * 画面の下には、救済が効いた後の知らせか、api が全員 Pro の期間の終わりの知らせを出すとした人への終わる日時の知らせ（プランの画面へのリンク付き）を 1 つだけ出す
  */
 export default async function HomePage() {
   /**
    * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
-   * ボードの場所に読み込めなかったことを出すだけにする。ユーザーは夜のルミの姿勢を決めるタイムゾーンにだけ使うので、取れなければルミを `idle` にする
+   * ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢と、全員 Pro の期間の終わりの日時）にだけ使うので、
+   * 取れなければルミを `idle` にし、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
    */
-  const [userStats, vocabularySummary, inProgressAttempts, path, user] = await Promise.all([
+  const [userStats, vocabularySummary, inProgressAttempts, path, user, userPlan] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
     attemptApi.getInProgressList().catch(() => null),
     pathApi.get().catch(() => null),
     getUser().catch(ignoreUnlessNavigation),
+    getUserPlan().catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
 
   /**
@@ -109,6 +121,7 @@ export default async function HomePage() {
    * どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
    */
   const rescuedDates = findRecentRescuedDates(userStats.streak)
+  const promoEndingNotice = user && userPlan && describePromoEndingNotice(userPlan, user.timezone)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
@@ -128,6 +141,7 @@ export default async function HomePage() {
           today={userStats.today}
           vocabularyDueCount={vocabularyDueCount}
           weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
+          weeklyMission={userStats.weekly_mission}
           weeklyPlan={userStats.weekly_plan}
         />
         {/**
@@ -160,14 +174,29 @@ export default async function HomePage() {
         )}
       </div>
       {/**
-        * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない
+        * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない。
+        * ボードが避ける下の知らせは 1 つだけなので、両方あるときは救済を出す。救済の知らせは救済の後の数日しか出せないが、全員 Pro の期間の終わりの知らせは終わる日まで出せる。
+        * 開いたまま切り替わったときに、前の知らせの閉じた状態を引き継がず、前の知らせを覚え損ねないよう、key で別の部品にする
         */}
-      {rescuedDates.length > 0 && (
-        <StreakRescueNotice
-          message={buildRescueNoticeMessage({ available: rescues.available, recentDays: userStats.streak.recent_days, rescuedDates })}
-          rescuedDate={rescuedDates.at(-1) ?? ""}
-        />
-      )}
+      {rescuedDates.length > 0
+        ? (
+          <BottomNotice
+            key={RESCUE_NOTICE_STORAGE_KEY}
+            marker={<span aria-hidden className="mt-2 size-2 shrink-0 rotate-45 rounded-[1px] bg-select" />}
+            message={buildRescueNoticeMessage({ available: rescues.available, recentDays: userStats.streak.recent_days, rescuedDates })}
+            seenStorageKey={RESCUE_NOTICE_STORAGE_KEY}
+            seenValue={rescuedDates.at(-1) ?? ""}
+          />
+        )
+        : promoEndingNotice && (
+          <BottomNotice
+            key={PROMO_ENDING_NOTICE_STORAGE_KEY}
+            action={<ButtonLink href={buildPlanPageHref("promo_ending_notice")} size="sm" variant="secondary">プランを見る</ButtonLink>}
+            message={promoEndingNotice}
+            seenStorageKey={PROMO_ENDING_NOTICE_STORAGE_KEY}
+            seenValue={userPlan?.ends_at ?? ""}
+          />
+        )}
     </main>
   )
 }

@@ -6,6 +6,7 @@ import { authGoogleResponseSchema } from "@repo/api-schema"
 import { env } from "@/env"
 import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { OAUTH_STATE_COOKIE, setAuthCookies } from "@/libs/auth"
+import { buildWebClientIpHeaders } from "@/libs/web-client-ip"
 
 /**
  * Google のログインから戻ったときに、cookie の state と照合して code を api で検証し、返ってきた access token と refresh token を cookie に保存してホーム（初めてのユーザーは初回の設定）へ移す。
@@ -38,7 +39,7 @@ export const GET = async (req: NextRequest) => {
       code,
       redirect_uri: `${env.NEXT_PUBLIC_APP_URL}/api/auth/callback/google`,
     }),
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await buildWebClientIpHeaders()) },
     method: "POST",
   }).catch(() => null)
 

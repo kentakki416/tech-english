@@ -83,11 +83,11 @@ describe("ButtonLink", () => {
   describe("正常系", () => {
     it("リンクとして描き、Tab でフォーカスが移る", async () => {
       const user = userEvent.setup()
-      render(<ButtonLink href="/passages">問題一覧</ButtonLink>)
+      render(<ButtonLink href="/passages">読解の一覧</ButtonLink>)
 
       await user.tab()
 
-      const link = screen.getByRole("link", { name: "問題一覧" })
+      const link = screen.getByRole("link", { name: "読解の一覧" })
       expect(link.getAttribute("href")).toBe("/passages")
       expect(link).toBe(document.activeElement)
     })

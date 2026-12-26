@@ -6,10 +6,13 @@ import { addDaysToDate, getWeekRange } from "@repo/domain"
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
+import { DrizzleGrammarProgressRepository } from "../../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarActivity, insertGrammarAnswer, insertGrammarProgress } from "../../fixture/grammar-progress"
@@ -17,6 +20,7 @@ import { insertPathCompletion } from "../../fixture/learning-path"
 import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
+import { selectWeeklyMissions } from "../../fixture/weekly-mission"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -27,10 +31,14 @@ app.use(
   userRouter({
     stats: new UserStatsController(
       new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+      new DrizzleGrammarProgressRepository(testDb),
       new DrizzleLearningRecordRepository(testDb),
       new DrizzleStreakRescueRepository(testDb),
       new DrizzleUserGoalRepository(testDb),
       new DrizzleUserRepository(testDb),
+      new DrizzleUserSubscriptionRepository(testDb),
+      new DrizzleWeeklyMissionRepository(testDb),
+      null,
     ),
   }),
 )
@@ -48,7 +56,7 @@ afterAll(async () => {
 
 describe("GET /api/user/stats", () => {
   describe("正常系", () => {
-    it("200 で連続学習日数・目標の進捗・今週の予定と実績・累計・種類別の正答率・最近の挑戦を返す", async () => {
+    it("200 で連続学習日数・目標の進捗・今週の予定と実績・週のミッション・累計・種類別の正答率・最近の挑戦を返す（週のミッションの行は作らない）", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
       const yesterday = addDaysToDate(today, -1)
@@ -95,6 +103,7 @@ describe("GET /api/user/stats", () => {
           weekly_progress: Math.floor(weeklySeconds / 60),
           weekly_target: 90,
         },
+        has_study_record: true,
         no_assist: { accuracy_percent: 100, correct_count: 3, question_count: 3 },
         recent_attempts: [
           {
@@ -153,6 +162,19 @@ describe("GET /api/user/stats", () => {
         ],
         weakest_question_type: "detail",
         /**
+         * 今週の行は無いので、今の予定（週 90 分で段 2）と文法の残り（fixture の節 2 つと章末テスト）から課題を出す。読解の進みは今週の提出の数
+         */
+        weekly_mission: {
+          is_completed: false,
+          is_reached: false,
+          missions: [
+            { kind: "reading", progress: yesterday >= weekStart ? 2 : 1, target: 2 },
+            { kind: "vocabulary", progress: 0, target: 20 },
+            { kind: "grammar", progress: 0, target: 2 },
+          ],
+          rescue_earned: false,
+        },
+        /**
          * 予定は月・水・金に 30 分ずつ。目標は今週に保存したので、今週の月曜から予定の曜日を予定した日にする
          */
         weekly_plan: {
@@ -174,6 +196,7 @@ describe("GET /api/user/stats", () => {
          */
         xp: { this_week: 9 + (yesterday >= weekStart ? 25 : 0), total: 34 },
       })
+      expect(await selectWeeklyMissions(user.id)).toEqual([])
     })
 
     it("no_assist に読み上げだけを使った挑戦は入らず、最近の挑戦ではアシストありになる", async () => {
@@ -193,7 +216,7 @@ describe("GET /api/user/stats", () => {
         .toEqual(expect.arrayContaining([[3, true], [1, false]]))
     })
 
-    it("単語帳だけで続けた日も連続学習日数に入り、累計の学習時間に単語帳の秒数が入る", async () => {
+    it("単語帳だけで続けた日も学習したことに数え、連続学習日数に入り、累計の学習時間に単語帳の秒数が入る", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
       const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
@@ -203,11 +226,12 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
+      expect(res.body.has_study_record).toBe(true)
       expect(res.body.streak).toMatchObject({ current: 2, longest: 2 })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 90 })
     })
 
-    it("文法の節を完了した日も連続学習日数に入り、累計の学習時間に文法の秒数、XP に節の完了と 1 回目の正解が入る（完了した日で今週か決める）", async () => {
+    it("文法の節を完了した日も学習したことに数え、連続学習日数に入り、累計の学習時間に文法の秒数、XP に節の完了と 1 回目の正解が入る（完了した日で今週か決める）", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
       const lastSunday = addDaysToDate(getWeekRange(today).start, -1)
@@ -221,6 +245,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
+      expect(res.body.has_study_record).toBe(true)
       expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true, is_rescued: false })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 40 + 10 + 50 + 20 })
       expect(res.body.xp).toEqual({ this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
@@ -287,7 +312,7 @@ describe("GET /api/user/stats", () => {
       expect(res.body.xp).toEqual({ this_week: 0, total: 0 })
     })
 
-    it("まだ 1 問も解いていなければ、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
+    it("まだ何も学んでいなければ、学習したことが無く、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
       const { token } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
 
@@ -296,6 +321,7 @@ describe("GET /api/user/stats", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         goal: null,
+        has_study_record: false,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
         streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescue_earn_interval_days: 7, rescues_available: 0, rescues_max: 2 },
@@ -303,6 +329,7 @@ describe("GET /api/user/stats", () => {
         totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
         type_accuracy: expect.any(Array),
         weakest_question_type: null,
+        weekly_mission: null,
         weekly_plan: null,
         xp: { this_week: 0, total: 0 },
       })

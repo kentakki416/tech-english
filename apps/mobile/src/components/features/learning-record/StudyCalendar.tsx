@@ -21,6 +21,8 @@ type FetchedMonth = CalendarDay[] | "error"
  */
 type DayAttempts = { attempts: LearningRecordAttemptResponse[] | null, date: string }
 
+type GrammarDetailRow = { title: string, value: string }
+
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 
 const VIEW_OPTIONS: { key: CalendarView, label: string }[] = [
@@ -37,6 +39,16 @@ const GAP = 3
  * 前の月・次の月のボタンが並びの中で占める大きさ
  */
 const MONTH_NAV_SIZE = 28
+
+/**
+ * 「今月」の 1 列の幅。7 列の幅の合計が丸めで欄の幅を超えると 7 列目が次の行に回るので、100 / 7 % より少し狭くする
+ */
+const MONTH_COLUMN_WIDTH = "14.28%"
+
+/**
+ * 「今月」の日のマスの、押せる範囲の縁から見た目のマスの縁までの幅
+ */
+const MONTH_CELL_INSET = 1
 
 /**
  * `YYYY-MM-DD` の曜日を、月曜を 0、日曜を 6 にした番号で返す
@@ -71,7 +83,7 @@ const buildMonthDate = (month: string, day: number): string => `${month}-${Strin
 const getHeatColor = (level: number): string => HEAT_COLORS[level] ?? HEAT_COLORS[0]
 
 /**
- * カレンダーのマスの読み上げのラベル（`10月10日（土） 1 問、単語 12 枚、7 分`）を作る。学習していない日は日付だけを返す
+ * カレンダーのマスの読み上げのラベル（`10月10日（土） 読解 1 問、単語 12 枚、文法 2 節、7 分`）を作る。学習していない日は日付だけを返す
  */
 const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string => {
   const summary = day ? formatStudyDaySummary(day) : ""
@@ -79,7 +91,15 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string =
 }
 
 /**
- * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数を出す（データの作り方は web と同じ）。
+ * 日の明細に出す文法の行（節の数・章末テストの回数）を、0 の項目を除いて返す
+ */
+const listGrammarDetailRows = (day: CalendarDay): GrammarDetailRow[] => [
+  day.grammar_section_count > 0 ? { title: "文法", value: `${day.grammar_section_count} 節` } : null,
+  day.grammar_test_count > 0 ? { title: "章末テスト", value: `${day.grammar_test_count} 回` } : null,
+].filter((row): row is GrammarDetailRow => row !== null)
+
+/**
+ * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（年表示と月表示のマスの作り方は web と同じ）。
  * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する。
  * 挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
  */
@@ -200,7 +220,7 @@ export function StudyCalendar({
 
   const selectedDay = dayByDate.get(selectedDate)
   /**
-   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳だけの日）は取得しない
+   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
    */
   const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
 
@@ -233,6 +253,7 @@ export function StudyCalendar({
   const selectedAttempts = isKnownNoAttemptDay ? [] : dayAttempts?.date === selectedDate ? dayAttempts.attempts : undefined
   const selectedSummary = selectedDay ? formatStudyDaySummary(selectedDay) : ""
   const selectedCardCount = selectedDay?.card_count ?? 0
+  const selectedGrammarRows = selectedDay ? listGrammarDetailRows(selectedDay) : []
 
   return (
     <View>
@@ -260,6 +281,9 @@ export function StudyCalendar({
             <View style={styles.weeks}>
               {weeks.map((week, weekIndex) => (
                 <View key={weekIndex} style={styles.week}>
+                  {/**
+                    * 1 年の日のマスは MIN_TOUCH_SIZE にしない。同じ日は「今月」の表示のマスと前の月・次の月で選べるため
+                    */}
                   {week.map((day, dayIndex) => day === null ? (
                     <View key={`blank-${dayIndex}`} style={styles.cell} />
                   ) : (
@@ -268,7 +292,6 @@ export function StudyCalendar({
                       accessibilityLabel={buildDayCellLabel(day.date, day)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: day.date === selectedDate }}
-                      hitSlop={2}
                       style={[
                         styles.cell,
                         { backgroundColor: getHeatColor(day.level) },
@@ -305,10 +328,10 @@ export function StudyCalendar({
             >
               <Ionicons color={THEME_COLORS.fgMuted} name="chevron-forward" size={18} />
             </Pressable>
-            {monthState === "loading" && <Text style={styles.monthStatus}>読み込み中…</Text>}
+            {monthState === "loading" && <Text style={[styles.monthStatus, styles.monthStatusText]}>読み込み中…</Text>}
             {monthState === "error" && (
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => showMonth(month)}>
-                <Text style={[styles.monthStatus, styles.errorText]}>{LOAD_FAILED_MESSAGE}再読み込み</Text>
+              <Pressable accessibilityRole="button" style={[styles.monthStatus, styles.monthReloadTouchArea]} onPress={() => showMonth(month)}>
+                <Text style={[styles.monthStatusText, styles.errorText]}>{LOAD_FAILED_MESSAGE}再読み込み</Text>
               </Pressable>
             )}
           </View>
@@ -326,11 +349,13 @@ export function StudyCalendar({
                   accessibilityRole="button"
                   accessibilityState={{ disabled: isFuture, selected: date === selectedDate }}
                   disabled={isFuture}
-                  style={[styles.monthCell, styles.monthCellBox, date === selectedDate && styles.monthCellSelected, isFuture && styles.disabled]}
+                  style={[styles.monthCell, isFuture && styles.disabled]}
                   onPress={() => selectDate(date)}
                 >
-                  <Text style={styles.monthDate}>{index + 1}</Text>
-                  {day && !isFuture && <View style={[styles.monthLamp, { backgroundColor: getHeatColor(day.level) }]} />}
+                  <View style={[styles.monthCellBox, date === selectedDate && styles.monthCellSelected]}>
+                    <Text style={styles.monthDate}>{index + 1}</Text>
+                    {day && !isFuture && <View style={[styles.monthLamp, { backgroundColor: getHeatColor(day.level) }]} />}
+                  </View>
                 </Pressable>
               )
             })}
@@ -348,13 +373,13 @@ export function StudyCalendar({
       <View style={styles.dayDetail}>
         <View style={styles.dayHeader}>
           <Text style={styles.dayTitle}>{formatDayLabel(selectedDate)}</Text>
-          {selectedSummary !== "" && <Text style={appStyles.caption}>{selectedSummary}</Text>}
+          {selectedSummary !== "" && <Text style={[appStyles.caption, styles.daySummary]}>{selectedSummary}</Text>}
         </View>
         {selectedAttempts === undefined ? (
           <Text style={styles.empty}>読み込み中…</Text>
         ) : selectedAttempts === null ? (
           <Text style={[styles.empty, styles.errorText]}>{LOAD_FAILED_MESSAGE}</Text>
-        ) : selectedAttempts.length === 0 && selectedCardCount === 0 ? (
+        ) : selectedAttempts.length === 0 && selectedCardCount === 0 && selectedGrammarRows.length === 0 ? (
           <Text style={styles.empty}>この日の学習はありません。</Text>
         ) : (
           selectedAttempts.map(attempt => (
@@ -381,13 +406,23 @@ export function StudyCalendar({
             style={({ pressed }) => [styles.attemptRow, pressed && styles.attemptRowPressed]}
             onPress={onPressVocabulary}
           >
-            <View style={styles.vocabularyIconColumn}>
+            <View style={styles.leadColumn}>
               <View style={styles.vocabularyIcon} />
             </View>
-            <Text numberOfLines={1} style={styles.vocabularyTitle}>単語帳</Text>
+            <Text numberOfLines={1} style={styles.countRowTitle}>単語帳</Text>
             <Text style={appStyles.caption}>{selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）</Text>
           </Pressable>
         )}
+        {/**
+          * mobile に文法の画面は無いので、文法の行は押せない文字にする
+          */}
+        {selectedAttempts !== undefined && selectedGrammarRows.map(row => (
+          <View key={row.title} accessible accessibilityLabel={`${row.title} ${row.value}`} style={styles.attemptRow}>
+            <View style={styles.leadColumn} />
+            <Text numberOfLines={1} style={styles.countRowTitle}>{row.title}</Text>
+            <Text style={appStyles.caption}>{row.value}</Text>
+          </View>
+        ))}
       </View>
     </View>
   )
@@ -435,17 +470,34 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.9,
     shadowRadius: 6,
   },
+  countRowTitle: {
+    color: THEME_COLORS.fg,
+    flex: 1,
+    fontSize: 14,
+  },
   dayDetail: {
     borderColor: THEME_COLORS.line,
     borderTopWidth: StyleSheet.hairlineWidth,
     marginTop: 16,
     paddingTop: 12,
   },
+  /**
+   * 要約が日付の横に入らないときは、日付を潰さずに要約を次の行へ下ろす
+   */
   dayHeader: {
     alignItems: "baseline",
+    columnGap: 12,
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     marginBottom: 6,
+    rowGap: 4,
+  },
+  /**
+   * 次の行に下ろしても幅に入らないときは、はみ出さずに折り返す
+   */
+  daySummary: {
+    flexShrink: 1,
   },
   dayTitle: {
     color: THEME_COLORS.fg,
@@ -468,6 +520,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
+  /**
+   * 挑戦の行の時刻の列と同じ幅
+   */
+  leadColumn: {
+    width: 40,
+  },
   legend: {
     alignItems: "center",
     flexDirection: "row",
@@ -484,15 +542,20 @@ const styles = StyleSheet.create({
   month: {
     marginTop: 14,
   },
+  /**
+   * 押せる範囲は 1 列の幅の正方形にし、見た目のマス（monthCellBox）は padding の分だけ内側に描く
+   */
   monthCell: {
-    width: "13.2%",
+    aspectRatio: 1,
+    padding: MONTH_CELL_INSET,
+    width: MONTH_COLUMN_WIDTH,
   },
   monthCellBox: {
     alignItems: "flex-start",
-    aspectRatio: 1,
     borderColor: THEME_COLORS.line,
     borderRadius: 6,
     borderWidth: 1,
+    flex: 1,
     justifyContent: "space-between",
     padding: 5,
   },
@@ -504,11 +567,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   monthGrid: {
-    columnGap: "1.2%",
     flexDirection: "row",
     flexWrap: "wrap",
     marginTop: 8,
-    rowGap: 6,
+    /**
+     * 見た目のマスの上下の間を 6 にする
+     */
+    rowGap: 6 - MONTH_CELL_INSET * 2,
   },
   monthHeader: {
     alignItems: "center",
@@ -537,30 +602,35 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_SIZE,
     zIndex: 1,
   },
+  /**
+   * 並びの中では MONTH_NAV_SIZE の高さを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  monthReloadTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2,
+  },
+  /**
+   * 次の月の押せる範囲は右に (MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2 はみ出すので、並びの間と合わせてそれより広く空け、再読み込みの押せる範囲と重ねない
+   */
   monthStatus: {
+    marginLeft: 6,
+  },
+  monthStatusText: {
     color: THEME_COLORS.fgFaint,
     fontSize: 12,
-    marginLeft: 6,
   },
   monthWeekday: {
     color: THEME_COLORS.fgFaint,
     fontSize: 11,
     textAlign: "center",
-    width: "13.2%",
+    width: MONTH_COLUMN_WIDTH,
   },
   vocabularyIcon: {
     backgroundColor: THEME_COLORS.paper,
     borderRadius: 2,
     height: 12,
     width: 16,
-  },
-  vocabularyIconColumn: {
-    width: 40,
-  },
-  vocabularyTitle: {
-    color: THEME_COLORS.fg,
-    flex: 1,
-    fontSize: 14,
   },
   week: {
     gap: GAP,

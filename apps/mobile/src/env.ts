@@ -37,6 +37,7 @@ const mobileEnvSchema = z.object({
    * web（Next.js）の origin
    * GitHub ログインの redirect_uri（`{web}/api/auth/callback/github/mobile`）に使う。
    * GitHub OAuth App に登録した callback URL と host を揃える（local は `http://localhost:3000`）。
+   * Pro プランの頁（`{web}/settings/plan`）と法務の頁（`{web}/legal/{slug}`）を開くのにも使う。
    */
   EXPO_PUBLIC_WEB_URL: z.string().url(),
 })

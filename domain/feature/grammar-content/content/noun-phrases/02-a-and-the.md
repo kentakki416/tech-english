@@ -38,6 +38,7 @@ exercises:
     sentence: "I found ____ bug in the parser. ____ bug only happens with empty files."
     choices: ["the / A", "a / The", "a / A", "the / The"]
     answer: 1
+    hint_ja: "「要点：the は「どれのことか分かる」のしるし」の表を見直す。Issue の最初の書き込みで、読む人がこのバグをもう知っているかを先に考え、次に 2 つめの文のバグが何を指すかを決める。"
     explanation_ja: "最初の書き込みなので、バグは読む人にとって初めて出てくるもの。だから 1 つめの空所は a。2 つめの空所は「今言ったそのバグ」なので The。2 つめの空所を A にすると別のバグの話に聞こえ、1 つめの空所を the にすると、読む人がもう知っているバグのように聞こえる。"
     mistake_ja: "日本語には a と the の区別が無いので、どちらも a にしがち。2 回目に出てきたものは、どれのことか分かっているので the にする。"
   - key: an-api-key
@@ -47,6 +48,7 @@ exercises:
     sentence: "To call this endpoint, you need ____ API key and ____ user ID."
     choices: ["a / an", "a / a", "an / an", "an / a"]
     answer: 3
+    hint_ja: "「a と an は、綴りではなく音で決まる」の表を見直す。空所の後ろの `API` と `user` を声に出して読み、それぞれの最初の音が母音かどうかを確かめる。"
     explanation_ja: "a と an は、次の語の最初の音で決まる。API は「エイ・ピー・アイ」と母音の音で始まるので an。user は「ユーザー」と、y に近い子音の音で始まるので a。"
     mistake_ja: "綴りの最初の文字で決めると、u で始まる user に an を付けてしまう。綴りではなく、読んだときの最初の音で決める。"
   - key: first-matching-item
@@ -56,6 +58,7 @@ exercises:
     tokens: ["first", "returns", "item", "This", "the", "matching", "function"]
     answers:
       - ["This", "function", "returns", "the", "first", "matching", "item"]
+    hint_ja: "動詞の後ろに「何を返すか」のかたまりを置く。「最初の」がどの冠詞と組むかは「the が付く 4 つの理由」で、語を積む順は前の節の「名詞の前には、説明の語が積み重なる」の表で確かめる。"
     explanation_ja: "「最初の」は 1 つに決まるので the first。名詞のかたまりは the → first → matching（一致した）→ item（要素）の順に積む。"
     mistake_ja: "日本語の「最初の」には冠詞が無いので、a を付けたり冠詞を落としたりしやすい。「条件に合う最初の 1 つ」のように 1 つに決まるときは、the first / the last / the same / the only の形にする。"
   - key: an-environment-variable
@@ -65,6 +68,7 @@ exercises:
     prompt_ja: "空所に a か an を入れてください。"
     sentence: "This error usually means that ____ environment variable is missing."
     accepted: ["an"]
+    hint_ja: "「a と an は、綴りではなく音で決まる」を見直す。空所のすぐ後ろの語を声に出して読み、最初の音で決める。"
     explanation_ja: "environment は「エンヴァイロメント」と母音の音で始まるので an。「どれか 1 つの環境変数が足りない」という意味で、どの変数かはまだ決まっていない。"
     mistake_ja: "variable（ヴァリアブル）の音に引っ張られて a にしやすい。a / an は、すぐ後ろの語（ここでは environment）の音で決める。"
 ---
@@ -92,7 +96,7 @@ exercises:
 1. **前に出てきた**：上の 2 つの例
 2. **後ろの説明で 1 つに決まる**：`the file that you uploaded`（あなたがアップロードしたファイル）
 3. **順番や「同じ」で 1 つに決まる**：`the first`、`the last`、`the same`、`the only`
-4. **場面で 1 つに決まる**：そのシステムのデータベース、今使っている人、その画面の Save ボタン
+4. **場面で 1 つに決まる**：そのシステムのデータベース、今使っている人、その画面の検索欄
 
 ::example{#first-item}
 
@@ -111,5 +115,5 @@ exercises:
 ::example{#api-key-and-url}
 
 :::note{tone="tip"}
-略語は読み方で決まるので、読み方が人によって違う語（SQL を「エス・キュー・エル」と読むか「シークェル」と読むか）は、a と an の両方が使われる。どちらを見ても誤りではない。
+略語は読み方で決まるので、読み方が人によって違う語（SQL を「エス・キュー・エル」と読むか「シークェル」と読むか）は、a と an の両方が使われる。どちらで書いても誤りではない。
 :::

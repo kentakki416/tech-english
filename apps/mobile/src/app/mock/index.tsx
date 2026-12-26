@@ -8,7 +8,7 @@ import { MOCK_COLORS, MOCK_FONTS } from "@/const/mock-theme"
 const SCREENS: { href: Href, spec: string, states?: { href: Href, label: string }[], title: string }[] = [
   { href: "/mock/sign-in", spec: "github-auth", title: "ログイン" },
   { href: "/mock/home", spec: "learning-record", states: [{ href: "/mock/home?state=empty", label: "まだ 1 問も解いていない" }], title: "マイページ（タブ）" },
-  { href: "/mock/passages", spec: "reading-practice", states: [{ href: "/mock/passages?state=no-results", label: "絞り込み結果が 0 件" }], title: "問題一覧（タブ）" },
+  { href: "/mock/passages", spec: "reading-practice", states: [{ href: "/mock/passages?state=no-results", label: "絞り込み結果が 0 件" }], title: "読解の一覧（タブ）" },
   { href: "/mock/passages/57", spec: "reading-practice", states: [{ href: "/mock/passages/57?state=resume", label: "挑戦中（再開）" }], title: "開始確認（モーダル）" },
   {
     href: "/mock/attempts/42",

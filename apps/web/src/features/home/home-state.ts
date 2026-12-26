@@ -45,7 +45,7 @@ const HOME_EVENING_HOUR = 18
 const PASSAGE_LIST_PATH = "/passages"
 
 /**
- * パスを読み込めなかった・現在地が無いときの主要ボタン。行き先はおすすめの 1 問（選べなければ問題一覧）で、ボードが無くても学習を続けられるようにする。
+ * パスを読み込めなかった・現在地が無いときの主要ボタン。行き先はおすすめの 1 問（選べなければ読解の一覧）で、ボードが無くても学習を続けられるようにする。
  * 説明はどちらの行き先でも合う文にする
  */
 const HOME_PRIMARY_ACTIONS: Record<HomeState, Omit<HomePrimaryAction, "href">> = {
@@ -140,7 +140,7 @@ export const shouldRecommendPassage = ({ currentTile, pathStatus }: { currentTil
 /**
  * ホームの主要ボタン（見出し・説明・ボタンの文・行き先）を決める。いつもボードの次の文法のマス（現在地）へ向け、全部の章を終えたら、
  * 合格の印がまだの章末テストの受け直しを、無ければ読解の記事を選ぶ案内を出す。パスを読み込めなかった・現在地が無いときは、おすすめの 1 問
- * （recommendedPassageId。選べなかったら問題一覧）へ向ける
+ * （recommendedPassageId。選べなかったら読解の一覧）へ向ける
  */
 export const resolveHomePrimaryAction = ({
   currentTile,
@@ -218,6 +218,16 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
     target: goal.weekly_target,
     unit: goal.weekly_metric === "passages" ? "問" : "分",
   }
+}
+
+/**
+ * 1024px 未満で今日の記録の週の目標から下の行を畳む開閉の見出しを、予定（hasPlan）と今週のミッション（hasMission）の有無から作る
+ */
+export const describeTodayDetailsLabel = ({ hasMission, hasPlan }: { hasMission: boolean, hasPlan: boolean }): string => {
+  if (hasPlan && hasMission) return "今週の予定・ミッション・単語の復習"
+  if (hasPlan) return "今週の予定と単語の復習"
+  if (hasMission) return "今週のミッションと単語の復習"
+  return "単語の復習"
 }
 
 /**

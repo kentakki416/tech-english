@@ -1,4 +1,16 @@
-import { describeCardSource, describeMeaningSource, hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
+import { countTodayVocabularyCards, describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+
+describe("countTodayVocabularyCards", () => {
+  describe("正常系", () => {
+    it("今日出す復習と新しい単語の数を足す", () => {
+      expect(countTodayVocabularyCards({ today_new_count: 1, today_review_count: 12 })).toBe(13)
+    })
+
+    it("どちらも 0 なら 0", () => {
+      expect(countTodayVocabularyCards({ today_new_count: 0, today_review_count: 0 })).toBe(0)
+    })
+  })
+})
 
 describe("describeCardSource", () => {
   describe("正常系", () => {
@@ -27,25 +39,6 @@ describe("describeMeaningSource", () => {
       ["starter", "この文での意味"],
     ] as const)("%s は %s", (meaningSource, label) => {
       expect(describeMeaningSource(meaningSource)).toBe(label)
-    })
-  })
-})
-
-describe("hasReachedDailyNewWordLimit", () => {
-  const FREE_USAGE = { vocabulary_cards: { limit: 200, used: 50 }, vocabulary_daily_reviews: { limit: 20, used: 0 } }
-
-  describe("正常系", () => {
-    it.each([
-      ["上限まで出し終え、まだ出ていない単語が残っている日は true", { new_count: 297, today_new_count: 0, usage: FREE_USAGE }, true],
-      ["今日出す新しい単語がまだあれば false", { new_count: 297, today_new_count: 20, usage: FREE_USAGE }, false],
-      ["まだ出ていない単語が無ければ false", { new_count: 0, today_new_count: 0, usage: FREE_USAGE }, false],
-      [
-        "Free のカードの数の上限で止まっている日は、明日も出ないので false",
-        { new_count: 297, today_new_count: 0, usage: { ...FREE_USAGE, vocabulary_cards: { limit: 200, used: 200 } } },
-        false,
-      ],
-    ])("%s", (_, summary, expected) => {
-      expect(hasReachedDailyNewWordLimit(summary)).toBe(expected)
     })
   })
 })

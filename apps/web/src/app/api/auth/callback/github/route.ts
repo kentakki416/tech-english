@@ -6,6 +6,7 @@ import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies, takeOAuthSession } from "@/libs/auth"
 import { buildGitHubCallbackUrl } from "@/libs/github-oauth"
 import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { buildWebClientIpHeaders } from "@/libs/web-client-ip"
 
 /**
  * web のログインで GitHub から戻ったときに、cookie に保存した state と照合して code と code_verifier を api に渡し、
@@ -38,7 +39,7 @@ export const GET = async (req: NextRequest) => {
   }
   const responseBody: unknown = await fetchApiJsonWithTimeout("/api/auth/github", {
     body: JSON.stringify(body),
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await buildWebClientIpHeaders()) },
     method: "POST",
   }).catch(() => null)
 

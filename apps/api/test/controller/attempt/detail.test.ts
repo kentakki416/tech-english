@@ -6,14 +6,13 @@ import { NoopEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
-import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
-import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
@@ -21,12 +20,13 @@ import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/pass
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+import { createAttemptSubmitController } from "./submit-controller"
+
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
-const transactionRunner = new DrizzleTransactionRunner(testDb)
 
 const app = createTestApp()
 
@@ -52,16 +52,9 @@ app.use(
       readingAttemptRepository,
       streakRescueRepository,
       userRepository,
+      new DrizzleWeeklyMissionRepository(testDb),
     ),
-    submit: new AttemptSubmitController(
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      streakRescueRepository,
-      transactionRunner,
-      userRepository,
-      new NoopEventTracker(),
-    ),
+    submit: createAttemptSubmitController(),
   }),
 )
 attachUnhandledExceptionHandler(app)
@@ -169,6 +162,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -237,6 +231,7 @@ describe("GET /api/attempt/:id", () => {
       expect(yesterdayRes.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -249,6 +244,7 @@ describe("GET /api/attempt/:id", () => {
       expect(todayRes.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 5, count: 1, kind: "reading_repeat_submission" },

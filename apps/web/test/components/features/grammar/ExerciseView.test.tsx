@@ -114,6 +114,15 @@ describe("ExerciseView", () => {
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
     })
 
+    it("正誤の帯が出たら、「次へ」ではなく、「次へ」から帯の下端までの区画をスクロールで入れる", () => {
+      renderView({ feedback: FEEDBACK })
+
+      const nextButton = screen.getByRole("button", { name: /次の問題へ/ })
+      const scrolledElements = vi.mocked(Element.prototype.scrollIntoView).mock.contexts
+      expect(scrolledElements).toContain(nextButton.parentElement)
+      expect(scrolledElements).not.toContain(nextButton)
+    })
+
     it("選んでいない選択肢の上の Enter は、答えずにその選択肢を選ぶ", async () => {
       const user = userEvent.setup()
       const { onSubmit } = renderView()

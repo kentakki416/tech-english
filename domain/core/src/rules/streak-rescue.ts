@@ -51,11 +51,16 @@ export const planStreakRescue = ({
 }
 
 /**
+ * 今持っている未使用の救済の数（availableCount）が STREAK_RESCUE_MAX より少なく、救済をもう 1 つ持てるかを判定する
+ */
+export const canEarnStreakRescue = (availableCount: number): boolean => availableCount < STREAK_RESCUE_MAX
+
+/**
  * 連続学習日数で救済が 1 つ増えるかを決める。今の連続（current）が STREAK_RESCUE_EARN_INTERVAL 日ごとの日で、
  * 今持っている未使用の救済の数（availableCount。今日増えたものも含む）が STREAK_RESCUE_MAX より少なければ true
  */
 export const shouldEarnStreakRescue = ({ availableCount, current }: { availableCount: number, current: number }): boolean =>
-  current > 0 && current % STREAK_RESCUE_EARN_INTERVAL === 0 && availableCount < STREAK_RESCUE_MAX
+  current > 0 && current % STREAK_RESCUE_EARN_INTERVAL === 0 && canEarnStreakRescue(availableCount)
 
 /**
  * 連続学習日数が節目（STREAK_MILESTONES）の日数ちょうどなら、その日数を返す。節目でなければ null

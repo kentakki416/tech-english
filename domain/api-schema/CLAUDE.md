@@ -74,6 +74,6 @@ export const planSchema = z.enum(PLANS)
 ```
 
 - domain から import してよいのは **定数だけ**。`User` などの型や関数は import しない（API 契約は `created_at: string` のように domain 型と形が違うので独立定義する）
-- web が送る前の検査に使う domain の定数は、名前を挙げて re-export してよい（web は lint で `@repo/domain` を import できないため。`export *` にしない）
+- web が送る前の検査に使う domain の定数と、画面に出す教材の言葉（注意書きの見出しの名前など）の定数は、名前を挙げて re-export してよい（web は lint で `@repo/domain` を import できないため。`export *` にしない）
 - API 契約にしか存在しない値（health の `"ok" | "degraded"` など）は domain に置かず、ここに直接書いてよい
 - 初めて domain を参照するときに `package.json` の `dependencies` へ `"@repo/domain": "workspace:^"` を追加する

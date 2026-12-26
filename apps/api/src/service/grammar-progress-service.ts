@@ -26,11 +26,13 @@ import type {
   ReadOptions,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
+  WeeklyMissionRepository,
 } from "../repository"
 
-import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue, recordWeeklyMission } from "./learning-activity-service"
 import { findCurrentPlan, findLockedGrammarChapterKeys, rejectLockedGrammarChapter } from "./plan-service"
 
 type GrammarProgressRepo = {
@@ -45,6 +47,8 @@ type GrammarProgressRepo = {
 
 type GrammarSectionCompleteRepo = GrammarProgressRepo & {
   learningPathRepository: LearningPathRepository
+  userGoalRepository: UserGoalRepository
+  weeklyMissionRepository: WeeklyMissionRepository
 }
 
 type GrammarProgressReadRepo = {
@@ -186,7 +190,7 @@ export const answerGrammarExercise = async (
 }
 
 /**
- * 文法の節を完了し、完了の活動を記録して、初めての完了なら節の進み具合を完了にする。学習パスのマスを埋め、連続学習日数の救済を処理して、コミットの後にイベントを送り、初めての完了かを返す。
+ * 文法の節を完了し、完了の活動を記録して、初めての完了なら節の進み具合を完了にする。学習パスのマスを埋め、連続学習日数の救済と週のミッションを処理して、コミットの後にイベントを送り、初めての完了かを返す。
  * 完了済みの節は条件を見ずに活動（学習時間）だけ記録し、isFirstCompletion は false。条件を満たさない初めての完了は何も記録せず 409。同じ client_activity_id の再送は記録せず、その活動で初めて完了したかを返す。
  * 今のプランでは鍵のかかる章の節なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す
  */
@@ -258,7 +262,15 @@ export const completeGrammarSection = async (
     )
     const pathActivity = await recordGrammarPathActivity(activity, repo, { lockedUnitKeys: lockedChapterKeys, tx, userId })
     const streakRescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
-    return ok({ events: [...pathActivity.events, ...streakRescue.events], isFirstCompletion })
+    const weeklyMission = await recordWeeklyMission(repo, {
+      activity: { clientActivityId: input.clientActivityId, kind: "grammar_section_completion" },
+      now: occurredAt,
+      promoProUntil: deps.promoProUntil,
+      today: studyDate,
+      tx,
+      userId,
+    })
+    return ok({ events: [...pathActivity.events, ...streakRescue.events, ...weeklyMission.events], isFirstCompletion })
   })
   if (!outcome.ok) return outcome
   if (outcome.value === "chapter_locked") return rejectLockedGrammarChapter({ chapterKey: section.chapterKey, userId }, deps)

@@ -16,7 +16,9 @@ import {
   type GrammarSectionStudy,
   type GrammarTestStudy,
   isPlannedStudyDate,
+  isWeeklyMissionCompleted,
   listCompletedUnits,
+  listWeeklyMissionItems,
   type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
@@ -30,6 +32,8 @@ import {
   type User,
   type UserGoal,
   type VocabularyStudyDay,
+  type WeeklyMission,
+  type WeeklyMissionItem,
   type WeekRange,
 } from "@repo/domain"
 import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
@@ -39,12 +43,17 @@ import { formatDateInTimeZone, formatTimeInTimeZone } from "../lib/time-zone"
 import type {
   DailyStudySummary,
   GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   StreakRescueRepository,
   SubmittedAttempt,
   UserGoalRepository,
   UserRepository,
+  UserSubscriptionRepository,
+  WeeklyMissionRepository,
 } from "../repository"
+
+import { resolveWeeklyMissionTargets } from "./learning-activity-service"
 
 const CALENDAR_MAX_DAYS = 366
 
@@ -107,8 +116,14 @@ export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate"> & {
  */
 export type WeeklyStudyPlanView = Pick<StudySchedule, "dailyMinutes"> & { days: StudyPlanDay[] }
 
+/**
+ * 今週の週のミッション。missions は listWeeklyMissionItems で出した課題ごとの進み、isReached は今週の数が全部の課題の数に届いたか、rescueEarned は達成で救済が増えたか（未達成なら false）
+ */
+export type WeeklyMissionView = Pick<WeeklyMission, "rescueEarned"> & { isCompleted: boolean; isReached: boolean; missions: WeeklyMissionItem[] }
+
 export type UserStats = {
   goal: GoalProgressView | null
+  hasStudyRecord: boolean
   noAssist: Accuracy
   recentAttempts: LearningRecordAttemptView[]
   streak: {
@@ -129,6 +144,10 @@ export type UserStats = {
    */
   typeAccuracy: (Accuracy & { type: QuestionType })[]
   weakestQuestionType: QuestionType | null
+  /**
+   * 予定も今週の週のミッションも無ければ null
+   */
+  weeklyMission: WeeklyMissionView | null
   /**
    * 予定が無ければ null
    */
@@ -176,7 +195,13 @@ type LearningRecordRepo = {
   userRepository: UserRepository
 }
 
-type UserStatsRepo = LearningRecordRepo & { grammarContentRepository: GrammarContentRepository; streakRescueRepository: StreakRescueRepository }
+type UserStatsRepo = LearningRecordRepo & {
+  grammarContentRepository: GrammarContentRepository
+  grammarProgressRepository: GrammarProgressRepository
+  streakRescueRepository: StreakRescueRepository
+  userSubscriptionRepository: UserSubscriptionRepository
+  weeklyMissionRepository: WeeklyMissionRepository
+}
 
 /**
  * ユーザーを引いて返す。無ければ 401
@@ -261,13 +286,35 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
- * マイページの学習の統計（連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・XP）を返す。ユーザーが無ければ 401。
- * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない
+ * 今週（deps.week）の週のミッションの課題と進み・全部の課題に届いたかを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（deps.schedule）から決めた数で、進みは今週の活動の数。
+ * 行も予定も無ければ null。行は作らない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ */
+const resolveWeeklyMissionView = async (
+  userId: number,
+  mission: WeeklyMission | null,
+  repo: UserStatsRepo,
+  deps: { now: Date; promoProUntil: Date | null; schedule: StudySchedule | null; week: WeekRange },
+): Promise<WeeklyMissionView | null> => {
+  if (!mission && !deps.schedule) return null
+  const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(userId, { from: deps.week.start, to: deps.week.end })
+  const targets = mission?.targets ?? await resolveWeeklyMissionTargets(userId, repo, { ...deps, completedGrammarCount: counts.grammar })
+  if (!targets) return null
+  return {
+    isCompleted: mission !== null && mission.completedAt !== null,
+    isReached: isWeeklyMissionCompleted(targets, counts),
+    missions: listWeeklyMissionItems(targets, counts),
+    rescueEarned: mission?.rescueEarned ?? false,
+  }
+}
+
+/**
+ * マイページの学習の統計（学習したことがあるか・連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・今週の週のミッション・XP）を返す。ユーザーが無ければ 401。
+ * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
  */
 export const getUserStats = async (
   userId: number,
   repo: UserStatsRepo,
-  deps: { now: Date },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<UserStats>> => {
   const userResult = await findUser(userId, repo)
   if (!userResult.ok) return userResult
@@ -275,7 +322,21 @@ export const getUserStats = async (
 
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const week = getWeekRange(today)
-  const [studyDates, weekDays, totals, noAssist, accuracyCountsByType, recentAttempts, goal, xpActivities, weekXpActivities, pathCompletions, pathUnits, rescues] = await Promise.all([
+  const [
+    studyDates,
+    weekDays,
+    totals,
+    noAssist,
+    accuracyCountsByType,
+    recentAttempts,
+    goal,
+    xpActivities,
+    weekXpActivities,
+    pathCompletions,
+    pathUnits,
+    rescues,
+    weeklyMission,
+  ] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(userId),
     repo.learningRecordRepository.summarizeByDate(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.summarizeTotals(userId),
@@ -288,7 +349,9 @@ export const getUserStats = async (
     repo.learningRecordRepository.findPathCompletions(userId),
     listLearningPathUnits(repo.grammarContentRepository),
     repo.streakRescueRepository.findByUserId(userId),
+    repo.weeklyMissionRepository.findByWeek(userId, week.start),
   ])
+  const weeklyMissionView = await resolveWeeklyMissionView(userId, weeklyMission, repo, { ...deps, schedule: goal?.studySchedule ?? null, week })
   const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress({ completions: pathCompletions, units: pathUnits }) })
   const savedSchedule = resolveSavedStudySchedule(goal, user.timezone)
 
@@ -310,6 +373,7 @@ export const getUserStats = async (
 
   return ok({
     goal: goal === null ? null : calculateGoalProgress(goal, weekDays, today),
+    hasStudyRecord: studyDates.length > 0,
     noAssist: calculateAccuracy(noAssist),
     recentAttempts: recentAttempts.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
     streak: {
@@ -332,6 +396,7 @@ export const getUserStats = async (
      * typeCounts は QUESTION_TYPES の順なので、同率なら QUESTION_TYPES の順で先の種類
      */
     weakestQuestionType: findLowestAccuracy(typeCounts)?.type ?? null,
+    weeklyMission: weeklyMissionView,
     weeklyPlan: savedSchedule === null
       ? null
       : { dailyMinutes: savedSchedule.schedule.dailyMinutes, days: buildWeeklyStudyPlanDays(savedSchedule, week, weekDays) },

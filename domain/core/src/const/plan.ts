@@ -34,9 +34,22 @@ export const ONGOING_SUBSCRIPTION_STATUSES = ["active", "past_due", "trialing"] 
 export const BILLING_INTERVALS = ["month", "year"] as const
 
 /**
+ * 支払いの期間ごとの料金（税込み・円）。Stripe の Price の金額と合わせる
+ */
+export const BILLING_PRICES_YEN = {
+  month: 980,
+  year: 7800,
+} as const satisfies Record<(typeof BILLING_INTERVALS)[number], number>
+
+/**
  * 決済に失敗した（past_due）購読でも Pro を続ける日数。失敗した請求の期間の始まりから数える
  */
 export const PAYMENT_FAILURE_GRACE_DAYS = 7
+
+/**
+ * 全員 Pro の期間（公開記念）の終わりの知らせを出し始める、終わる時刻からさかのぼった日数
+ */
+export const PROMO_ENDING_NOTICE_DAYS = 14
 
 /**
  * 更新する（解約を予約していない）active・trialing の決済の購読を、請求の期間の終わりの後も Pro にしておく日数。
@@ -58,6 +71,10 @@ export const CHECKOUT_BLOCK_ERROR_CODES = {
    */
   billingUnavailable: "billing_unavailable",
   /**
+   * 手で付けた Pro（期限なしを含む）の期間の中
+   */
+  manualPro: "manual_pro",
+  /**
    * 全員 Pro の期間（公開記念）の中
    */
   promoPeriod: "promo_period",
@@ -76,7 +93,8 @@ export const PLAN_LIMITS = {
    */
   dailyNewPassages: 2,
   /**
-   * 単語帳のカード（vocabulary_cards の行。覚えた単語も含む）の数。カードは新しい単語に初めて答えたときにできる
+   * 単語帳のカード（vocabulary_cards の行）のうち、覚えた単語（段階が VOCABULARY_MASTERED_STAGE）を除いた数。カードは新しい単語に初めて答えたときにできる。
+   * 覚えた単語を数えないので、カードが上限に達しても、覚えた分だけ新しい単語をまたカードにできる
    */
   vocabularyCards: 200,
   /**

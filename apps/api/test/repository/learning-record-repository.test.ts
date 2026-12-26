@@ -1455,3 +1455,52 @@ describe("LearningRecordRepository.findMissedQuestions", () => {
     })
   })
 })
+
+describe("LearningRecordRepository.countWeeklyMissionActivities", () => {
+  const WEEK = { from: "2026-10-05", to: "2026-10-11" }
+
+  /**
+   * 完了した日を completedStudyDate にした、完了した節・章末テストの進み具合の行の値を作る
+   */
+  const buildCompletedProgress = (sectionKey: string, completedStudyDate: string) => ({
+    completedActivityId: 1,
+    completedAt: parseIsoDate(`${completedStudyDate}T03:00:00.000Z`),
+    completedStudyDate,
+    correctCount: 0,
+    sectionKey,
+  })
+
+  describe("正常系", () => {
+    it("週の初日と最終日を含め、提出（初めてと解き直し）・単語帳の答え・節と章末テストの完了を数え、前日と翌日を含まない（境界値）", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      for (const studyDate of ["2026-10-04", "2026-10-05", "2026-10-11", "2026-10-12"]) {
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate, userId: user.id })
+      }
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      for (const studyDate of ["2026-10-04", "2026-10-05", "2026-10-11", "2026-10-11", "2026-10-12"]) {
+        await insertVocabularyReview(user.id, card.id, { studyDate })
+      }
+      await insertGrammarProgress(user.id, buildCompletedProgress("alpha.one", "2026-10-05"))
+      await insertGrammarProgress(user.id, buildCompletedProgress("alpha.test", "2026-10-11"))
+      await insertGrammarProgress(user.id, buildCompletedProgress("alpha.two", "2026-10-04"))
+      await insertGrammarProgress(user.id, buildCompletedProgress("beta.one", "2026-10-12"))
+
+      expect(await learningRecordRepository.countWeeklyMissionActivities(user.id, WEEK)).toEqual({ grammar: 2, reading: 2, vocabulary: 3 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("提出していない挑戦（挑戦中・期限切れ）・完了していない節と、ほかのユーザーの行は数えない", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      const otherUser = await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
+      const otherCard = await insertVocabularyCard(otherUser.id, { lemma: "opt out of" })
+      await insertVocabularyReview(otherUser.id, otherCard.id, { studyDate: "2026-10-07" })
+      await insertGrammarProgress(otherUser.id, buildCompletedProgress("alpha.one", "2026-10-07"))
+      await insertGrammarProgress(user.id, { sectionKey: "alpha.one" })
+
+      expect(await learningRecordRepository.countWeeklyMissionActivities(user.id, WEEK)).toEqual({ grammar: 0, reading: 0, vocabulary: 0 })
+    })
+  })
+})

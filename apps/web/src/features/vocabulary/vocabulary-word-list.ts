@@ -20,7 +20,7 @@ const VOCABULARY_MASTERED_STAGE = 4
 export const VOCABULARY_WORD_STATUS_TABS: readonly { label: string, narrowHiddenSuffix?: string, status: VocabularyWordStatus }[] = [
   { label: "これから", status: "new" },
   { label: "復習中", status: "learning" },
-  { label: "覚えた", narrowHiddenSuffix: "単語", status: "mastered" },
+  { label: "定着", narrowHiddenSuffix: "した単語", status: "mastered" },
 ]
 
 /**
@@ -40,7 +40,7 @@ export const countVocabularyWordsByStatus = (
 })
 
 /**
- * 区分の指定が無いときに開く区分を、語数から選ぶ。復習中 → これから → 覚えた単語 の順に、単語のある最初の区分にし、どれも 0 語なら「これから」にする
+ * 区分の指定が無いときに開く区分を、語数から選ぶ。復習中 → これから → 定着した単語 の順に、単語のある最初の区分にし、どれも 0 語なら「これから」にする
  */
 export const pickDefaultVocabularyWordStatus = (counts: Record<VocabularyWordStatus, number>): VocabularyWordStatus =>
   DEFAULT_STATUS_PRIORITY.find(status => counts[status] > 0) ?? "new"
@@ -82,11 +82,11 @@ export const buildVocabularyWordListPath = (status: VocabularyWordStatus, search
 
 /**
  * 単語の行に出す段階を返す。filledCount は段階の棒（VOCABULARY_MASTERED_STAGE 本）のうち塗る本数で、
- * まだ出ていない単語は 0 本・「これから」、覚えた単語は全部・「覚えた」、復習中は段階の数・「段階 1/4」にする
+ * まだ出ていない単語は 0 本・「これから」、定着した単語は全部・「定着」、復習中は段階の数・「段階 1/4」にする
  */
 export const describeVocabularyWordStage = (stage: VocabularyWordResponse["stage"]): { filledCount: number, label: string, totalCount: number } => {
   if (stage === null) return { filledCount: 0, label: "これから", totalCount: VOCABULARY_MASTERED_STAGE }
-  if (stage >= VOCABULARY_MASTERED_STAGE) return { filledCount: VOCABULARY_MASTERED_STAGE, label: "覚えた", totalCount: VOCABULARY_MASTERED_STAGE }
+  if (stage >= VOCABULARY_MASTERED_STAGE) return { filledCount: VOCABULARY_MASTERED_STAGE, label: "定着", totalCount: VOCABULARY_MASTERED_STAGE }
   return { filledCount: stage, label: `段階 ${stage}/${VOCABULARY_MASTERED_STAGE}`, totalCount: VOCABULARY_MASTERED_STAGE }
 }
 
@@ -110,7 +110,7 @@ export const describeEmptyVocabularyWordList = (
   case "new":
     return {
       actionHref: "/passages",
-      actionLabel: "問題一覧へ",
+      actionLabel: "読解の一覧へ",
       body: "問題を解くと、読んだ本文の単語と調べた単語がここに並びます。",
       title: "まだ出ていない単語はありません",
     }
@@ -126,7 +126,7 @@ export const describeEmptyVocabularyWordList = (
       actionHref: "/vocabulary",
       actionLabel: "単語帳へ",
       body: "30 日後の復習でも「覚えた」を付けた単語が、ここに並びます。",
-      title: "覚えた単語はまだありません",
+      title: "定着した単語はまだありません",
     }
   }
 }

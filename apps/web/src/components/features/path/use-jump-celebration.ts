@@ -162,11 +162,11 @@ export function useJumpCelebration({
      */
     const waitUnlessSkipped = async (ms: number) => Promise.race([new Promise<void>(resolve => window.setTimeout(resolve, ms)), skipped])
     /**
-     * その場で塗るマスや籠を見せるために画面を送る前のスクロールの位置。送っていなければ null
+     * 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置。送っていなければ null
      */
     let scrollYBeforeReveal: number | null = null
     /**
-     * その場で塗るマスや籠を見せるために送った画面を、送る前の位置（ルミのいるマスとカードが入る位置）へ戻す。動きを減らす設定では REDUCED_HOLD_MS 止めてからすぐに戻し、
+     * 1 歩で塗るマス・跳ぶところ・籠を見せるために送った画面を、送る前の位置（ルミのいるマスとカードが入る位置）へ戻す。動きを減らす設定では REDUCED_HOLD_MS 止めてからすぐに戻し、
      * 飛ばした後はすぐに戻し、画面を離れた後は戻さない
      */
     const restoreScrollAfterReveal = async () => {
@@ -188,7 +188,8 @@ export function useJumpCelebration({
     /**
      * 演出を最初から最後まで進める。先に塗るだけの前へ進むマスを塗り、1 歩ずつ跳ばすかその場で塗り（溜まった取り残しのマスは、その場で塗る歩の前にまとめて塗り）、
      * ユニットを終えた歩では籠が開くのを待つ。
-     * その場で塗るマスと、ユニットを終える歩の籠が画面の外にあるときは、その歩の前に画面を送り、籠の演出の後・次に跳ぶ前・最後に戻す。
+     * 塗るマス・ルミが着くマスと跳ぶ間の頭・ユニットを終える歩の籠が画面に入らないときは、その歩の前に画面を送り（動きを減らす設定で送り直すときは REDUCED_HOLD_MS 止めてから）、
+     * 籠の演出の後と最後に戻す。
      * 終わったら最後の状態に描き直し、演出したマスを記録する（跳んでユニットを終えて止まったときは、喜ぶ絵をしばらく残してから待機の絵に替える）
      */
     const playCelebration = async () => {
@@ -206,10 +207,7 @@ export function useJumpCelebration({
       if (plan.instantTileKeys.length > 0) await paintInstantTiles(plan.instantTileKeys)
       let landedAt = 0
       for (const step of plan.steps) {
-        if (!step.isInPlace) {
-          await restoreScrollAfterReveal()
-          if (!isReduced) await Promise.race([waitForJumpPose(board), waitUnlessSkipped(JUMP_POSE_WAIT_MS)])
-        }
+        if (!step.isInPlace && !isReduced) await Promise.race([waitForJumpPose(board), waitUnlessSkipped(JUMP_POSE_WAIT_MS)])
         if (isCancelled || isSkipping) break
         const isPathEnd = step.toTileKey === null
         const completesUnit = step.completesUnitKey !== null
@@ -221,10 +219,19 @@ export function useJumpCelebration({
          * まとめて塗る取り残しのマスは、その場で塗る歩と同じ画面で塗る（取り残しが溜まったときは、その場で塗る歩は最後の 1 つだけ）
          */
         const instantStrandedTileKeys = step.isInPlace ? plan.instantStrandedTileKeys : []
-        const revealTarget = step.isInPlace || completesUnit
-          ? readStepRevealTarget({ board, instantTileKeys: instantStrandedTileKeys, isCompletingUnit: completesUnit, tileKey: step.fromTileKey })
-          : null
+        const revealTarget = readStepRevealTarget({
+          board,
+          instantTileKeys: instantStrandedTileKeys,
+          isCompletingUnit: completesUnit,
+          isReduced,
+          jump: step.isInPlace ? null : { toTileKey: step.toTileKey },
+          tileKey: step.fromTileKey,
+        })
         if (revealTarget !== null) {
+          /**
+           * 動きを減らす設定では画面がすぐに移るので、前の歩のために送った画面を送り直す前に止め、前の歩で塗ったマスを見せる
+           */
+          if (isReduced && scrollYBeforeReveal !== null) await waitUnlessSkipped(REDUCED_HOLD_MS)
           scrollYBeforeReveal ??= window.scrollY
           await Promise.race([scrollWindowTo({ isInstant: isReduced, top: revealTarget }), skipped])
           if (isCancelled || isSkipping) break

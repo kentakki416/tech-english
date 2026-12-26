@@ -5,7 +5,14 @@ import { getAttemptPathParamSchema, getAttemptResponseSchema } from "@repo/api-s
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { LearningRecordRepository, PassageRepository, ReadingAttemptRepository, StreakRescueRepository, UserRepository } from "../../repository"
+import {
+  LearningRecordRepository,
+  PassageRepository,
+  ReadingAttemptRepository,
+  StreakRescueRepository,
+  UserRepository,
+  WeeklyMissionRepository,
+} from "../../repository"
 import * as service from "../../service"
 
 import { convertExpiredAttemptToResponse, convertInProgressAttemptToResponse, convertSubmittedAttemptToResponse } from "./mapper"
@@ -17,6 +24,7 @@ export class AttemptDetailController {
     private _readingAttemptRepository: ReadingAttemptRepository,
     private _streakRescueRepository: StreakRescueRepository,
     private _userRepository: UserRepository,
+    private _weeklyMissionRepository: WeeklyMissionRepository,
   ) {}
 
   /**
@@ -51,6 +59,7 @@ export class AttemptDetailController {
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,
+        weeklyMissionRepository: this._weeklyMissionRepository,
       },
       { now },
     )

@@ -36,7 +36,7 @@ export function CompletionStats({ children, footnote }: { children: ReactNode, f
   return (
     <div>
       <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
-      <p className={`mt-3 text-center text-xs text-fg-muted motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
+      <p className={`mt-3 text-center text-xs text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
     </div>
   )
 }
@@ -75,7 +75,7 @@ export function CompletionStatCard({
       className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center motion-safe:animate-completion-rise"
       style={{ animationDelay: `${delayMs}ms` }}
     >
-      <dt className={`text-[11px] font-bold ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>
+      <dt className={`text-[11px] font-bold [word-break:auto-phrase] ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>
       <dd className={`mt-1 font-display text-[26px] leading-none font-extrabold whitespace-nowrap tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}>
         {isPending ? "…" : (
           <>

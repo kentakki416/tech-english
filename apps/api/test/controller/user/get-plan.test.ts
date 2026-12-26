@@ -17,6 +17,13 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 const PROMO_PRO_UNTIL = new Date("2099-01-31T00:00:00.000Z")
 
 /**
+ * 終わりの知らせを確かめる全員 Pro の期間の終わりと、その 14 日前・15 日前
+ */
+const ENDING_PROMO_PRO_UNTIL = new Date("2027-01-31T15:00:00.000Z")
+const FOURTEEN_DAYS_BEFORE_PROMO_END = new Date("2027-01-17T15:00:00.000Z")
+const FIFTEEN_DAYS_BEFORE_PROMO_END = new Date("2027-01-16T15:00:00.000Z")
+
+/**
  * プランの取得の API だけを登録した、決済をつないだテスト用の app を作る。全員 Pro の期間の終わりを promoProUntil にする
  */
 const buildPlanApp = (promoProUntil: Date | null) => {
@@ -43,6 +50,11 @@ const app = buildPlanApp(null)
  * 全員 Pro の期間の中で動いている api
  */
 const promoApp = buildPlanApp(PROMO_PRO_UNTIL)
+
+/**
+ * 全員 Pro の期間が 2027-01-31T15:00Z に終わる api
+ */
+const endingPromoApp = buildPlanApp(ENDING_PROMO_PRO_UNTIL)
 
 const FREE_ENTITLEMENTS = {
   can_change_playback_rate: false,
@@ -107,14 +119,16 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "free",
         plans: ALL_PLANS,
+        should_show_promo_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
     })
 
-    it("期限つきの Pro の行があるユーザーは Pro で、ends_at を ISO 8601 で返す（ほかのユーザーの行は見ない）", async () => {
+    it("期限つきの Pro の行があるユーザーは Pro で、ends_at を ISO 8601 で返し、手で付けた Pro の間は申し込みを始められない（ほかのユーザーの行は見ない）", async () => {
       const { token, user } = await createTestUser({ email: "pro@example.com" })
       const { user: otherUser } = await createTestUser({ email: "other@example.com" })
       await testDb.insert(userSubscriptions).values([
@@ -126,11 +140,13 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
-        checkout: CHECKOUT_AVAILABLE,
+        checkout: { ...CHECKOUT_AVAILABLE, block_reason: "manual_pro", can_start: false },
         ends_at: "2099-01-31T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "pro",
         plans: ALL_PLANS,
+        should_show_promo_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
@@ -154,8 +170,10 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "free",
         plans: ALL_PLANS,
+        should_show_promo_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
       })
@@ -178,14 +196,16 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "free",
         plans: ALL_PLANS,
+        should_show_promo_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
     })
 
-    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返す", async () => {
+    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、全員 Pro の期間だけで Pro とする", async () => {
       const { token } = await createTestUser()
 
       const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
@@ -195,11 +215,100 @@ describe("GET /api/user/plan", () => {
         checkout: { block_reason: "promo_period", can_start: false, is_yearly_trial_available: true, promo_ends_at: PROMO_PRO_UNTIL.toISOString() },
         ends_at: PROMO_PRO_UNTIL.toISOString(),
         entitlements: PRO_ENTITLEMENTS,
+        is_promo_pro: true,
         plan: "pro",
         plans: ALL_PLANS,
+        should_show_promo_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
+    })
+  })
+
+  describe("正常系（全員 Pro の期間だけで Pro か）", () => {
+    it("全員 Pro の期間の中でも、手で付けた期限なしの Pro の行があれば、全員 Pro の期間だけで Pro とせず、申し込めない理由は manual_pro", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
+
+      const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({
+        checkout: { block_reason: "manual_pro", can_start: false, promo_ends_at: PROMO_PRO_UNTIL.toISOString() },
+        ends_at: null,
+        is_promo_pro: false,
+        plan: "pro",
+      })
+    })
+
+    it("全員 Pro の期間の中で、期限を過ぎた行しか無ければ、全員 Pro の期間だけで Pro とする", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({
+        endsAt: new Date("2026-11-30T00:00:00.000Z"),
+        plan: "pro",
+        source: "manual",
+        startsAt: new Date("2026-11-01T00:00:00.000Z"),
+        userId: user.id,
+      })
+
+      const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ends_at: PROMO_PRO_UNTIL.toISOString(), is_promo_pro: true, plan: "pro" })
+    })
+  })
+
+  describe("正常系（全員 Pro の期間の終わりの知らせ）", () => {
+    it("全員 Pro の期間だけで Pro の人には、期間が終わる 14 日前から知らせを出す", async () => {
+      vi.useFakeTimers({ now: FOURTEEN_DAYS_BEFORE_PROMO_END, toFake: ["Date"] })
+      const { token } = await createTestUser()
+
+      const res = await request(endingPromoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ends_at: ENDING_PROMO_PRO_UNTIL.toISOString(), is_promo_pro: true, plan: "pro", should_show_promo_ending_notice: true })
+    })
+
+    it("期間が終わる 15 日前は、全員 Pro の期間だけで Pro の人にも知らせを出さない", async () => {
+      vi.useFakeTimers({ now: FIFTEEN_DAYS_BEFORE_PROMO_END, toFake: ["Date"] })
+      const { token } = await createTestUser()
+
+      const res = await request(endingPromoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ is_promo_pro: true, plan: "pro", should_show_promo_ending_notice: false })
+    })
+
+    it("期間が終わる 14 日前からでも、手で付けた期限なしの Pro の人には知らせを出さない", async () => {
+      vi.useFakeTimers({ now: FOURTEEN_DAYS_BEFORE_PROMO_END, toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
+
+      const res = await request(endingPromoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ is_promo_pro: false, plan: "pro", should_show_promo_ending_notice: false })
+    })
+
+    it("期間が終わる 14 日前からでも、決済の購読が active の人には知らせを出さない", async () => {
+      vi.useFakeTimers({ now: FOURTEEN_DAYS_BEFORE_PROMO_END, toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({
+        billingInterval: "month",
+        cancelAtPeriodEnd: false,
+        endsAt: new Date("2027-02-10T00:00:00.000Z"),
+        plan: "pro",
+        source: "stripe",
+        startsAt: new Date("2027-01-10T00:00:00.000Z"),
+        status: "active",
+        stripeSubscriptionId: "sub_plan",
+        userId: user.id,
+      })
+
+      const res = await request(endingPromoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ is_promo_pro: false, plan: "pro", should_show_promo_ending_notice: false })
     })
   })
 
@@ -228,8 +337,10 @@ describe("GET /api/user/plan", () => {
         checkout: { block_reason: "subscription_ongoing", can_start: false, is_yearly_trial_available: false, promo_ends_at: null },
         ends_at: "2026-12-09T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "pro",
         plans: ALL_PLANS,
+        should_show_promo_ending_notice: false,
         subscription: {
           cancel_at_period_end: false,
           current_period_ends_at: "2026-12-08T00:00:00.000Z",

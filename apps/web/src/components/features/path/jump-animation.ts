@@ -1,15 +1,18 @@
+import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
 import type { JumpStep } from "@/features/path/jump-sequence"
 import {
   buildLumiJumpKeyframes,
   calculateJumpVector,
+  calculateLumiJumpRise,
   EASE_OUT_SOFT,
   EASE_TRAVEL,
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import { calculateStepRevealTarget, type TilePoint } from "@/features/path/path-layout"
+import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
+import { TOP_NAV_BAR_ID } from "@/libs/nav-bars"
 
 /**
  * 跳ぶ時計の踏み切り・着地・終わりに呼ぶ。飛ばしたとき（finish）も、この順に続けて呼ぶ
@@ -20,7 +23,7 @@ export type JumpCallbacks = {
   onTakeoff: () => void
 }
 
-type LumiPart = "fading" | "hop" | "idle" | "jump" | "mover" | "shadow" | "squash"
+type LumiPart = "fading" | "hop" | "idle" | "jump" | "layer" | "mover" | "shadow" | "squash"
 
 type LumiParts = Record<Exclude<LumiPart, "fading" | "jump">, HTMLElement> & { jump: HTMLElement | null }
 
@@ -37,6 +40,11 @@ const REDUCED_FADE_MS = 120
 const LUMI_POSE_FADE_MS = 200
 
 const REDUCED_LIGHT_MS = 200
+
+/**
+ * 跳ぶ間のルミの重なりの順。縮めた帯（z-25）より前、上のバー（z-30）より後ろ
+ */
+const JUMPING_LUMI_Z_INDEX = 26
 
 const LANDING_SPARK_COUNT = 6
 
@@ -105,16 +113,17 @@ const queryLumiPart = (board: HTMLElement, part: LumiPart): HTMLElement | null =
   board.querySelector<HTMLElement>(`[data-lumi-part="${part}"]`)
 
 /**
- * 跳ぶのに使うルミの部品（動かす箱・跳ねる箱・つぶれる箱・影・idle と jump の絵）をまとめて探す。jump の絵のほかに 1 つでも無ければ null
+ * 跳ぶのに使うルミの部品（重なりの順を持つ箱・動かす箱・跳ねる箱・つぶれる箱・影・idle と jump の絵）をまとめて探す。jump の絵のほかに 1 つでも無ければ null
  */
 const queryLumiParts = (board: HTMLElement): LumiParts | null => {
   const hop = queryLumiPart(board, "hop")
   const idle = queryLumiPart(board, "idle")
+  const layer = queryLumiPart(board, "layer")
   const mover = queryLumiPart(board, "mover")
   const shadow = queryLumiPart(board, "shadow")
   const squash = queryLumiPart(board, "squash")
-  if (!hop || !idle || !mover || !shadow || !squash) return null
-  return { hop, idle, jump: queryLumiPart(board, "jump"), mover, shadow, squash }
+  if (!hop || !idle || !layer || !mover || !shadow || !squash) return null
+  return { hop, idle, jump: queryLumiPart(board, "jump"), layer, mover, shadow, squash }
 }
 
 /**
@@ -258,27 +267,70 @@ export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<vo
 }
 
 /**
- * 1 歩で塗るマス（tileKey）とその前にまとめて塗るマス（instantTileKeys）と、isCompletingUnit なら tileKey のユニットの籠が開くところを見せるスクロールの位置を、
- * 画面の要素から測って返す。マスと籠が画面（上下のバーと縮めた帯の scroll-margin を除く）に入っている・tileKey のマスが無いときは null
+ * ボードのルミが from から to へ跳ぶ間に、絵の上端が始点から最も上がる高さ（px）を返す
+ */
+export const calculatePathLumiJumpRise = ({ from, to }: { from: TilePoint, to: TilePoint }): number =>
+  calculateLumiJumpRise({
+    headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
+    keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from, to })),
+  })
+
+/**
+ * ルミが fromTile から toTile へ跳ぶ間の頭の最高点（画面の上からの px。top）と、頭を見せてよい上端（allowedTop。上のバーの下端から LUMI_APEX_TOP_GAP 下）を、
+ * 画面の要素から測って返す。ルミが無ければ undefined
+ */
+const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTile: HTMLElement, toTile: HTMLElement }): { allowedTop: number, top: number } | undefined => {
+  const mover = queryLumiPart(board, "mover")
+  if (!mover) return undefined
+  const rise = calculatePathLumiJumpRise({ from: readStandPoint(fromTile), to: readStandPoint(toTile) })
+  /**
+   * 上のバーは 640px 以上では出さず（display: none）、大きさが 0 になる
+   */
+  const topBarBottom = document.getElementById(TOP_NAV_BAR_ID)?.getBoundingClientRect().bottom ?? 0
+  /**
+   * 跳ぶ間のルミは縮めた帯より前に出るので、頭は縮めた帯に重なってよく、上のバーの下まで見せればよい
+   */
+  return { allowedTop: Math.max(0, topBarBottom) + LUMI_APEX_TOP_GAP, top: mover.getBoundingClientRect().top - rise }
+}
+
+/**
+ * 1 歩で塗るマス（tileKey）とその前にまとめて塗るマス（instantTileKeys）と、isCompletingUnit なら tileKey のユニットの籠が開くところと、
+ * ルミが跳ぶ歩（jump）なら着くマスと跳ぶ間の頭の最高点（動きを減らす設定では弧を描かないので数えない）を見せるスクロールの位置を、画面の要素から測って返す。
+ * それらが画面（上下のバーと縮めた帯の scroll-margin を除く。ルミの頭は上のバーの下まで）に入っている・tileKey のマスが無いときは null
  */
 export const readStepRevealTarget = ({
   board,
   instantTileKeys,
   isCompletingUnit,
+  isReduced,
+  jump,
   tileKey,
 }: {
   board: HTMLElement
   instantTileKeys: string[]
   isCompletingUnit: boolean
+  isReduced: boolean
+  /**
+   * ルミが跳ぶ歩なら、着くマス（toTileKey。その場で跳ぶときは null）
+   */
+  jump: { toTileKey: string | null } | null
   tileKey: string
 }): number | null => {
   const tile = queryTile(board, tileKey)
   if (!tile) return null
   const cage = isCompletingUnit ? queryUnitCage(board, tileKey) : null
   const tileRects = [tile, ...instantTileKeys.flatMap(key => queryTile(board, key) ?? [])].map(element => element.getBoundingClientRect())
+  const landingTile = (jump?.toTileKey ? queryTile(board, jump.toTileKey) : null) ?? tile
   const tileStyle = getComputedStyle(tile)
   return calculateStepRevealTarget({
     cage: cage?.getBoundingClientRect() ?? null,
+    isCageOpening: !isReduced,
+    jump: jump === null
+      ? undefined
+      : {
+        apex: isReduced ? undefined : readLumiApex({ board, fromTile: tile, toTile: landingTile }),
+        landing: landingTile.getBoundingClientRect(),
+      },
     maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
     scrollY: window.scrollY,
     tile: { bottom: Math.max(...tileRects.map(rect => rect.bottom)), top: Math.min(...tileRects.map(rect => rect.top)) },
@@ -306,7 +358,7 @@ export const scrollWindowTo = async ({ isInstant, top }: { isInstant: boolean, t
 
 /**
  * ルミを step の元のマスから次のマスへ跳ばす 1 歩を動かし、踏み切り・着地・終わりで callbacks を呼ぶ。960ms の 1 つの時計で、ルミの部品と、160ms 遅れのマスの塗り・光の輪・点線を同時に動かし、
- * 着地では着いたマスから光の粒を飛ばして弾ませる。部品が見つからなければ動かさずに callbacks だけを順に呼ぶ
+ * 着地では着いたマスから光の粒を飛ばして弾ませる。跳ぶ間はルミを縮めた帯より前に出す。部品が見つからなければ動かさずに callbacks だけを順に呼ぶ
  */
 export const playJumpStep = async ({
   board,
@@ -337,6 +389,10 @@ export const playJumpStep = async ({
     : []
   const lumiAnimations = [
     moverAnimation,
+    /**
+     * 跳ぶ前に送る位置は、頭が縮めた帯に重なるところまで許すので、どの跳びでも頭を帯の裏に入れないため
+     */
+    lumiParts.layer.animate([{ zIndex: JUMPING_LUMI_Z_INDEX }, { zIndex: JUMPING_LUMI_Z_INDEX }], timing),
     lumiParts.hop.animate(keyframes.hop, timing),
     lumiParts.squash.animate(keyframes.squash, timing),
     lumiParts.shadow.animate(keyframes.shadow, timing),

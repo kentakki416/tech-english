@@ -134,7 +134,28 @@ export const formatDateTimeInTimeZone = (dateTime: string, timeZone: string): st
 }
 
 /**
+ * 時刻（ISO 8601）を、利用者のタイムゾーンの日付の `2027年1月31日` にする
+ */
+export const formatDateInTimeZone = (dateTime: string, timeZone: string): string => {
+  const [datePart = ""] = formatDateTimeInTimeZone(dateTime, timeZone).split(" ")
+  return datePart
+}
+
+/**
+ * 金額（円）を、3 桁ごとに区切った `7,800 円` にする。数字と「円」の間は改行しない空白（U+00A0）
+ */
+export const formatYen = (amount: number): string => `${amount.toLocaleString("ja-JP")}\u00a0円`
+
+/**
  * 時刻を、端末のタイムゾーンの `19:19:54` にする（24 時制で、時・分・秒は 2 桁）
  */
 export const formatClockTime = (date: Date): string =>
   [date.getHours(), date.getMinutes(), date.getSeconds()].map(part => String(part).padStart(2, "0")).join(":")
+
+/**
+ * 横に動く区画の読み上げの名前を、種類（表・コード）と見分けるための語から「表：能動態・受動態」の形にする。空の語は飛ばし、語が無ければ種類だけにする
+ */
+export const formatScrollRegionLabel = (kind: "コード" | "表", titles: string[]): string => {
+  const trimmedTitles = titles.map(title => title.trim()).filter(title => title !== "")
+  return trimmedTitles.length === 0 ? kind : `${kind}：${trimmedTitles.join("・")}`
+}

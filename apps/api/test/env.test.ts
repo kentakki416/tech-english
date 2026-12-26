@@ -65,9 +65,24 @@ describe("apiEnvSchema", () => {
     it("production でも PLAN_PROMO_PRO_UNTIL があれば通る（過去の日時も受ける）", () => {
       expect(apiEnvSchema.safeParse({ ...VALID_ENV, NODE_ENV: "production", PLAN_PROMO_PRO_UNTIL: "2020-01-01T00:00:00+09:00" }).success).toBe(true)
     })
+
+    it.each([[undefined], [""]])("WEB_CLIENT_IP_SECRET が %j なら未設定として通る（利用者の IP の header を見ない）", (value) => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, WEB_CLIENT_IP_SECRET: value })
+
+      expect(result.success).toBe(true)
+      expect(result.data?.WEB_CLIENT_IP_SECRET).toBeUndefined()
+    })
   })
 
   describe("異常系", () => {
+    it("WEB_CLIENT_IP_SECRET が 32 文字未満なら失敗する（境界値）", () => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, WEB_CLIENT_IP_SECRET: "a".repeat(31) })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].path).toEqual(["WEB_CLIENT_IP_SECRET"])
+      expect(apiEnvSchema.safeParse({ ...VALID_ENV, WEB_CLIENT_IP_SECRET: "a".repeat(32) }).success).toBe(true)
+    })
+
     it.each(["2027-01-31", "2027-01-31T00:00:00", "someday", "2027-01-31T00:00:00+24:00"])("PLAN_PROMO_PRO_UNTIL が読める時差の付いた日時でない %s なら失敗する", (value) => {
       const result = apiEnvSchema.safeParse({ ...VALID_ENV, PLAN_PROMO_PRO_UNTIL: value })
 

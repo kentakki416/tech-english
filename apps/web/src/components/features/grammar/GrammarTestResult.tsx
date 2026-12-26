@@ -91,13 +91,13 @@ export function GrammarTestResult({
                 </p>
               )}
               <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_best_passed} />
-              {nextChapterUpText !== null && <p className="text-[13px] text-fg-muted">{nextChapterUpText}</p>}
+              {nextChapterUpText !== null && <p className="text-[13px] text-fg-muted [word-break:auto-phrase]">{nextChapterUpText}</p>}
             </div>
           )}
           hasChime={result.is_passed}
           isAnimated
           reaction={reaction}
-          streak={summarizeStreakRewards([result.rewards.streak])}
+          streak={summarizeStreakRewards([result.rewards])}
           wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: scrollToFirstWrongAnswer }}
         >
           <CompletionStats
@@ -140,9 +140,10 @@ export function GrammarTestResult({
       </div>
       <GrammarTestResultList choiceOrders={choiceOrders} className="mt-10" exercises={test.exercises} heading="問題ごとの結果" results={result.results} />
       {/**
-        * 640px 未満は区画が縦に長く、区画の中のボタンが最初の画面に入らないので、主要ボタンともう一度受けるを画面の下端に張り付かせる
+        * 640px 未満は区画が縦に長く、区画の中のボタンが最初の画面に入らないので、主要ボタンともう一度受けるを画面の下端に張り付かせる。
+        * 頁の左右の余白（px-4）の分だけ広げて端まで地を敷く
         */}
-      <BottomActionBar className="mx-[calc(50%-50vw)] mt-8 grid grid-cols-2 gap-2 px-[calc(50vw-50%)] sm:hidden" placement="page-bottom">
+      <BottomActionBar className="mt-8 grid grid-cols-2 gap-2 max-sm:-mx-4 max-sm:px-4 sm:hidden" placement="page-bottom">
         <Button isBlock variant="secondary" onClick={onRetake}>もう一度受ける</Button>
         <ButtonLink isBlock href={actions.primary.href} variant="primary">{actions.primary.label}</ButtonLink>
       </BottomActionBar>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { ACCESS_TOKEN_COOKIE, AUTH_COOKIE_OPTIONS, REFRESH_TOKEN_COOKIE } from "@/libs/auth"
+import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 import { isAccessTokenUsable, refreshAuthTokens } from "@/libs/token-refresh"
 
 /**
@@ -88,6 +89,46 @@ const redirectToSignIn = (req: NextRequest): NextResponse => {
 }
 
 /**
+ * ログインしている人を、ログイン画面からアプリへ移すレスポンスを作る。移る先は redirect のクエリが同じオリジンのパスならそのパス、そうでなければ `/`
+ */
+const redirectFromSignInToApp = (req: NextRequest): NextResponse => {
+  const appUrl = new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get("redirect")) ?? "/", req.url)
+  /**
+   * 戻り先がログイン画面だと、ここへ戻って移り続けるので `/` にする
+   */
+  return NextResponse.redirect(appUrl.pathname === "/sign-in" ? new URL("/", req.url) : appUrl)
+}
+
+/**
+ * ログインしている人に見せる、法務の文書の頁の版のパスの頭。`/legal/{slug}` の文書の版は `/legal/signed-in/{slug}`
+ */
+const SIGNED_IN_LEGAL_PATH_PREFIX = "/legal/signed-in"
+
+/**
+ * ログインしている人のリクエストを先へ通す。法務の文書の頁（`/legal/{slug}`）は、ログインしている人の版（`/legal/signed-in/{slug}`）を URL を変えずに返す
+ */
+const forwardSignedInRequest = (req: NextRequest, init?: Parameters<typeof NextResponse.next>[0]): NextResponse => {
+  /**
+   * 法務の頁はビルドのときに作る静的な頁でログインの状態を読めないので、ログインしている人の版も作っておき、ここで選ぶ。
+   * 画面でログインの状態を確かめて出し分けると、静的な HTML の「ログイン」が一度出てから替わる
+   */
+  const legalDocumentSlug = /^\/legal\/([^/]+)$/.exec(req.nextUrl.pathname)?.[1]
+  if (legalDocumentSlug === undefined) return NextResponse.next(init)
+  const signedInLegalUrl = req.nextUrl.clone()
+  signedInLegalUrl.pathname = `${SIGNED_IN_LEGAL_PATH_PREFIX}/${legalDocumentSlug}`
+  return NextResponse.rewrite(signedInLegalUrl, init)
+}
+
+/**
+ * ログインしている人の版のパス（`/legal/signed-in/{slug}`）から、同じ文書の頁（`/legal/{slug}`）へ移すレスポンスを作る
+ */
+const redirectSignedInLegalToDocument = (req: NextRequest): NextResponse => {
+  const legalDocumentUrl = req.nextUrl.clone()
+  legalDocumentUrl.pathname = req.nextUrl.pathname.replace(SIGNED_IN_LEGAL_PATH_PREFIX, "/legal")
+  return NextResponse.redirect(legalDocumentUrl)
+}
+
+/**
  * レスポンスに、access token と refresh token の cookie を消す指示を足して返す
  */
 const deleteAuthCookies = (response: NextResponse): NextResponse => {
@@ -97,18 +138,24 @@ const deleteAuthCookies = (response: NextResponse): NextResponse => {
 }
 
 /**
- * 更新した access token と refresh token を、このリクエストの cookie（以降の Server Component などが読む）と、レスポンスの cookie（ブラウザに保存させる）の両方に入れて先へ通す
+ * レスポンスに、更新した access token と refresh token をブラウザに保存させる cookie を足して返す
  */
-const forwardRefreshedTokens = (req: NextRequest, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
-  /**
-   * req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを next に渡す
-   */
-  req.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken)
-  req.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken)
-  const response = NextResponse.next({ request: { headers: req.headers } })
+const setRefreshedTokenCookies = (response: NextResponse, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
   response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, AUTH_COOKIE_OPTIONS.access)
   response.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, AUTH_COOKIE_OPTIONS.refresh)
   return response
+}
+
+/**
+ * 更新した access token と refresh token を、このリクエストの cookie（以降の Server Component などが読む）と、レスポンスの cookie（ブラウザに保存させる）の両方に入れ、ログインしている人として先へ通す
+ */
+const forwardRefreshedTokens = (req: NextRequest, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
+  /**
+   * req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを先へ渡す
+   */
+  req.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken)
+  req.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken)
+  return setRefreshedTokenCookies(forwardSignedInRequest(req, { request: { headers: req.headers } }), tokens)
 }
 
 /**
@@ -125,10 +172,16 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
  * ページと Route Handler の前に、ログインを確かめて access token を更新する。ログインが要るパスで cookie が無ければログイン画面へ移す。
  * access token が無い（ブラウザが期限で消した）か期限が近ければ refresh token で更新し、新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
  * public なパス（`/api/events` など）でも、refresh token があれば更新だけは行う（ログインは求めない）。
- * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）
+ * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）。
+ * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移し、法務の文書の頁を開いたら、ログインしている人の版を返す。
+ * 法務の文書のログインしている人の版のパスを直接開いたら、ログインしているかに関わらず文書の頁へ移す
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
+  /**
+   * ログインしていない人に「ホームへ」を出さず、同じ文書を 2 つの URL で出さないため
+   */
+  if (matchesPathPrefix(pathname, SIGNED_IN_LEGAL_PATH_PREFIX)) return redirectSignedInLegalToDocument(req)
   const isPublic = isPublicPath(pathname)
 
   if (isPublic && PUBLIC_TOKEN_REFRESH_SKIP_PATHS.some(skipPath => matchesPathPrefix(pathname, skipPath))) {
@@ -141,7 +194,13 @@ export const proxy = async (req: NextRequest) => {
   if (!isPublic && !accessToken && !refreshToken) return redirectToSignIn(req)
 
   const now = Date.now()
-  if (!refreshToken || isAccessTokenUsable(accessToken, now)) return NextResponse.next()
+  /**
+   * ログインしている人には、ログインのボタンのあるランディングを出さずにアプリへ戻す
+   */
+  const isSignInPage = pathname === "/sign-in"
+  if (isSignInPage && isAccessTokenUsable(accessToken, now)) return redirectFromSignInToApp(req)
+  if (isAccessTokenUsable(accessToken, now)) return forwardSignedInRequest(req)
+  if (!refreshToken) return NextResponse.next()
 
   /**
    * Server Component は cookie を書き換えられないので、描画より前のここで更新する
@@ -151,7 +210,11 @@ export const proxy = async (req: NextRequest) => {
    * api の障害・レート制限（429）・timeout のときは、更新せずに通す（ログアウトさせず、ページ側のエラー表示に任せる）
    */
   if (refreshResult.kind === "unavailable") return NextResponse.next()
-  if (refreshResult.kind === "refreshed") return forwardRefreshedTokens(req, refreshResult)
+  if (refreshResult.kind === "refreshed") {
+    return isSignInPage
+      ? setRefreshedTokenCookies(redirectFromSignInToApp(req), refreshResult)
+      : forwardRefreshedTokens(req, refreshResult)
+  }
 
   if (isPublic) return forwardWithoutAuthCookies(req)
   return deleteAuthCookies(

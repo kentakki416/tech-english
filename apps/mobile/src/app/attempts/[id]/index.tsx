@@ -35,8 +35,8 @@ const readInitialLoadState = (attemptId: number | null): LoadState => {
 }
 
 /**
- * 挑戦の解答画面。挑戦中なら解答（SolvingScreen）を表示し、提出済みなら結果画面に置き換え、期限切れなら期限切れの知らせと問題一覧へのボタンを出す。
- * 表示できない・読み込めないときはその知らせと、問題一覧へ・再読み込みのボタンを出す
+ * 挑戦の解答画面。挑戦中なら解答（SolvingScreen）を表示し、提出済みなら結果画面に置き換え、期限切れなら期限切れの知らせと読解の一覧へのボタンを出す。
+ * 表示できない・読み込めないときはその知らせと、読解の一覧へ・再読み込みのボタンを出す
  */
 export default function AttemptScreen() {
   const router = useRouter()
@@ -90,7 +90,7 @@ export default function AttemptScreen() {
   }, [attemptId, isExpired])
 
   /**
-   * 上に積んだ画面を閉じて、問題一覧のタブに戻る
+   * 上に積んだ画面を閉じて、読解の一覧のタブに戻る
    */
   const goBackToPassageList = () => router.dismissTo("/passages")
 
@@ -117,7 +117,7 @@ export default function AttemptScreen() {
         <View style={styles.center}>
           <Text style={styles.message}>この挑戦は表示できません。</Text>
           <View style={styles.action}>
-            <SecondaryButton label="問題一覧へ" onPress={goBackToPassageList} />
+            <SecondaryButton label="読解の一覧へ" onPress={goBackToPassageList} />
           </View>
         </View>
       )}

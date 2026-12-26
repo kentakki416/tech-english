@@ -1,4 +1,4 @@
-import type { GrammarNoteBlock } from "@repo/api-schema"
+import { GRAMMAR_NOTE_TONE_TITLES, type GrammarNoteBlock } from "@repo/api-schema"
 
 import { defineClassNames } from "@/libs/class-names"
 
@@ -11,11 +11,6 @@ const NOTE_CLASS: Record<GrammarNoteTone, string> = defineClassNames({
   pitfall: "border-wrong-deep bg-wrong/8",
   tip: "border-primary-deep bg-marker/50",
 })
-
-const NOTE_TITLE: Record<GrammarNoteTone, string> = {
-  pitfall: "気をつけること",
-  tip: "ポイント",
-}
 
 /**
  * 「気をつけること」の見出しに付ける注意の三角のアイコンを描く。読み上げからは外す
@@ -33,10 +28,10 @@ function WarningIcon() {
  */
 export function GrammarNote({ blocks, tone }: Pick<GrammarNoteBlock, "blocks" | "tone">) {
   return (
-    <div aria-label={NOTE_TITLE[tone]} className={`my-6 rounded-r-control border-l-4 px-4 py-3 ${NOTE_CLASS[tone]}`} role="note">
+    <div aria-label={GRAMMAR_NOTE_TONE_TITLES[tone]} className={`my-6 rounded-r-control border-l-4 px-4 py-3 ${NOTE_CLASS[tone]}`} role="note">
       <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
         {tone === "pitfall" && <WarningIcon />}
-        {NOTE_TITLE[tone]}
+        {GRAMMAR_NOTE_TONE_TITLES[tone]}
       </p>
       {blocks.map((block, index) =>
         block.type === "paragraph" ? (

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
@@ -23,6 +23,16 @@ const SHEET_OPEN_RATIO = 0.78
 const SHEET_ANIMATION_MS = 300
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
+
+/**
+ * 「前の設問」「次の設問」の文字の行の高さ
+ */
+const NAV_TEXT_LINE_HEIGHT = 21
+
+/**
+ * 設問のタブの見た目の幅
+ */
+const TAB_WIDTH = 40
 
 /**
  * 閉じた設問シートの高さ（バーの高さに下端の安全領域を足した値）を返す
@@ -114,11 +124,13 @@ function QuestionSheet({
                 accessibilityLabel={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isCurrent }}
-                style={[styles.tab, isCurrent && styles.tabActive]}
+                style={styles.tabTouchArea}
                 onPress={() => onMove(index)}
               >
-                <Text style={[styles.tabText, isCurrent && styles.tabTextActive]}>{index + 1}</Text>
-                <View style={[styles.answeredDot, isAnswered && styles.answeredDotActive]} />
+                <View style={[styles.tab, isCurrent && styles.tabActive]}>
+                  <Text style={[styles.tabText, isCurrent && styles.tabTextActive]}>{index + 1}</Text>
+                  <View style={[styles.answeredDot, isAnswered && styles.answeredDotActive]} />
+                </View>
               </Pressable>
             )
           })}
@@ -157,10 +169,10 @@ function QuestionSheet({
               )
             })}
             <View style={styles.nav}>
-              <Pressable accessibilityRole="button" disabled={isFirstQuestion} hitSlop={8} style={isFirstQuestion && styles.navDisabled} onPress={() => onMove(currentIndex - 1)}>
+              <Pressable accessibilityRole="button" disabled={isFirstQuestion} style={[styles.navTouchArea, isFirstQuestion && styles.navDisabled]} onPress={() => onMove(currentIndex - 1)}>
                 <Text style={styles.navText}>前の設問</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" disabled={isLastQuestion} hitSlop={8} style={isLastQuestion && styles.navDisabled} onPress={() => onMove(currentIndex + 1)}>
+              <Pressable accessibilityRole="button" disabled={isLastQuestion} style={[styles.navTouchArea, isLastQuestion && styles.navDisabled]} onPress={() => onMove(currentIndex + 1)}>
                 <Text style={styles.navText}>次の設問</Text>
               </Pressable>
             </View>
@@ -290,6 +302,15 @@ const styles = StyleSheet.create({
   navText: {
     color: THEME_COLORS.fgMuted,
     fontSize: 14,
+    lineHeight: NAV_TEXT_LINE_HEIGHT,
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  navTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - NAV_TEXT_LINE_HEIGHT) / 2,
   },
   prompt: {
     color: THEME_COLORS.fg,
@@ -307,10 +328,14 @@ const styles = StyleSheet.create({
   questionBody: {
     padding: 20,
   },
+  /**
+   * 「訳」の押せる範囲が下の設問の文にはみ出すので、設問の文より上に重ねる
+   */
   questionHeader: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
+    zIndex: 1,
   },
   questionLabel: {
     color: THEME_COLORS.fgMuted,
@@ -345,7 +370,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     height: 34,
     justifyContent: "center",
-    width: 40,
+    width: TAB_WIDTH,
   },
   tabActive: {
     backgroundColor: THEME_COLORS.raised,
@@ -359,12 +384,21 @@ const styles = StyleSheet.create({
   tabTextActive: {
     color: THEME_COLORS.fg,
   },
+  /**
+   * 押せる範囲は MIN_TOUCH_SIZE 四方で、隣と接する。見た目のタブは上端の中央に描き、下に余った分がタブの並びの下の余白になる
+   */
+  tabTouchArea: {
+    alignItems: "center",
+    height: MIN_TOUCH_SIZE,
+    width: MIN_TOUCH_SIZE,
+  },
+  /**
+   * 見た目のタブの左端を 16 にそろえる
+   */
   tabs: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: THEME_COLORS.line,
     flexDirection: "row",
-    gap: 4,
-    paddingBottom: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 16 - (MIN_TOUCH_SIZE - TAB_WIDTH) / 2,
   },
 })

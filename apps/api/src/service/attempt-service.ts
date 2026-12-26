@@ -47,6 +47,8 @@ import { findEvidenceSegmentRange, type PassageSegment, segmentPassage, type Seg
 import { calculateNextDayStart, formatDateInTimeZone } from "../lib/time-zone"
 import type {
   AttemptContent,
+  GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   PassageAudioRepository,
   PassageRepository,
@@ -54,12 +56,14 @@ import type {
   ReadOptions,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
+  WeeklyMissionRepository,
   WordLookupWithMeaning,
 } from "../repository"
 
-import { recordStreakRescue } from "./learning-activity-service"
+import { recordStreakRescue, recordWeeklyMission } from "./learning-activity-service"
 import { findDailyNewPassageUsage } from "./plan-service"
 
 type AttemptRepo = {
@@ -327,7 +331,7 @@ const dedupeWordLookups = (lookups: WordLookupWithMeaning[]): ResultWordLookupVi
     return [{
       lemma: lookup.lemma,
       meaningJa: lookup.meaningJa,
-      shortMeaningJa: shortenWordLookupMeaning(lookup.source, lookup.meaningJa),
+      shortMeaningJa: shortenWordLookupMeaning(lookup),
       source: lookup.source,
       surface: lookup.surface,
     }]
@@ -637,7 +641,8 @@ const resolveWordLookups = (lookups: WordLookupInput[], glossary: GlossaryEntry[
 
 /**
  * 挑戦を提出し、結果画面に返す内容を返す。採点は提出時点の設問で行い、かかった時間を壁時計で切り詰め、study_date をユーザーのタイムゾーンで決めて、
- * 挑戦・回答（全設問）・調べた単語の保存と連続学習日数の救済を 1 トランザクションで行い、コミットの後にイベントを送る。提出済みなら保存済みの結果を返す
+ * 挑戦・回答（全設問）・調べた単語の保存と連続学習日数の救済・週のミッションを 1 トランザクションで行い、コミットの後にイベントを送る。提出済みなら保存済みの結果を返す。
+ * 週のミッションの文法の課題で鍵のかかる章は、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めたプランで決める
  */
 export const submitAttempt = async (
   input: {
@@ -652,11 +657,16 @@ export const submitAttempt = async (
     wordLookups: WordLookupInput[]
   },
   repo: AttemptRepo & {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
     learningRecordRepository: LearningRecordRepository
     streakRescueRepository: StreakRescueRepository
     transactionRunner: TransactionRunner
+    userGoalRepository: UserGoalRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    weeklyMissionRepository: WeeklyMissionRepository
   },
-  deps: { eventTracker: EventTracker },
+  deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<SubmittedAttemptView>> => {
   /**
    * 削除済みユーザーの access token が残っている場合
@@ -766,7 +776,15 @@ export const submitAttempt = async (
       tx,
     )
     const rescue = await recordStreakRescue(repo, { today: studyDate, tx, userId: input.userId })
-    return { events: rescue.events, marked }
+    const weeklyMission = await recordWeeklyMission(repo, {
+      activity: { attemptId: attempt.id, kind: "reading_submission" },
+      now: input.now,
+      promoProUntil: deps.promoProUntil,
+      today: studyDate,
+      tx,
+      userId: input.userId,
+    })
+    return { events: [...rescue.events, ...weeklyMission.events], marked }
   })
 
   if (!submitResult) {

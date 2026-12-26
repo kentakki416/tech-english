@@ -1,9 +1,9 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 
-import type { LearningActivityRewards, ReviewVocabularyCardRequest } from "@repo/api-schema"
+import type { GetVocabularySummaryResponse, LearningActivityRewards, ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
@@ -14,6 +14,7 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { describeNextSessionLabel, describeRemainingCards, resolveSessionReaction } from "@/features/learning-reward/completion-reaction"
 import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 import type { VocabularyLimitNoticeContent } from "@/features/vocabulary/vocabulary-limit"
+import { countTodayVocabularyCards } from "@/features/vocabulary/vocabulary-session"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import type { VocabularyCard } from "./PaperCard"
@@ -59,15 +60,22 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 }
 
 /**
- * ふりかえりのボタンを出す。単語帳のトップへのリンクと、今日の残りが 0 枚で保存も終わっていればホームへのリンク、
- * それ以外は次の 1 回分へ進むボタン（押すと onNext）を並べ、保存中・読み込み中はそのボタンを待ちの表示にする
+ * 答えの保存の状態が saveStatusKey のときに数え直した今日の残りの枚数。数え直せなければ count は null
+ */
+type CheckedTodayRemaining = { count: number | null, saveStatusKey: string }
+
+/**
+ * ふりかえりのボタンを出す。単語帳のトップへのリンクと、今日の残りが 0 枚で保存と残りの数え直しも終わっていればホームへのリンク、
+ * それ以外は次の 1 回分へ進むボタン（押すと onNext）を並べ、保存中・残りの数え直し中・読み込み中はそのボタンを待ちの表示にする
  */
 function SessionReviewActions({
+  isCheckingRemaining,
   isRefreshing,
   isSaving,
   todayRemainingCount,
   onNext,
 }: {
+  isCheckingRemaining: boolean
   isRefreshing: boolean
   isSaving: boolean
   todayRemainingCount: number
@@ -79,11 +87,11 @@ function SessionReviewActions({
       {/**
         * 保存の途中で離れると、最後の答えの保存の失敗を見ないまま終わるので、残りが 0 枚でも保存の後まで押せなくする
         */}
-      {todayRemainingCount === 0 && !isSaving ? (
+      {todayRemainingCount === 0 && !isSaving && !isCheckingRemaining ? (
         <ButtonLink isBlock href="/">ホームへ</ButtonLink>
       ) : (
-        <Button isBlock isBusy={isSaving || isRefreshing} onClick={onNext}>
-          {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(todayRemainingCount)}
+        <Button isBlock isBusy={isSaving || isCheckingRemaining || isRefreshing} onClick={onNext}>
+          {isSaving ? "保存しています…" : isCheckingRemaining || isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(todayRemainingCount)}
         </Button>
       )}
     </>
@@ -93,7 +101,8 @@ function SessionReviewActions({
 /**
  * 1 回分を答え終えた後のふりかえりを出す。覚えた・まだの枚数と得た XP、その日の最初なら連続学習日数を出し、保存できなかったカードがあれば
  * 「もう一度送る」（onRetrySave）を、Free の上限に当たって保存されなかったカードがあれば上限の案内（limitNotice）を、まだの単語があればその一覧を出す。
- * 次の 1 回分へ進むボタンを押すと、画面のデータを取り直す
+ * 答えの保存が終わるたびに Route Handler（`/api/vocabulary/summary`）で今日の残りを数え直し、残りの文と次の 1 回分へ進むボタンはその数で出す
+ * （数え直せなければ todayRemainingCount）。次の 1 回分へ進むボタンを押すと、画面のデータを取り直す
  */
 export function SessionReview({
   answers,
@@ -107,6 +116,9 @@ export function SessionReview({
   cards: VocabularyCard[]
   initialXpTotal: number | null
   limitNotice: VocabularyLimitNoticeContent | null
+  /**
+   * 1 回分を始めた時点の今日の残りの枚数（この 1 回分のカードを除く）
+   */
   todayRemainingCount: number
   onRetrySave: () => void
 }) {
@@ -123,11 +135,37 @@ export function SessionReview({
    * 保存中はその日の最初かがまだ分からないので、連続日数は保存の後に出す
    */
   const sessionStreak = isSaving ? null : summarizeSessionStreak(answers)
+  const saveStatusKey = answers.map(item => item.saveStatus).join(",")
+  const [checkedTodayRemaining, setCheckedTodayRemaining] = useState<CheckedTodayRemaining | null>(null)
+
+  useEffect(() => {
+    if (isSaving) return
+    /**
+     * 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
+     * 保存が終わるたびに（送り直しの後も）api の summary で数え直す
+     */
+    const controller = new AbortController()
+    fetch("/api/vocabulary/summary", { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`status ${res.status}`)
+        return await res.json() as GetVocabularySummaryResponse
+      })
+      .then(summary => setCheckedTodayRemaining({ count: countTodayVocabularyCards(summary), saveStatusKey }))
+      .catch(() => {
+        if (!controller.signal.aborted) setCheckedTodayRemaining({ count: null, saveStatusKey })
+      })
+    return () => controller.abort()
+  }, [isSaving, saveStatusKey])
+
+  const checkedTodayRemainingCount = checkedTodayRemaining?.saveStatusKey === saveStatusKey ? checkedTodayRemaining.count : null
+  const isCheckingRemaining = !isSaving && checkedTodayRemaining?.saveStatusKey !== saveStatusKey
+  const latestTodayRemainingCount = checkedTodayRemainingCount ?? todayRemainingCount
   const reviewActions = (
     <SessionReviewActions
+      isCheckingRemaining={isCheckingRemaining}
       isRefreshing={isRefreshing}
       isSaving={isSaving}
-      todayRemainingCount={todayRemainingCount}
+      todayRemainingCount={latestTodayRemainingCount}
       onNext={() => startRefresh(() => router.refresh())}
     />
   )
@@ -159,7 +197,10 @@ export function SessionReview({
         </CompletionHero>
       </div>
       <div className="mt-3 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
-      <p className="mt-2 text-center text-xs text-fg-muted">{describeRemainingCards(todayRemainingCount)}</p>
+      {/**
+        * 数え直す前の数で「これで終わりです」と出してから残りの枚数に変わらないよう、保存と数え直しが終わるまで見せない（高さは残す）
+        */}
+      <p className={`mt-2 text-center text-xs text-fg-muted ${isSaving || isCheckingRemaining ? "invisible" : ""}`}>{describeRemainingCards(latestTodayRemainingCount)}</p>
       {/**
         * 640px 以上はボタンを区画のすぐ下に置く。「まだ」が多いと一覧が長くなり、一覧の下では 1280×800 でもファーストビューから外れるため。
         * 640px 未満は一覧の下の張り付く区画（下の BottomActionBar）に置く

@@ -54,7 +54,7 @@ export function CompletionHero({
   isAnimated: boolean
   reaction: LumiReactionContent
   /**
-   * isFirstOfDay のときだけ連続日数・救済・節目を出す
+   * isFirstOfDay のときだけ連続日数・救済・節目を出す。週のミッションの達成は、その日 2 回目からの活動でも出す
    */
   streak: StreakRewardSummary | null
   wrongAnswers: { count: number, onShow: () => void } | null
@@ -69,6 +69,7 @@ export function CompletionHero({
   const [isCelebrated, setIsCelebrated] = useState(false)
   const isMoving = isAnimated && !isFinished
   const streakDay = streak?.isFirstOfDay ? streak : null
+  const rewardLines = streak ? describeStreakRewardLines(streak) : []
   const lastRescuedDate = streakDay?.rescuedDates.at(-1) ?? null
 
   /**
@@ -114,25 +115,28 @@ export function CompletionHero({
     <CompletionMotionContext value={isMoving}>
       <section aria-labelledby={headingId} className="text-center" data-completion-still={isMoving ? undefined : ""}>
         <LumiReaction isAnimated={isAnimated} reaction={reaction} />
+        {/**
+          * 9 字の「おつかれさまでした」は 1 つの句で折り返せる所が無く、26px では幅が 234px 要り、320px の窓では区画がそれより狭くなって 1 字だけ次の行に落ちるので、360px より狭いと 24px にする
+          */}
         <h2
           ref={headingRef}
-          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise"
+          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none [word-break:auto-phrase] motion-safe:animate-completion-rise max-[360px]:text-[24px]"
           id={headingId}
           style={{ animationDelay: "120ms" }}
           tabIndex={-1}
         >
           {reaction.heading}
         </h2>
-        <p className="mt-1 text-sm text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
+        <p className="mt-1 text-sm text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
         <div className="mt-5 text-left">{children}</div>
-        {streakDay !== null && (
+        {(streakDay !== null || rewardLines.length > 0) && (
           <div
             className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
             style={{ "--completion-delay": `${AFTER_STATS_DELAY_MS}ms`, animationDelay: `${AFTER_STATS_DELAY_MS}ms` } as CSSProperties}
           >
-            <StreakNote days={streakDay.current} />
-            {describeStreakRewardLines(streakDay).map(line => (
-              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted">
+            {streakDay !== null && <StreakNote days={streakDay.current} />}
+            {rewardLines.map(line => (
+              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
                 <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
                 {line}
               </p>

@@ -10,15 +10,17 @@ import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { useSoundEffects } from "@/features/sound-effect/use-sound-effects"
 import { usePronunciation } from "@/features/vocabulary/use-pronunciation"
+import { buildVocabularyLimitNotices, shouldShowNextDueDate, type VocabularyBlockingLimits } from "@/features/vocabulary/vocabulary-limit"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { formatDayLabel } from "@/libs/format"
 
 import { FlashCard } from "./FlashCard"
 import { CardStackBehind, PaperSheet, type VocabularyCard } from "./PaperCard"
 import { type CardAnswer, ProgressSquares, SessionReview } from "./SessionReview"
+import { VocabularyLimitNotice } from "./VocabularyLimitNotice"
 
 /**
  * 上部バーの左（「‹ 単語帳」）と右（効果音）の幅。進み具合を中央に置くため左右で揃える
@@ -42,7 +44,7 @@ export function SessionTopBar({
   const position = Math.min(answeredCount + 1, total)
   return (
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
         <Ionicons color={THEME_COLORS.fgMuted} name="chevron-back" size={18} />
         <Text style={styles.backText}>単語帳</Text>
       </Pressable>
@@ -60,11 +62,25 @@ export function SessionTopBar({
 }
 
 /**
- * 今日の分を終えたことと、次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを表示する。
- * 「問題を解く」（上限の日は「問題一覧へ」）で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
+ * 今日の分を終えたことと、次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを表示し、
+ * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出す。「問題を解く」（上限の日は「読解の一覧へ」）で読解のタブへ、「単語帳のトップへ」で前の画面へ戻る
  */
-function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitReached: boolean, nextDueDate: string | null }) {
+function SessionDone({
+  blockingLimits,
+  newWordsResumeTomorrow,
+  nextDueDate,
+}: {
+  blockingLimits: VocabularyBlockingLimits
+  newWordsResumeTomorrow: boolean
+  nextDueDate: string | null
+}) {
   const router = useRouter()
+  const isNewWordStopped = newWordsResumeTomorrow || blockingLimits.vocabulary_cards !== null
+  const doneLead = [
+    nextDueDate && shouldShowNextDueDate(blockingLimits) ? `次の復習は ${formatDayLabel(nextDueDate)} です。` : "",
+    newWordsResumeTomorrow ? "新しい単語は明日また出ます。" : "",
+    isNewWordStopped ? "" : "問題を解くと、新しい単語が増えます。",
+  ].join("")
   return (
     <View style={styles.done}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.doneDeck}>
@@ -74,15 +90,13 @@ function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitRea
         </PaperSheet>
       </View>
       <Text accessibilityRole="header" style={styles.doneTitle}>今日の分は終わりました</Text>
-      <Text style={styles.doneLead}>
-        {nextDueDate && `次の復習は ${formatDayLabel(nextDueDate)} です。`}
-        {isNewWordLimitReached ? "新しい単語は明日また出ます。" : "問題を解くと、新しい単語が増えます。"}
-      </Text>
+      {doneLead !== "" && <Text style={styles.doneLead}>{doneLead}</Text>}
+      {buildVocabularyLimitNotices(blockingLimits).map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
       <View style={styles.doneActions}>
         {/**
-          * 1 回分はタブの上に積んだスタックなので、dismissTo で問題のタブへ戻る
+          * 1 回分はタブの上に積んだスタックなので、dismissTo で読解のタブへ戻る
           */}
-        <PrimaryButton label={isNewWordLimitReached ? "問題一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
+        <PrimaryButton label={isNewWordStopped ? "読解の一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
     </View>
@@ -94,18 +108,28 @@ function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitRea
  * 答えたら保存を待たずに次のカードへ進む。保存は 1 枚ずつ行い、失敗したカードはふりかえりで同じ clientReviewId で送り直せる
  */
 export function VocabularySession({
+  blockingLimits,
   cards,
-  isNewWordLimitReached,
+  newWordsResumeTomorrow,
   nextDueDate,
-  onRestart,
+  todayRemainingCount,
+  onNextSession,
 }: {
+  /**
+   * カードが無いときに、Free の上限で今日の単語帳を止めているもの（api の summary の blocking_limits）
+   */
+  blockingLimits: VocabularyBlockingLimits
   cards: VocabularyCard[]
   /**
-   * カードが無いときに、新しい単語を 1 日の上限まで出し終えた日か（まだ出ていない単語は明日また出る）
+   * カードが無いときに、新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が明日また出る日か
    */
-  isNewWordLimitReached: boolean
+  newWordsResumeTomorrow: boolean
   nextDueDate: string | null
-  onRestart: () => void
+  /**
+   * この 1 回分を答え終えた後に、今日まだ出せる枚数
+   */
+  todayRemainingCount: number
+  onNextSession: () => void
 }) {
   const [answers, setAnswers] = useState<CardAnswer[]>([])
   const isReducedMotion = useReducedMotion()
@@ -156,7 +180,7 @@ export function VocabularySession({
       <SessionTopBar answeredCount={answers.length} sound={soundEffects} total={cards.length} />
       {cards.length === 0 ? (
         <View style={styles.body}>
-          <SessionDone isNewWordLimitReached={isNewWordLimitReached} nextDueDate={nextDueDate} />
+          <SessionDone blockingLimits={blockingLimits} newWordsResumeTomorrow={newWordsResumeTomorrow} nextDueDate={nextDueDate} />
         </View>
       ) : currentCard ? (
         <>
@@ -178,7 +202,13 @@ export function VocabularySession({
         </>
       ) : (
         <ScrollView contentContainerStyle={styles.reviewContent}>
-          <SessionReview answers={answers} cards={cards} onRestart={onRestart} onRetrySave={retryFailedSaves} />
+          <SessionReview
+            answers={answers}
+            cards={cards}
+            todayRemainingCount={todayRemainingCount}
+            onNextSession={onNextSession}
+            onRetrySave={retryFailedSaves}
+          />
         </ScrollView>
       )}
     </SafeAreaView>
@@ -189,6 +219,7 @@ const styles = StyleSheet.create({
   back: {
     alignItems: "center",
     flexDirection: "row",
+    height: MIN_TOUCH_SIZE,
     width: HEADER_SIDE_WIDTH,
   },
   backText: {

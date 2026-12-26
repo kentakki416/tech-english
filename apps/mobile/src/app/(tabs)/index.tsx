@@ -45,8 +45,9 @@ function UserAvatar({ user }: { user: GetUserResponse | null }) {
 }
 
 /**
- * マイページ。名前・アバター、問題一覧とランダムに 1 問解くボタン（まだ解いていなければ最初の 1 問の案内）、連続学習日数・目標・直近の挑戦のパネル、
- * 学習カレンダー・到達度（読解とこれまでの学習時間）・種類別の正答率を縦に並べて表示する。直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
+ * マイページ。名前・アバター、読解の一覧とランダムに 1 問解くボタン（まだ何も学んでいなければ、代わりに単語帳から始める案内）、連続学習日数・目標・直近の挑戦のパネル、
+ * 学習カレンダー・到達度（読解とこれまでの学習時間）・種類別の正答率を縦に並べて表示する。直近の挑戦と種類別の正答率は読解を提出した人だけに出す。
+ * 直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
  */
 export default function HomeScreen() {
   const router = useRouter()
@@ -115,8 +116,16 @@ export default function HomeScreen() {
    * ランダムに 1 問の開始確認を開く
    */
   const openRandomPassage = () => router.push("/passages/random")
+  /**
+   * 単語帳のタブを開く
+   */
+  const openVocabulary = () => router.navigate("/vocabulary")
 
-  const isEmpty = homeData?.stats.totals.attempt_count === 0
+  /**
+   * 読解・単語帳・文法のどれもまだ学んでいない
+   */
+  const isFirstTime = homeData?.stats.has_study_record === false
+  const hasReadingRecord = (homeData?.stats.totals.attempt_count ?? 0) > 0
 
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
@@ -152,20 +161,18 @@ export default function HomeScreen() {
         >
           <Text style={styles.name}>{homeData.user.name ?? "ユーザー"}</Text>
 
-          {isEmpty ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>最初の 1 問を解いてみましょう</Text>
-              <Text style={styles.emptyText}>
-                公式ドキュメントや GitHub の英文を読んで、4 択の設問に答えます。1 問 5〜10 分ほどです。解くと、今日のマスに色が付きます。
-              </Text>
-              <View style={styles.emptyAction}>
-                <PrimaryButton label="ランダムに 1 問解く" onPress={openRandomPassage} />
+          {isFirstTime ? (
+            <View style={styles.firstStepCard}>
+              <Text style={styles.firstStepTitle}>単語帳から始めましょう</Text>
+              <Text style={styles.firstStepText}>技術文書でよく出る単語を、カードをめくって覚えます。学ぶと、カレンダーに色が付きます。</Text>
+              <View style={styles.firstStepAction}>
+                <PrimaryButton label="単語帳から始める" onPress={openVocabulary} />
               </View>
             </View>
           ) : (
             <View style={styles.actions}>
               <View style={styles.listAction}>
-                <SecondaryButton label="問題一覧" onPress={() => router.navigate("/passages")} />
+                <SecondaryButton label="読解の一覧" onPress={() => router.navigate("/passages")} />
               </View>
               <View style={styles.randomAction}>
                 <PrimaryButton label="ランダムに 1 問解く" onPress={openRandomPassage} />
@@ -177,10 +184,10 @@ export default function HomeScreen() {
             * 続ける動機になる連続日数と目標のパネルを、カレンダー・到達度・種類別より先に置く
             */}
           <View style={[appStyles.card, styles.panel]}>
-            <StreakPanel isEmpty={isEmpty} streak={homeData.stats.streak} />
+            <StreakPanel isEmpty={isFirstTime} streak={homeData.stats.streak} />
             <View style={appStyles.divider} />
             <GoalPanel goal={homeData.stats.goal} onEdit={openSettings} />
-            {!isEmpty && (
+            {hasReadingRecord && (
               <>
                 <View style={appStyles.divider} />
                 <RecentAttempts
@@ -193,18 +200,18 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.section}>
-            <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={() => router.navigate("/vocabulary")} />
+            <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={openVocabulary} />
           </View>
 
           {/**
             * 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す
             */}
-          {(!isEmpty || homeData.stats.totals.study_seconds > 0) && (
+          {(hasReadingRecord || homeData.stats.totals.study_seconds > 0) && (
             <View style={styles.section}>
               <MasterySummary noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />
             </View>
           )}
-          {!isEmpty && (
+          {hasReadingRecord && (
             <View style={styles.section}>
               <TypeAccuracy typeAccuracy={homeData.stats.type_accuracy} weakestQuestionType={homeData.stats.weakest_question_type} />
             </View>
@@ -246,10 +253,10 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
-  emptyAction: {
+  firstStepAction: {
     marginTop: 16,
   },
-  emptyCard: {
+  firstStepCard: {
     backgroundColor: THEME_COLORS.amberWash,
     borderColor: "rgba(243, 178, 76, 0.3)",
     borderRadius: 12,
@@ -257,13 +264,13 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 18,
   },
-  emptyText: {
+  firstStepText: {
     color: THEME_COLORS.fgMuted,
     fontSize: 14,
     lineHeight: 21,
     marginTop: 6,
   },
-  emptyTitle: {
+  firstStepTitle: {
     color: THEME_COLORS.fg,
     fontSize: 17,
     fontWeight: "600",

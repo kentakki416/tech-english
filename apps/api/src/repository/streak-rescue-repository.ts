@@ -1,4 +1,4 @@
-import type { StreakRescue, StreakRescueUse } from "@repo/domain"
+import type { StreakRescue, StreakRescueReason, StreakRescueUse } from "@repo/domain"
 
 import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -9,9 +9,9 @@ export interface StreakRescueRepository {
    */
   findByUserId(userId: number, options?: TransactionReadOptions): Promise<StreakRescue[]>
   /**
-   * 未使用の救済を 1 つ入れる。同じ日の行があれば何もせず false
+   * earnedOn の日に reason で増えた未使用の救済を 1 つ入れる。一意に当たれば何もせず false
    */
-  insertEarned(userId: number, earnedOn: string, tx: TransactionContext): Promise<boolean>
+  insertEarned(userId: number, earnedOn: string, reason: StreakRescueReason, tx: TransactionContext): Promise<boolean>
   /**
    * 救済を使った日（used_on）を書く。used_on が NULL の行だけを更新する。同じユーザーの同じ日、または増えた日かそれより前の日に使おうとすると throw する
    */

@@ -65,7 +65,7 @@ function MasteryFigure({ captions, unit, value }: { captions: readonly string[],
 /**
  * 読解・単語・文法・学習パスの到達度を 4 枚のカードで出し、見出しの行に読解・単語・文法を合わせたこれまでの学習時間を添える（学習時間が 0 なら出さない）。
  * 読解は解いた問題の数と挑戦した回数（readingAttemptCount）、正答率とアシストなしの正答率（readingNoAssistAccuracyPercent）、難易度ごとの内訳、
- * 単語は覚えた単語の数、文法は完了した章の数と全部の章の数、学習パスは今のユニットと、ユニットごとの状態を形の違う点で並べる
+ * 単語は定着した単語の数、文法は完了した章の数と全部の章の数、学習パスは今のユニットと、ユニットごとの状態を形の違う点で並べる
  */
 export function SkillMastery({
   mastery,
@@ -97,7 +97,7 @@ export function SkillMastery({
         )}
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <MasteryCard href="/passages" linkLabel="問題一覧" title="読解">
+        <MasteryCard href="/passages" linkLabel="読解の一覧" title="読解">
           <MasteryFigure captions={readingCaptions} unit="問" value={String(reading.passage_count)} />
           {reading.passage_count === 0 ? (
             <p className="mt-3 text-xs text-fg-muted">まだ解いた問題はありません。</p>
@@ -115,9 +115,9 @@ export function SkillMastery({
         </MasteryCard>
 
         <MasteryCard href="/vocabulary/words?status=mastered" linkLabel="単語の一覧" title="単語">
-          <MasteryFigure captions={["覚えた単語"]} unit="語" value={String(vocabulary.mastered_count)} />
+          <MasteryFigure captions={["定着した単語"]} unit="語" value={String(vocabulary.mastered_count)} />
           {vocabulary.mastered_count === 0 && (
-            <p className="mt-3 text-xs text-fg-muted">単語帳で復習を続けて覚えた単語が、ここに数えられます。</p>
+            <p className="mt-3 text-xs text-fg-muted [word-break:auto-phrase]">30 日後の復習でも「覚えた」を付けた単語が、ここに数えられます。</p>
           )}
         </MasteryCard>
 

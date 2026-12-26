@@ -10,7 +10,7 @@ exercises:
     sentence: "This endpoint ____ in v2 and will be removed in v3."
     choices: ["was deprecated", "deprecated", "deprecates", "is deprecating"]
     answer: 0
-    explanation_ja: "エンドポイントは非推奨に「された」側で、in v2（v2 で）は過去のことなので、過去の受動態 was deprecated。後半の will be removed（v3 で削除される）も受動態。deprecated だけだと「エンドポイントが何かを非推奨にした」という能動態の過去形、deprecates と is deprecating も能動態になる。"
+    explanation_ja: "エンドポイントは非推奨に「された」側で、in v2（v2 で）は過去のことなので、過去の受動態 was deprecated。後半の will be removed（v3 で削除される）も受動態。deprecated だけだと「エンドポイントが何かを非推奨にした」という能動態の過去形、deprecates と is deprecating も能動態になる。Crash fixed. のように be 動詞を省くのは短いメッセージだけで、This endpoint で始まり and will be removed と続くふつうの文では省かない。"
     mistake_ja: "deprecated を「非推奨の」という形容詞として覚えていると、be 動詞を付けずに選びやすい。主語の後ろに be 動詞が無ければ、deprecated は能動態の過去形として読まれる。"
   - key: can-be-uploaded
     type: choice
@@ -40,12 +40,12 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Our team is used to working with JSON, so YAML might take some time."
     choices:
-      - "チームは以前 JSON で作業していたが、今は YAML を使っている"
-      - "JSON はチームの作業に使われるので、YAML は時間がかかる"
-      - "チームは JSON を使って作業する時間を、YAML に使った"
-      - "チームは JSON で作業するのに慣れているので、YAML には少し時間がかかるかもしれない"
+      - "チームは以前 JSON で作業していたので、YAML には少し時間がかかるかもしれない"
+      - "JSON はチームの作業に使われるので、YAML には少し時間がかかるかもしれない"
+      - "チームは JSON を使って作業する時間を、YAML に使ったかもしれない"
+      - "チームは JSON での作業に慣れているので、YAML には少し時間がかかるかもしれない"
     answer: 3
-    explanation_ja: "主語が人（Our team）で、to の後ろが -ing（working）なので、be used to + -ing の「〜に慣れている」。「以前 JSON で作業していた」は used to + 原形（以前は〜していた）、「JSON はチームの作業に使われる」は is used to + 原形（〜するのに使われる）と取り違えた読み方。"
+    explanation_ja: "主語が人（Our team）で、to の後ろが -ing（working）なので、be used to + -ing の「〜に慣れている」。「以前 JSON で作業していた」は used to + 原形（以前は〜していた）、「JSON はチームの作業に使われる」は is used to + 原形（〜するのに使われる）と取り違えた読み方。「時間を、YAML に使った」は used を過去形の「使った」と読んだもので、is の後ろの used は過去形ではない。"
     mistake_ja: "used を「使われる」とだけ覚えていると、「JSON はチームの作業に使われる」のように読みやすい。主語が人で、to の後ろが -ing なら「慣れている」。"
   - key: email-has-been-sent
     type: choice
@@ -64,7 +64,7 @@ exercises:
     tokens: ["the", "returned", "expires", "This", "when", "is", "token", "error"]
     answers:
       - ["This", "error", "is", "returned", "when", "the", "token", "expires"]
-    explanation_ja: "返される側の This error を主語にし、is returned（返される）を続ける。when the token expires（トークンの期限が切れたとき）は後ろに置く。expire（期限が切れる）は「何を」を取らない動詞なので、受動態にせず expires のまま使う。"
+    explanation_ja: "返される側の This error を主語にし、is returned（返される）を続ける。when the token expires（トークンの期限が切れたとき）は後ろに置く。expire（期限が切れる）は、ふつう「何を」を取らない動詞なので、ここでは受動態にせず expires のまま使う。"
     mistake_ja: "日本語の「返される」と「期限が切れた」をどちらも受け身のように感じて、is を token の後ろに置きたくなる。受動態にするのは「返される」の方だけで、is は error の後ろに置く。"
   - key: not-supported-on-windows
     type: reorder

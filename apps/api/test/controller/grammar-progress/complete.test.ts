@@ -1,8 +1,12 @@
 import request from "supertest"
 
-import { and, asc, eq, grammarActivities, grammarSectionProgress, learningPathCompletions } from "@repo/db"
+import { and, asc, eq, grammarActivities, grammarSectionProgress, learningPathCompletions, streakRescues } from "@repo/db"
+import { getWeekRange } from "@repo/domain"
 
-import { createTestUser } from "../helper"
+import { insertUserGoal } from "../../fixture/learning-record"
+import { insertReadPassage, insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
+import { insertWeeklyMission, selectWeeklyMissions } from "../../fixture/weekly-mission"
+import { createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 import { completeSectionWithCorrectAnswers, CORRECT_ANSWERS, createGrammarProgressTestApp } from "./app"
@@ -76,6 +80,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
         rewards: {
           path: { completed_tiles: [ALPHA_ONE_TILE] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+          weekly_mission: null,
           xp: {
             breakdown: [
               { amount: 5, count: 1, kind: "grammar_section_completed" },
@@ -213,6 +218,77 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
       const res = await request(app).post("/api/grammar-progress/sections/alpha.one/complete").send({ active_seconds: 20, client_activity_id: crypto.randomUUID() })
 
       expect(res.status).toBe(401)
+    })
+  })
+})
+
+describe("POST /api/grammar-progress/sections/:section_key/complete（週のミッション）", () => {
+  describe("正常系", () => {
+    it("予定のあるユーザーの今週の最初の完了で週のミッションの行を作り、文法の課題は残り 2 つ（alpha.two と章末テスト）+ 今週の 1 つまでにする（答えだけでは作らない）", async () => {
+      const { token, user } = await createTestUser()
+      await insertUserGoal(user.id)
+      await answerAlphaOneExercises(token)
+      const rowsAfterAnswers = await selectWeeklyMissions(user.id)
+
+      const res = await completeAlphaOneSection(token)
+
+      expect(res.status).toBe(200)
+      expect(rowsAfterAnswers).toEqual([])
+      expect(await selectWeeklyMissions(user.id)).toMatchObject([{
+        completedAt: null,
+        grammarTarget: 2,
+        readingTarget: 2,
+        vocabularyTarget: 20,
+        weekStart: getWeekRange(formatToday(user.timezone)).start,
+      }])
+    })
+
+    it("課題の残りが文法 1 つなら、その完了で活動のキーと達成を書き、`weekly_mission` の救済を 1 つ増やす", async () => {
+      const { token, user } = await createTestUser()
+      const today = formatToday(user.timezone)
+      await insertUserGoal(user.id)
+      await insertWeeklyMission(user.id, getWeekRange(today).start, { grammar: 1, reading: 1, vocabulary: 1 })
+      await insertReadPassage(user.id, `${today}T03:00:00.000Z`)
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      await insertVocabularyReview(user.id, card.id, { studyDate: today })
+      await answerAlphaOneExercises(token)
+      const clientActivityId = crypto.randomUUID()
+
+      const res = await completeAlphaOneSection(token, clientActivityId)
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.streak.earned_rescue).toBe(false)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
+      expect(await selectWeeklyMissions(user.id)).toMatchObject([{
+        completedActivityKey: `grammar_section_completion:${clientActivityId}`,
+        completedAt: expect.any(Date),
+        rescueEarned: true,
+      }])
+      expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id)))
+        .toMatchObject([{ earnedOn: today, reason: "weekly_mission" }])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送では、達成をもう一度書かず救済も増やさない（報酬の weekly_mission は 1 回目と同じ）", async () => {
+      const { token, user } = await createTestUser()
+      const today = formatToday(user.timezone)
+      await insertUserGoal(user.id)
+      await insertWeeklyMission(user.id, getWeekRange(today).start, { grammar: 1, reading: 1, vocabulary: 1 })
+      await insertReadPassage(user.id, `${today}T03:00:00.000Z`)
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      await insertVocabularyReview(user.id, card.id, { studyDate: today })
+      await answerAlphaOneExercises(token)
+      const clientActivityId = crypto.randomUUID()
+      await completeAlphaOneSection(token, clientActivityId)
+      const [completed] = await selectWeeklyMissions(user.id)
+
+      const res = await completeAlphaOneSection(token, clientActivityId)
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
+      expect(await selectWeeklyMissions(user.id)).toEqual([completed])
+      expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id))).toHaveLength(1)
     })
   })
 })

@@ -84,7 +84,7 @@ export default function MockVocabularyScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>まだ単語がありません</Text>
             <Text style={styles.emptyText}>問題を解くと、読んだ本文の単語と調べた単語がここに並びます。解答中に単語をタップして意味を調べると、その単語から先に出ます。</Text>
-            <PrimaryButton label="問題一覧へ" onPress={() => router.push("/mock/passages")} />
+            <PrimaryButton label="読解の一覧へ" onPress={() => router.push("/mock/passages")} />
           </View>
         ) : (
           <View style={[mockStyles.card, styles.today]}>

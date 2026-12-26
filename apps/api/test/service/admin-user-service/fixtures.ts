@@ -1,6 +1,8 @@
-import type { AuthAccountRepository } from "../../../src/repository"
+import type { AuthAccountRepository, UserPlanChangeRepository } from "../../../src/repository"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
+import { createMockGrammarProgressRepository } from "../grammar-progress-service/fixtures"
 import {
   createMockLearningRecordRepository,
   createMockUserGoalRepository,
@@ -24,15 +26,26 @@ export const createMockAuthAccountRepository = () => ({
 })
 
 /**
+ * UserPlanChangeRepository のモックを作る。findRecentByUserId は既定で空の配列を返す
+ */
+export const createMockUserPlanChangeRepository = () => ({
+  create: vi.fn<UserPlanChangeRepository["create"]>(),
+  findRecentByUserId: vi.fn<UserPlanChangeRepository["findRecentByUserId"]>().mockResolvedValue([]),
+})
+
+/**
  * admin のユーザー管理の service に渡す Repository のモックを、まとめて作る
  */
 export const createMockAdminUserRepo = () => ({
   authAccountRepository: createMockAuthAccountRepository(),
   grammarContentRepository: createMockGrammarContentRepository(),
+  grammarProgressRepository: createMockGrammarProgressRepository(),
   learningRecordRepository: createMockLearningRecordRepository(),
   streakRescueRepository: createMockStreakRescueRepository(),
   userGoalRepository: createMockUserGoalRepository(),
+  userPlanChangeRepository: createMockUserPlanChangeRepository(),
   userRepository: createMockUserRepository(),
   userSubscriptionRepository: createMockUserSubscriptionRepository(),
   vocabularyRepository: createMockVocabularyRepository(),
+  weeklyMissionRepository: createMockWeeklyMissionRepository(),
 })

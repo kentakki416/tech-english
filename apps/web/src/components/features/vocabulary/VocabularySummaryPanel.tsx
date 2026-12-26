@@ -2,11 +2,12 @@ import Link from "next/link"
 
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
+import { ProUpsellLink } from "@/components/features/plan/ProUpsellLink"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
-import { buildVocabularyLimitNotices, describeVocabularyRemaining, listVocabularyLimitNotices, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
-import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
+import { buildVocabularyLimitNotices, findVocabularyLimitUpsell, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
+import { countTodayVocabularyCards, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
 import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -50,18 +51,17 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 }
 
 /**
- * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
- * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
- * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す。
- * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
+ * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と読解の一覧への案内）、
+ * 最初のカードの見本、復習中・定着した単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
+ * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内と、区画の最後に Pro の案内を出す。
+ * 単語が 1 つも無ければ、単語の増やし方と読解の一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
-  const todayCardCount = Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
+  const todayCardCount = Math.min(countTodayVocabularyCards(summary), VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
-  const isNewWordLimitReached = hasReachedDailyNewWordLimit(summary)
-  const limitNotices = buildVocabularyLimitNotices(summary)
-  const remainingLabel = describeVocabularyRemaining(summary)
-  const limitNoticeList = listVocabularyLimitNotices(limitNotices)
+  const limitNotices = buildVocabularyLimitNotices(summary.blocking_limits)
+  const limitUpsell = findVocabularyLimitUpsell(summary.blocking_limits)
+  const remainingSegments = listVocabularyRemainingSegments(summary)
 
   if (!hasAnyWord) {
     return (
@@ -74,7 +74,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
             <br />
             解答中に単語をタップして意味を調べると、その単語から先に出ます。
           </p>
-          <ButtonLink className="mt-5" href="/passages">問題一覧へ</ButtonLink>
+          <ButtonLink className="mt-5" href="/passages">読解の一覧へ</ButtonLink>
         </div>
       </section>
     )
@@ -91,9 +91,16 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 <CountStat label="今日の復習" unit="枚" value={summary.today_review_count} />
                 <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
               </div>
-              {isNewWordLimitReached && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
-              {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
-              {remainingLabel && <p className="mt-3 text-xs text-fg-muted">{remainingLabel}</p>}
+              {summary.new_words_resume_tomorrow && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
+              {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
+              {/**
+                * 区切りごとに折り返さない塊にして、語の途中（「カー」「ド」など）で折り返さないようにする
+                */}
+              {remainingSegments.length > 0 && (
+                <p className="mt-3 text-xs text-fg-muted">
+                  {remainingSegments.map(segment => <span key={segment} className="inline-block">{segment}</span>)}
+                </p>
+              )}
               <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる
                 <span className="font-normal opacity-80">（{todayCardCount} 枚）</span>
@@ -103,20 +110,28 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
           ) : (
             <>
               <p className="mt-3 text-lg font-semibold text-fg">今日の分は終わりました</p>
-              {isNewWordLimitReached && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
-              {summary.next_due_date && shouldShowNextDueDate(limitNotices) && (
+              {summary.new_words_resume_tomorrow && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
+              {summary.next_due_date && shouldShowNextDueDate(summary.blocking_limits) && (
                 <p className="mt-1 text-sm text-fg-muted">
                   次の復習は <span className="text-fg">{formatDayLabel(summary.next_due_date)}</span> です。
                 </p>
               )}
-              {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
+              {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
               {/**
                 * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                 */}
               <ButtonLink className="mt-5" href="/passages" variant="secondary">
-                {isNewWordLimitReached || limitNotices.cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                {summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "読解の一覧へ" : "問題を解いて単語を増やす"}
               </ButtonLink>
             </>
+          )}
+          {/**
+            * 読解の上限の案内と同じく、無料でできること（1 回分・読解の一覧）の後に控えめに出す
+            */}
+          {limitUpsell && (
+            <div className="mt-6 border-t border-line pt-5">
+              <ProUpsellLink upsell={limitUpsell} />
+            </div>
           )}
         </div>
         <DeckPreview card={todayCardCount > 0 ? firstCard : undefined} isDimmed={todayCardCount === 0} />
@@ -126,7 +141,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
         <div>
           <div className="flex gap-8">
             <CountStat label="復習中" unit="語" value={summary.learning_count} />
-            <CountStat label="覚えた単語" unit="語" value={summary.mastered_count} />
+            <CountStat label="定着した単語" unit="語" value={summary.mastered_count} />
           </div>
           <Link
             className={`mt-1 inline-flex min-h-11 items-center text-sm font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary ${FOCUS_RING_CLASS}`}
@@ -146,7 +161,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
               </span>
             ))}
             <span aria-hidden className="text-fg-faint">→</span>
-            <span className="text-primary">覚えた単語</span>
+            <span className="text-primary">定着した単語</span>
           </p>
           <p className="mt-1 text-xs text-fg-faint">「まだ」を付けたカードは翌日にもう一度出ます。</p>
         </div>

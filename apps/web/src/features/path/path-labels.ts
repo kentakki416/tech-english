@@ -1,6 +1,6 @@
 import type { GetLearningPathResponse } from "@repo/api-schema"
 
-import { buildGrammarChapterHref, buildGrammarSectionHref, buildGrammarTestHref } from "@/features/grammar/grammar-toc"
+import { buildGrammarChapterHref, buildGrammarSectionHref, buildGrammarTestHref, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 
 export type LearningPathUnit = GetLearningPathResponse["units"][number]
 
@@ -41,7 +41,7 @@ export const buildTileAriaLabel = ({
 /**
  * 学習パスのマスの見出しを「題（約 N 分）」にする（中黒で並べず、時間は括弧に入れる）
  */
-export const formatTileCaption = (tile: LearningPathTile): string => `${tile.title}（約 ${tile.minutes} 分）`
+export const formatTileCaption = (tile: LearningPathTile): string => `${tile.title}（${formatGrammarMinutes(tile.minutes)}）`
 
 /**
  * まだ届いていないマスの案内の文を返す。前のマスを終えると開くことを伝える

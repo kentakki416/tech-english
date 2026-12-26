@@ -6,6 +6,8 @@ import type { AttemptBlock } from "@repo/api-schema"
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import type { DictionaryLookupResult } from "@/components/features/passage/use-dictionary-lookup"
 
+import { stubScrollAreaWidths } from "../../../helpers/stub-scroll-area-widths"
+
 const BLOCKS: AttemptBlock[] = [
   {
     lang: null,
@@ -21,6 +23,27 @@ const BLOCKS: AttemptBlock[] = [
   },
 ]
 
+const CODE_BLOCK: AttemptBlock = {
+  lang: "js",
+  paragraph_number: null,
+  segments: [],
+  text: "const [showMore, setShowMore] = useState(false);",
+  translation_ja: null,
+  type: "code",
+}
+
+/**
+ * 1 語の見出しのブロックを作る
+ */
+const buildHeading = (text: string): AttemptBlock => ({
+  lang: null,
+  paragraph_number: null,
+  segments: [{ kind: "word", text }],
+  text,
+  translation_ja: null,
+  type: "heading",
+})
+
 const DICTIONARY: Record<string, DictionaryLookupResult> = {
   gallery: {
     headword: "gallery",
@@ -35,12 +58,12 @@ const DICTIONARY: Record<string, DictionaryLookupResult> = {
 }
 
 /**
- * 本文を描画し、単語を押したときに DICTIONARY から引くようにする
+ * blocks の本文を描画し、単語を押したときに DICTIONARY から引くようにする
  */
-const renderReader = () =>
+const renderReader = (blocks: AttemptBlock[] = BLOCKS) =>
   render(
     <PassageReader
-      blocks={BLOCKS}
+      blocks={blocks}
       glossary={[]}
       translatedBlocks={new Set()}
       onLookupDictionary={async word => DICTIONARY[word] ?? null}
@@ -48,6 +71,11 @@ const renderReader = () =>
   )
 
 describe("PassageReader", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   describe("正常系", () => {
     it("英和辞書の単語は短い意味を出し、「全部の意味」で辞書の全部の語義に切り替える", async () => {
       const user = userEvent.setup()
@@ -95,6 +123,40 @@ describe("PassageReader", () => {
       const card = await screen.findByRole("dialog", { name: "run の意味" })
       expect((await within(card).findByRole("listitem")).textContent).toBe("走る")
       expect(within(card).queryByRole("button", { name: "全部の意味" })).toBeNull()
+    })
+
+    it("コードの枠が中身より狭いときは、言語を名前にした区画にして Tab で移れるようにする", () => {
+      stubScrollAreaWidths({ clientWidth: 285, scrollWidth: 420 })
+      renderReader([CODE_BLOCK])
+
+      expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
+    })
+
+    it("同じ言語のコードが別の見出しの下と同じ見出しの下で並んではみ出しても、区画の名前が違う", () => {
+      stubScrollAreaWidths({ clientWidth: 285, scrollWidth: 420 })
+      renderReader([
+        buildHeading("Install"),
+        CODE_BLOCK,
+        buildHeading("Usage"),
+        CODE_BLOCK,
+        CODE_BLOCK,
+      ])
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "コード：Install・js",
+        "コード：Usage・js・1 番目",
+        "コード：Usage・js・2 番目",
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("コードが枠に収まるときは区画にせず、Tab で移れない", () => {
+      stubScrollAreaWidths({ clientWidth: 600, scrollWidth: 600 })
+      renderReader([CODE_BLOCK])
+
+      expect(screen.queryByRole("region")).toBeNull()
+      expect(document.querySelector("pre")?.parentElement?.hasAttribute("tabindex")).toBe(false)
     })
   })
 })

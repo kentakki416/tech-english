@@ -1,34 +1,33 @@
 import request from "supertest"
 
 import { SUBMIT_ATTEMPT_MAX_WORD_LENGTH, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS } from "@repo/api-schema"
-import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, readingAttempts, users } from "@repo/db"
-import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
-import { NoopEventTracker } from "@repo/events"
+import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, readingAttempts, streakRescues, users } from "@repo/db"
+import { addDaysToDate, getWeekRange, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
 
-import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
+import { DrizzleGrammarProgressRepository } from "../../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
-import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
-import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
-import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
-import { createSubmittedAttempt } from "../../fixture/learning-record"
+import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
+import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
+import { insertWeeklyMission, selectWeeklyMissions } from "../../fixture/weekly-mission"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+import { createAttemptSubmitController } from "./submit-controller"
+
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
-const passageRepository = new DrizzlePassageRepository(testDb)
-const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
-const transactionRunner = new DrizzleTransactionRunner(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
@@ -36,15 +35,7 @@ const app = createTestApp()
 app.use(
   "/api/attempt",
   attemptRouter({
-    submit: new AttemptSubmitController(
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      streakRescueRepository,
-      transactionRunner,
-      userRepository,
-      new NoopEventTracker(),
-    ),
+    submit: createAttemptSubmitController(),
   }),
 )
 /**
@@ -54,10 +45,14 @@ app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+    new DrizzleGrammarProgressRepository(testDb),
     learningRecordRepository,
     streakRescueRepository,
     new DrizzleUserGoalRepository(testDb),
     userRepository,
+    new DrizzleUserSubscriptionRepository(testDb),
+    new DrizzleWeeklyMissionRepository(testDb),
+    null,
   ) }),
 )
 attachUnhandledExceptionHandler(app)
@@ -210,6 +205,7 @@ describe("POST /api/attempt/:id/submit", () => {
         rewards: {
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+          weekly_mission: null,
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -298,6 +294,27 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(res.status).toBe(200)
       expect(res.body.listened_block_count).toBe(expected)
       expect(await selectAttempt(attempt.id)).toMatchObject({ listenedBlockCount: expected, status: "submitted" })
+    })
+
+    it("調べた単語の辞書の語が技術の文脈の短い意味の表にある語（switch）なら、short_meaning_ja は表の訳、meaning_ja は辞書の全文のまま", async () => {
+      const switchMeaningJa = "(特にむち打ち用の)『しなやかな小枝』(棒) / (しなやかな小枝・棒などで)むち打つこと / (電気の)『スイッチ』,開閉器"
+      await testDb.insert(dictionaryEntries).values({ headword: "switch", meaningJa: switchMeaningJa })
+      const { attempt, token } = await setupAttempt()
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          active_seconds: 10,
+          answers: [],
+          translated_block_count: 0,
+          word_lookups: [{ glossary_entry_id: null, lemma: "switch", source: "dictionary", surface: "switches" }],
+        })
+
+      expect(res.status).toBe(200)
+      expect(res.body.word_lookups).toEqual([
+        { lemma: "switch", meaning_ja: switchMeaningJa, short_meaning_ja: "切り替える、スイッチ", source: "dictionary", surface: "switches" },
+      ])
     })
 
     it("listened_block_count を省略すると 0 として保存する（送ってこない古いアプリ）", async () => {
@@ -476,6 +493,7 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 5, count: 1, kind: "reading_repeat_submission" },
@@ -622,6 +640,81 @@ describe("POST /api/attempt/:id/submit", () => {
         .send({ active_seconds: 10, answers: [], translated_block_count: 0, word_lookups: [] })
 
       expect(res.status).toBe(400)
+    })
+  })
+})
+
+describe("POST /api/attempt/:id/submit（週のミッション）", () => {
+  describe("正常系", () => {
+    it("予定のあるユーザーの今週の最初の提出で、その時の予定から課題の数を決めて週のミッションの行を作る（未達成のまま。報酬の weekly_mission は null）", async () => {
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
+      await insertUserGoal(user.id)
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildRequestBody(questions.map((question) => question.id), glossary[0].id))
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toBeNull()
+      /**
+       * 月・水・金に 30 分（週 90 分）で段 2。文法の残りは fixture の節 2 つと章末テストの 3 つ
+       */
+      expect(await selectWeeklyMissions(user.id)).toMatchObject([{
+        completedActivityKey: null,
+        completedAt: null,
+        grammarTarget: 2,
+        readingTarget: 2,
+        rescueEarned: false,
+        vocabularyTarget: 20,
+        weekStart: getWeekRange(formatToday(user.timezone)).start,
+      }])
+    })
+
+    it("課題の残りが読解 1 つなら、その提出で達成を書き、`weekly_mission` の救済を 1 つ増やす（連続日数の報酬には出さず、報酬と統計の weekly_mission で知らせる）", async () => {
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
+      await insertUserGoal(user.id)
+      const today = formatToday(user.timezone)
+      await insertWeeklyMission(user.id, getWeekRange(today).start, { grammar: 0, reading: 1, vocabulary: 1 })
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      await insertVocabularyReview(user.id, card.id, { studyDate: today })
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildRequestBody(questions.map((question) => question.id), glossary[0].id))
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.streak.earned_rescue).toBe(false)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
+      const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+      expect(stats.body.weekly_mission).toEqual({
+        is_completed: true,
+        is_reached: true,
+        missions: [{ kind: "reading", progress: 1, target: 1 }, { kind: "vocabulary", progress: 1, target: 1 }],
+        rescue_earned: true,
+      })
+      expect(await selectWeeklyMissions(user.id)).toMatchObject([{
+        completedActivityKey: `reading_submission:${attempt.id}`,
+        completedAt: expect.any(Date),
+        rescueEarned: true,
+      }])
+      expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id)))
+        .toMatchObject([{ earnedOn: today, reason: "weekly_mission", usedOn: null }])
+    })
+  })
+
+  describe("異常系", () => {
+    it("予定の無いユーザーの提出では、週のミッションの行を作らない", async () => {
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildRequestBody(questions.map((question) => question.id), glossary[0].id))
+
+      expect(res.status).toBe(200)
+      expect(await selectWeeklyMissions(user.id)).toEqual([])
     })
   })
 })

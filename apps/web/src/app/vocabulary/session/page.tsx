@@ -2,8 +2,7 @@ import type { Metadata } from "next"
 
 import { VocabularySession } from "@/components/features/vocabulary/VocabularySession"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
-import { buildVocabularyLimitNotices } from "@/features/vocabulary/vocabulary-limit"
-import { hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
+import { NO_BLOCKING_VOCABULARY_LIMITS } from "@/features/vocabulary/vocabulary-limit"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -36,10 +35,10 @@ export default async function VocabularySessionPage() {
        * 描くたびに変えて、ふりかえりの「次の N 枚へ」の router.refresh() で VocabularySession を作り直す（前の回の state を持ち越さない）
        */
       key={crypto.randomUUID()}
+      blockingLimits={summary?.blocking_limits ?? NO_BLOCKING_VOCABULARY_LIMITS}
       cards={vocabularySession.cards}
       initialXpTotal={userStats?.xp.total ?? null}
-      isNewWordLimitReached={summary !== null && hasReachedDailyNewWordLimit(summary)}
-      limitNotices={summary === null ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary)}
+      newWordsResumeTomorrow={summary?.new_words_resume_tomorrow ?? false}
       nextDueDate={summary?.next_due_date ?? null}
       reviewAction={reviewVocabularyCardAction}
       todayRemainingCount={vocabularySession.remaining_count}

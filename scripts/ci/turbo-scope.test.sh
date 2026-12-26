@@ -101,6 +101,25 @@ assert_full_run "docker-compose は test:ci では全実行" "docker-compose.yam
   "test:ci" 'docker-compose\.yaml' 'infra/'
 
 echo
+echo "== -- から後ろはタスクに渡す =="
+OUT="$(scope_of "apps/api/src/index.ts" "test:ci" 'infra/' -- --shard=1/2 --passWithNoTests)"
+case "$OUT" in
+  *"--filter=...[dummy-base] -- --shard=1/2 --passWithNoTests"*) pass "影響範囲のみでも -- から後ろを渡す" ;;
+  *) fail "影響範囲のみでも -- から後ろを渡す" "--filter=...[dummy-base] -- --shard=1/2 --passWithNoTests" "$OUT" ;;
+esac
+OUT="$(scope_of "infra/clickhouse/cdc-tables.json" "test:ci" 'infra/' -- --shard=2/2)"
+case "$OUT" in
+  *"--filter"*) fail "-- の前のパスは全実行の判定に使う" "全実行" "$OUT" ;;
+  *"pnpm turbo run test:ci -- --shard=2/2"*) pass "-- の前のパスは全実行の判定に使う" ;;
+  *) fail "-- の前のパスは全実行の判定に使う" "pnpm turbo run test:ci -- --shard=2/2" "$OUT" ;;
+esac
+OUT="$(CI_SCOPE_DRY_RUN=1 bash "$SCRIPT" test:ci -- --shard=1/2 2>&1)"
+case "$OUT" in
+  *"pnpm turbo run test:ci -- --shard=1/2"*) pass "base 空でも -- から後ろを渡す" ;;
+  *) fail "base 空でも -- から後ろを渡す" "pnpm turbo run test:ci -- --shard=1/2" "$OUT" ;;
+esac
+
+echo
 echo "== 大きな差分（SIGPIPE 回帰） =="
 {
   echo ".github/workflows/test.yml"

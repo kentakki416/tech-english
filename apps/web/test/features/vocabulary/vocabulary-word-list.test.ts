@@ -11,7 +11,7 @@ import {
 
 describe("countVocabularyWordsByStatus", () => {
   describe("正常系", () => {
-    it("単語帳のトップの数を、まだ出ていない・復習中・覚えた の語数にする", () => {
+    it("単語帳のトップの数を、まだ出ていない・復習中・定着した単語 の語数にする", () => {
       expect(countVocabularyWordsByStatus({ learning_count: 12, mastered_count: 3, new_count: 297 })).toEqual({ learning: 12, mastered: 3, new: 297 })
     })
   })
@@ -27,7 +27,7 @@ describe("pickDefaultVocabularyWordStatus", () => {
       expect(pickDefaultVocabularyWordStatus({ learning: 0, mastered: 5, new: 300 })).toBe("new")
     })
 
-    it("覚えた単語しか無ければ、覚えた単語を開く", () => {
+    it("定着した単語しか無ければ、定着した単語を開く", () => {
       expect(pickDefaultVocabularyWordStatus({ learning: 0, mastered: 5, new: 0 })).toBe("mastered")
     })
   })
@@ -132,8 +132,8 @@ describe("describeVocabularyWordStage", () => {
       expect(describeVocabularyWordStage(stage)).toEqual({ filledCount: stage, label, totalCount: 4 })
     })
 
-    it("覚えた単語（段階 4）は、全部の棒を塗って「覚えた」", () => {
-      expect(describeVocabularyWordStage(4)).toEqual({ filledCount: 4, label: "覚えた", totalCount: 4 })
+    it("定着した単語（段階 4）は、全部の棒を塗って「定着」", () => {
+      expect(describeVocabularyWordStage(4)).toEqual({ filledCount: 4, label: "定着", totalCount: 4 })
     })
   })
 })
@@ -143,7 +143,7 @@ describe("describeEmptyVocabularyWordList", () => {
     it("まだ出ていない単語が無ければ、問題を解いて単語を増やす案内", () => {
       expect(describeEmptyVocabularyWordList("new")).toEqual({
         actionHref: "/passages",
-        actionLabel: "問題一覧へ",
+        actionLabel: "読解の一覧へ",
         body: "問題を解くと、読んだ本文の単語と調べた単語がここに並びます。",
         title: "まだ出ていない単語はありません",
       })
@@ -158,12 +158,12 @@ describe("describeEmptyVocabularyWordList", () => {
       })
     })
 
-    it("覚えた単語が無ければ、30 日後の復習まで続ける案内", () => {
+    it("定着した単語が無ければ、30 日後の復習まで続ける案内", () => {
       expect(describeEmptyVocabularyWordList("mastered")).toEqual({
         actionHref: "/vocabulary",
         actionLabel: "単語帳へ",
         body: "30 日後の復習でも「覚えた」を付けた単語が、ここに並びます。",
-        title: "覚えた単語はまだありません",
+        title: "定着した単語はまだありません",
       })
     })
 

@@ -28,23 +28,27 @@ export function ExerciseFeedback({
   onNext: () => void
 }) {
   const nextButtonRef = useRef<HTMLButtonElement>(null)
+  const nextAreaRef = useRef<HTMLDivElement>(null)
   const { result } = feedback
 
   useEffect(() => {
     nextButtonRef.current?.focus({ preventScroll: true })
     /**
-     * 640px 未満で下のタブに隠れないよう、帯の下端（「次へ」）まで見せる
+     * 640px 未満で下のタブに隠れないよう、帯の下端（「次へ」と下の余白・枠の角）まで見せる。帯の外枠を送らないのは、
+     * 解説が長く帯が画面より高いと、外枠の上端に合わせて送られ「次へ」が画面の外に出るため
      */
-    nextButtonRef.current?.scrollIntoView({ block: "nearest" })
+    nextAreaRef.current?.scrollIntoView({ block: "nearest" })
   }, [])
 
   return (
-    <div className={`mt-5 rounded-control border-l-4 p-4 motion-safe:animate-feedback-rise ${result.is_correct ? "border-correct bg-correct-wash" : "border-wrong bg-wrong-wash"}`}>
+    <div className={`mt-5 rounded-control border-l-4 px-4 pt-4 motion-safe:animate-feedback-rise ${result.is_correct ? "border-correct bg-correct-wash" : "border-wrong bg-wrong-wash"}`}>
       <ExerciseResultDetails choiceOrder={choiceOrder} exercise={exercise} result={result} />
-      <Button ref={nextButtonRef} className="mt-4 w-full sm:w-auto" size="md" variant="primary" onClick={onNext}>
-        {nextLabel}
-        <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
-      </Button>
+      <div ref={nextAreaRef} className="mt-4 pb-4">
+        <Button ref={nextButtonRef} className="w-full sm:w-auto" size="md" variant="primary" onClick={onNext}>
+          {nextLabel}
+          <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
+        </Button>
+      </div>
     </div>
   )
 }

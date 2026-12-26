@@ -8,10 +8,10 @@ import { GrammarRuns } from "./GrammarRuns"
 /**
  * 教材の表を、見出しの行と本文の行で描く。見出しの行の左上が空の表は、左の列を行の見出しにする
  */
-export function GrammarTable({ header, rows }: { header: GrammarRun[][], rows: GrammarRun[][][] }) {
+export function GrammarTable({ header, rows, sectionHeading }: { header: GrammarRun[][], rows: GrammarRun[][][], sectionHeading: string | undefined }) {
   const hasRowHeaders = hasRowHeaderColumn(header)
   return (
-    <HorizontalScrollArea className="mt-5" frameClassName="rounded-control border border-paper-edge" ground="paper" label={buildGrammarTableLabel(header)}>
+    <HorizontalScrollArea className="mt-5" frameClassName="rounded-control border border-paper-edge" ground="paper" label={buildGrammarTableLabel(header, sectionHeading)}>
       <table className="w-full border-collapse text-left text-[15px] leading-[1.7] text-ink">
         <thead className="bg-paper-deep">
           <tr>

@@ -1,4 +1,4 @@
-import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, SUBSCRIPTION_RENEWAL_GRACE_DAYS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
+import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, PROMO_ENDING_NOTICE_DAYS, SUBSCRIPTION_RENEWAL_GRACE_DAYS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
 import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "../../src/const/vocabulary"
 import {
   calculateRemainingDailyNewPassages,
@@ -11,9 +11,12 @@ import {
   isDailyNewPassageLimitReached,
   isPlan,
   isPlanAtLeast,
+  isPromoOnlyPro,
   isSamePlanPeriod,
   isSubscriptionStatus,
+  judgeTodayVocabularyLimits,
   resolvePlan,
+  shouldShowPromoEndingNotice,
   shouldSyncStripeSubscription,
 } from "../../src/rules/plan"
 import { calculateTodayNewVocabularyCount } from "../../src/rules/vocabulary"
@@ -276,8 +279,18 @@ describe("findCheckoutBlockReason", () => {
       expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBeNull()
     })
 
-    it("手で付けた Pro なら、始められる", () => {
-      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBeNull()
+    it("手で付けた Pro の期限ちょうどなら、始められる（境界値）", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ endsAt: NOW }) })).toBeNull()
+    })
+
+    it("手で付けた Pro が始まる 1 ミリ秒前なら、始められる（境界値）", () => {
+      const startsAt = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ startsAt }) })).toBeNull()
+    })
+
+    it("手で付けた行が Free なら、始められる", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ plan: "free" }) })).toBeNull()
     })
   })
 
@@ -301,6 +314,42 @@ describe("findCheckoutBlockReason", () => {
     it.each(["active", "past_due", "trialing"] as const)("決済の購読が %s なら subscriptionOngoing", (status) => {
       expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBe("subscriptionOngoing")
     })
+
+    it("全員 Pro の期間の中でも、決済の購読が支払いの続いている状態なら subscriptionOngoing（理由が重なれば先のもの）", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: ONGOING })).toBe("subscriptionOngoing")
+    })
+
+    it("期限なしの手で付けた Pro なら manualPro", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBe("manualPro")
+    })
+
+    it("手で付けた Pro の期限の 1 ミリ秒前なら manualPro（境界値）", () => {
+      const endsAt = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ endsAt }) })).toBe("manualPro")
+    })
+
+    it("手で付けた Pro が始まった時刻ちょうどなら manualPro（境界値）", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ startsAt: NOW }) })).toBe("manualPro")
+    })
+
+    it("全員 Pro の期間の中でも、手で付けた Pro なら manualPro（理由が重なれば先のもの）", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: buildSubscription() })).toBe("manualPro")
+    })
+
+    it("決済をつないでいなくても、手で付けた Pro なら manualPro（理由が重なれば先のもの）", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: false, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBe("manualPro")
+    })
+
+    it("全員 Pro の期間の中で、手で付けた Pro の期限が過ぎていれば promoPeriod", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: buildSubscription({ endsAt: NOW }) })).toBe("promoPeriod")
+    })
   })
 })
 
@@ -320,6 +369,128 @@ describe("findActivePromoEndsAt", () => {
 
     it("全員 Pro の期間が無ければ null", () => {
       expect(findActivePromoEndsAt({ now: NOW, promoProUntil: null })).toBeNull()
+    })
+  })
+})
+
+describe("isPromoOnlyPro", () => {
+  const PROMO_PRO_UNTIL = new Date("2027-01-31T15:00:00.000Z")
+
+  describe("正常系", () => {
+    it("全員 Pro の期間の中で購読の行が無ければ true", () => {
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("全員 Pro の期間の終わりの 1 ミリ秒前なら true（境界値）", () => {
+      expect(isPromoOnlyPro({ now: new Date(PROMO_PRO_UNTIL.getTime() - 1), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("全員 Pro の期間の中で、canceled の行・期限を過ぎた手の Pro の行は Pro にならないので true", () => {
+      const canceled = buildSubscription({ endsAt: new Date("2027-01-05T00:00:00.000Z"), source: "stripe", status: "canceled", stripeSubscriptionId: "sub_1" })
+      const expiredManual = buildSubscription({ endsAt: new Date("2026-12-05T00:00:00.000Z") })
+
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: canceled })).toBe(true)
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: expiredManual })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("全員 Pro の期間が無いか、期間を過ぎていれば、購読の行が無くても false", () => {
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: null, subscription: null })).toBe(false)
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: new Date("2026-12-01T00:00:00.000Z"), subscription: null })).toBe(false)
+    })
+
+    it("全員 Pro の期間の終わりちょうどなら false（境界値）", () => {
+      expect(isPromoOnlyPro({ now: PROMO_PRO_UNTIL, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("全員 Pro の期間の中でも、手で付けた期限なしの Pro と、期間より先に終わる手の Pro は false", () => {
+      const unlimitedManual = buildSubscription()
+      const manualEndingBeforePromo = buildSubscription({ endsAt: new Date("2026-12-20T00:00:00.000Z") })
+
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: unlimitedManual })).toBe(false)
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: manualEndingBeforePromo })).toBe(false)
+    })
+
+    it.each(["active", "trialing"] as const)("全員 Pro の期間の中でも、決済の購読が %s なら false", (status) => {
+      const stripeSubscription = buildSubscription({
+        billingInterval: "month",
+        endsAt: new Date("2027-01-05T00:00:00.000Z"),
+        source: "stripe",
+        status,
+        stripeSubscriptionId: "sub_1",
+      })
+
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: stripeSubscription })).toBe(false)
+    })
+  })
+})
+
+describe("shouldShowPromoEndingNotice", () => {
+  const MILLISECONDS_PER_DAY = 86_400_000
+  const PROMO_PRO_UNTIL = new Date("2027-01-31T15:00:00.000Z")
+  const NOTICE_STARTS_AT = new Date(PROMO_PRO_UNTIL.getTime() - PROMO_ENDING_NOTICE_DAYS * MILLISECONDS_PER_DAY)
+
+  describe("正常系", () => {
+    it("全員 Pro の期間だけで Pro の人に、終わる 14 日前ちょうどから知らせる（境界値）", () => {
+      expect(PROMO_ENDING_NOTICE_DAYS).toBe(14)
+      expect(shouldShowPromoEndingNotice({ now: NOTICE_STARTS_AT, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("終わりの 1 ミリ秒前まで知らせる（境界値）", () => {
+      expect(shouldShowPromoEndingNotice({ now: new Date(PROMO_PRO_UNTIL.getTime() - 1), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("期間の中で、canceled の行・期限を過ぎた手の Pro の行は Pro にならないので知らせる", () => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 3 * MILLISECONDS_PER_DAY)
+      const canceled = buildSubscription({ endsAt: new Date("2027-01-05T00:00:00.000Z"), source: "stripe", status: "canceled", stripeSubscriptionId: "sub_1" })
+      const expiredManual = buildSubscription({ endsAt: new Date("2026-12-05T00:00:00.000Z") })
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: canceled })).toBe(true)
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: expiredManual })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("終わる 14 日前の 1 ミリ秒前は知らせない（境界値）", () => {
+      expect(shouldShowPromoEndingNotice({ now: new Date(NOTICE_STARTS_AT.getTime() - 1), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("終わる 15 日前は知らせない", () => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 15 * MILLISECONDS_PER_DAY)
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("終わりちょうどと、過ぎた後は知らせない（境界値）", () => {
+      expect(shouldShowPromoEndingNotice({ now: PROMO_PRO_UNTIL, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+      expect(shouldShowPromoEndingNotice({ now: new Date(PROMO_PRO_UNTIL.getTime() + MILLISECONDS_PER_DAY), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("全員 Pro の期間が無ければ知らせない", () => {
+      expect(shouldShowPromoEndingNotice({ now: NOW, promoProUntil: null, subscription: null })).toBe(false)
+    })
+
+    it("終わる 14 日前からでも、手で付けた Pro（期限なし・期間より先に終わる）の人には知らせない", () => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 3 * MILLISECONDS_PER_DAY)
+      const unlimitedManual = buildSubscription()
+      const manualEndingBeforePromo = buildSubscription({ endsAt: new Date(PROMO_PRO_UNTIL.getTime() - MILLISECONDS_PER_DAY) })
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: unlimitedManual })).toBe(false)
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: manualEndingBeforePromo })).toBe(false)
+    })
+
+    it.each(["active", "trialing"] as const)("終わる 14 日前からでも、決済の購読が %s の人には知らせない", (status) => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 3 * MILLISECONDS_PER_DAY)
+      const stripeSubscription = buildSubscription({
+        billingInterval: "month",
+        endsAt: new Date("2027-02-25T00:00:00.000Z"),
+        source: "stripe",
+        status,
+        stripeSubscriptionId: "sub_1",
+      })
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: stripeSubscription })).toBe(false)
     })
   })
 })
@@ -617,6 +788,75 @@ describe("calculateTodayVocabularyCounts", () => {
       const todayNewCount = calculateTodayNewVocabularyCount({ newCount: 300, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT })
       expect(calculateTodayVocabularyCounts({ dueCount: 30, entitlements: FREE, todayNewCount, usage: { cardCount: 100, reviewedTodayCount: 5 } }))
         .toEqual({ todayNewCount: 0, todayReviewCount: REVIEW_LIMIT - 5 })
+    })
+  })
+})
+
+describe("judgeTodayVocabularyLimits", () => {
+  const FREE = getEntitlements("free")
+  const PRO = getEntitlements("pro")
+  const CARD_LIMIT = PLAN_LIMITS.vocabularyCards
+  const REVIEW_LIMIT = PLAN_LIMITS.vocabularyDailyReviews
+  /**
+   * 今日の復習とまだ出ていない単語が残り、今日まだ新しい単語を始めていない
+   */
+  const COUNTS = { dueCount: 30, newCount: 40, newStartedTodayCount: 0 }
+
+  describe("正常系", () => {
+    it("Free で上限に達していなければ何も止めず、上限までの残りを返す", () => {
+      expect(judgeTodayVocabularyLimits({ counts: COUNTS, entitlements: FREE, usage: { cardCount: 150, reviewedTodayCount: 5 } })).toEqual({
+        blockingLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
+        newWordsResumeTomorrow: false,
+        remaining: { vocabularyCards: CARD_LIMIT - 150, vocabularyDailyReviews: REVIEW_LIMIT - 5 },
+      })
+    })
+
+    it.each([
+      ["上限の 1 枚手前なら止めない", CARD_LIMIT - 1, null, 1],
+      ["上限ちょうどなら止める", CARD_LIMIT, { limit: CARD_LIMIT }, 0],
+      ["Pro から Free に戻って上限を超えていても、残りは 0", CARD_LIMIT + 50, { limit: CARD_LIMIT }, 0],
+    ])("Free でカードが%s（%d 枚。境界値）", (_label, cardCount, expected, remaining) => {
+      const status = judgeTodayVocabularyLimits({ counts: COUNTS, entitlements: FREE, usage: { cardCount, reviewedTodayCount: 0 } })
+      expect(status.blockingLimits.vocabularyCards).toEqual(expected)
+      expect(status.remaining.vocabularyCards).toBe(remaining)
+    })
+
+    it("Free でカードが上限なら、まだ出ていない単語が 0 語でも止める（問題を解いて増えた単語もカードにできない）", () => {
+      const status = judgeTodayVocabularyLimits({ counts: { ...COUNTS, newCount: 0 }, entitlements: FREE, usage: { cardCount: CARD_LIMIT, reviewedTodayCount: 0 } })
+      expect(status.blockingLimits.vocabularyCards).toEqual({ limit: CARD_LIMIT })
+    })
+
+    it.each([
+      ["上限の 1 枚手前なら止めない", REVIEW_LIMIT - 1, null, 1],
+      ["上限ちょうどなら止める", REVIEW_LIMIT, { limit: REVIEW_LIMIT }, 0],
+    ])("Free で今日の復習が残り、今日答えた復習が%s（%d 枚。境界値）", (_label, reviewedTodayCount, expected, remaining) => {
+      const status = judgeTodayVocabularyLimits({ counts: COUNTS, entitlements: FREE, usage: { cardCount: 100, reviewedTodayCount } })
+      expect(status.blockingLimits.vocabularyDailyReviews).toEqual(expected)
+      expect(status.remaining.vocabularyDailyReviews).toBe(remaining)
+    })
+
+    it("Free で今日答えた復習が上限でも、今日の復習が残っていなければ止めない（明日に回すものが無い）", () => {
+      const status = judgeTodayVocabularyLimits({ counts: { ...COUNTS, dueCount: 0 }, entitlements: FREE, usage: { cardCount: 100, reviewedTodayCount: REVIEW_LIMIT } })
+      expect(status.blockingLimits.vocabularyDailyReviews).toBeNull()
+    })
+
+    it.each([
+      ["1 日の上限まで始め、まだ出ていない単語が残れば true", { newCount: 40, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, 100, true],
+      ["1 日の上限の 1 語手前なら、今日まだ出るので false", { newCount: 40, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT - 1 }, 100, false],
+      ["まだ出ていない単語が無ければ false", { newCount: 0, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, 100, false],
+      ["Free のカードの数の上限で止めている日は、明日も出ないので false", { newCount: 40, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, CARD_LIMIT, false],
+    ])("新しい単語が明日また出るか：%s", (_label, newCounts, cardCount, expected) => {
+      const status = judgeTodayVocabularyLimits({ counts: { dueCount: 0, ...newCounts }, entitlements: FREE, usage: { cardCount, reviewedTodayCount: 0 } })
+      expect(status.newWordsResumeTomorrow).toBe(expected)
+    })
+
+    it("Pro は上限が無いので何も止めず、残りは null。1 日の新しい単語の上限まで始めた日は、カードが何枚でも新しい単語が明日また出る", () => {
+      const usage = { cardCount: CARD_LIMIT * 10, reviewedTodayCount: REVIEW_LIMIT * 10 }
+      expect(judgeTodayVocabularyLimits({ counts: { ...COUNTS, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, entitlements: PRO, usage })).toEqual({
+        blockingLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
+        newWordsResumeTomorrow: true,
+        remaining: { vocabularyCards: null, vocabularyDailyReviews: null },
+      })
     })
   })
 })

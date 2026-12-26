@@ -6,6 +6,7 @@ import {
   findActivePromoEndsAt,
   findCheckoutBlockReason,
   getEntitlements,
+  isPromoOnlyPro,
   isYearlyTrialAvailable,
   listLockedGrammarChapterKeys,
   type Plan,
@@ -13,6 +14,7 @@ import {
   PLANS,
   type ResolvedPlan,
   resolvePlan,
+  shouldShowPromoEndingNotice,
   type User,
   type UserSubscription,
 } from "@repo/domain"
@@ -24,6 +26,7 @@ import type {
   ReadingAttemptRepository,
   ReadOptions,
   StripeCustomerRepository,
+  TransactionContext,
   UserRepository,
   UserSubscriptionRepository,
 } from "../repository"
@@ -38,15 +41,37 @@ export type UserPlanView = ResolvedPlan & {
     promoEndsAt: Date | null
   }
   entitlements: Entitlements
+  isPromoOnlyPro: boolean
   plans: { entitlements: Entitlements, plan: Plan }[]
+  shouldShowPromoEndingNotice: boolean
   /**
    * 決済（Stripe）の購読。無ければ null
    */
-  subscription: (Pick<UserSubscription, "cancelAtPeriodEnd" | "status" | "trialEndsAt"> & { billingInterval: BillingInterval, endsAt: Date }) | null
+  subscription: BillingSubscriptionView | null
   usage: {
     dailyNewPassages: { limit: number | null, used: number }
   }
 }
+
+/**
+ * 決済（Stripe）の購読のうち、画面に出す項目
+ */
+export type BillingSubscriptionView = Pick<UserSubscription, "cancelAtPeriodEnd" | "status" | "trialEndsAt"> & { billingInterval: BillingInterval, endsAt: Date }
+
+/**
+ * 購読の行が決済（Stripe）の購読なら、画面に出す項目（状態・月額か年額か・今の請求の期間の終わり・体験の終わり・解約の予約）を返す。
+ * 行が無い・手で付けた行・期間の終わりか支払いの期間の単位が無い行は null
+ */
+export const convertToBillingSubscriptionView = (subscription: UserSubscription | null): BillingSubscriptionView | null =>
+  subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null && subscription.billingInterval !== null
+    ? {
+      billingInterval: subscription.billingInterval,
+      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+      endsAt: subscription.endsAt,
+      status: subscription.status,
+      trialEndsAt: subscription.trialEndsAt,
+    }
+    : null
 
 type PlanRepo = {
   readingAttemptRepository: ReadingAttemptRepository
@@ -57,7 +82,7 @@ type PlanRepo = {
 /**
  * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限、すべてのプラン（PLANS の順）のできることを返す。
  * あわせて、決済（Stripe）の購読（無ければ null）と、申し込みを始められない理由（決済をつないでいない環境〈isBillingEnabled が false〉も含む。始められれば null）・
- * 年額の無料体験を使えるか・全員 Pro の期間の終わりを返す。
+ * 年額の無料体験を使えるか・全員 Pro の期間の終わり・全員 Pro の期間だけで Pro か・全員 Pro の期間の終わりの知らせを出すかを返す。
  * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。ユーザーが居なければ 401
  */
 export const getUserPlan = async (
@@ -87,17 +112,11 @@ export const getUserPlan = async (
     },
     endsAt: resolvedPlan.endsAt,
     entitlements,
+    isPromoOnlyPro: isPromoOnlyPro({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
     plan: resolvedPlan.plan,
     plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
-    subscription: subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null && subscription.billingInterval !== null
-      ? {
-        billingInterval: subscription.billingInterval,
-        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-        endsAt: subscription.endsAt,
-        status: subscription.status,
-        trialEndsAt: subscription.trialEndsAt,
-      }
-      : null,
+    shouldShowPromoEndingNotice: shouldShowPromoEndingNotice({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
+    subscription: convertToBillingSubscriptionView(subscription),
     usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: newPassageCountStartedToday } },
   })
 }
@@ -122,14 +141,16 @@ export const findDailyNewPassageUsage = async (
 }
 
 /**
- * ユーザーの今のプランを、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めて返す
+ * ユーザーの今のプランを、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めて返す。tx を渡すと契約をそのトランザクションで読む
  */
 export const findCurrentPlan = async (
   userId: number,
   repo: { userSubscriptionRepository: UserSubscriptionRepository },
-  deps: { now: Date; promoProUntil: Date | null },
+  deps: { now: Date; promoProUntil: Date | null; tx?: TransactionContext },
 ): Promise<Plan> => {
-  const subscription = await repo.userSubscriptionRepository.findByUserId(userId)
+  const subscription = deps.tx
+    ? await repo.userSubscriptionRepository.findByUserId(userId, { tx: deps.tx })
+    : await repo.userSubscriptionRepository.findByUserId(userId)
   return resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }).plan
 }
 
@@ -139,7 +160,7 @@ export const findCurrentPlan = async (
 export const findLockedGrammarChapterKeys = async (
   userId: number,
   repo: { grammarContentRepository: GrammarContentRepository; userSubscriptionRepository: UserSubscriptionRepository },
-  deps: { now: Date; promoProUntil: Date | null },
+  deps: { now: Date; promoProUntil: Date | null; tx?: TransactionContext },
 ): Promise<Set<string>> => {
   const [catalog, plan] = await Promise.all([repo.grammarContentRepository.getCatalog(), findCurrentPlan(userId, repo, deps)])
   return listLockedGrammarChapterKeys(catalog, plan)

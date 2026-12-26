@@ -41,6 +41,11 @@ const exerciseBaseShape = {
 const countBlanks = (sentence: string): number => sentence.split(BLANK).length - 1
 
 /**
+ * 4 択の選択肢を `/` で区切り、前後の空白を除いた語の並びを返す
+ */
+const splitChoiceAtSlashes = (choice: string): string[] => choice.split("/").map((word) => word.trim())
+
+/**
  * answer が tokens の並べ替え（同じ語を同じ数ずつ含む）かを判定する
  */
 const isPermutation = (tokens: readonly string[], answer: readonly string[]): boolean =>
@@ -84,19 +89,31 @@ const exerciseUnionSchema = z.discriminatedUnion("type", [choiceExerciseSchema, 
 export type ExerciseInput = z.infer<typeof exerciseUnionSchema>
 
 /**
- * 設問の形式ごとに、フィールドをまたぐ書き方を検査して issue を足す。選択は選択肢の重複、並べ替えは答えが tokens の並べ替えか・答えの重複・
+ * 設問の形式ごとに、フィールドをまたぐ書き方を検査して issue を足す。選択は選択肢の重複と、空所が 2 つ以上なら選択肢を `/` で区切った語の数が空所の数か、並べ替えは答えが tokens の並べ替えか・答えの重複・
  * tokens が最初から正解か、穴埋めは空所が 1 つか・正解の候補の重複・かなや漢字を含む候補を見る
  */
 const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => {
   switch (exercise.type) {
-  case "choice":
+  case "choice": {
     /**
      * 採点と同じならしで比べ、採点で同じ答えになる選択肢・候補を重複として止める
      */
     if (hasDuplicates(exercise.choices.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "choices_duplicated", "choices に重複がある", ["choices"])
     }
+    const blankCount = countBlanks(exercise.sentence)
+    /**
+     * web は空所が 2 つ以上の 4 択で、選択肢を / で区切った語を空所の順に入れ、数が合わない選択肢はどの空所にも入れないので、書き誤りに気づけない
+     */
+    if (blankCount < 2) return
+    exercise.choices.forEach((choice, index) => {
+      const blankWords = splitChoiceAtSlashes(choice)
+      if (blankWords.length !== blankCount || blankWords.some((word) => word === "")) {
+        addContentIssue(ctx, "choice_blank_words_mismatch", `choices の ${index + 1} つめを / で区切った語が、空所の数（${blankCount}）と合わないか空になっている`, ["choices", index])
+      }
+    })
     return
+  }
   case "reorder":
     exercise.answers.forEach((answer, index) => {
       if (!isPermutation(exercise.tokens, answer)) {

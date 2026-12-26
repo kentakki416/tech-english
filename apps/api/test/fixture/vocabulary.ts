@@ -1,4 +1,5 @@
 import { attemptWordLookups, dictionaryEntries, starterVocabularyEntries, vocabularyCards, vocabularyReviews, wordAudios } from "@repo/db"
+import { VOCABULARY_MASTERED_STAGE } from "@repo/domain"
 
 import { testDb } from "../controller/setup"
 
@@ -118,6 +119,21 @@ export const insertVocabularyCards = async (userId: number, count: number) => {
     })))
     .returning()
 }
+
+/**
+ * 覚えた単語のカードを count 枚まとめて入れる。見出し語は mastered{番号} で出題の候補に無い
+ */
+export const insertMasteredVocabularyCards = async (userId: number, count: number) =>
+  testDb
+    .insert(vocabularyCards)
+    .values(Array.from({ length: count }, (_, index) => ({
+      dueDate: null,
+      lastReviewedAt: new Date("2026-10-01T03:00:00.000Z"),
+      lemma: `mastered${index}`,
+      stage: VOCABULARY_MASTERED_STAGE,
+      userId,
+    })))
+    .returning()
 
 /**
  * studyDate に作ってあるカードを count 枚復習した（stage_before のある答え）ことにする。答えたカードは見出し語が reviewed{番号} で出題の候補に無く、

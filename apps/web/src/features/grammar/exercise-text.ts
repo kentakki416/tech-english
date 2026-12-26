@@ -50,6 +50,11 @@ export const splitSentenceAtBlank = (sentence: string): SentenceAroundBlank | nu
 }
 
 /**
+ * 文を、空所（____）の前後の文字に分けて返す。要素の数は空所の数より 1 つ多く、空所が無ければ文だけの 1 要素
+ */
+export const splitSentenceAtBlanks = (sentence: string): string[] => sentence.split(BLANK_MARK)
+
+/**
  * 文字列が和文か（ひらがな・カタカナ・漢字を 1 字でも含むか）を返す。`orders` テーブル のように英語が混ざっても和文
  */
 export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(text)
@@ -221,22 +226,64 @@ export type ChoiceBlankTone = "correct" | "open" | "wrong"
 export type ChoiceAnswerView = {
   answeredIndex: number | null
   /**
-   * 空所に入れる語（未選択なら null）
+   * 空所ごとの色を空所の順に並べたもの（要素の数は空所の数）
    */
-  blankChoice: string | null
-  blankTone: ChoiceBlankTone
+  blankTones: readonly ChoiceBlankTone[]
+  /**
+   * 空所に入れる語を空所の順に並べたもの。null なら空所をすべて空のまま出す
+   */
+  blankWords: readonly string[] | null
   correctIndex: number | null
 }
 
 /**
- * 4 択の空所に入れる選択肢とその色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を色なし（open）で空所に入れ、
- * 採点の後は答えた選択肢を正誤の色で入れる
+ * 選択肢の文を、空所ごとに入れる語に分けて返す。空所が 1 つなら選択肢の文のまま、2 つ以上なら `/` で区切って前後の空白を除いた語。
+ * 区切った数が空所の数と違うか、空の語があれば null
+ */
+const splitChoiceIntoBlankWords = (choice: string, blankCount: number): string[] | null => {
+  if (blankCount === 1) return [choice]
+  const words = choice.split("/").map(word => word.trim())
+  /**
+   * 数が合わない語をずれた空所に入れると誤った文を読ませるので、どの空所にも入れない
+   */
+  return words.length === blankCount && words.every(word => word !== "") ? words : null
+}
+
+/**
+ * 採点の後の、空所ごとの色を空所の順に返す（要素の数は blankCount）。答えた選択肢が正解ならどれも correct。不正解なら、答えた選択肢と正解の選択肢を
+ * 空所ごとの語に分けて比べ、同じ語の空所を correct、違う語の空所を wrong にする。どちらかを空所ごとに分けられなければ、どれも wrong
+ */
+const listScoredBlankTones = ({
+  answeredIndex,
+  blankCount,
+  choices,
+  correctIndex,
+}: {
+  answeredIndex: number
+  blankCount: number
+  choices: readonly string[]
+  correctIndex: number | null
+}): ChoiceBlankTone[] => {
+  if (answeredIndex === correctIndex) return Array.from({ length: blankCount }, (): ChoiceBlankTone => "correct")
+  const answeredChoice = choices[answeredIndex]
+  const correctChoice = correctIndex === null ? undefined : choices[correctIndex]
+  const answeredWords = answeredChoice === undefined ? null : splitChoiceIntoBlankWords(answeredChoice, blankCount)
+  const correctWords = correctChoice === undefined ? null : splitChoiceIntoBlankWords(correctChoice, blankCount)
+  if (answeredWords === null || correctWords === null) return Array.from({ length: blankCount }, (): ChoiceBlankTone => "wrong")
+  return answeredWords.map((word, blankIndex) => (word === correctWords[blankIndex] ? "correct" : "wrong"))
+}
+
+/**
+ * 4 択の空所（blankCount 個）に入れる語と空所ごとの色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢をどの空所も色なし（open）で入れ、
+ * 採点の後は答えた選択肢を入れ、空所ごとに正解の語と同じかで色を付ける
  */
 export const buildChoiceAnswerView = ({
+  blankCount,
   choices,
   feedback,
   selectedIndex,
 }: {
+  blankCount: number
   choices: readonly string[]
   feedback: ExerciseFeedback | null
   selectedIndex: number | null
@@ -244,11 +291,71 @@ export const buildChoiceAnswerView = ({
   const answeredIndex = feedback?.answer.type === "choice" ? feedback.answer.choice_index : null
   const correctIndex = feedback?.result.correct_answer.type === "choice" ? feedback.result.correct_answer.choice_index : null
   const shownIndex = answeredIndex ?? selectedIndex
+  const shownChoice = shownIndex === null ? undefined : choices[shownIndex]
   return {
     answeredIndex,
-    blankChoice: shownIndex === null ? null : choices[shownIndex] ?? null,
-    blankTone: answeredIndex === null ? "open" : answeredIndex === correctIndex ? "correct" : "wrong",
+    blankTones: answeredIndex === null
+      ? Array.from({ length: blankCount }, (): ChoiceBlankTone => "open")
+      : listScoredBlankTones({ answeredIndex, blankCount, choices, correctIndex }),
+    blankWords: shownChoice === undefined ? null : splitChoiceIntoBlankWords(shownChoice, blankCount),
     correctIndex,
+  }
+}
+
+/**
+ * 文（sentence）を持つ問題（4 択と穴埋め）
+ */
+export type SentenceExercise = Exclude<GrammarPublicExercise, { type: "reorder" }>
+
+export type CorrectAnswerSentenceParts = {
+  /**
+   * 空所に入れる正しい答えの語と、その空所の後ろの文字を、空所の順に並べたもの。空なら firstSegment だけで文になる
+   */
+  blanks: readonly { segmentAfter: string, word: string }[]
+  firstSegment: string
+}
+
+/**
+ * 正しい答えを、空所（blankCount 個）ごとに入れる語に分けて返す。4 択は正しい選択肢を空所ごとの語に分け、穴埋めは正しい答えの文字を 1 つの空所に入れる。
+ * 空所が無い・正しい選択肢が無い・空所ごとに分けられない（穴埋めは空所が 1 つでないか、答えが空白だけ）・答えの形式が問題と違うときは null
+ */
+const listCorrectBlankWords = ({
+  blankCount,
+  correctAnswer,
+  exercise,
+}: {
+  blankCount: number
+  correctAnswer: GrammarAnswerResponse
+  exercise: SentenceExercise
+}): string[] | null => {
+  if (blankCount === 0) return null
+  if (exercise.type === "choice" && correctAnswer.type === "choice") {
+    const correctChoice = exercise.choices[correctAnswer.choice_index]
+    return correctChoice === undefined ? null : splitChoiceIntoBlankWords(correctChoice, blankCount)
+  }
+  if (exercise.type === "fill_blank" && correctAnswer.type === "fill_blank") {
+    return blankCount === 1 && correctAnswer.text.trim() !== "" ? [correctAnswer.text] : null
+  }
+  return null
+}
+
+/**
+ * 答えた問題の文を、正しい答えの語を空所に入れる形（firstSegment の後に、blanks の語とその後ろの文字を順に続ける）に分けて返す。
+ * 正しい答えを空所ごとに分けられないときは、文をそのまま（空所は ____ のまま）firstSegment に入れ、blanks を空にする
+ */
+export const fillBlanksWithCorrectAnswer = ({
+  correctAnswer,
+  exercise,
+}: {
+  correctAnswer: GrammarAnswerResponse
+  exercise: SentenceExercise
+}): CorrectAnswerSentenceParts => {
+  const [firstSegment = "", ...segmentsAfterBlanks] = splitSentenceAtBlanks(exercise.sentence)
+  const correctWords = listCorrectBlankWords({ blankCount: segmentsAfterBlanks.length, correctAnswer, exercise })
+  if (correctWords === null) return { blanks: [], firstSegment: exercise.sentence }
+  return {
+    blanks: segmentsAfterBlanks.map((segmentAfter, blankIndex) => ({ segmentAfter, word: correctWords[blankIndex] ?? "" })),
+    firstSegment,
   }
 }
 

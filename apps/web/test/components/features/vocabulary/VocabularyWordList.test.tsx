@@ -153,7 +153,7 @@ describe("VocabularyWordList", () => {
     it("区分に単語が無ければ、区分ごとの案内と次の行動のリンクを出す", () => {
       render(<VocabularyWordList initialPage={{ next_cursor: null, words: [] }} status="mastered" />)
 
-      expect(screen.getByText("覚えた単語はまだありません")).toBeTruthy()
+      expect(screen.getByText("定着した単語はまだありません")).toBeTruthy()
       expect(screen.getByRole("link", { name: "単語帳へ" }).getAttribute("href")).toBe("/vocabulary")
     })
 

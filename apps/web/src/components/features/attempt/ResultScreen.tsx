@@ -111,7 +111,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す。
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の読解の一覧）へのリンクも出す。
  * URL の hash が設問（`#question-<id>`）を指していれば、開いたときにその設問までスクロールする。
  * footerAd（広告の枠）は最後の設問の解説の下に置く
  */
@@ -140,7 +140,7 @@ export function ResultScreen({
   /**
    * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
    */
-  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards.streak]) : null
+  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards]) : null
 
   const { highlight, highlightQuestionId, showEvidence } = useEvidenceHighlight(questions)
   const [openQuestionIds, setOpenQuestionIds] = useState<Set<number>>(
@@ -261,7 +261,7 @@ export function ResultScreen({
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          問題一覧
+          読解の一覧
         </Link>
         <span className="hidden truncate font-reading text-[15px] text-fg md:block">{result.passage.title}</span>
         {/**
@@ -479,9 +479,9 @@ export function ResultScreen({
       </div>
 
       {/**
-        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にする
+        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にし、左右の端は結果の区画の余白にそろえる
         */}
-      <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
+      <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-5 sm:px-6 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
         <ButtonLink isBlock href={passageListPath}>次の記事を選ぶ</ButtonLink>
       </BottomActionBar>

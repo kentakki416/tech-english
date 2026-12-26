@@ -143,8 +143,8 @@ export function VocabularyWordList({ initialPage, searchQuery = null, status }: 
     return (
       <div className="mt-6 rounded-xl border border-dashed border-line-strong px-6 pt-3 pb-8 text-center sm:py-12">
         <EmptyStateLumi className="mx-auto" pose={status === "mastered" || searchQuery !== null ? "think" : "read"} />
-        <p className="mt-2 text-base font-medium text-fg sm:mt-4">{emptyGuide.title}</p>
-        <p className="mt-2 text-sm text-fg-muted">{emptyGuide.body}</p>
+        <p className="mt-2 text-base font-medium text-balance text-fg [word-break:auto-phrase] sm:mt-4">{emptyGuide.title}</p>
+        <p className="mt-2 text-sm text-fg-muted [word-break:auto-phrase]">{emptyGuide.body}</p>
         <ButtonLink className="mt-3 sm:mt-5" href={emptyGuide.actionHref} variant="secondary">{emptyGuide.actionLabel}</ButtonLink>
       </div>
     )

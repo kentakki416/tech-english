@@ -25,6 +25,12 @@ process.env.JWT_ACCESS_EXPIRATION = process.env.JWT_ACCESS_EXPIRATION || "15m"
 process.env.JWT_REFRESH_EXPIRATION = process.env.JWT_REFRESH_EXPIRATION || "7d"
 
 /**
+ * web と共有する秘密。レート制限が利用者の IP の header を見ることを、本番と同じ trialRateLimiter で確かめるため
+ */
+process.env.WEB_CLIENT_IP_SECRET =
+  process.env.WEB_CLIENT_IP_SECRET || "test-web-client-ip-secret-at-least-32-chars"
+
+/**
  * test:ci では dotenvx を通さないため DATABASE_URL が未設定。
  * packages/db 側は DEFAULT_URL にフォールバックするが、apiEnvSchema の
  * z.string().url() を満たすためにここでも明示的に補完しておく。

@@ -1,11 +1,12 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import { redirect } from "next/navigation"
 
-import type { GetLearningPathResponse, GetUserResponse, GetUserStatsResponse } from "@repo/api-schema"
+import type { GetLearningPathResponse, GetUserPlanResponse, GetUserResponse, GetUserStatsResponse } from "@repo/api-schema"
 
 import HomePage from "@/app/(with-nav)/(home)/page"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { pathApi } from "@/features/path/path.api"
+import { getUserPlan } from "@/features/plan/get-user-plan"
 import { getUser } from "@/features/user/get-user"
 import { ApiClientError } from "@/libs/api-client"
 
@@ -19,18 +20,21 @@ vi.mock("@/features/attempt/attempt.api", () => ({
 }))
 vi.mock("@/features/learning-record/get-user-stats", () => ({ getUserStats: vi.fn() }))
 vi.mock("@/features/path/path.api", () => ({ pathApi: { get: vi.fn() } }))
+vi.mock("@/features/plan/get-user-plan", () => ({ getUserPlan: vi.fn() }))
 vi.mock("@/features/user/get-user", () => ({ getUser: vi.fn() }))
 vi.mock("@/features/vocabulary/vocabulary.api", () => ({
   vocabularyApi: {
     getSummary: vi.fn(async () => ({
+      blocking_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
       due_count: 0,
       learning_count: 0,
       mastered_count: 0,
       new_count: 0,
+      new_words_resume_tomorrow: false,
       next_due_date: null,
       today_new_count: 0,
       today_review_count: 0,
-      usage: { vocabulary_cards: { limit: 200, used: 0 }, vocabulary_daily_reviews: { limit: 20, used: 0 } },
+      usage: { vocabulary_cards: { limit: 200, remaining: 200, used: 0 }, vocabulary_daily_reviews: { limit: 20, remaining: 20, used: 0 } },
     })),
   },
 }))
@@ -42,6 +46,7 @@ const TOKYO_NIGHT = new Date("2026-12-06T13:00:00.000Z")
 
 const STATS = {
   goal: null,
+  has_study_record: false,
   no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
   recent_attempts: [],
   streak: {
@@ -56,6 +61,7 @@ const STATS = {
   totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
   type_accuracy: [],
   weakest_question_type: null,
+  weekly_mission: null,
   weekly_plan: null,
   xp: { this_week: 0, total: 0 },
 } satisfies GetUserStatsResponse
@@ -93,11 +99,40 @@ const USER = {
   created_at: "2026-12-01T00:00:00.000Z",
 } satisfies GetUserResponse
 
+/**
+ * 全員 Pro の期間（東京の 2027-02-01 00:00 まで）だけで Pro の人のプラン。終わりの知らせはまだ出さない
+ */
+const PROMO_ONLY_PRO_PLAN = {
+  checkout: { block_reason: "promo_period", can_start: false, is_yearly_trial_available: true, promo_ends_at: "2027-01-31T15:00:00.000Z" },
+  ends_at: "2027-01-31T15:00:00.000Z",
+  entitlements: {
+    can_change_playback_rate: true,
+    can_follow_highlight: true,
+    can_play_by_paragraph: true,
+    can_practice_all_grammar_chapters: true,
+    can_see_detailed_analytics: true,
+    daily_new_passage_limit: null,
+    should_show_ads: false,
+    vocabulary_card_limit: null,
+    vocabulary_daily_review_limit: null,
+  },
+  is_promo_pro: true,
+  plan: "pro",
+  plans: [],
+  should_show_promo_ending_notice: false,
+  subscription: null,
+  usage: { daily_new_passages: { limit: null, used: 0 } },
+} satisfies GetUserPlanResponse
+
+const PROMO_ENDING_MESSAGE = "公開記念で全員が Pro を使える期間は、2027年2月1日 00:00 までです。過ぎると自動で Free に戻ります"
+
 describe("HomePage", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: TOKYO_NIGHT, toFake: ["Date"] })
     vi.mocked(getUserStats).mockResolvedValue(STATS)
     vi.mocked(pathApi.get).mockResolvedValue(PATH)
+    vi.mocked(getUserPlan).mockResolvedValue(PROMO_ONLY_PRO_PLAN)
+    window.localStorage.clear()
   })
 
   afterEach(() => {
@@ -131,6 +166,59 @@ describe("HomePage", () => {
 
       expect(screen.queryByTestId("ad-slot")).toBeNull()
     })
+
+    it("api が全員 Pro の期間の終わりの知らせを出すとしたら、画面の下の知らせに、終わる日時（ユーザーのタイムゾーン）とプランの画面へのリンクを出す", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
+
+      render(await HomePage())
+
+      const notice = screen.getByRole("status")
+      expect(notice.textContent).toContain(PROMO_ENDING_MESSAGE)
+      expect(within(notice).getByRole("link", { name: "プランを見る" }).getAttribute("href")).toBe("/settings/plan?from=promo_ending_notice")
+      expect(screen.getByTestId("path-board").compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("同じ期間の終わりを知らせた後なら、終わりの知らせを出さない", async () => {
+      window.localStorage.setItem("tech-english:promo-ending-notice", PROMO_ONLY_PRO_PLAN.ends_at)
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
+
+      render(await HomePage())
+
+      expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("救済が効いた後なら、終わりの知らせを出すとされても、救済の知らせだけを出す", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserStats).mockResolvedValue({
+        ...STATS,
+        streak: {
+          ...STATS.streak,
+          current: 2,
+          recent_days: [
+            { date: "2026-12-05", has_studied: false, is_rescued: true },
+            { date: "2026-12-06", has_studied: true, is_rescued: false },
+          ],
+        },
+      })
+      vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
+
+      render(await HomePage())
+
+      const notice = screen.getByRole("status")
+      expect(notice.textContent).toContain("連続日数をつなぎました")
+      expect(notice.textContent).not.toContain(PROMO_ENDING_MESSAGE)
+      expect(screen.queryByRole("link", { name: "プランを見る" })).toBeNull()
+    })
+
+    it("api が終わりの知らせを出さないとしたら、全員 Pro の期間だけで Pro でも知らせを出さない", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+
+      render(await HomePage())
+
+      expect(screen.queryByRole("status")).toBeNull()
+    })
   })
 
   describe("異常系", () => {
@@ -140,6 +228,25 @@ describe("HomePage", () => {
       render(await HomePage())
 
       expect(screen.getByTestId("path-board").dataset.lumiPose).toBe("idle")
+    })
+
+    it("プランを取れない（api が 5xx）ときは、終わりの知らせを出さずにボードを出す", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserPlan).mockRejectedValue(new ApiClientError(503))
+
+      render(await HomePage())
+
+      expect(screen.queryByRole("status")).toBeNull()
+      expect(screen.getByTestId("path-board")).toBeTruthy()
+    })
+
+    it("ユーザーを取れない（api が 5xx）ときは、知らせを出すとされても、日時のタイムゾーンが分からないので出さない", async () => {
+      vi.mocked(getUser).mockRejectedValue(new ApiClientError(503))
+      vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
+
+      render(await HomePage())
+
+      expect(screen.queryByRole("status")).toBeNull()
     })
 
     it("ユーザーの取得がセッション切れでログイン画面へ移そうとしたときは、その移動を止めない", async () => {

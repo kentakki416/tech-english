@@ -1,0 +1,132 @@
+import { render, screen } from "@testing-library/react"
+
+import type { GrammarBlock } from "@repo/api-schema"
+
+import { GrammarBlocks } from "@/components/features/grammar/GrammarBlocks"
+
+import { stubScrollAreaWidths } from "../../../helpers/stub-scroll-area-widths"
+
+/**
+ * level の見出しのブロックを、text を文字にして作る
+ */
+const buildHeading = (level: 2 | 3, text: string): GrammarBlock => ({ anchor: text, level, text, type: "heading" })
+
+/**
+ * 見出しの行が「意味・例・訳」の表のブロックを、例の文字（exampleText）を変えて作る
+ */
+const buildMeaningTable = (exampleText: string): GrammarBlock => ({
+  header: ["意味", "例", "訳"].map(text => [{ bold: false, code: false, text }]),
+  rows: [["推量", exampleText, "〜かもしれない"].map(text => [{ bold: false, code: false, text }])],
+  type: "table",
+})
+
+describe("GrammarBlocks", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  describe("正常系", () => {
+    it("コードの枠が中身より狭いときは、本文のコードは言語、例文のコードは出典の名前と学ぶ部分の語で区画にして Tab で移れるようにする", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(
+        <GrammarBlocks blocks={[
+          { lang: "bash", text: "git commit -m \"The token cache is cleared when the user signs out\"", type: "code" },
+          {
+            example: {
+              id: "tokens-cleared",
+              code: "// Cached tokens are cleared when the user signs out.\nclearTokenCache()",
+              context_ja: null,
+              en_segments: [{ highlight: false, text: "Cached tokens " }, { highlight: true, text: "are cleared" }, { highlight: false, text: " when the user signs out." }],
+              ja: "キャッシュしたトークンは、ユーザーがサインアウトしたときに消される。",
+              source: "code_comment",
+            },
+            type: "example",
+          },
+        ]}
+        />,
+      )
+
+      expect(screen.getByRole("region", { name: "コード：bash" }).getAttribute("tabindex")).toBe("0")
+      expect(screen.getByRole("region", { name: "コード：コードのコメント・are cleared" }).getAttribute("tabindex")).toBe("0")
+    })
+
+    it("同じ出典の例文のコードが 2 つはみ出しても、区画の名前が違う", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(
+        <GrammarBlocks blocks={[
+          {
+            example: {
+              id: "tokens-cleared",
+              code: "// Cached tokens are cleared when the user signs out.",
+              context_ja: null,
+              en_segments: [{ highlight: false, text: "Cached tokens " }, { highlight: true, text: "are cleared" }, { highlight: false, text: " when the user signs out." }],
+              ja: "キャッシュしたトークンは、ユーザーがサインアウトしたときに消される。",
+              source: "code_comment",
+            },
+            type: "example",
+          },
+          {
+            example: {
+              id: "request-retried",
+              code: "// The request is retried three times before it fails.",
+              context_ja: null,
+              en_segments: [{ highlight: false, text: "The request " }, { highlight: true, text: "is retried" }, { highlight: false, text: " three times before it fails." }],
+              ja: "リクエストは、失敗とする前に 3 回やり直される。",
+              source: "code_comment",
+            },
+            type: "example",
+          },
+        ]}
+        />,
+      )
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "コード：コードのコメント・are cleared",
+        "コード：コードのコメント・is retried",
+      ])
+    })
+
+    it("見出しの行が同じ表が別の見出しの下で 2 つはみ出しても、いちばん近い前の見出しを足して区画の名前を分ける", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<GrammarBlocks blocks={[
+        buildHeading(2, "may の 2 つの意味"),
+        buildMeaningTable("It may rain."),
+        buildHeading(2, "may not も 2 通りに読める"),
+        buildMeaningTable("You may not leave."),
+      ]}
+      />)
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "表：may の 2 つの意味・意味・例・訳",
+        "表：may not も 2 通りに読める・意味・例・訳",
+      ])
+    })
+
+    it("同じ h2 の下を h3 で分けた表は、h3 を足して区画の名前を分ける", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<GrammarBlocks blocks={[
+        buildHeading(2, "2 つの物差し"),
+        buildHeading(3, "しなければならない ↔ してよい"),
+        buildMeaningTable("You must log in."),
+        buildHeading(3, "確実 ↔ かもしれない"),
+        buildMeaningTable("It might fail."),
+      ]}
+      />)
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "表：しなければならない ↔ してよい・意味・例・訳",
+        "表：確実 ↔ かもしれない・意味・例・訳",
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("言語の無い本文のコードは「コード」だけの名前にする", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<GrammarBlocks blocks={[{ lang: null, text: "npm install", type: "code" }]} />)
+
+      expect(screen.getByRole("region", { name: "コード" })).toBeTruthy()
+    })
+  })
+})

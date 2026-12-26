@@ -2,23 +2,14 @@ import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 進捗を読み込む間に出す骨組み。アバターと名前・ボタン・学習カレンダー・設問の種類別の正答率・連続日数と目標のパネルの形を灰色で並べ、待ちのルミを出す
+ * 進捗を読み込む間に出す骨組み。見出し・学習カレンダー・設問の種類別の正答率・連続日数と目標のパネルの形を灰色で並べ、待ちのルミを出す
  */
 export default function ProgressLoading() {
   return (
     <main className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
       <LoadingWait placement="card" position="upper" variant="lumi" />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-11" radius="full" />
-          <Skeleton className="h-7 w-28" />
-        </div>
-        <div className="flex gap-2">
-          <Skeleton className="mb-1 h-11 w-28" radius="control" />
-          <Skeleton className="mb-1 h-11 w-44" radius="control" />
-        </div>
-      </div>
+      <Skeleton className="h-7 w-16" />
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
           <Skeleton className="h-80 w-full lg:h-[301px]" radius="xl" />

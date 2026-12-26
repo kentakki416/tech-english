@@ -2,12 +2,13 @@ import { render, screen } from "@testing-library/react"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 
+import { stubScrollAreaWidths } from "../../helpers/stub-scroll-area-widths"
+
 /**
- * jsdom は大きさを計算しないので、枠の幅と中身の幅を決めた値にしてから表を包んで描く
+ * 枠の幅と中身の幅を決めた値にしてから、表を包んで描く
  */
-const renderWithWidths = ({ clientWidth, scrollWidth }: { clientWidth: number, scrollWidth: number }) => {
-  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(clientWidth)
-  vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth)
+const renderWithWidths = (widths: { clientWidth: number, scrollWidth: number }) => {
+  stubScrollAreaWidths(widths)
   return render(
     <HorizontalScrollArea ground="paper" label="表：能動態・受動態">
       <table><tbody><tr><td>be + 過去分詞</td></tr></tbody></table>
@@ -16,25 +17,6 @@ const renderWithWidths = ({ clientWidth, scrollWidth }: { clientWidth: number, s
 }
 
 describe("HorizontalScrollArea", () => {
-  beforeEach(() => {
-    /**
-     * 本物と同じく、observe した直後に 1 回知らせる
-     */
-    vi.stubGlobal("ResizeObserver", class {
-      private readonly _callback: () => void
-
-      public constructor(callback: () => void) {
-        this._callback = callback
-      }
-
-      public disconnect = vi.fn()
-
-      public observe() {
-        this._callback()
-      }
-    })
-  })
-
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()

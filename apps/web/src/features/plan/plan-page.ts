@@ -1,13 +1,14 @@
-import type { GetUserPlanResponse, PlanResponse } from "@repo/api-schema"
+import { BILLING_PRICES_YEN, type GetUserPlanResponse, type PlanResponse } from "@repo/api-schema"
 
-import { formatDateTimeInTimeZone } from "@/libs/format"
+import { BILLING_INTERVAL_NAMES } from "@/features/billing/checkout"
+import { formatDateTimeInTimeZone, formatYen } from "@/libs/format"
 
 const PLAN_PAGE_PATH = "/settings/plan"
 
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate", "settings"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate", "promo_ending_notice", "settings", "vocabulary_limit"] as const
 
 export type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
@@ -17,6 +18,8 @@ const PLAN_NAMES: Record<PlanResponse, string> = {
 }
 
 type Entitlements = GetUserPlanResponse["entitlements"]
+
+type Subscription = NonNullable<GetUserPlanResponse["subscription"]>
 
 /**
  * 読み上げの、Pro だけの使い方（できることの項目）と、比較の表での名前
@@ -40,20 +43,20 @@ const formatReadAloudCell = (entitlements: Entitlements): string => {
  */
 const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, label: string, note: string }[] = [
   {
-    formatCell: ({ daily_new_passage_limit: limit }) => (limit === null ? "無制限" : `1 日 ${limit} 問まで`),
+    formatCell: ({ daily_new_passage_limit: limit }) => (limit === null ? "無制限" : `1\u00a0日 ${limit}\u00a0問まで`),
     label: "新しい問題",
     note: "解き直しと再開は数えません",
   },
   {
     formatCell: ({ vocabulary_card_limit: cardLimit, vocabulary_daily_review_limit: dailyReviewLimit }) => {
       const limitLabels = [
-        cardLimit === null ? null : `カード ${cardLimit} 枚`,
-        dailyReviewLimit === null ? null : `復習 1 日 ${dailyReviewLimit} 枚`,
+        cardLimit === null ? null : `カード ${cardLimit}\u00a0枚`,
+        dailyReviewLimit === null ? null : `復習\u00a01\u00a0日 ${dailyReviewLimit}\u00a0枚`,
       ].filter((limitLabel): limitLabel is string => limitLabel !== null)
       return limitLabels.length === 0 ? "無制限" : `${limitLabels.join("・")}まで`
     },
     label: "単語帳",
-    note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
+    note: "定着した単語は数えません。新しい単語が 1\u00a0日に出る数は、Free と Pro で同じです",
   },
   {
     /**
@@ -109,12 +112,62 @@ export const resolvePlanPageEntryPoint = (from: string | string[] | undefined): 
 export const formatPlanName = (plan: PlanResponse): string => PLAN_NAMES[plan]
 
 /**
- * 今のプランの期間の文を返す。期限つきの Pro は、終わる日時を利用者のタイムゾーン（timeZone）で出す
+ * 今のプランの期間の文を返す。期限つきの Pro は、終わる日時を利用者のタイムゾーン（timeZone）で出す。
+ * 全員 Pro の期間だけで Pro（is_promo_pro）なら、公開記念の期間で全員が使えることと、料金も手続きも要らずに Free に戻ることを出す
  */
-export const describePlanPeriod = ({ ends_at: endsAt, plan }: Pick<GetUserPlanResponse, "ends_at" | "plan">, timeZone: string): string => {
+export const describePlanPeriod = (
+  { ends_at: endsAt, is_promo_pro: isPromoPro, plan }: Pick<GetUserPlanResponse, "ends_at" | "is_promo_pro" | "plan">,
+  timeZone: string,
+): string => {
   if (plan === "free") return "無料で使えます"
   if (endsAt === null) return "期限はありません"
-  return `${formatDateTimeInTimeZone(endsAt, timeZone)} まで。過ぎると Free に戻ります`
+  const endsAtText = formatDateTimeInTimeZone(endsAt, timeZone)
+  if (isPromoPro) return `公開記念の期間中は、全員が Pro を使えます（${endsAtText} まで）。過ぎると自動で Free に戻ります。料金はかからず、手続きも要りません`
+  return `${endsAtText} まで。過ぎると Free に戻ります`
+}
+
+/**
+ * 決済の購読（subscription）の状態の文を返す。体験中・支払い中・支払いの失敗のときだけ文を作り、ほかの状態は null。
+ * 日時は利用者のタイムゾーン（timeZone）で出す
+ */
+const describeSubscription = (subscription: Subscription, timeZone: string): string | null => {
+  const intervalName = BILLING_INTERVAL_NAMES[subscription.interval]
+  const periodEndsAt = formatDateTimeInTimeZone(subscription.current_period_ends_at, timeZone)
+  if (subscription.status === "trialing") {
+    /**
+     * 体験の途中の解約は、その時点で Free になる（Stripe の購読は体験の終わりまで trialing のまま）
+     */
+    if (subscription.cancel_at_period_end) return "無料体験を解約しました。料金はかかりません"
+    const trialEndsAt = formatDateTimeInTimeZone(subscription.trial_ends_at ?? subscription.current_period_ends_at, timeZone)
+    return `${intervalName}・無料体験中。${trialEndsAt} に ${formatYen(BILLING_PRICES_YEN[subscription.interval])}（税込）を請求します`
+  }
+  if (subscription.status === "active") {
+    return subscription.cancel_at_period_end
+      ? `${intervalName}。解約を予約しています。${periodEndsAt} に Free に戻ります`
+      : `${intervalName}。次の請求は ${periodEndsAt} です`
+  }
+  if (subscription.status === "past_due") return `${intervalName}。お支払いに失敗しました。「支払いの管理を開く」からカードを確かめてください`
+  return null
+}
+
+/**
+ * 今のプランの文を返す。決済の購読が体験中・支払い中・支払いの失敗なら購読の状態の文、ほかはプランの期間の文（describePlanPeriod）
+ */
+export const describeCurrentPlan = (
+  userPlan: Pick<GetUserPlanResponse, "ends_at" | "is_promo_pro" | "plan" | "subscription">,
+  timeZone: string,
+): string => (userPlan.subscription === null ? null : describeSubscription(userPlan.subscription, timeZone)) ?? describePlanPeriod(userPlan, timeZone)
+
+/**
+ * 全員 Pro の期間の終わりの知らせの文を返す。api が知らせを出すとした（should_show_promo_ending_notice）ときだけ文を作り、
+ * 終わる日時（ends_at）を利用者のタイムゾーン（timeZone）で出す。出さないときと、終わる日時が無いときは null
+ */
+export const describePromoEndingNotice = (
+  { ends_at: endsAt, should_show_promo_ending_notice: shouldShow }: Pick<GetUserPlanResponse, "ends_at" | "should_show_promo_ending_notice">,
+  timeZone: string,
+): string | null => {
+  if (!shouldShow || endsAt === null) return null
+  return `公開記念で全員が Pro を使える期間は、${formatDateTimeInTimeZone(endsAt, timeZone)} までです。過ぎると自動で Free に戻ります`
 }
 
 /**

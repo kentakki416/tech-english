@@ -34,11 +34,11 @@ exercises:
     sentence: "The tests should pass on all platforms now."
     choices:
       - "テストは、まだ一部の環境で通らない"
-      - "テストを、すべての環境で通らないようにした"
+      - "テストは、すべての環境で通らなければならない（決まり）"
       - "すべての環境でテストを動かす必要はない"
       - "これで、テストはすべての環境で通るはずだ"
     answer: 3
-    explanation_ja: "直した後の PR の説明の should は「〜のはず」。now（これで）と合わせて、「これですべての環境で通るはず」という見込み。「まだ一部の環境で通らない」は見込みと反対、「通らないようにした」は書かれていない、「動かす必要はない」は need not のような「不要」の意味。"
+    explanation_ja: "直した後の PR の説明の should は「〜のはず」。now（これで）と合わせて、「これですべての環境で通るはず」という見込み。「まだ一部の環境で通らない」は見込みと反対。「通らなければならない（決まり）」は must の読み方で、直した後の見込みを伝える文に合わない。「動かす必要はない」は need not のような「不要」の意味。"
     mistake_ja: "should を「〜すべき」とだけ覚えていると意味が取りにくい。結果を見込む場面の should は「〜のはず」。"
   - key: may-close-window
     type: choice
@@ -103,13 +103,13 @@ exercises:
     sentence: "Error: ____ not resolve host `api.example.com`."
     accepted: ["could"]
     explanation_ja: "「〜できなかった」は could not。エラーメッセージでは、主語（このプログラム）を書かずに Could not ... と始めることが多い。"
-    mistake_ja: "「できない」の can を入れて Can not resolve としやすい。can not は「（今）できない」で、起きた失敗を報告する「できなかった」は could not。"
+    mistake_ja: "「できない」の can を入れて Can not resolve としやすい。エラーメッセージには Cannot find ... のように can で書くものもあるが、和文が「できなかった」なので、過去の形の could にする。"
   - key: need-to-sign-in
     type: fill_blank
     source: error_message
     context_ja: push が拒否されたときのメッセージ
     prompt_ja: "「このリポジトリに push するには、先にサインインする必要がある。」という意味になるように、空所に 1 語を入れてください。"
     sentence: "You ____ to sign in before you can push to this repository."
-    accepted: ["need", "have"]
-    explanation_ja: "「〜する必要がある」は need to または have to。どちらも後ろに動詞の原形（sign in）が来る。"
-    mistake_ja: "must を入れたくなるが、must の後ろに to は付かない（must sign in）。空所の後ろに to があるので、need か have が入る。"
+    accepted: ["need", "have", "are"]
+    explanation_ja: "「〜する必要がある」は need to または have to。どちらも後ろに動詞の原形（sign in）が来る。硬い言い方の are to（〜することになっている）も「しなければならない」の意味で入る。ought to は should と同じくらいの「〜したほうがよい」で、「必要がある」より弱い。"
+    mistake_ja: "must を入れたくなるが、must の後ろに to は付かない（must sign in）。空所の後ろに to があるので、to の付く形（need to / have to）にする。"

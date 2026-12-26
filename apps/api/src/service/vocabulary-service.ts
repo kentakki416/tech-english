@@ -6,12 +6,14 @@ import {
   findReachedVocabularyLimit,
   getEntitlements,
   isVocabularyCardDue,
+  judgeTodayVocabularyLimits,
   normalizeVocabularyLemma,
   PLAN_LIMIT_ERROR_CODES,
   type ReachedVocabularyLimit,
   resolveAudioStatus,
   resolvePlan,
   scheduleVocabularyReview,
+  type TodayVocabularyLimitStatus,
   type User,
   VOCABULARY_MAX_CARD_SECONDS,
   VOCABULARY_SESSION_SIZE,
@@ -27,19 +29,23 @@ import { buildAudioUrl } from "../lib/passage-audio"
 import { calculateNextDayStart, formatDateInTimeZone } from "../lib/time-zone"
 import type {
   FindVocabularyWordsQuery,
+  GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   PassageAudioRepository,
   PassageAudioWithPassage,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
   VocabularyCounts,
   VocabularyRepository,
+  WeeklyMissionRepository,
   WordAudioRepository,
 } from "../repository"
 
-import { type PendingActivityEvents, recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordStreakRescue, recordWeeklyMission } from "./learning-activity-service"
 
 /**
  * wordUrl は見出し語の mp3、sentence は元の問題の読み上げの音声の 1 文の区間。
@@ -55,14 +61,14 @@ export type VocabularySessionCard = VocabularyCardView & { pronunciation: Vocabu
 export type VocabularySession = { cards: VocabularySessionCard[]; remainingCount: number; today: string }
 
 /**
- * usage は単語帳の上限（limit の null は上限なし）と使った数で、キーは PLAN_LIMITS のキー
+ * usage は単語帳の上限と使った数と上限までの残り（limit と remaining の null は上限なし）で、キーは PLAN_LIMITS のキー
  */
-export type VocabularySummary = VocabularyCounts & {
+export type VocabularySummary = VocabularyCounts & Pick<TodayVocabularyLimitStatus, "blockingLimits" | "newWordsResumeTomorrow"> & {
   todayNewCount: number
   todayReviewCount: number
   usage: {
-    vocabularyCards: { limit: number | null; used: number }
-    vocabularyDailyReviews: { limit: number | null; used: number }
+    vocabularyCards: { limit: number | null; remaining: number | null; used: number }
+    vocabularyDailyReviews: { limit: number | null; remaining: number | null; used: number }
   }
 }
 
@@ -99,7 +105,7 @@ const findVocabularyLimits = async (
 
 /**
  * today（users.timezone での今日）の単語帳の件数と次に出す日に、今日出す復習と新しい単語の数（1 日の新しい単語の上限とプランの上限で切った数）と、
- * プランの上限と使った数を足して返す
+ * プランの上限と使った数と残り、上限で今日止めているものと、新しい単語が明日また出るかを足して返す
  */
 const summarizeVocabularyToday = async (userId: number, today: string, repo: VocabularyPlanRepo, deps: PlanDeps): Promise<VocabularySummary> => {
   const [vocabularyCounts, usage, limits] = await Promise.all([
@@ -113,19 +119,22 @@ const summarizeVocabularyToday = async (userId: number, today: string, repo: Voc
     todayNewCount: calculateTodayNewVocabularyCount(vocabularyCounts),
     usage,
   })
+  const limitStatus = judgeTodayVocabularyLimits({ counts: vocabularyCounts, entitlements: limits, usage })
   return {
     ...vocabularyCounts,
     ...todayCounts,
+    blockingLimits: limitStatus.blockingLimits,
+    newWordsResumeTomorrow: limitStatus.newWordsResumeTomorrow,
     usage: {
-      vocabularyCards: { limit: limits.vocabularyCardLimit, used: usage.cardCount },
-      vocabularyDailyReviews: { limit: limits.vocabularyDailyReviewLimit, used: usage.reviewedTodayCount },
+      vocabularyCards: { limit: limits.vocabularyCardLimit, remaining: limitStatus.remaining.vocabularyCards, used: usage.cardCount },
+      vocabularyDailyReviews: { limit: limits.vocabularyDailyReviewLimit, remaining: limitStatus.remaining.vocabularyDailyReviews, used: usage.reviewedTodayCount },
     },
   }
 }
 
 /**
- * ユーザーの単語帳の件数（今日の復習・新しい単語・今日出す復習と新しい単語・覚えている途中・覚えた単語）と次に出す日、プランの上限と使った数を、
- * ユーザーのタイムゾーンでの今日で数えて返す。ユーザーが居なければ 401
+ * ユーザーの単語帳の件数（今日の復習・新しい単語・今日出す復習と新しい単語・覚えている途中・覚えた単語）と次に出す日、プランの上限と使った数と残り、
+ * 上限で今日止めているもの、新しい単語が明日また出るかを、ユーザーのタイムゾーンでの今日で数えて返す。ユーザーが居なければ 401
  */
 export const getVocabularySummary = async (
   userId: number,
@@ -256,24 +265,28 @@ const buildVocabularyLimitErrorDetail = (reachedLimit: ReachedVocabularyLimit, r
 
 /**
  * 単語帳のカードへの答えを保存し、カードを次の段階と次に出す日に進めて、進めた後のカードを返す。
- * 次の段階と次に出す日は users.timezone での今日から求める。保存したときは連続学習の救済も記録する（recordStreakRescue）。
+ * 次の段階と次に出す日は users.timezone での今日から求める。保存したときは連続学習の救済と週のミッションも記録する（recordStreakRescue・recordWeeklyMission）。
  *
  * - 同じ client_review_id の答えが保存済みなら何もせず、そのカードの今の状態を返す（冪等）
  * - 今日の分ではないカード（次に出す日が今日より後・覚えた単語）への答えは保存せず、そのカードの今の状態を返す
  * - カードが無く、出題の候補にも無い（意味が用意できない）見出し語は 404
- * - Free で上限に当たる答え（カードが上限の枚数ある日の新しい単語・今日の復習が上限の数ある日の復習）は保存せず 403 にし、plan_limit_reached を送る
+ * - Free で上限に当たる答え（覚えた単語を除くカードが上限の枚数ある日の新しい単語・今日の復習が上限の数ある日の復習）は保存せず 403 にし、plan_limit_reached を送る
  * - ユーザーが居なければ 401
  */
 export const reviewVocabularyCard = async (
   userId: number,
   input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string },
   repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
     learningRecordRepository: LearningRecordRepository
     streakRescueRepository: StreakRescueRepository
     transactionRunner: TransactionRunner
+    userGoalRepository: UserGoalRepository
     userRepository: UserRepository
     userSubscriptionRepository: UserSubscriptionRepository
     vocabularyRepository: VocabularyRepository
+    weeklyMissionRepository: WeeklyMissionRepository
   },
   deps: PlanDeps & { eventTracker: EventTracker },
 ): Promise<Result<VocabularyReviewResult>> => {
@@ -341,7 +354,15 @@ export const reviewVocabularyCard = async (
       tx,
     )
     const streakRescue = await recordStreakRescue(repo, { today, tx, userId })
-    return { events: streakRescue.events, result: ok(convertCardToReviewResult(savedCard)) }
+    const weeklyMission = await recordWeeklyMission(repo, {
+      activity: { clientReviewId: input.clientReviewId, kind: "vocabulary_review" },
+      now: deps.now,
+      promoProUntil: deps.promoProUntil,
+      today,
+      tx,
+      userId,
+    })
+    return { events: [...streakRescue.events, ...weeklyMission.events], result: ok(convertCardToReviewResult(savedCard)) }
   })
   deps.eventTracker.trackAll(reviewOutcome.events)
   return reviewOutcome.result

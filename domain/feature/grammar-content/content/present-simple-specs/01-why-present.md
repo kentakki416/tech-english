@@ -45,6 +45,7 @@ exercises:
     sentence: "The function ____ `null` when the key does not exist."
     choices: ["returns", "is returning", "returned", "return"]
     answer: 0
+    hint_ja: "キーが無いときの動きが「1 回だけ」のことか「いつ呼んでも同じ」ことかを、「現在形は『いつもそうなる』」で確かめる。次に、主語の `The function` が 1 つか複数かで動詞の形を決める。"
     explanation_ja: "キーが無いときに null を返すのは、いつ呼んでも同じになる仕様なので現在形。主語 The function は 1 つなので -s を付けて returns。is returning は「今まさに返している途中」、returned は過去の 1 回のこと、return は -s が足りない。"
     mistake_ja: "日本語の「返している」「返した」につられて、進行形や過去形を選びやすい。仕様の説明は現在形で書く。"
   - key: backup-is-running
@@ -54,11 +55,12 @@ exercises:
     sentence: "The backup job is running."
     choices:
       - "バックアップのジョブは、決まった時間に毎回動く"
-      - "バックアップのジョブが、エラーで止まっている"
+      - "バックアップのジョブが、これから動き始める"
       - "バックアップのジョブが、今まさに動いている"
       - "バックアップのジョブは、もう動き終わった"
     answer: 2
-    explanation_ja: "is running は be 動詞 + -ing の進行形で、「今まさに〜している」こと。決まった時間に毎回動くなら現在形の The backup job runs ...、動き終わったなら finished や has finished になる。止まっている意味はどこにも無い。"
+    hint_ja: "この文の動詞が be 動詞 + -ing の形かどうかを先に見て、「進行形は『今だけ』」の表で、その形が表す意味を確かめる。"
+    explanation_ja: "is running は be 動詞 + -ing の進行形で、「今まさに〜している」こと。時を表す語の無いログの 1 行なので、今のことと読む。決まった時間に毎回動くなら現在形の The backup job runs ...、これから動き始めるなら will start や is about to start、動き終わったなら finished や has finished になる。"
     mistake_ja: "is running と runs を同じ意味だと思いやすい。runs は「いつもそう動く」という仕様、is running は「今動いている」という状態。"
   - key: returns-file-size
     type: reorder
@@ -67,6 +69,7 @@ exercises:
     tokens: ["bytes", "the", "This", "size", "returns", "in", "method", "file"]
     answers:
       - ["This", "method", "returns", "the", "file", "size", "in", "bytes"]
+    hint_ja: "図の `The function returns a string.` と同じ順に、主語・動詞・「何を」を先に組む。「バイトで」に当たる 2 語をどこに置くかは、その後で考える。"
     explanation_ja: "主語 This method → 現在形の動詞 returns → 何を the file size（ファイルの大きさ）→ どんな単位で in bytes（バイトで）の順。仕様の説明なので現在形。"
     mistake_ja: "in bytes を file size の前に入れて returns in bytes the file size としやすい。「何を」を動詞のすぐ後ろに置き、単位などの飾りはその後ろに回す。"
   - key: cli-reads-config
@@ -75,6 +78,7 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "The CLI ____ (read) the config file every time it starts."
     accepted: ["reads"]
+    hint_ja: "`every time it starts` が何を表すかを考え、「現在形は『いつもそうなる』」の表のどの行に当たるかを見る。主語の `The CLI` が 1 つか複数かも確かめる。"
     explanation_ja: "every time it starts（起動するたびに）とあるので、くり返し決まって起きること。だから現在形で、主語 The CLI は 1 つなので reads。"
     mistake_ja: "「読み込んでいる」と考えて is reading にしやすいが、くり返し起きる決まった動きは現在形。1 語という指定にも合わない。"
 ---
@@ -92,12 +96,13 @@ exercises:
 | 仕様・決まった動き | `The function returns a string.` |
 | くり返し起きること | `The job runs every night.` |
 | いつも成り立つ事実 | `JSON supports nested objects.` |
+| 今の状態（状態を表す動詞） | `The directory contains two files.` |
 
 ::example{#job-runs}
 
 ## API リファレンスの Returns / Accepts
 
-API リファレンスでは、主語を省いて動詞から書くことが多い。`Returns the number of items.` は、`This method returns the number of items.` の主語 `This method` を省いた形。動詞に -s が付いているのは、省いた主語が 1 つ（this method）だから。この書き方は第 26 章でくわしく扱う。
+API リファレンスでは、主語を省いて動詞から書くことが多い。`Returns the number of items.` は、`This method returns the number of items.` の主語 `This method` を省いた形。動詞に -s が付いているのは、省いた主語が 1 つ（this method）だから。この書き方は後の章でくわしく扱う。
 
 ::example{#returns-count}
 
@@ -118,4 +123,8 @@ API リファレンスでは、主語を省いて動詞から書くことが多�
 
 ::example{#is-running}
 
+ログは短くするために冠詞を省くことが多い（第 2 章）。`Server is running` は `The server is running` の `The` を省いた形。
+
 起動したときのログは「今こうなっている」を伝えるので進行形、README の説明は「こう動く」という仕様なので現在形、と使い分けられている。
+
+ただし、`exist`（ある）・`contain`（入っている）・`belong`（属する）のような状態を表す動詞は、今のことでもふつう進行形にせず、現在形で書く。`The file already exists.` は「そのファイルは（今）もうある」。

@@ -18,8 +18,8 @@ examples:
   - id: does-it-work
     source: issue
     context_ja: Issue の質問
-    en: "[[Does]] this library [[work]] with Node.js 18?"
-    ja: "このライブラリは Node.js 18 で動きますか。"
+    en: "[[Does]] this library [[work]] with Node.js 24?"
+    ja: "このライブラリは Node.js 24 で動きますか。"
   - id: users-do-not-need
     source: docs
     en: "Most users [[do not need]] to change these values."
@@ -48,6 +48,7 @@ exercises:
     sentence: "This version ____ older browsers."
     choices: ["doesn't support", "doesn't supports", "isn't support", "don't support"]
     answer: 0
+    hint_ja: "主語の `This version` が 1 つか複数かを先に決める。そのうえで「要点：-s は does が引き受ける」の表と図で、否定のときに -s をどこに付けるかを確かめる。"
     explanation_ja: "主語 This version は 1 つなので、否定は does not（doesn't）+ 動詞の元の形。doesn't supports は -s を 2 回付けている。isn't support は be 動詞と一般の動詞を混ぜている。don't は主語が複数か I / you のときの形。"
     mistake_ja: "主語が 1 つだから動詞にも -s、と考えて doesn't supports と書きやすい。-s は does がもう持っているので、後ろの動詞は元の形に戻す。"
   - key: does-command-delete
@@ -58,6 +59,7 @@ exercises:
     sentence: "____ this command delete the remote branch too?"
     choices: ["Is", "Do", "Does", "Has"]
     answer: 2
+    hint_ja: "文の中ほどの `delete` の形を見て、be 動詞の文か一般の動詞の文かを決める。「be 動詞の文は does を使わない」と「疑問：Do / Does を文の頭に」を見比べ、主語の `this command` が 1 つか複数かで選ぶ。"
     explanation_ja: "後ろに動詞の元の形 delete があるので、一般の動詞の疑問文。主語 this command は 1 つなので Does を文の頭に出す。Is は be 動詞の疑問文、Do は主語が複数のとき、Has は後ろに過去分詞（deleted）が来るときの形。"
     mistake_ja: "日本語の「〜しますか」を be 動詞で作ろうとして Is this command delete ...? と書きやすい。be 動詞の文以外は、Do / Does で疑問文を作る。"
   - key: tests-dont-need-db
@@ -67,6 +69,7 @@ exercises:
     prompt_ja: "（ ）の語を使って、現在形の否定の形を空所に入れてください（縮約形でもよい）。"
     sentence: "These tests ____ (not / need) a database."
     accepted: ["do not need", "don't need"]
+    hint_ja: "主語の `These tests` が 1 つか複数かを先に決める。「要点：-s は does が引き受ける」の表で、その主語の列の否定の行を見る。"
     explanation_ja: "主語 These tests は複数なので、否定は do not（don't）+ 動詞の元の形 need。"
     mistake_ja: "否定には does と覚えていて does not need にしやすい。does は主語が 1 つのときだけで、複数の主語には do を使う。"
   - key: does-function-accept
@@ -77,6 +80,7 @@ exercises:
     tokens: ["accept", "strings", "function", "Does", "empty", "this"]
     answers:
       - ["Does", "this", "function", "accept", "empty", "strings"]
+    hint_ja: "「疑問：Do / Does を文の頭に」の例文と同じ形に組む。文の頭の語を決めたら、その後ろはふつうの文と同じく 主語 → 動詞 → 「何を」 の順になる。"
     explanation_ja: "疑問文なので Does を文の頭に出し、主語 this function、動詞の元の形 accept、何を empty strings（空の文字列）と続ける。-s は Does が持っているので accept には付けない。"
     mistake_ja: "日本語の「空の文字列を受け付けますか」の順につられて、Does this function empty strings accept と動詞を最後に置きやすい。疑問文でも、主語の後ろは 動詞 → 何を の順。"
 ---

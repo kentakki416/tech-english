@@ -206,7 +206,9 @@ figures:
 | `fill_blank`（穴埋め） | `sentence`（空所 `____` を 1 つ）・`accepted` | `accepted` に正解になる言い方をすべて書く。大文字小文字・全角と半角・`’` と `'`・`−`（U+2212）と `-`・空白・末尾のピリオドをならすと重複するものは書かない。かな・漢字・和文の記号（`ー`・`。` など）は書かない（web がその答えを送らないので、誰も正解できない） |
 
 - 4 択の正解の位置（`answer`）は 0〜3 に散らす。章の 4 択（節と章末テストを合わせて）の正解が 1 つの位置に 40% より多く寄ると注意（`WARN`）が出る（学ぶ人が位置で当てられないようにするため）。直すときは選択肢を並べ替えて `answer` を合わせる。4 択が 2 問以下の章は見ない（どう並べても 50% 以上になるため）
+- 4 択の解説（`explanation_ja`）・よくある間違い（`mistake_ja`）・ヒント（`hint_ja`）では、選択肢を位置（「2 つめ」「3 番目」「選択肢 A」「最初の選択肢」など）で指さず、選択肢の文（またはその一部）を「」で引く（「2 つめは過去の意味」と書かず、`「were revoked」は過去の意味` と書く）。web は選択肢を人ごとに並べ替えて出すので、位置で指すと画面の並びと食い違い、誤った理由を読ませるため。空所・文・手順・引数の番号は「1 つめの空所」「2 つめの文」のように、後ろに何の番号かを書く。位置の言葉があると注意（`WARN`）が出る
 - 4 択の `sentence` に空所が無くてもよい（「この文の主語はどれ」「この文の意味として正しいもの」）。画面は文をそのまま出し、`prompt_ja` を問いにする
+- 4 択の `sentence` に空所が 2 つ以上あるときは、選択肢に空所に入る語を空所の順に ` / ` で区切って書く（`a / The`）。画面は選んだ選択肢を区切って、それぞれの空所に入れる。区切った語の数が空所の数と違うか、空の語があるとエラー（`choice_blank_words_mismatch`）。空所が 1 つの選択肢は区切らない（`and/or` もそのまま 1 つの空所に入る）
 - 並べ替えの語に句読点を付けてよい（`default,` / `production.`）。文の切れ目を示して、正解を 1 つに絞れる
 
 ## 本文の記法
@@ -262,9 +264,11 @@ figures:
 pnpm --filter @repo/grammar-content check   # 検査だけ（dist を書かない）。挿絵のファイルの有無と大きさも見る
 pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ の全部の検査（挿絵を含む）
 pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く。挿絵は見ない
+pnpm --filter @repo/grammar-content exercises passive-voice            # 章の節の要約・本文と確認問題・章末テストを、正解と解説を除いて Markdown で出す（下書きの章も出す）
+pnpm --filter @repo/grammar-content exercises passive-voice --answers  # 「問 N」と設問のキーごとの正解だけを出す
 ```
 
-エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の後ろは設問のキーか例文・図の `id`、文に出る英字の名前（`answer`・`choices` など）は YAML の欄の名前、行の最後の括弧はエラーの種類。
+エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の前が `passive-voice.practice` の形なら節のキー（章末テストは `passive-voice.test`）、`#` の後ろは設問のキーか例文・図の `id`、文に出る英字の名前（`answer`・`choices` など）は YAML の欄の名前、行の最後の括弧はエラーの種類。
 
 ```text
 [ERROR] passive-voice/01-basics.md:44行#error-thrown: mistake_ja が無い（必ず書く）（schema_invalid）
@@ -274,16 +278,19 @@ pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を
 [ERROR] passive-voice/01-basics.md:80行: 使えない記法: 見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）（unsupported_syntax）
 [WARN] passive-voice/01-basics.md#tokens-cleared: code の中に英文がそのまま入っていない（code_without_sentence）
 [WARN] passive-voice: 4 択の正解が answer: 0 に寄っている（13 問中 8 問、62%）。どの位置も 40% までになるように選択肢を並べ替えて、answer を直す（choice_answer_skewed）
+[WARN] passive-voice.practice#request-rejected-full: explanation_ja が選択肢を位置で指している（「2 つめ」「4 つめ」）。画面は選択肢を並べ替えて出すので、選択肢の文（またはその一部）を「」で引いて指す（choice_position_word）
 ```
 
 - `ERROR` が 1 つでもあれば exit 1（build・テストも落ちる）
 - `WARN` は出すだけで、カタログは作られる
 - 通ると、章ごとの節の数と分・章末テストの問題数・4 択の正解の位置（`answer` の 0〜3）ごとの問題の数と、全体の数（章・節・確認問題・章末テスト・例文・図、4 択の空所なしの数）が出る
 
+作者以外の人が確認問題と章末テストを解いて確かめるときは、節の md を開かずに（frontmatter に正解と解説が並んでいるため）`exercises` の出力で全問を解き、「問 N」ごとに答えを書き留めてから `--answers` で照らす。設問は節・章末テストごとに 1 から数えた「問 N」で出し、設問のキーは出さない（キーに正解の語が入っていることが多いため）。4 択の番号は出力の選択肢の並びで 1 から数える（YAML の `answer` は 0 から数える）。DB と api は使わない。教材にエラーがあると出せないので、先に `check` を通す。
+
 ## package の作り
 
 - build は `tsc` の後に `scripts/build-catalog.ts` が `content/` を検査し、`dist/catalog.json` を書く。`tsc` は `dist/catalog.json` を消さないので、両方が残る
-- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`）だけ**（`tsconfig.build.json`）。Markdown の解析と検査（`src/schema`・`src/markdown`・`src/builder`）は build のときにだけ動かす。そのため remark・unified・yaml・zod は `devDependencies` にあり、api の本番のイメージに入らない
+- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`）だけ**（`tsconfig.build.json`）。Markdown の解析と検査（`src/schema`・`src/markdown`・`src/builder`）は build・`check`・`exercises` のときにだけ動かす。そのため remark・unified・yaml・zod は `devDependencies` にあり、api の本番のイメージに入らない
 - 検査のコードのディレクトリを `src/build` にしない。ルートの `.gitignore`（`build/`）と `.dockerignore`（`**/build/`）に当たり、コミットからも api のイメージの build からも外れるため
 - `catalog.json` は `main` から辿れないので、`package.json` の `files` に `dist` を書いて `pnpm deploy` で写るようにしている
 - api は起動時にカタログを 1 回読む。**教材を変えたら build し直して api を起動し直す**

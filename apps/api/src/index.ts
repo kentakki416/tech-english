@@ -139,6 +139,7 @@ import {
   DrizzleUserRepository,
   DrizzleUserSubscriptionRepository,
   DrizzleVocabularyRepository,
+  DrizzleWeeklyMissionRepository,
   DrizzleWordAudioRepository,
 } from "./repository/drizzle"
 import { IoRedisHealthRepository, IoRedisRefreshTokenRepository, IoRedisUrlImportPageCacheRepository } from "./repository/redis"
@@ -193,6 +194,7 @@ const stripeCustomerRepository = new DrizzleStripeCustomerRepository(db)
 const stripeWebhookEventRepository = new DrizzleStripeWebhookEventRepository(db)
 const reminderSettingRepository = new DrizzleReminderSettingRepository(db)
 const vocabularyRepository = new DrizzleVocabularyRepository(db)
+const weeklyMissionRepository = new DrizzleWeeklyMissionRepository(db)
 const wordAudioRepository = new DrizzleWordAudioRepository(db)
 const adminStatsRepository = new DrizzleAdminStatsRepository(db)
 const urlImportRepository = new DrizzleUrlImportRepository(db)
@@ -281,18 +283,23 @@ const userUpdateController = new UserUpdateController(userRepository)
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
 const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const userHistoryController = new UserHistoryController(grammarContentRepository, learningRecordRepository, userRepository)
+
+const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userStatsController = new UserStatsController(
   grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   streakRescueRepository,
   userGoalRepository,
   userRepository,
+  userSubscriptionRepository,
+  weeklyMissionRepository,
+  planPromoProUntil,
 )
 
 const userGetGoalController = new UserGetGoalController(userGoalRepository)
 const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
 
-const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userGetPlanController = new UserGetPlanController(
   readingAttemptRepository,
   stripeCustomerRepository,
@@ -433,12 +440,15 @@ const adminUserListController = new AdminUserListController(userRepository)
 const adminUserDetailController = new AdminUserDetailController(
   authAccountRepository,
   grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   streakRescueRepository,
   userGoalRepository,
+  userPlanChangeRepository,
   userRepository,
   vocabularyRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   planPromoProUntil,
 )
 const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
@@ -461,6 +471,7 @@ const attemptDetailController = new AttemptDetailController(
   readingAttemptRepository,
   streakRescueRepository,
   userRepository,
+  weeklyMissionRepository,
 )
 const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
 const attemptStartController = new AttemptStartController(
@@ -472,13 +483,19 @@ const attemptStartController = new AttemptStartController(
   planPromoProUntil,
 )
 const attemptSubmitController = new AttemptSubmitController(
+  grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
+  userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
@@ -523,8 +540,10 @@ const grammarCompleteController = new GrammarCompleteController(
   learningRecordRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
   planPromoProUntil,
 )
@@ -536,19 +555,25 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   learningRecordRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
   planPromoProUntil,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
+  grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
   vocabularyRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
   planPromoProUntil,
 )
@@ -616,7 +641,7 @@ if (env.NODE_ENV !== "production") {
   app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
 /**
- * ログインしていない人の採点は web サーバーの IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
+ * ログインしていない人の採点は IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
  * 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になるため
  */
 mountTrialApi(

@@ -65,7 +65,7 @@ export default async function PassageStartPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-      <PassageListLink className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}>問題一覧に戻る</PassageListLink>
+      <PassageListLink className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}>読解の一覧に戻る</PassageListLink>
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">

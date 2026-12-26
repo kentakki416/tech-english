@@ -2,6 +2,7 @@ import type { GetInProgressAttemptsResponse, GetLearningPathResponse, GetUserSta
 
 import {
   describeResumableAttempt,
+  describeTodayDetailsLabel,
   determineHomeState,
   findResumableAttempt,
   getHourInTimeZone,
@@ -119,7 +120,7 @@ describe("resolveHomePrimaryAction", () => {
   describe("正常系", () => {
     it("現在地の文法のマスへ向け、補足はマスの名前と時間にする", () => {
       expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state: "first_time" })).toEqual({
-        caption: "受動態の基本（約 9 分）",
+        caption: "受動態の基本（約\u00a09\u00a0分）",
         heading: "最初のマスから始めましょう",
         href: "/grammar/passive-voice/basics",
         label: "始める",
@@ -179,7 +180,7 @@ describe("resolveHomePrimaryAction", () => {
         .toEqual(expect.objectContaining({ heading, href: "/passages/42", label }))
     })
 
-    it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら問題一覧へ向ける", () => {
+    it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら読解の一覧へ向ける", () => {
       expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "available", state: "studying" })).toEqual(expect.objectContaining({ href: "/passages" }))
     })
   })
@@ -284,6 +285,28 @@ describe("summarizeWeeklyGoal", () => {
         weekly_progress: null,
         weekly_target: null,
       }))).toBeNull()
+    })
+  })
+})
+
+describe("describeTodayDetailsLabel", () => {
+  describe("正常系", () => {
+    it("予定と今週のミッションがあれば、両方と単語の復習を見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: true, hasPlan: true })).toBe("今週の予定・ミッション・単語の復習")
+    })
+
+    it("今週のミッションが無ければ、予定と単語の復習を見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: false, hasPlan: true })).toBe("今週の予定と単語の復習")
+    })
+  })
+
+  describe("異常系", () => {
+    it("予定を外した週でも今週の課題が決まっていれば、ミッションと単語の復習を見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: true, hasPlan: false })).toBe("今週のミッションと単語の復習")
+    })
+
+    it("予定も今週のミッションも無ければ、単語の復習だけを見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: false, hasPlan: false })).toBe("単語の復習")
     })
   })
 })

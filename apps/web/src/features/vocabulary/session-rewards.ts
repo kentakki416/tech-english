@@ -40,7 +40,7 @@ export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): Se
 }
 
 /**
- * 単語帳の 1 回分の連続学習日数の報酬（日数・節目・救済）を、報酬が返ってきた答えからまとめる。報酬が 1 つも無ければ null
+ * 単語帳の 1 回分の連続学習日数と週のミッションの報酬（日数・節目・救済・ミッションの達成）を、報酬が返ってきた答えからまとめる。報酬が 1 つも無ければ null
  */
 export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[]): StreakRewardSummary | null =>
-  summarizeStreakRewards(answers.flatMap(answer => (answer.rewards ? [answer.rewards.streak] : [])))
+  summarizeStreakRewards(answers.flatMap(answer => (answer.rewards ? [answer.rewards] : [])))

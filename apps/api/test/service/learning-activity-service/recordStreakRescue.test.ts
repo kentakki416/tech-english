@@ -73,7 +73,7 @@ describe("recordStreakRescue", () => {
       const result = await recordStreakRescue(repo, DEPS)
 
       expect(result).toEqual({ earned: true, events: [buildEarnedEvent(7)], usedDates: [] })
-      expect(repo.streakRescueRepository.insertEarned).toHaveBeenCalledWith(USER.id, TODAY, TX)
+      expect(repo.streakRescueRepository.insertEarned).toHaveBeenCalledWith(USER.id, TODAY, "streak", TX)
       expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
     })
 

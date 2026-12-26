@@ -48,7 +48,10 @@ const setup = () => {
     stripeCustomerRepository: createMockStripeCustomerRepository(),
     stripeWebhookEventRepository,
     transactionRunner,
-    userPlanChangeRepository: { create: vi.fn<UserPlanChangeRepository["create"]>() },
+    userPlanChangeRepository: {
+      create: vi.fn<UserPlanChangeRepository["create"]>(),
+      findRecentByUserId: vi.fn<UserPlanChangeRepository["findRecentByUserId"]>(),
+    },
     userRepository: createMockUserRepository(),
     userSubscriptionRepository: createMockUserSubscriptionRepository(),
   }

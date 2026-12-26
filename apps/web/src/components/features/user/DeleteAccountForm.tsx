@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 
 import { DELETE_ACCOUNT_CONFIRMATION_TEXT } from "@repo/api-schema"
 
@@ -8,6 +8,8 @@ import type { DeleteAccountState } from "@/app/(with-nav)/settings/delete-accoun
 import { Button, ButtonLink } from "@/components/ui/Button"
 
 type DeleteAccountAction = (prevState: DeleteAccountState, formData: FormData) => Promise<DeleteAccountState>
+
+const FAILURE_MESSAGE_ID = "delete-account-failure"
 
 const FAILURE_MESSAGES: Record<NonNullable<DeleteAccountState["failure"]>, string> = {
   failed: "削除できませんでした。時間をおいてもう一度お試しください。",
@@ -23,12 +25,22 @@ const DELETED_ITEMS: { description: string, label: string }[] = [
 
 /**
  * アカウントの削除のフォーム。消えるデータの一覧と確認の入力欄を出し、確認の文字と一致すると削除のボタンが押せるようになり、押すと action を呼ぶ。
- * 失敗したときは、その理由を出す
+ * 失敗したときは、その理由を出して削除のボタンへフォーカスを戻す
  */
 export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
   const [deleteAccountState, formAction, isPending] = useActionState(action, { failure: null })
   const [confirmation, setConfirmation] = useState("")
   const isConfirmationMatched = confirmation.trim() === DELETE_ACCOUNT_CONFIRMATION_TEXT
+  const deleteButtonRef = useRef<HTMLButtonElement>(null)
+
+  /**
+   * 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので戻す。送信中にほかへ移ったフォーカスは奪わない。
+   * 送信中も前の失敗の state が残るので、failure の文字列ではなく action が毎回返す新しい state に依存させ、同じ失敗が続いたときも戻す
+   */
+  useEffect(() => {
+    if (deleteAccountState.failure === null || document.activeElement !== document.body) return
+    deleteButtonRef.current?.focus()
+  }, [deleteAccountState])
 
   return (
     <>
@@ -62,11 +74,21 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
           * 成功すると action が完了画面へ redirect するので、ここは失敗だけを表示する
           */}
         {deleteAccountState.failure && (
-          <p className="mt-4 text-sm text-wrong" role="alert">{FAILURE_MESSAGES[deleteAccountState.failure]}</p>
+          <p className="mt-4 text-sm text-wrong" id={FAILURE_MESSAGE_ID} role="alert">{FAILURE_MESSAGES[deleteAccountState.failure]}</p>
         )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <ButtonLink href="/settings" variant="ghost">キャンセル</ButtonLink>
-          <Button disabled={!isConfirmationMatched} isBusy={isPending} type="submit" variant="danger">
+          {/**
+            * フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
+            */}
+          <Button
+            ref={deleteButtonRef}
+            aria-describedby={deleteAccountState.failure ? FAILURE_MESSAGE_ID : undefined}
+            disabled={!isConfirmationMatched}
+            isBusy={isPending}
+            type="submit"
+            variant="danger"
+          >
             {isPending ? "削除しています…" : "アカウントを削除する"}
           </Button>
         </div>
