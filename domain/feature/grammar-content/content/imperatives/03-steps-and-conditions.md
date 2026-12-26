@@ -4,7 +4,7 @@ title: 手順の並びと条件 ── To ..., / If ..., / Once ...,
 summary: 手順の文は「目的・条件の前置き」と「やること（命令形）」の 2 つでできていることが多い。To ..., は目的、If ..., は条件、Once ..., は「〜したら」。カンマの後ろの動詞が、実際にやること。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: to-install-deps
     source: docs

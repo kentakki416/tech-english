@@ -8,7 +8,16 @@ import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
  * 公開した章（本番のボードに出る章）のマスのキーの並び。章を公開したら（main にマージしたら）ここの後ろに行を足し、既存の行は書き換えない
  * （公開した章に節を差し込むと、終えた人のユニットが終わっていないことになり、ユニットの完了の XP が下がるため）
  */
-const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = []
+const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
+  { chapterKey: "sentence-core", tileKeys: ["sentence-core.subject-verb", "sentence-core.three-patterns", "sentence-core.strip-modifiers", "sentence-core.practice", "sentence-core.test"] },
+  { chapterKey: "noun-phrases", tileKeys: ["noun-phrases.noun-groups", "noun-phrases.a-and-the", "noun-phrases.plural-and-uncountable", "noun-phrases.practice", "noun-phrases.test"] },
+  { chapterKey: "present-simple-specs", tileKeys: ["present-simple-specs.why-present", "present-simple-specs.third-person-s", "present-simple-specs.negation-questions", "present-simple-specs.practice", "present-simple-specs.test"] },
+  { chapterKey: "imperatives", tileKeys: ["imperatives.basics", "imperatives.do-not-and-make-sure", "imperatives.steps-and-conditions", "imperatives.practice", "imperatives.test"] },
+  { chapterKey: "modal-strength", tileKeys: ["modal-strength.can-could", "modal-strength.must-should", "modal-strength.may-might", "modal-strength.practice", "modal-strength.test"] },
+  { chapterKey: "passive-voice", tileKeys: ["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases", "passive-voice.practice", "passive-voice.test"] },
+  { chapterKey: "prepositions", tileKeys: ["prepositions.in-on-at", "prepositions.by-with-for", "prepositions.of-and-collocations", "prepositions.practice", "prepositions.test"] },
+  { chapterKey: "phrasal-verbs", tileKeys: ["phrasal-verbs.basics", "phrasal-verbs.object-position", "phrasal-verbs.particles", "phrasal-verbs.practice", "phrasal-verbs.test"] },
+]
 
 /**
  * fixture の章の status を statuses で書き換え、本番と同じく下書きを出さずに学習パスのユニットを組んで、ユニットの key の並びを返す

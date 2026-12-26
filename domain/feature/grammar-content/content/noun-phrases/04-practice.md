@@ -4,7 +4,7 @@ title: 練習：冠詞が省かれる場所と、冠詞の読み分け
 summary: コミットメッセージ・変更履歴の箇条書き・ログ・ボタンのラベルでは、短くするために冠詞を省くことが多い。ふつうの文との違いを知ったうえで、冠詞と複数形の読み分けを練習する。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: add-retry-commit
     source: commit_message

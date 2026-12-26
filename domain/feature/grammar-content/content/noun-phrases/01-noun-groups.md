@@ -4,7 +4,7 @@ title: 名詞のかたまりを 1 つとして読む
 summary: 冠詞・数・形容詞・名詞が並んだ「名詞のかたまり」は、まとめて 1 つのものを指す。かたまりの中心は最後の名詞で、前の語はそれを説明している。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: new-access-token
     source: api_reference

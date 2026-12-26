@@ -4,7 +4,7 @@ title: 受動態の基本 ── 「誰がするか」を書かない文
 summary: be 動詞 + 過去分詞で「〜される」「〜されている」を表す。ドキュメントやエラーメッセージで、動作を受ける側（関数・設定・リクエスト）を主語にするときに使う。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: callback-called
     source: api_reference

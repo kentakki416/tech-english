@@ -1,7 +1,7 @@
 key: passive-voice.test
 title: 章末テスト：受動態
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: endpoint-was-deprecated
     type: choice
