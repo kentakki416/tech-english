@@ -75,7 +75,7 @@ exercises:
     answers:
       - ["This", "button", "remains", "disabled", "until", "the", "form", "is", "valid"]
     explanation_ja: "本体は This button remains disabled（このボタンは無効のままである）の SVC。until the form is valid（フォームが正しくなるまで）は時を表すかたまりで、本体の後ろに置く。"
-    mistake_ja: "is と remains の 2 つの動詞を取り違えて、This button is disabled until the form remains valid としてしまうことがある。英語として成り立っても、「フォームが正しい状態のままでいる間は無効」という別の意味になる。"
+    mistake_ja: "is と remains の 2 つの動詞を取り違えて、This button is disabled until the form remains valid としてしまうことがある。until（〜まで）の後ろが「正しいままでいる」になり、「フォームが正しいままでいるまで無効」という意味の通りにくい文になる。"
   - key: each-service-writes
     type: fill_blank
     source: docs
