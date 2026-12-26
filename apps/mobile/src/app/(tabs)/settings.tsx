@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { useFocusEffect } from "@react-navigation/native"
 import { useRouter } from "expo-router"
 import { useCallback, useRef, useState } from "react"
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
 import type { GetUserGoalResponse } from "@repo/api-schema"
@@ -15,6 +15,7 @@ import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { signOut } from "@/features/auth/auth.session"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
+import { shouldListLegalDocument } from "@/features/legal/legal-document-visibility"
 import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 import { userApi } from "@/features/user/user.api"
 import { openInAppBrowser } from "@/libs/in-app-browser"
@@ -185,7 +186,7 @@ export default function SettingsScreen() {
 
         <SectionTitle>規約とポリシー</SectionTitle>
         <View style={[appStyles.card, styles.legalCard]}>
-          {LEGAL_DOCUMENTS.map((document, index) => (
+          {LEGAL_DOCUMENTS.filter((document) => shouldListLegalDocument(document.slug, Platform.OS)).map((document, index) => (
             <View key={document.slug}>
               {index > 0 && <View style={appStyles.divider} />}
               <Pressable
