@@ -8,6 +8,7 @@ Expo + React Native アプリケーション。expo-router によるファイル
 pnpm start        # Expo dev server
 pnpm android      # Android で起動
 pnpm ios          # iOS で起動
+pnpm test         # テスト（vitest）
 ```
 
 ## アーキテクチャ
