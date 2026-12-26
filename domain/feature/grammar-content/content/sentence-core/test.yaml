@@ -20,7 +20,7 @@ exercises:
     choices: ["installed", "updates", "itself", "automatically"]
     answer: 1
     explanation_ja: "that you installed earlier（あなたが前にインストールした）は The tool を説明する補足。その中の installed は補足の中の動詞。外すと The tool updates itself automatically（ツールは自分で自動的に更新される）が残り、文の本体の動詞は updates。"
-    mistake_ja: "最初に出てくる動詞 installed を文の動詞だと思いやすい。名詞の後ろの that や which で始まるかたまりは、名詞の説明。この形は第 2 部でくわしく扱う。"
+    mistake_ja: "最初に出てくる動詞 installed を文の動詞だと思いやすい。名詞の後ろの that や which で始まるかたまりは、名詞の説明。この形は後の章でくわしく扱う。"
   - key: comments-role
     type: choice
     source: changelog
