@@ -4,7 +4,7 @@ title: by の有無と、受動態の決まった言い回し
 summary: する側は書かないのが普通で、書くときは by で添える。is based on / is required / is supported のような決まった言い回しと、is used to + 動詞（〜するのに使われる）と be used to + -ing（〜に慣れている）の違いを押さえる。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: signed-by-ca
     source: docs

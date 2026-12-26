@@ -4,7 +4,7 @@ title: 練習：助動詞の強さの物差し
 summary: 「しなければならない ↔ してよい」と「確実 ↔ かもしれない」の 2 つの物差しに、will（確実にそうなる）と need to / have to / be required to を加えて、注意書きの重さを読み分ける練習。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: will-delete-tmp
     source: cli

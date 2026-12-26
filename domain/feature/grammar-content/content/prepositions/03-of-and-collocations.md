@@ -4,7 +4,7 @@ title: of と、動詞・形容詞とセットの前置詞
 summary: of は「〜の」で、後ろから前の名詞を説明する（a list of files ＝ ファイルの一覧）。depend on / compatible with / responsible for のように、動詞や形容詞と前置詞が決まった組み合わせになるものは、組で覚える。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: one-of-values
     source: error_message

@@ -4,7 +4,7 @@ title: 否定と疑問 ── does not と Does ...?
 summary: 現在形の否定は do not / does not + 動詞の元の形、疑問は Do / Does を文の頭に出す。-s は does のほうに付くので、後ろの動詞には付けない。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: does-not-affect
     source: docs

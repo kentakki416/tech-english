@@ -4,7 +4,7 @@ title: 三単現の -s ── 主語が 1 つなら動詞に -s
 summary: 現在形で、主語が he / she / it や単数の名詞のとき、動詞に -s を付ける。付け方の決まり（-s / -es / -ies、has）と、-s を合わせる相手（主語の中心の名詞）の見極め方を押さえる。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: client-retries
     source: api_reference

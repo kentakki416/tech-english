@@ -1,7 +1,7 @@
 key: imperatives.test
 title: 章末テスト：命令形と手順
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: stop-container
     type: choice

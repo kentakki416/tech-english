@@ -4,7 +4,7 @@ title: 複数形と、数えない名詞
 summary: 数えられる名詞は、2 つ以上なら -s を付ける。information や software のような「数えない名詞」は、a も -s も付けない。冠詞の無い複数形や数えない名詞は「〜というもの全般」を表す。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: feedback-welcome
     source: pull_request

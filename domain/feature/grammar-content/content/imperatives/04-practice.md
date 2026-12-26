@@ -4,7 +4,7 @@ title: 練習：手順書を正確に読む
 summary: 命令形・禁止・確認・前置き（To / If / Once / Before）が混ざった手順書を、「やること」「やってはいけないこと」「確かめること」に分けて読む練習。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: clone-then-copy
     source: docs

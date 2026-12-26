@@ -4,7 +4,7 @@ title: ドキュメントはなぜ現在形で書くか
 summary: 現在形は「いつもそうなる」ことを表す。だから仕様・決まった動き・事実を書くドキュメントは現在形を使う。今だけ起きていることは、進行形（is + -ing）で書く。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: server-listens
     source: docs

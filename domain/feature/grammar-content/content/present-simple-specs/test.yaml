@@ -1,7 +1,7 @@
 key: present-simple-specs.test
 title: 章末テスト：仕様を書く現在形
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: returns-empty-array
     type: choice

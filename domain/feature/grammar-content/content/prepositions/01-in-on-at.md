@@ -4,7 +4,7 @@ title: in / on / at ── 中・面・点
 summary: in は「中」、on は「面・土台の上」、at は「点」。in production（本番環境で）、on Windows（Windows の上で）、at runtime（実行時に）のように、技術文書では場所と時の両方に使う。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: retrying-in
     source: log

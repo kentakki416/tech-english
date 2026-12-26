@@ -4,7 +4,7 @@ title: 飾りを外して、骨組みだけを残す
 summary: 前置詞のかたまり（in ... / for ...）・副詞・カンマで挟んだ補足は、文の骨組みに付いた飾り。かっこでくくって外すと、主語と動詞がすぐ見つかる。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: reads-settings
     source: docs
@@ -32,13 +32,13 @@ examples:
 figures:
   - id: strip-structure
     kind: sentence_diagram
-    sentence: "By default, the CLI writes logs to the standard output."
+    sentence: "By default, the CLI writes logs to standard output."
     segments:
       - { text: "By default,", role: modifier, label_ja: "飾り（特に設定しなければ）" }
       - { text: "the CLI", role: subject, label_ja: "主語" }
       - { text: "writes", role: verb, label_ja: "動詞" }
       - { text: "logs", role: object, label_ja: "何を" }
-      - { text: "to the standard output", role: modifier, label_ja: "飾り（どこへ）" }
+      - { text: "to standard output", role: modifier, label_ja: "飾り（どこへ）" }
     caption_ja: "飾りを外すと the CLI writes logs（CLI がログを書く）が残る。"
 exercises:
   - key: pipeline-subject
@@ -49,6 +49,7 @@ exercises:
     sentence: "Before each deploy, the pipeline on the main branch runs all unit tests."
     choices: ["the pipeline", "each deploy", "the main branch", "all unit tests"]
     answer: 0
+    hint_ja: "「手順：かっこでくくってから読む」の 1〜3 の順に、前置詞で始まるまとまりを（ ）でくくってから、残った名詞のかたまりを探す。"
     explanation_ja: "Before each deploy,（デプロイの前に毎回）と on the main branch（main ブランチの）は飾り。外すと the pipeline runs all unit tests（パイプラインがすべての単体テストを動かす）が残る。主語は the pipeline、動詞は runs。"
     mistake_ja: "動詞 runs のすぐ前にある the main branch を主語だと思いやすい。on で始まるかたまりは飾りなので、主語にはならない。"
   - key: only-current-directory
@@ -62,6 +63,7 @@ exercises:
       - "Linux では、このツールは今のディレクトリにあるファイルだけを調べる"
       - "Linux では、今のディレクトリにあるツールだけがファイルを調べる"
     answer: 2
+    hint_ja: "「手順：かっこでくくってから読む」で骨組みを取り出してから、「ポイント」のとおり、`only` などの飾りを 1 つずつ戻して意味を確かめる。"
     explanation_ja: "骨組みは the tool checks files（ツールがファイルを調べる）。On Linux（Linux では）、only（〜だけ）、in the current directory（今のディレクトリの）が飾り。ここでは only が、調べるファイルを今のディレクトリのものに絞っている。"
     mistake_ja: "only のような 1 語の飾りを読み飛ばすと、「すべてのディレクトリのファイルを調べる」のように範囲を取り違える。in the current directory を tool に付けて読むと「今のディレクトリにあるツールだけ」になるが、tool の後ろには動詞 checks が続くので、このかたまりは files を説明している。"
   - key: flag-disabled
@@ -71,6 +73,7 @@ exercises:
     tokens: ["is", "flag", "default,", "disabled", "By", "this"]
     answers:
       - ["By", "default,", "this", "flag", "is", "disabled"]
+    hint_ja: "「長い文の多くは、短い骨組み + 飾り」の図のように、文の頭の飾りはカンマで骨組みと分かれる。"
     explanation_ja: "By default,（特に設定しなければ）は文の頭に置く飾り。カンマの後ろに、骨組みの this flag is disabled（主語 + be 動詞 + 状態）が続く。"
     mistake_ja: "日本語の「このフラグは」につられて this flag から始めたくなるが、this は小文字なので文の頭には来ない。大文字の By と、カンマの付いた default, から、By default, が文の頭に来ると分かる。"
   - key: jobs-stay
@@ -80,6 +83,7 @@ exercises:
     prompt_ja: "（ ）の動詞を現在形の正しい形にして、空所に入れてください（1 語）。"
     sentence: "When all workers are busy, new jobs from the API ____ (stay) in the queue."
     accepted: ["stay"]
+    hint_ja: "文の頭の `When` のかたまりをカンマまでくくり、「手順：かっこでくくってから読む」のとおり前置詞で始まるまとまりもくくってから、主語が 1 つか複数かを決める。「気をつけること」も見直す。"
     explanation_ja: "When all workers are busy,（ワーカーが全部ふさがっているとき）と from the API（API から来た）は飾り。主語は new jobs（複数）なので、動詞に -s を付けない。"
     mistake_ja: "動詞のすぐ前の the API（単数）につられて stays にしやすい。飾りを外してから主語を決める。"
 ---

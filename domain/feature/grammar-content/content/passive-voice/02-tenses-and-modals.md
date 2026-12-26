@@ -4,7 +4,7 @@ title: 時制と助動詞の付いた受動態
 summary: 受動態の時制や「できる・しなければならない」は、be 動詞とその前の語が表す。was rejected（拒否された）、will be removed（削除される予定）、has been deprecated（非推奨になった）、can be configured（設定できる）のように読み分ける。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: upload-was-rejected
     source: error_message

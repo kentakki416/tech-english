@@ -4,7 +4,7 @@ title: 禁止と確認 ── Do not / Never / Avoid / Make sure
 summary: Do not / Don't / Never + 動詞の原形は「〜しない」、Avoid + -ing は「〜するのを避ける」。Make sure / Ensure は「〜であることを確かめる（そうなっているようにする）」。手順書の注意書きを読み落とさないための形。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: do-not-commit-env
     source: docs

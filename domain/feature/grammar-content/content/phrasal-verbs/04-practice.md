@@ -4,7 +4,7 @@ title: 練習：リリースノートと PR の句動詞を読む
 summary: リリースノート・PR・障害対応のチャットに多い句動詞（roll out / roll back / phase out / opt in / fall back to / set up）を、文の中で読み分ける。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: phase-out
     source: changelog

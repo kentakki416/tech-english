@@ -4,7 +4,7 @@ title: a と the ── 「初めて出てきた 1 つ」と「どれか分か�
 summary: a / an は、初めて話に出てくる、どれか 1 つのもの。the は、読む人にも「どれのことか」が分かるもの。the を見たら、どれを指しているかを探すと文の流れを追える。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: branch-flow
     source: docs

@@ -4,7 +4,7 @@ title: may と might ── してよい・かもしれない
 summary: may には「してよい（許可・任意）」と「〜かもしれない（可能性）」の 2 つの意味がある。might はおもに「〜かもしれない」に使い、may より控えめに聞こえることが多い。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: may-omit
     source: api_reference

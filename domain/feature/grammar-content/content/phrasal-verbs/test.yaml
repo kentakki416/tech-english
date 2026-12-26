@@ -1,7 +1,7 @@
 key: phrasal-verbs.test
 title: 章末テスト：句動詞
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: scale-down-cluster
     type: choice

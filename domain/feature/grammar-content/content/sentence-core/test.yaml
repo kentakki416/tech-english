@@ -1,7 +1,7 @@
 key: sentence-core.test
 title: 章末テスト：文の骨組みを見つける
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: response-subject
     type: choice
@@ -20,7 +20,7 @@ exercises:
     choices: ["installed", "updates", "itself", "automatically"]
     answer: 1
     explanation_ja: "that you installed earlier（あなたが前にインストールした）は The tool を説明する補足。その中の installed は補足の中の動詞。外すと The tool updates itself automatically（ツールは自分で自動的に更新される）が残り、文の本体の動詞は updates。"
-    mistake_ja: "最初に出てくる動詞 installed を文の動詞だと思いやすい。名詞の後ろの that や which で始まるかたまりは、名詞の説明。この形は第 2 部でくわしく扱う。"
+    mistake_ja: "最初に出てくる動詞 installed を文の動詞だと思いやすい。名詞の後ろの that や which で始まるかたまりは、名詞の説明。この形は後の章でくわしく扱う。"
   - key: comments-role
     type: choice
     source: changelog
@@ -75,7 +75,7 @@ exercises:
     answers:
       - ["This", "button", "remains", "disabled", "until", "the", "form", "is", "valid"]
     explanation_ja: "本体は This button remains disabled（このボタンは無効のままである）の SVC。until the form is valid（フォームが正しくなるまで）は時を表すかたまりで、本体の後ろに置く。"
-    mistake_ja: "is と remains の 2 つの動詞を取り違えて、This button is disabled until the form remains valid としてしまうことがある。英語として成り立っても、「フォームが正しい状態のままでいる間は無効」という別の意味になる。"
+    mistake_ja: "is と remains の 2 つの動詞を取り違えて、This button is disabled until the form remains valid としてしまうことがある。until（〜まで）の後ろが「正しいままでいる」になり、「フォームが正しいままでいるまで無効」という意味の通りにくい文になる。"
   - key: each-service-writes
     type: fill_blank
     source: docs

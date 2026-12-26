@@ -4,7 +4,7 @@ title: 練習：技術文書の決まった前置詞
 summary: on failure（失敗したときに）、in case of（〜の場合は）、out of memory（メモリが足りない）、up to date（最新の）、up to（最大〜まで）のように、前置詞を含む決まった言い方をまとめて練習する。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: retried-on-failure
     source: api_reference

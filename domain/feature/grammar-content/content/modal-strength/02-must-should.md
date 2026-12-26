@@ -4,7 +4,7 @@ title: must と should ── 必須か、推奨か
 summary: must は「しなければならない（守らないと動かない・決まりに反する）」、should は「したほうがよい（推奨）」と「〜のはず」。must not は「してはいけない」、do not have to は「しなくてよい」で、意味がまったく違う。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: must-be-string
     source: api_reference

@@ -1,7 +1,7 @@
 key: modal-strength.test
 title: 章末テスト：助動詞で読む強さ
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: can-return-form
     type: choice
