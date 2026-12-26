@@ -73,7 +73,7 @@ exercises:
     tokens: ["is", "flag", "default,", "disabled", "By", "this"]
     answers:
       - ["By", "default,", "this", "flag", "is", "disabled"]
-    hint_ja: "「長い文の多くは、短い骨組み + 飾り」の図のように、文の頭の飾りはカンマで骨組みと分かれる。大文字の語とカンマの付いた語から飾りを先に組み、その後ろに骨組みを続ける。"
+    hint_ja: "「長い文の多くは、短い骨組み + 飾り」の図のように、文の頭の飾りはカンマで骨組みと分かれる。"
     explanation_ja: "By default,（特に設定しなければ）は文の頭に置く飾り。カンマの後ろに、骨組みの this flag is disabled（主語 + be 動詞 + 状態）が続く。"
     mistake_ja: "日本語の「このフラグは」につられて this flag から始めたくなるが、this は小文字なので文の頭には来ない。大文字の By と、カンマの付いた default, から、By default, が文の頭に来ると分かる。"
   - key: jobs-stay
