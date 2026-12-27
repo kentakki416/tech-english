@@ -1,5 +1,7 @@
+import { CORRECT_CHOICE_LENGTH_MARGIN_PERCENT, isCorrectChoiceConspicuouslyLong } from "@repo/domain"
+
 import type { BuiltPassageTransferFile } from "./build-transfer-file"
-import type { PassageImportAction, PassageImportPlan, PassageImportReason, SourceImportStep } from "./plan-import"
+import type { PassageImportAction, PassageImportPlan, PassageImportReason, PassageImportStep, SourceImportStep } from "./plan-import"
 import { buildSourceOrigin, type StoredTransferPassage, type TransferPassage } from "./transfer-file"
 
 /**
@@ -34,6 +36,23 @@ const describePassage = (passage: TransferPassage): string =>
   `[difficulty ${passage.difficulty}] ${passage.title} — ${passage.questions.length} questions, ${passage.glossary.length} glossary entries`
 
 /**
+ * 移す先の同じ問題の id を、計画の行に付ける「#N 」にする（移す先に無ければ空）
+ */
+const formatExistingId = (existingId: number | null): string => (existingId === null ? "" : `#${existingId} `)
+
+/**
+ * 正解の選択肢が長さで目立つ設問（`isCorrectChoiceConspicuouslyLong`）を持つ問題ごとに、「#N <タイトル> (<ソース>): Q2, Q3」の行を作る
+ */
+const describeConspicuousCorrectChoices = (passageSteps: { sourceName: string; step: PassageImportStep }[]): string[] =>
+  passageSteps.flatMap(({ sourceName, step }) => {
+    const questionNumbers = step.passage.questions
+      .filter((question) => isCorrectChoiceConspicuouslyLong(question))
+      .map((question) => `Q${question.orderIndex + 1}`)
+    if (questionNumbers.length === 0) return []
+    return [`  ${formatExistingId(step.existingId)}${step.passage.title} (${sourceName}): ${questionNumbers.join(", ")}`]
+  })
+
+/**
  * 書き出した問題の一覧（id・難易度・タイトル・設問と用語集の数・ソース）と、書き出さなかった問題を、表示する行にする
  */
 export const formatExportReport = (
@@ -58,7 +77,7 @@ export const formatExportReport = (
 }
 
 /**
- * 取り込みの計画（接続先・ソース・タグ・問題ごとの操作と理由・操作ごとの件数）を、表示する行にする。
+ * 取り込みの計画（接続先・ソース・タグ・問題ごとの操作と理由・正解の選択肢が長さで目立つ設問の警告・操作ごとの件数）を、表示する行にする。
  * 確かめるだけの実行（apply が false）なら、書き込むときに付ける引数も出す
  */
 export const formatImportPlan = (
@@ -68,6 +87,7 @@ export const formatImportPlan = (
   const passageSteps = plan.sources.flatMap((source) => source.passages.map((step) => ({ sourceName: source.source.name, step })))
   const countByAction = new Map<PassageImportAction, number>()
   for (const { step } of passageSteps) countByAction.set(step.action, (countByAction.get(step.action) ?? 0) + 1)
+  const choiceLengthWarningLines = describeConspicuousCorrectChoices(passageSteps)
 
   const lines = [
     `target database: ${context.target}`,
@@ -81,10 +101,11 @@ export const formatImportPlan = (
       : ["  (no new tags)"]),
     "passages:",
     ...passageSteps.map(({ sourceName, step }) => {
-      const idText = step.existingId === null ? "" : `#${step.existingId} `
       const reasonText = step.reason === null ? "" : ` — ${PASSAGE_REASON_TEXTS[step.reason]}`
-      return `  ${step.action.padEnd(ACTION_COLUMN_WIDTH)} ${idText}${describePassage(step.passage)} (${sourceName})${reasonText}`
+      return `  ${step.action.padEnd(ACTION_COLUMN_WIDTH)} ${formatExistingId(step.existingId)}${describePassage(step.passage)} (${sourceName})${reasonText}`
     }),
+    `warnings: correct choice at least ${CORRECT_CHOICE_LENGTH_MARGIN_PERCENT}% longer than every wrong choice (not blocked; fix the choices before deploying):`,
+    ...(choiceLengthWarningLines.length > 0 ? choiceLengthWarningLines : ["  (none)"]),
     `summary: ${(["insert", "replace", "unchanged", "skip"] as const).map((action) => `${action} ${countByAction.get(action) ?? 0}`).join(", ")}`,
   ]
   lines.push(

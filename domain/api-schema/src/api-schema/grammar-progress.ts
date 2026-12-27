@@ -39,13 +39,15 @@ export const grammarAnswerSchema = z.discriminatedUnion("type", [
 ])
 
 /**
- * 答えた設問の結果。正しい答え・解説・よくある間違いは答えた後にだけ返す
+ * 答えた設問の結果。正しい答え・ほかの答え方・解説・よくある間違いは答えた後にだけ返す。
+ * correct_answer は、別解で正解した答えなら合った候補、それ以外は最初の候補。other_answers は残りの候補を教材の順に（選択は空）
  */
 export const grammarAnswerResultSchema = z.object({
   correct_answer: grammarAnswerSchema,
   explanation_ja: z.string(),
   is_correct: z.boolean(),
   mistake_ja: z.string(),
+  other_answers: z.array(grammarAnswerSchema).default([]),
 })
 
 /**

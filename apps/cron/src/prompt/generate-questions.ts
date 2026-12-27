@@ -1,5 +1,6 @@
 import {
   calculateAverageSentenceLength,
+  CORRECT_CHOICE_LENGTH_MARGIN_PERCENT,
   type Passage,
   PASSAGE_DIFFICULTIES,
   type PassageDifficulty,
@@ -13,12 +14,17 @@ import { buildPassagePrompt } from "./passage"
  * プロンプト（system prompt・user message の形・出力のスキーマ）を変えたら必ず上げる。
  * 生成した問題の passages.generation_prompt_version に入り、プロンプトの改善の前後で品質を比べるのに使う
  */
-export const PROMPT_VERSION = "2026-12-27.2"
+export const PROMPT_VERSION = "2026-12-27.3"
 
 /**
  * 詳細の設問の正解に、本文から続けて写してよい単語の数の上限
  */
 export const MAX_SHARED_WORDS_IN_DETAIL_ANSWER = 4
+
+/**
+ * 選択肢 1 つ（正解も誤りも）の語数の目安。Easy の文の平均の目安（15 語以下）と同じにし、選択肢が本文より読みにくくならないようにする
+ */
+const MAX_WORDS_PER_CHOICE = 15
 
 const QUESTION_TYPE_GUIDES: Record<QuestionType, string> = {
   detail: "a specific fact stated in the passage. e.g. \"According to the passage, what happens when the cache is full?\"",
@@ -81,7 +87,8 @@ Learners use the difficulty to pick passages they can finish, so choose Easy whe
 ${QUESTION_TYPE_LINES}
 - Write prompt and choices in English, and promptJa, choicesJa and explanationJa in Japanese.
 - Give exactly four choices with exactly one correct answer, and set correctChoiceIndex to its 0-based position. The choices are shuffled afterwards, so the position does not matter.
-- Make every wrong choice plausible: a reader who skims or relies on general knowledge should find it believable, but a careful reader can rule it out from the passage. Do not make two choices mean the same thing, and keep the choices similar in length and style so the answer does not stand out.
+- Make every wrong choice plausible: a reader who skims or relies on general knowledge should find it believable, but a careful reader can rule it out from the passage. Do not make two choices mean the same thing.
+- Do not let the length of the correct choice give the answer away. The correct choice tends to become the longest because it needs conditions to be accurate, so write the wrong choices the same way: give each wrong choice as many conditions, qualifiers and specific details as the correct one (details that the passage contradicts or does not support), keep all four choices in the same grammatical form, and never add a condition, an exception or an example to the correct choice alone. Keep every choice, correct or wrong, to one sentence of at most about ${MAX_WORDS_PER_CHOICE} words; if the correct choice needs more conditions than that, ask about a narrower point instead of lengthening the choices. Vary whether the correct choice or a wrong choice is the longest: the correct choice should be the longest in only about one question out of four. In any question other than a vocabulary question, if the correct choice is at least ${CORRECT_CHOICE_LENGTH_MARGIN_PERCENT}% longer (in characters) than every wrong choice, the whole output is rejected.
 - Never use "All of the above", "None of the above" or any choice that refers to other choices.
 - For detail questions, write the correct choice as a paraphrase: restate the fact with other words or another sentence structure, so that a reader who only matches words with the passage cannot find it. Never copy more than ${MAX_SHARED_WORDS_IN_DETAIL_ANSWER} consecutive words of the passage into the correct choice. Technical terms and product names may stay as they are, but every word of them counts toward this limit: a multi-word name such as "the Horizontal Pod Autoscaler" is four words. Inline code counts as one word. Wrong choices may reuse words from the passage.
 - Every question must be answerable from the passage alone. Ask about the prose, not about the details of code blocks.
