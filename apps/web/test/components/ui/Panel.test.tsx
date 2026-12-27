@@ -23,5 +23,21 @@ describe("Panel", () => {
 
       expect(screen.getByRole("region", { name: "アカウント" })).toBeTruthy()
     })
+
+    it("variant を渡さなければ、ふつうのカードの影で描く", () => {
+      render(<Panel aria-label="設定">中身</Panel>)
+
+      const panel = screen.getByRole("region", { name: "設定" })
+      expect(panel.className).toContain("shadow-card")
+      expect(panel.className).not.toContain("shadow-slab")
+    })
+
+    it("variant に slab を渡すと、札の厚みと影で描き、ふつうのカードの影は付けない", () => {
+      render(<Panel aria-label="今日の記録" variant="slab">中身</Panel>)
+
+      const panel = screen.getByRole("region", { name: "今日の記録" })
+      expect(panel.className).toContain("shadow-slab")
+      expect(panel.className).not.toContain("shadow-card")
+    })
   })
 })

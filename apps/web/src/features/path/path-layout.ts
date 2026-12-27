@@ -56,12 +56,12 @@ export const LUMI_APEX_TOP_GAP = 8
  * 次の 1 マスのカードが最後のマスに付いたとき、トラックの下端からはみ出す分。マスの下に出すとき（BELOW）とマスの横に出すとき（SIDE）、
  * カードの下の段（挑戦中の読解の知らせ）が入ったときに足す分（FOOTER）。トラックの下に空きを足さないと、現在地へ送ってもカードが下のタブの裏に残る
  */
-export const NEXT_CARD_BELOW_SPACE = 176
+export const NEXT_CARD_BELOW_SPACE = 192
 
 /**
- * マスの横のカードは見出しが 2 行に折れると約 193px になり、トラックの下端から 65px はみ出す。そのときも次のユニットの見出しとの間が空く高さにする
+ * マスの横のカードは見出しが 2 行に折れると約 205px（と下の札の厚み 4px）になり、トラックの下端から 81px はみ出す。そのときも次のユニットの見出しとの間が空く高さにする
  */
-export const NEXT_CARD_SIDE_SPACE = 80
+export const NEXT_CARD_SIDE_SPACE = 96
 
 export const NEXT_CARD_FOOTER_SPACE = 110
 

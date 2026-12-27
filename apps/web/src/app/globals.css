@@ -135,10 +135,9 @@
   --color-tile-current-top: #34375a;
   --color-tile-current-wall: #202238;
   /**
-   * 学習パスのユニットの見出しの帯（藍のグラデーションと下の厚み）と、マスに立つルミの影。帯の地に黄緑は使わない
+   * 学習パスのユニットの見出しの帯（藍のグラデーション）と、マスに立つルミの影。帯の地に黄緑は使わない
    */
   --color-unit-band-from: #2b2d5c;
-  --color-unit-band-lip: #17183a;
   --color-unit-band-to: #22244a;
   --color-lumi-shadow: rgb(5 6 15 / 0.38);
 

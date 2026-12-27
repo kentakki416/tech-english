@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react"
 
 import { LightBurst } from "@/components/features/path/LightBurst"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
+import { Panel } from "@/components/ui/Panel"
 import { DEEP_PRESSABLE_CLASS, FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSED_CLASS } from "@/components/ui/pressable-class-name"
 import { convertProgressToPercent } from "@/components/ui/progress-percent"
 import { defineClassNames } from "@/libs/class-names"
@@ -29,11 +30,6 @@ const BUTTON_VARIANT_CLASS: Record<PressableVariant, string> = defineClassNames(
   primary: `${FACE_LIGHT_CLASS.bright} bg-primary text-on-primary [--wall:var(--color-primary-deep)] hover:bg-primary-bright`,
   secondary: `${FACE_LIGHT_CLASS.dark} bg-raised text-fg inset-ring-2 inset-ring-line-strong [--wall:var(--color-line-strong)] hover:bg-overlay`,
 })
-
-/**
- * 押せない札。面は平らにし、枠と同じ色の厚みと遠くへ落ちる影で、地から浮いた板に見せる
- */
-const SLAB_CLASS = defineClassNames("rounded-card border border-line bg-surface p-5 shadow-slab")
 
 /**
  * 見本の立体のボタンを size・variant の見た目で描き、押すと onClick を呼ぶ。押すと沈み、離すと少し行き過ぎて戻る
@@ -93,14 +89,14 @@ function PressableButtonSamples() {
 function SlabCardSample() {
   return (
     <CanvasStage>
-      <div className={`${SLAB_CLASS} mx-auto max-w-sm`}>
+      <Panel as="div" className="mx-auto max-w-sm" variant="slab">
         <p className="text-xs font-bold tracking-[0.08em] text-select">1 / 5 マス目</p>
         <p className="mt-1 text-base font-bold text-fg">最初のマスから始めましょう</p>
         <p className="mt-1 text-sm text-fg-muted">主語と動詞を先に探す（約 9 分）</p>
         <div className="mt-4">
           <PressableButton isBlock size="lg">始める</PressableButton>
         </div>
-      </div>
+      </Panel>
     </CanvasStage>
   )
 }

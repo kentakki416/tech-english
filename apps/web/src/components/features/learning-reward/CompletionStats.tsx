@@ -72,7 +72,7 @@ export function CompletionStatCard({
 
   return (
     <div
-      className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center motion-safe:animate-completion-rise"
+      className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center shadow-slab motion-safe:animate-completion-rise"
       style={{ animationDelay: `${delayMs}ms` }}
     >
       <dt className={`text-[11px] font-bold [word-break:auto-phrase] ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>
