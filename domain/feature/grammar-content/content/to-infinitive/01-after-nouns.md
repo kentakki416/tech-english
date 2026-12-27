@@ -85,7 +85,7 @@ exercises:
       - "README には、リポジトリをクローンした後に動き続けているコマンドが挙がっている"
     answer: 1
     hint_ja: "文の動詞を先に決めてから、`the commands` の後ろの to のかたまりが何を表すかを「-ed・-ing・to を見分ける」の表で確かめる。"
-    explanation_ja: "文の動詞は lists（一覧にして挙げる）。the commands to run は「（これから）実行するコマンド」で、to run after you clone the repository が commands を後ろから説明している。「実行されたコマンド」は過去分詞の run（the commands run after ...）の読み方で、済んだことになる。「コマンドを一覧にして実行する」は to run を README がする動作と読んだもので、実行するのは読む人。「動き続けているコマンド」は -ing（running）の読み方。"
+    explanation_ja: "文の動詞は lists（一覧にして挙げる）。the commands to run は「（これから）実行するコマンド」で、to run after you clone the repository が commands を後ろから説明している。「実行されたコマンド」は過去分詞の run（the commands run after ...）の読み方で、to run の「これからする」とは違う。「コマンドを一覧にして実行する」は to run を README がする動作と読んだもので、実行するのは読む人。「動き続けているコマンド」は -ing（running）の読み方。"
     mistake_ja: "to run を「実行するために」と読んで、README が何かを実行すると考えやすい。名詞 commands のすぐ後ろの to のかたまりは、まず名詞の説明として読む。"
 ---
 
@@ -134,11 +134,11 @@ API リファレンスの引数の説明は、`The number of times to retry ...`
 
 ## -ed・-ing・to を見分ける
 
-第 9 章の分詞も、名詞の後ろから説明する。違いは、名詞と動作の関係と、動作が済んだかどうか。
+第 9 章の分詞も、名詞の後ろから説明する。違いは、名詞と動作の関係と、動作がこれからのことかどうか。
 
 | 書かれている形 | 読み方（訳） |
 | --- | --- |
-| `the files uploaded by the user` | 名詞が「された」側。済んだこと（ユーザーがアップロードしたファイル） |
+| `the files uploaded by the user` | 名詞が「された」側。アップロードされた・保存されている、のような結果の状態も含む（ユーザーがアップロードしたファイル） |
 | `the job running in the background` | 名詞が「する」側。今のこと・いつものこと（裏で動いているジョブ） |
 | `the files to upload` | 多くは、まだしていない・これからすること（アップロードするファイル・アップロードすべきファイル） |
 
