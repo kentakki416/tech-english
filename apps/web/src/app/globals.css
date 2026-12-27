@@ -141,10 +141,6 @@
   --color-unit-band-lip: #17183a;
   --color-unit-band-to: #22244a;
   --color-lumi-shadow: rgb(5 6 15 / 0.38);
-  /**
-   * 立体の札（shadow-slab）の下の厚み。ページの地（canvas）より暗くし、札が地から浮いて見えるようにする
-   */
-  --color-slab-wall: #0a0b16;
 
   /**
    * Tailwind 既定の rounded-lg などは今の画面で使っているので上書きせず、役割名で足す
@@ -167,18 +163,23 @@
   --shadow-tile-done: 0 9px 0 var(--wall), 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent), 0 18px 22px -10px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.5);
   --shadow-tile-pressed: 0 4px 0 var(--wall), 0 10px 14px -8px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
   /**
-   * 立体。光は上から当たる。押せる物は、面（上が明るい縦のグラデーション）・上の縁の光と下の縁の陰・厚み・床の影の 4 層で作る。
+   * 押せる物の立体。光は上から当たり、面（上が明るい縦のグラデーション）・上の縁の光と下の縁の陰・厚み・床の影の 4 層で作る。
    * 厚みの量（--depth）・色（--wall）と縁の光の強さ（--rim）は部品の要素に置いて読む。押すと厚みの分だけ沈み、床の影が縮む
    */
-  --shadow-raised: inset 0 1.5px 0 var(--rim), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 var(--depth) 0 var(--wall), 0 calc(var(--depth) + 5px) 12px -4px rgb(0 0 0 / 0.75);
-  --shadow-raised-pressed: inset 0 1.5px 0 var(--rim), inset 0 2px 6px rgb(0 0 0 / 0.22), 0 0 0 var(--wall), 0 3px 6px -2px rgb(0 0 0 / 0.75);
+  --shadow-pressable: inset 0 1.5px 0 var(--rim), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 var(--depth) 0 var(--wall), 0 calc(var(--depth) + 5px) 12px -4px rgb(0 0 0 / 0.75);
+  --shadow-pressable-pressed: inset 0 1.5px 0 var(--rim), inset 0 2px 6px rgb(0 0 0 / 0.22), 0 0 0 var(--wall), 0 3px 6px -2px rgb(0 0 0 / 0.75);
   /**
-   * 押せないが立体に見せる札。面の上の縁の光と、下に 4px の暗い厚みと、遠くへ落ちる影
+   * 押せないが立体に見せる札。面は平らで、下に枠と同じ色（line）の 4px の厚みと、遠くへ柔らかく落ちる影。
+   * 厚みを地（canvas）より暗くすると地と見分けられないので、枠の色にして地から浮かせる
    */
-  --shadow-slab: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 4px 0 var(--color-slab-wall), 0 20px 28px -14px rgb(0 0 0 / 0.85);
+  --shadow-slab: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 4px 0 var(--color-line), 0 22px 28px -14px rgb(0 0 0 / 0.85);
 
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /**
+   * 押せる物を離したときの戻り。行き過ぎが約 25%（ease-back は約 10%）で、厚み 4〜6px のボタンでも 1〜1.5px はねて見える
+   */
+  --ease-spring: cubic-bezier(0.34, 2, 0.64, 1);
   --ease-travel: cubic-bezier(0.45, 0, 0.55, 1);
 
   --animate-lamp-on: lamp-on 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -233,8 +234,10 @@
   /**
    * 節目のバッジ（厚みのあるコイン）が下から回りながら出て、少し行き過ぎてから正面で止まる。足元の影はコインの高さに合わせて濃くなる。
    * 止まった後に光の帯が面を 1 回だけ横切る。回る動きと影は card-flip と同じく fill-mode を backwards にし、終わった後に変形を残さない。
-   * 光の帯は面の外で止めておくため both にする
+   * 光の帯は面の外で止めておくため both にする。
+   * 出てくるときの薄さ（badge-appear）は、回る要素の外側に付ける。opacity を動かしている要素は preserve-3d が平らに描かれ、裏返った面が左右反転で見えるため
    */
+  --animate-badge-appear: badge-appear 200ms var(--ease-out-soft) backwards;
   --animate-badge-spin: badge-spin 1100ms var(--ease-out-soft) backwards;
   --animate-badge-shadow: badge-shadow 1100ms var(--ease-out-soft) backwards;
   --animate-badge-shine: badge-shine 640ms ease-in-out 1100ms both;
@@ -462,19 +465,20 @@
     }
   }
 
-  @keyframes badge-spin {
+  @keyframes badge-appear {
     0% {
       opacity: 0;
-      transform: translateY(28px) scale(0.5) rotateY(-720deg);
     }
-    18% {
-      opacity: 1;
+  }
+
+  @keyframes badge-spin {
+    0% {
+      transform: translateY(28px) scale(0.5) rotateY(-720deg);
     }
     72% {
       transform: translateY(-8px) scale(1.08) rotateY(-24deg);
     }
     100% {
-      opacity: 1;
       transform: translateY(0) scale(1) rotateY(0deg);
     }
   }
