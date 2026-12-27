@@ -62,16 +62,16 @@ exercises:
     hint_ja: "名詞の `The URL` の後ろの説明が、どの前置詞で終わるかを見る。「前置詞が残っていたら、その相手を前に探す」のとおり、前の名詞を前置詞の後ろに戻し、くくりの外に残る本体の動詞を探す。"
     explanation_ja: "The URL の後ろに the webhook sends events to（Webhook がイベントを送る）が続き、to の相手は前の The URL（sends events to the URL）。説明は to で終わり、本体は The URL must use HTTPS（その URL は HTTPS を使わなければならない）。「HTTPS の URL から受け取る」は、to（〜へ）を「〜から」と読み、主語も取り違えている。「URL がイベントを送る先の Webhook」は、送る側と送り先を入れ替えている。「URL を HTTPS に変えなければならない」は、must use（使わなければならない）を「変える」と読み、説明と本体を 1 つの動作にしている。"
     mistake_ja: "to のすぐ後ろの must use を to の相手と読み、文の切れ目を見失いやすい。前置詞の後ろに名詞が無ければ、そこで説明が終わり、相手は前の名詞。"
-  - key: machines-where-blocked
+  - key: machines-where-no-access
     type: fill_blank
     source: docs
     context_ja: パッケージのインストールの手引き
     prompt_ja: "空所に入る 1 語を入れてください。"
-    sentence: "Use a local package mirror on machines ____ internet access is blocked."
+    sentence: "Use a local package mirror on machines ____ there is no internet access."
     accepted: ["where"]
-    hint_ja: "空所の後ろの `internet access is blocked` に、主語か「何を」が欠けているかを見る。「手順のおさらい」の 2 で、欠けの有無から使う語を決める。"
-    explanation_ja: "internet access is blocked（インターネットへの接続が止められている）は、主語も動詞もそろった文。欠けているのは「どこで」で、前の machines（マシン）がそこに入るので where。「インターネットへの接続が止められているマシンでは、ローカルのパッケージのミラーを使う」。on which も同じ意味になるが、空所は 1 語。"
-    mistake_ja: "machines は物なので which / that を入れやすい。is blocked は「何を」を取らず、欠けているのは場所だけなので、which / that ではつながらない。"
+    hint_ja: "空所の後ろの `there is no internet access` に、主語か「何を」が欠けているかを見る。「手順のおさらい」の 2 で、欠けの有無から使う語を決める。"
+    explanation_ja: "there is no internet access（インターネットへの接続が無い）は、第 1 章の There is の形で、それだけで文になる。欠けているのは「どこに」で、前の machines（マシン）がそこに入るので where。「インターネットへの接続が無いマシンでは、ローカルのパッケージのミラーを使う」。on which も同じ意味になるが、空所は 1 語。"
+    mistake_ja: "machines は物なので which / that を入れやすい。there is no internet access は主語も動詞もそろった欠けの無い文で、欠けているのは場所だけなので、which / that ではつながらない。"
   - key: channel-we-send-alerts-to
     type: reorder
     source: docs
