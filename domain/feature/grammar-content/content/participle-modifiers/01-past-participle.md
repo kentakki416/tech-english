@@ -90,7 +90,7 @@ exercises:
       - "`init` を呼んだ関数は、1 回だけ動く"
       - "関数は `init` を呼び、それを 1 回だけ動かす"
     answer: 0
-    hint_ja: "`called` の直後に何が来ているか（`by` があるか、名前か）を見る。この節の `.env` の例文の後ろの説明を読み直す。"
+    hint_ja: "`called` の後ろに何が続いているかを見る。この節の `.env` の例文の後ろの説明を読み直す。"
     explanation_ja: "called の直後に名前（init）が来ているので、called は「〜という名前の」（named と同じ）。The function called init（init と呼ばれる関数）が主語のかたまりで、文の動詞は runs。「init に呼ばれた関数」なら called by init のように by が要る。「init を呼んだ関数」は関数が呼ぶ側になっていて、過去分詞の「〜された」と合わない。「関数は init を呼び」は called を文の動詞と読んだもので、それでは後ろの runs の居場所が無い。"
     mistake_ja: "called を「（関数を）呼んだ」と読みやすい。名詞の後ろの called / named の直後に名前が来ていたら、「〜という名前の」。"
 ---
