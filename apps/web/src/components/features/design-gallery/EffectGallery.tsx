@@ -36,7 +36,7 @@ export function EffectGallery() {
 /**
  * 演出の部品の見本を 1 つ、題名・説明・動きを減らす設定での見え方と一緒に出す。「もう一度」を押すと見本を作り直し、動きを最初から見せる
  */
-function EffectSampleCard({ sample }: { sample: EffectSample }) {
+export function EffectSampleCard({ sample }: { sample: EffectSample }) {
   const [replayCount, setReplayCount] = useState(0)
 
   return (
