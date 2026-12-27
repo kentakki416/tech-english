@@ -116,12 +116,13 @@ exercises:
 
 ## 名詞と to の後ろの動詞の関係
 
-名詞と to の後ろの動詞の関係は、主に 2 つある。どちらも「名詞 ← to のかたまり」の順に読めばよい。
+名詞と to の後ろの動詞の関係は、主に 3 つある。どちらも「名詞 ← to のかたまり」の順に読めばよい。
 
 | 関係 | 例（訳） |
 | --- | --- |
 | 名詞が、to の後ろの動詞の「何を」に当たる | `the first step to take`（take the first step：取るべき最初の手順）、`no migrations to run`（run migrations：実行するマイグレーション） |
 | 名詞の中身を、to のかたまりが説明する | `two ways to configure the proxy`（どんな方法か：プロキシを設定する方法）、`the attempt to connect`（どんな試みか：つなごうとした試み） |
+| 名詞が、to の後ろの動作をするもの・それを使ってするもの | `a tool to sync files`（ツールがファイルを同期する：ファイルを同期するためのツール）、`a flag to skip the slow tests`（フラグで遅いテストを飛ばす：遅いテストを飛ばすためのフラグ） |
 
 ::example{#times-to-retry}
 
