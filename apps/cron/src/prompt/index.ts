@@ -1,6 +1,7 @@
 export {
   buildGenerateQuestionsUserContent,
   GENERATE_QUESTIONS_SYSTEM_PROMPT,
+  MAX_SHARED_WORDS_IN_DETAIL_ANSWER,
   PROMPT_VERSION,
 } from "./generate-questions"
 export type { GenerateQuestionsPromptInput } from "./generate-questions"
