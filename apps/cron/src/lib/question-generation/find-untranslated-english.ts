@@ -41,9 +41,17 @@ const PASSAGE_REFERENCE_WORDS: ReadonlySet<string> = new Set([
 const SOURCE_WORD_PATTERN = /[a-z0-9]+(?:['’][a-z0-9]+)*/g
 
 /**
- * 英文を、元の英文と比べるための小文字の単語の並びにする。バッククォートと記号は区切りになる
+ * 英文を、元の英文と比べるための小文字の単語の並びにする。バッククォートと記号は区切りで、アポストロフィは ' にそろえる
  */
-const splitIntoSourceWords = (text: string): string[] => text.toLowerCase().match(SOURCE_WORD_PATTERN) ?? []
+const splitIntoSourceWords = (text: string): string[] => text.toLowerCase().replace(/’/g, "'").match(SOURCE_WORD_PATTERN) ?? []
+
+/**
+ * 語が機能語かを判定する。aren't のような否定の短縮形と、it's・we're のようにアポストロフィの前が機能語の短縮形も機能語とみなす
+ */
+const isFunctionWord = (word: string): boolean => {
+  const lowerWord = word.toLowerCase().replace(/’/g, "'")
+  return ENGLISH_FUNCTION_WORDS.has(lowerWord) || lowerWord.endsWith("n't") || ENGLISH_FUNCTION_WORDS.has(lowerWord.split("'")[0])
+}
 
 /**
  * 語が略語（2 文字以上の大文字と数字だけ。API・IT・OR）かを判定する
@@ -64,7 +72,7 @@ export const joinSourceWords = (texts: string[]): string =>
 const isUntranslatedRun = (run: string, sourceWords: string): boolean => {
   const words = run.match(ENGLISH_WORD_PATTERN) ?? []
   if (words.some((word) => PASSAGE_REFERENCE_WORDS.has(word.toLowerCase()))) return true
-  if (!words.some((word) => !isAcronym(word) && ENGLISH_FUNCTION_WORDS.has(word.toLowerCase()))) return false
+  if (!words.some((word) => !isAcronym(word) && isFunctionWord(word))) return false
   return !sourceWords.includes(` ${splitIntoSourceWords(run).join(" ")} `)
 }
 

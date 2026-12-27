@@ -55,6 +55,10 @@ describe("findUntranslatedEnglish", () => {
       expect(findUntranslatedEnglish("リトライは is not always safe と書かれている。", SOURCE_WORDS)).toEqual(["is not always safe"])
     })
 
+    it("否定の短縮形（aren't）と、アポストロフィの前が機能語の短縮形（it’s）も機能語とみなす", () => {
+      expect(findUntranslatedEnglish("4xx は aren't retried で、it’s fine とある。", SOURCE_WORDS)).toEqual(["aren't retried", "it’s fine"])
+    })
+
     it("同じ並びは 1 回だけ、出てきた順に返す", () => {
       expect(findUntranslatedEnglish("of the client と for the server、また of the client。", SOURCE_WORDS))
         .toEqual(["of the client", "for the server"])

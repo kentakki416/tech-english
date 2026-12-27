@@ -18,6 +18,15 @@ describe("findLongestSharedWordRun", () => {
       expect(result).toEqual({ blockIndex: 6, words: ["errors"] })
     })
 
+    it("アポストロフィの字形（' と ’）の違いは見ない", () => {
+      const blocks: PassageBlock[] = [{ text: "The system doesn't accept new requests.", type: "paragraph" }]
+
+      expect(findLongestSharedWordRun("The system doesn’t accept new requests.", blocks)).toEqual({
+        blockIndex: 0,
+        words: ["the", "system", "doesn't", "accept", "new", "requests"],
+      })
+    })
+
     it("インラインコードは中身によらずバッククォートを含めて 1 語と数える", () => {
       const blocks: PassageBlock[] = [{ text: "Run `kube-controller-manager --leader-elect` on every control plane node.", type: "paragraph" }]
 
