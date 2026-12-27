@@ -61,7 +61,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 
 | ファイル | 役割 |
 | --- | --- |
-| `lib/question-generation/validate-generated-output.ts` | `validateGeneratedOutput`：不合格なら再生成させる検査（Zod・設問数が `calculateQuestionCount` と一致・選択肢が前後の空白と大文字小文字を除いて重複しない・根拠と `vocabularyTarget` のブロック番号が範囲内で code でない・詳細の設問の正解が本文と同じ単語の並びを `MAX_SHARED_WORDS_IN_DETAIL_ANSWER` 語より長く含まない・語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含む）。理由は英語で、そのまま再生成の user message に入る。`isSuitable = false` は以降を見ずに合格 |
+| `lib/question-generation/validate-generated-output.ts` | `validateGeneratedOutput`：不合格なら再生成させる検査（Zod・設問数が `calculateQuestionCount` と一致・選択肢が前後の空白と大文字小文字を除いて重複しない・根拠と `vocabularyTarget` のブロック番号が範囲内で code でない・詳細の設問の正解が本文と同じ単語の並びを `MAX_SHARED_WORDS_IN_DETAIL_ANSWER` 語より長く含まない・語義以外の設問の正解が長さで目立たない（`@repo/domain` の `isCorrectChoiceConspicuouslyLong`）・語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含む）。理由は英語で、そのまま再生成の user message に入る。`isSuitable = false` は以降を見ずに合格 |
 | `lib/question-generation/build-draft-content.ts` | `buildDraftContent`：保存する形への加工と要確認の理由（和訳の欠け・根拠の引用が本文に無い・語義設問の対象の追加 / 不在・設問文と選択肢の和訳と解説に英語の地の文が残る）。用語集の位置は `findSurfaceRange` で本文から求め、見つからない語句は捨てて `droppedGlossary` に入れる（task のログに出る）。語義設問の対象が用語集に無ければ意味が空の項目を足して紐づける。選択肢の並べ替え（`@repo/domain` の `shuffleQuestionChoices`。本文の id と設問の番号から決まる種の Fisher–Yates で、選択肢の和訳も同じ順に並べ替える。検証モデルは並べ替えた後の選択肢を解くので、`verificationChoiceIndex` も並べ替えた後の番号になる。保存済みの設問は、答えの記録が元の番号を指すので並べ替え直さない）と制限時間の計算もここ。要確認のブロックの表記は `numberParagraphs` の「段落 N」と `numberHeadings` の「見出し N」（api の公開の条件のメッセージと同じ規則） |
 | `lib/question-generation/find-longest-shared-word-run.ts` | `findLongestSharedWordRun`：文と本文の code 以外のブロックに共通する、連続した語の並びのうち最も長いもの（大文字小文字と記号は見ず、語は `@repo/domain` の `splitIntoEnglishWords` で分ける。インラインコードは 1 語）。詳細の設問の正解が本文の言い回しのままかの検査に使う |
 | `lib/question-generation/find-untranslated-english.ts` | `findUntranslatedEnglish`：和訳に残った英語の地の文を返す。インラインコードと引用符の中は見ず、`paragraph` のような文章の部分を指す語を含む並びと、機能語（the・is など）を含み元の英文（本文。語義の設問は英語のままの選択肢も）に同じ並びが無いものを返す。機能語の無い技術の語（props・import）と本文から引いた並びは残ってよい |
@@ -156,6 +156,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 | `repository/drizzle/passage-transfer-repository.ts` | 読むのは primary。`applyImport` は計画の全部を 1 つのトランザクションで書く。足すソース・取得文書・問題・用語集・設問はそれぞれ 1 文で足し、置き換えだけは行のロックと挑戦の確かめのために 1 件ずつ書く |
 
 - **書き込みは 2 回に分けて流す**：`--apply` の無い実行は、接続先（`user@host:port/db`）と、ソース（`insert` / `differs` / `unchanged`）・タグ・問題（`insert` / `replace` / `unchanged` / `skip`）ごとの操作と理由を出すだけで書かない。書くのは `--apply --target=<user@host:port/db>` を付けたときだけで、`--target` が `DATABASE_URL` の接続先と違えば何も書かずに exit 1。確かめるだけの実行が、付ける値を最後の行に出す
+- **正解の長さの警告**：計画には、正解の選択肢が長さで目立つ設問（`@repo/domain` の `isCorrectChoiceConspicuouslyLong`）を、問題ごとに設問の番号で `warnings:` に並べる。止めはしない（生成の検査より前に作った設問を、移す前に見つけて直すため）
 - **何度流しても同じ**：ソースは取得元（`repository` カラム・`site_url` カラム）で、問題は `content_hash` カラムで同じものを探す。中身が同じなら書かない（`unchanged`）。比べるのは公開日時を除く全部の列と、設問・用語集・取得文書・ソース
 - **問題の書き方**：無ければ移す元の公開日時のまま公開中として足す（`insert`）。あって中身・状態・ソースのどれかが違い、挑戦が無ければ中身・設問・用語集を入れ直して公開日時を今にする（`replace`。`generate:audio` が公開し直した問題として本文の変化を確かめる）。挑戦がある問題（答えの記録が設問を指すため）と、移す先で公開をやめた問題（公開日時があり、公開中でない）は書かない（`skip`。admin で直す・公開する）
 - **ソースとタグ**：ソースは無ければ無効のまま足し、足したソースにタグを付ける（無いタグは足す）。移す先にあるソースは、列やタグが違っても書かない（`differs`。一度入れた後は移す先の admin が持ち主なので、違う項目の名前を計画に出し、直すなら admin で）。取得文書は (ソース, パス) で探し、無ければ足す（変更の検出の列は空のままなので、移す先で収集すると文書を読み直す）

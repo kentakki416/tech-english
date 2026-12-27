@@ -64,6 +64,7 @@ export {
   YEARLY_TRIAL_DAYS,
 } from "./const/plan"
 export {
+  CORRECT_CHOICE_LENGTH_MARGIN_PERCENT,
   MAX_QUESTIONS_PER_PASSAGE,
   MIN_QUESTIONS_PER_PASSAGE,
   QUESTION_CHOICE_COUNT,
@@ -192,7 +193,7 @@ export {
   shouldShowPromoEndingNotice,
   shouldSyncStripeSubscription,
 } from "./rules/plan"
-export { isQuestionType, shuffleQuestionChoices } from "./rules/question"
+export { isCorrectChoiceConspicuouslyLong, isQuestionType, measureCorrectChoiceLength, shuffleQuestionChoices } from "./rules/question"
 export { calculateAverageSentenceLength, extractSentence, splitIntoEnglishWords } from "./rules/sentence"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {
