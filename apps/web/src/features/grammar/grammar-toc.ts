@@ -307,13 +307,22 @@ const findFirstGrammarRetakeTest = (catalog: GetGrammarCatalogResponse, progress
 }
 
 /**
- * 見える章をすべて終えた後の次の一歩（題・説明・ボタンの文・行き先）を決める。受け直しの章があればその章末テスト、無ければ読解の記事を選ぶ案内。
- * hasUnfinishedLockedChapter（鍵のかかった章に節か章末テストの合格が残る）なら、次の章を準備しているとは言わず、残りの章の問題は Pro で解けることを伝える
+ * 解ける章をすべて終え、今のプランで問題に鍵のかかった章が残るときの次の一歩。次の章を準備しているとは言わず、残りの章の問題は Pro で解けることと、
+ * Free でも読める解説・読解を伝える
+ */
+export const GRAMMAR_STEP_WITH_LOCKED_CHAPTERS: GrammarStepAfterAllChapters = {
+  caption: "解説はどの章も読めます。読解の記事も選んで読めます",
+  href: "/passages",
+  label: "読みたい記事を選ぶ",
+  title: "残りの章の問題は Pro で解けます",
+}
+
+/**
+ * 見える章をすべて終えた後の次の一歩（題・説明・ボタンの文・行き先）を決める。受け直しの章があればその章末テスト、
+ * 無ければ hasUnfinishedLockedChapter（鍵のかかった章に節か章末テストの合格が残る）なら GRAMMAR_STEP_WITH_LOCKED_CHAPTERS、それも無ければ読解の記事を選ぶ案内
  */
 export const resolveGrammarStepAfterAllChapters = (retakeTest: GrammarRetakeTest | null, hasUnfinishedLockedChapter: boolean): GrammarStepAfterAllChapters => {
-  if (retakeTest === null && hasUnfinishedLockedChapter) {
-    return { caption: "解説はどの章も読めます。読解の記事も選んで読めます", href: "/passages", label: "読みたい記事を選ぶ", title: "残りの章の問題は Pro で解けます" }
-  }
+  if (retakeTest === null && hasUnfinishedLockedChapter) return GRAMMAR_STEP_WITH_LOCKED_CHAPTERS
   if (retakeTest === null) {
     return { caption: "それまでは、読みたい記事を選んで読みましょう", href: "/passages", label: "読みたい記事を選ぶ", title: "次の章を準備しています" }
   }

@@ -14,6 +14,7 @@ import { PathUnitStickyBand } from "@/components/features/path/PathUnitStickyBan
 import { useElementWidth } from "@/components/features/path/use-element-width"
 import { type AcknowledgeCelebrationsAction, useJumpCelebration } from "@/components/features/path/use-jump-celebration"
 import type { LumiPose } from "@/components/ui/lumi-poses"
+import { GRAMMAR_STEP_WITH_LOCKED_CHAPTERS } from "@/features/grammar/grammar-toc"
 import type { HomePrimaryAction } from "@/features/home/home-state"
 import { countDisplayedCompletedTiles, resolveCageState, resolveDisplayedTileState } from "@/features/path/jump-sequence"
 import {
@@ -366,7 +367,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       {isCompleted && !celebration.isPlaying && (
         <p className="mt-4 flex items-center justify-center gap-2.5 text-[13px] text-fg-muted">
           <span aria-hidden className="size-2.5 rounded-full bg-line-strong" />
-          {hasLockedTile(units) ? "残りの章の問題は Pro で解けます" : "次の章を準備しています"}
+          {hasLockedTile(units) ? GRAMMAR_STEP_WITH_LOCKED_CHAPTERS.title : "次の章を準備しています"}
         </p>
       )}
     </section>
