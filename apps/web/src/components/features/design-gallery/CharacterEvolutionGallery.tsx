@@ -20,6 +20,14 @@ export const EVOLUTION_PROPOSALS = [
     name: "バッシュ（Bash）",
     personality: "慎重で物知り。はさみでキーを打つのが速く、わからないことは調べてから答える",
     relation: "夜の相棒。ルミの明かりを端末の画面の光として受け取る。ルミと並べても、置き換えてもよい",
+    /**
+     * 成長の段階の絵の一覧。段階の絵を描いた案だけが中身を持つ
+     */
+    stages: [
+      { label: "段階 1：キーキャップの殻", note: "はじめから", stage: 1 },
+      { label: "段階 2：端末の窓の殻", note: "累計 300 XP（毎日学んで約 1 週間）", stage: 2 },
+      { label: "段階 3：サーバーの殻", note: "累計 1,500 XP（約 1 か月）", stage: 3 },
+    ],
   },
   {
     id: "brace",
@@ -29,6 +37,7 @@ export const EVOLUTION_PROPOSALS = [
     name: "ブレイス（Brace）",
     personality: "負けず嫌いで元気。間違えるとしっぽを振って、すぐにやり直す",
     relation: "かっこよさ寄りの相棒。角・翼・しっぽの先に、ルミと同じ黄緑の光を持つ",
+    stages: [],
   },
   {
     id: "bit",
@@ -38,16 +47,11 @@ export const EVOLUTION_PROPOSALS = [
     name: "ビット（Bit）",
     personality: "素直で好奇心が強い。新しい単語を覚えるとアンテナの粒が光る",
     relation: "かわいさ寄りの相棒。ルミの明かりと同じ黄緑のアンテナの粒で、ルミに合図を送る",
+    stages: [],
   },
 ] as const
 
 type EvolutionProposalId = (typeof EVOLUTION_PROPOSALS)[number]["id"]
-
-const RECOMMENDED_STAGES = [
-  { label: "段階 1：キーキャップの殻", note: "はじめから", stage: 1 },
-  { label: "段階 2：端末の窓の殻", note: "累計 300 XP（毎日学んで約 1 週間）", stage: 2 },
-  { label: "段階 3：サーバーの殻", note: "累計 1,500 XP（約 1 か月）", stage: 3 },
-] as const
 
 const CHARACTER_EVOLUTION_GALLERY_ID = "character-evolution-proposals"
 
@@ -111,9 +115,9 @@ export function CharacterEvolutionGallery({ size }: { size: number }) {
                 <dt className="text-fg-muted">ルミとの関係</dt>
                 <dd className="text-fg">{proposal.relation}</dd>
               </dl>
-              {proposal.isRecommended && (
+              {proposal.stages.length > 0 && (
                 <ol aria-label={`${proposal.name}の成長の段階`} className="mt-4 grid gap-4 sm:grid-cols-3">
-                  {RECOMMENDED_STAGES.map(({ label, note, stage }) => (
+                  {proposal.stages.map(({ label, note, stage }) => (
                     <li className="flex flex-col items-center gap-2 rounded-lg bg-canvas p-3 text-center" key={stage}>
                       <CharacterSampleImage size={size} srcBase={buildEvolutionSrcBase(proposal.id, stage, "idle")} />
                       <p className="text-xs text-fg">{label}</p>

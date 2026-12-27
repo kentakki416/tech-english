@@ -161,7 +161,7 @@ const BASH_SHELLS: Record<EvolutionStage, () => string> = {
 
 /**
  * バッシュのはさみを、肩 (sx, sy) から手 (cx, cy) へ伸ばした腕の先に、半径 r で描く。
- * angle ははさみの開く向き（0 で外向き、-90 で上向き）。段階 3 は、はさみに黄緑の線の入った装甲を付ける
+ * angle ははさみの開く向き（0 で外向き、-90 で上向き）。動く版では肩を支点に振る。段階 3 は、はさみに黄緑の線の入った装甲を付ける
  */
 const drawBashClaw = ({ angle, cls, cx, cy, isArmored, r, side, sx, sy }: {
   angle: number
@@ -179,7 +179,7 @@ const drawBashClaw = ({ angle, cls, cx, cy, isArmored, r, side, sx, sy }: {
   const armor = isArmored
     ? `<path d="M${cx - r * 0.55} ${cy - r * 0.78}Q${cx} ${cy - r * 1.02} ${cx + r * 0.55} ${cy - r * 0.78}L${cx + r * 0.5} ${cy - r * 0.42}Q${cx} ${cy - r * 0.6} ${cx - r * 0.5} ${cy - r * 0.42}Z" fill="${BASH_COLOR.darkest}"/><path d="M${cx - r * 0.42} ${cy - r * 0.6}Q${cx} ${cy - r * 0.78} ${cx + r * 0.42} ${cy - r * 0.6}" fill="none" stroke="${COLOR.primary}" stroke-width="2" stroke-linecap="round"/>`
     : ""
-  return `<g class="${cls}"><path d="M${sx} ${sy}Q${(sx + cx) / 2} ${Math.max(sy, cy) + 4} ${cx} ${cy}" fill="none" stroke="${BASH_COLOR.deep}" stroke-width="${r * 0.55}" stroke-linecap="round"/>`
+  return `<g class="${cls}" style="transform-origin:${sx}px ${sy}px"><path d="M${sx} ${sy}Q${(sx + cx) / 2} ${Math.max(sy, cy) + 4} ${cx} ${cy}" fill="none" stroke="${BASH_COLOR.deep}" stroke-width="${r * 0.55}" stroke-linecap="round"/>`
     + `<g transform="rotate(${rotation} ${cx} ${cy})"><ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.84}" fill="url(#bash-body)"/>`
     + `<path d="M${cx + outward * r * 0.12} ${cy - r * 0.02}L${cx + outward * r * 1.06} ${cy - r * 0.5}Q${cx + outward * r * 1.12} ${cy - r * 0.12} ${cx + outward * r * 1.04} ${cy + r * 0.16}Z" fill="${BASH_COLOR.darkest}"/>`
     + `<ellipse cx="${cx - outward * r * 0.3}" cy="${cy - r * 0.4}" rx="${r * 0.32}" ry="${r * 0.2}" fill="${COLOR.white}" opacity=".55" filter="url(#bash-blur)"/>${armor}</g></g>`
@@ -246,8 +246,8 @@ ${drawRimLight("bash", cx, cy, rx, ry)}
 ${drawSpecular("bash", cx - rx * 0.42, cy - ry * 0.48, rx * 0.24, ry * 0.18)}
 ${drawCheeks(cx - rx * 0.55, cx + rx * 0.55, cy + 6, 6.5)}
 ${mouth}
-<g class="bash-stalk-l">${drawStalk(cx - 8, eyeLeftX)}${drawEye(eyeLeftX)}</g>
-<g class="bash-stalk-r">${drawStalk(cx + 8, eyeRightX)}${drawEye(eyeRightX)}</g>
+<g class="bash-stalk-l" style="transform-origin:${cx - 8}px ${shape.stalkBaseY}px">${drawStalk(cx - 8, eyeLeftX)}${drawEye(eyeLeftX)}</g>
+<g class="bash-stalk-r" style="transform-origin:${cx + 8}px ${shape.stalkBaseY}px">${drawStalk(cx + 8, eyeRightX)}${drawEye(eyeRightX)}</g>
 ${brows}
 ${claws}
 </g>
@@ -257,12 +257,11 @@ ${effects}`
 const BASH: EvolutionProposal = {
   id: "bash",
   css: `
-.bash-stalk-l,.bash-stalk-r{transform-box:fill-box;transform-origin:50% 100%;animation:bash-stalk 3.1s ease-in-out infinite}
+.bash-stalk-l,.bash-stalk-r{transform-box:view-box;animation:bash-stalk 3.1s ease-in-out infinite}
 .bash-stalk-r{animation-delay:-.45s}
 @keyframes bash-stalk{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-.bash-claw-l,.bash-claw-r{transform-box:fill-box;animation:bash-snip 4.4s ease-in-out infinite}
-.bash-claw-l{transform-origin:100% 0}
-.bash-claw-r{transform-origin:0 0;animation-delay:-2.2s}
+.bash-claw-l,.bash-claw-r{transform-box:view-box;animation:bash-snip 4.4s ease-in-out infinite}
+.bash-claw-r{animation-delay:-2.2s}
 @keyframes bash-snip{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(-7deg)}88%{transform:rotate(0)}92%{transform:rotate(-7deg)}96%{transform:rotate(0)}}
 .bash-cursor{animation:bash-cursor 1.06s steps(1) infinite}
 @keyframes bash-cursor{0%,55%{opacity:1}56%,100%{opacity:0}}
