@@ -667,12 +667,18 @@ export const getGrammarPathActivityRewards = async (
   const resolved = await resolveActivityRewards(userId, activity, repo, deps)
   if (!resolved.ok) return resolved
   const { occurredAt, rewards } = resolved.value
-  const completedTiles = await findGrammarPathCompletedTiles(userId, activity, repo)
+  /**
+   * 累計は埋めたマスに依らないので、マスと並べて数える（XP を得なかった活動でも数える）
+   */
+  const [completedTiles, totalXpUntilActivity] = await Promise.all([
+    findGrammarPathCompletedTiles(userId, activity, repo),
+    occurredAt === null ? null : countXpTotalUntil(userId, occurredAt, repo),
+  ])
   const unitCompletionXps = completedTiles.filter((tile) => tile.isUnitCompleted).map(() => calculateUnitCompletionXp())
   const xp = mergeXpAwards([rewards.xp, ...unitCompletionXps])
   return ok({
     ...rewards,
-    levelUp: await findActivityLevelUp(userId, { earnedXp: xp.earned, occurredAt }, repo),
+    levelUp: totalXpUntilActivity === null ? null : findLevelUp({ earnedXp: xp.earned, totalXp: totalXpUntilActivity }),
     path: { completedTiles },
     xp,
   })
