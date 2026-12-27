@@ -1,6 +1,6 @@
 import { defineClassNames } from "@/libs/class-names"
 
-import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSABLE_TRANSITION_CLASS } from "./pressable-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSABLE_RESTING_CLASS, PRESSABLE_TRANSITION_CLASS } from "./pressable-class-name"
 
 export type ButtonSize = "lg" | "md" | "sm"
 
@@ -52,13 +52,13 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
 /**
  * 送信中は「使えない」ではなく「待っている」なので、種類の色と立体のまま出し、押す動きだけを付けない。送信中の文言を読めるように薄くしない。
  * 薄くすると文字が後ろの地と混ざり、危険の朱は opacity 0.7 で 3.3:1 と、4.5:1 を切るため。
- * 戻りの動き（PRESSABLE_TRANSITION_CLASS）は通常と同じものを付ける。押して離した直後に送信中へ替わると、行き先に transition が無ければ戻りが打ち切られるため
+ * 立体（PRESSABLE_RESTING_CLASS）には通常と同じ戻りの動きが入っている。押して離した直後に送信中へ替わると、行き先に transition が無ければ戻りが打ち切られるため
  */
 const BUSY_VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
-  danger: `mb-(--depth) shadow-pressable cursor-wait ${PRESSABLE_TRANSITION_CLASS} ${FACE_CLASS.danger}`,
+  danger: `${PRESSABLE_RESTING_CLASS} cursor-wait ${FACE_CLASS.danger}`,
   ghost: "cursor-wait bg-transparent text-fg-muted",
-  primary: `mb-(--depth) shadow-pressable cursor-wait ${PRESSABLE_TRANSITION_CLASS} ${FACE_CLASS.primary}`,
-  secondary: `mb-(--depth) shadow-pressable cursor-wait ${PRESSABLE_TRANSITION_CLASS} ${FACE_CLASS.secondary}`,
+  primary: `${PRESSABLE_RESTING_CLASS} cursor-wait ${FACE_CLASS.primary}`,
+  secondary: `${PRESSABLE_RESTING_CLASS} cursor-wait ${FACE_CLASS.secondary}`,
 })
 
 /**
@@ -66,7 +66,7 @@ const BUSY_VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
  * 面を下げて厚みの下端を通常と同じ床にそろえる。押せるようになったときに周りを動かさず、並んだボタンの床がずれないようにするため。
  * 戻りの動きを付けるのは、送信中と同じく、押した直後に無効へ替わっても戻りを打ち切らないため
  */
-const DISABLED_PRESSABLE_CLASS = defineClassNames(`mb-(--depth) translate-y-[calc(var(--depth)-2px)] shadow-[0_2px_0_var(--wall)] cursor-not-allowed bg-raised text-fg-faint [--wall:var(--color-line)] ${PRESSABLE_TRANSITION_CLASS} ${FORCED_COLORS_BORDER_CLASS}`)
+const DISABLED_PRESSABLE_CLASS = defineClassNames(`mb-(--depth) translate-y-[calc(var(--depth)-2px)] shadow-pressable-disabled cursor-not-allowed bg-raised text-fg-faint [--wall:var(--color-line)] ${PRESSABLE_TRANSITION_CLASS} ${FORCED_COLORS_BORDER_CLASS}`)
 
 const DISABLED_GHOST_CLASS = defineClassNames("cursor-not-allowed bg-transparent text-fg-faint")
 

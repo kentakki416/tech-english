@@ -19,9 +19,9 @@ const pickClasses = (className: string, prefix: string): string[] => className.s
 const pickBackgroundColorClasses = (className: string): string[] => pickClasses(className, "bg-").filter(token => !token.startsWith("bg-linear-"))
 
 /**
- * 地の状態の transition（動かす性質・時間・緩急と、動きを減らす設定での性質）のクラスを取り出す。押している間の `active:` のものは含めない
+ * 地の状態の transition（動かす性質・時間・緩急と、動きを減らす設定でのそれら）のクラスを取り出す。押している間の `active:` のものは含めない
  */
-const pickTransitionClasses = (className: string): string[] => ["duration-", "ease-", "motion-reduce:transition", "transition-"].flatMap(prefix => pickClasses(className, prefix))
+const pickTransitionClasses = (className: string): string[] => ["duration-", "ease-", "motion-reduce:", "transition-"].flatMap(prefix => pickClasses(className, prefix))
 
 describe("buildButtonClassName", () => {
   describe("正常系", () => {
@@ -66,6 +66,10 @@ describe("buildButtonClassName", () => {
       for (const state of STATES) {
         expect(pickClasses(buildButtonClassName({ ...state, variant }), "forced-colors:border")).not.toEqual([])
       }
+    })
+
+    it.each(PRESSABLE_VARIANTS)("%s は、押している間に押せる範囲を上へ広げる（沈んだ面の上の帯で離しても click が届く）", (variant) => {
+      expect(pickClasses(buildButtonClassName({ variant }), "active:after:")).not.toEqual([])
     })
 
     it.each(VARIANTS)("%s の送信中と無効は、押しても沈まない（active: のクラスを付けない）", (variant) => {

@@ -167,6 +167,11 @@
   --shadow-pressable: inset 0 1.5px 0 var(--rim), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 var(--depth) 0 var(--wall), 0 calc(var(--depth) + 5px) 12px -4px rgb(0 0 0 / 0.75);
   --shadow-pressable-pressed: inset 0 1.5px 0 var(--rim), inset 0 2px 6px rgb(0 0 0 / 0.22), 0 0 0 var(--wall), 0 3px 6px -2px rgb(0 0 0 / 0.75);
   /**
+   * 押せる物が押せないとき（無効）の立体。縁の光・陰と床の影を消し、厚みを 2px にする。
+   * shadow-pressable と同じ 4 層の並びにして、押せる状態との切り替えで厚みが伸び縮みし、床の影が出入りするようにする
+   */
+  --shadow-pressable-disabled: inset 0 1.5px 0 transparent, inset 0 -2px 0 transparent, 0 2px 0 var(--wall), 0 calc(var(--depth) + 5px) 12px -4px transparent;
+  /**
    * 押せないが立体に見せる札。面は平らで、下に枠と同じ色（line）の 4px の厚みと、遠くへ柔らかく落ちる影。
    * 厚みを地（canvas）より暗くすると地と見分けられないので、枠の色にして地から浮かせる
    */

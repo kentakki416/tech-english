@@ -4,54 +4,17 @@ import { type ReactNode, useState } from "react"
 
 import { LightBurst } from "@/components/features/path/LightBurst"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
-import { DEEP_PRESSABLE_CLASS, FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSED_CLASS } from "@/components/ui/pressable-class-name"
+import { Button } from "@/components/ui/Button"
+import { DEEP_PRESSABLE_CLASS, FACE_LIGHT_CLASS } from "@/components/ui/pressable-class-name"
 import { convertProgressToPercent } from "@/components/ui/progress-percent"
 import { defineClassNames } from "@/libs/class-names"
 
 import type { EffectSample } from "./effect-samples"
 
-type PressableSize = "lg" | "md" | "sm"
-
-type PressableVariant = "primary" | "secondary"
-
-const BUTTON_SHAPE_CLASS = defineClassNames("relative inline-flex items-center justify-center gap-2 font-bold tracking-[0.02em] whitespace-nowrap select-none")
-
-/**
- * sm は見た目が 34px なので、透明な広がり（before）で押せる範囲を上下 5px ずつ足して 44px にする
- */
-const BUTTON_SIZE_CLASS: Record<PressableSize, string> = defineClassNames({
-  lg: "h-[54px] rounded-control px-7 text-[17px] [--depth:6px]",
-  md: "h-11 rounded-control px-5 text-[15px] [--depth:5px]",
-  sm: "h-[34px] rounded-[10px] px-3.5 text-[13px] [--depth:4px] before:absolute before:inset-x-0 before:inset-y-[-5px]",
-})
-
-const BUTTON_VARIANT_CLASS: Record<PressableVariant, string> = defineClassNames({
-  primary: `${FACE_LIGHT_CLASS.bright} bg-primary text-on-primary [--wall:var(--color-primary-deep)] hover:bg-primary-bright`,
-  secondary: `${FACE_LIGHT_CLASS.dark} bg-raised text-fg inset-ring-2 inset-ring-line-strong [--wall:var(--color-line-strong)] hover:bg-overlay`,
-})
-
 /**
  * 押せない札。面は平らにし、枠と同じ色の厚みと遠くへ落ちる影で、地から浮いた板に見せる
  */
 const SLAB_CLASS = defineClassNames("rounded-card border border-line bg-surface p-5 shadow-slab")
-
-/**
- * 見本の立体のボタンを size・variant の見た目で描き、押すと onClick を呼ぶ。押すと沈み、離すと少し行き過ぎて戻る
- */
-function PressableButton({ children, isBlock = false, size = "md", variant = "primary", onClick }: { children: ReactNode, isBlock?: boolean, size?: PressableSize, variant?: PressableVariant, onClick?: () => void }) {
-  return (
-    <button className={`${BUTTON_SHAPE_CLASS} ${PRESSABLE_CLASS} focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus ${BUTTON_SIZE_CLASS[size]} ${BUTTON_VARIANT_CLASS[variant]} ${isBlock ? "w-full" : ""}`} type="button" onClick={onClick}>
-      {children}
-    </button>
-  )
-}
-
-/**
- * 押した状態の見本。押せないので、ボタンにせず形だけを出す
- */
-function PressedButtonPreview({ children, variant }: { children: ReactNode, variant: PressableVariant }) {
-  return <span className={`${BUTTON_SHAPE_CLASS} ${PRESSED_CLASS} ${BUTTON_SIZE_CLASS.md} ${BUTTON_VARIANT_CLASS[variant]}`}>{children}</span>
-}
 
 /**
  * 見本の名前（label）を、見本の部品（children）の下に小さく添えて出す。isSpaced なら、足元の影の分だけ名前を離す
@@ -73,16 +36,15 @@ function CanvasStage({ children }: { children: ReactNode }) {
 }
 
 /**
- * 立体のボタンの主・副と、それぞれの押した状態を並べる
+ * 本物の立体のボタン（Button）の主・副と、押せない状態を並べる
  */
 function PressableButtonSamples() {
   return (
     <div className="flex flex-wrap items-end gap-x-5 gap-y-4">
-      <LabeledPreview label="主（lg）"><PressableButton size="lg">始める</PressableButton></LabeledPreview>
-      <LabeledPreview label="主"><PressableButton>答える</PressableButton></LabeledPreview>
-      <LabeledPreview label="副"><PressableButton variant="secondary">文法ガイド</PressableButton></LabeledPreview>
-      <LabeledPreview label="主を押した状態"><PressedButtonPreview variant="primary">答える</PressedButtonPreview></LabeledPreview>
-      <LabeledPreview label="副を押した状態"><PressedButtonPreview variant="secondary">文法ガイド</PressedButtonPreview></LabeledPreview>
+      <LabeledPreview label="主（lg）"><Button size="lg">始める</Button></LabeledPreview>
+      <LabeledPreview label="主"><Button>答える</Button></LabeledPreview>
+      <LabeledPreview label="副"><Button variant="secondary">文法ガイド</Button></LabeledPreview>
+      <LabeledPreview label="押せない"><Button disabled>答える</Button></LabeledPreview>
     </div>
   )
 }
@@ -98,7 +60,7 @@ function SlabCardSample() {
         <p className="mt-1 text-base font-bold text-fg">最初のマスから始めましょう</p>
         <p className="mt-1 text-sm text-fg-muted">主語と動詞を先に探す（約 9 分）</p>
         <div className="mt-4">
-          <PressableButton isBlock size="lg">始める</PressableButton>
+          <Button isBlock size="lg">始める</Button>
         </div>
       </div>
     </CanvasStage>
@@ -205,9 +167,9 @@ function ProgressSample() {
         </span>
       </div>
       <div className="flex items-center gap-3">
-        <PressableButton size="sm" variant="secondary" onClick={() => setStepCount(count => (count === PROGRESS_STEP_COUNT ? 0 : count + 1))}>
+        <Button size="sm" variant="secondary" onClick={() => setStepCount(count => (count === PROGRESS_STEP_COUNT ? 0 : count + 1))}>
           {isDone ? "最初から" : "1 マス進める"}
-        </PressableButton>
+        </Button>
         <p className="text-sm text-fg-muted tabular-nums">{stepCount} / {PROGRESS_STEP_COUNT}</p>
       </div>
     </div>
@@ -275,7 +237,7 @@ function BadgeRewardSample() {
 export const GAME_DEPTH_SAMPLES: readonly EffectSample[] = [
   {
     id: "pressable-buttons",
-    description: "面は上ほど明るく、上の縁に光、下に厚みと床に落ちる影。押すと 80ms で厚みの分だけ沈み、離すと 180ms で 1〜1.5px 行き過ぎてはねて戻る。厚みは sm 4px・md 5px・lg 6px（今より 1px 厚い）",
+    description: "本物の Button。面は上ほど明るく、上の縁に光、下に厚みと床に落ちる影。押すと 80ms で厚みの分だけ沈み、離すと 180ms で 1〜1.5px 行き過ぎてはねて戻る。厚みは sm 4px・md 5px・lg 6px。押せないときは床の影の無い 2px の厚みに沈む",
     reducedMotionAppearance: "沈む・戻るを動きにせず、押した瞬間に切り替える。面と厚みはそのまま",
     render: () => <PressableButtonSamples />,
     title: "立体のボタン",
