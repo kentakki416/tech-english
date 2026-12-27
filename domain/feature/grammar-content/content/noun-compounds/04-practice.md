@@ -94,7 +94,7 @@ exercises:
 | --- | --- |
 | `a long-running job` | `a job running for a long time`（9-2） |
 | `user-defined functions` | `functions that users define`（10-2） |
-| `a retry option` | `an option to retry`（第 12 章） |
+| `a retry option` | `an option to retry`（12-1） |
 | `a 30-second timeout` | `a timeout of 30 seconds` |
 
 前に置けるのは、1 語の説明か、名詞の重なり・ハイフン・数と単位で 1 語のようにまとめた説明。語を連れた長い説明（`running for a long time`・`that users define`）は後ろに付く。13-3 の名詞の前の 1 語の -ing（`failing tests`・`a parsing error`）も、前からの説明の 1 つ。
