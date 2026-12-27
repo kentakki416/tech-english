@@ -22,9 +22,9 @@ export default function VocabularyWordsLoading() {
         <Skeleton className="h-3.5 w-64 max-w-full" />
       </div>
       {/**
-        * 探すボタンの厚み（下の 4px）の分を下に取る
+        * 探すボタンの厚み（下の 5px）の分を下に取る
         */}
-      <div className="mt-5 flex gap-2 pb-1">
+      <div className="mt-5 flex gap-2 pb-[5px]">
         <Skeleton className="h-11 flex-1" />
         <Skeleton className="h-11 w-[70px]" radius="control" />
       </div>

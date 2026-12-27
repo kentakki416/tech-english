@@ -89,7 +89,7 @@ function ChapterPrimaryActionSkeleton() {
   return (
     <>
       <LoadingStatus />
-      <Skeleton className="mb-[5px] h-[54px] w-full" radius="control" />
+      <Skeleton className="mb-[6px] h-[54px] w-full" radius="control" />
       <div className="mt-1 flex h-4 items-center justify-center">
         <Skeleton className="h-3 w-56 max-w-full" />
       </div>

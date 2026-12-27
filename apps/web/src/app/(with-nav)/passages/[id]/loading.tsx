@@ -53,7 +53,7 @@ export default function PassageStartLoading() {
           * 640px 未満で、読み込みの瞬間に主要ボタンが画面の下から飛んでこないよう、読み込み後と同じ張り付く区画に置く
           */}
         <BottomActionBar className="px-6 pb-6 sm:px-8">
-          <Skeleton className="mb-[5px] h-[54px] w-full" radius="control" />
+          <Skeleton className="mb-[6px] h-[54px] w-full" radius="control" />
         </BottomActionBar>
       </div>
     </main>
