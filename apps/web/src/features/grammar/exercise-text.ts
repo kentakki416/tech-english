@@ -6,8 +6,8 @@ import {
   type GrammarPublicExercise,
 } from "@repo/api-schema"
 
-import { splitInlineCode } from "@/components/features/passage/passage-text"
 import { formatChoiceLetter } from "@/libs/format"
+import { splitInlineCode } from "@/libs/inline-code"
 
 import type { ExerciseFeedback } from "./exercise-flow"
 
