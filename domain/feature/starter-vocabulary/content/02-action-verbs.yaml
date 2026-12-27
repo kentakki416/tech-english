@@ -361,7 +361,7 @@ entries:
     note_ja: "authenticate（認証）で誰かを確かめた後に、できることを決めるのが authorize。"
     difficulty: 2
     surface: authorized
-    sentence: "After you log in, you are only authorized to edit your own posts."
+    sentence: "After you log in, you are authorized to edit only your own posts."
     sentence_ja: "ログインした後に編集を許可されるのは、自分の投稿だけです。"
     source: docs
     citation: 自作
