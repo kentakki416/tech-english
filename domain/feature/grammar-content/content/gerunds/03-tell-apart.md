@@ -55,7 +55,7 @@ exercises:
     type: choice
     source: docs
     context_ja: マイグレーションの手順
-    prompt_ja: "この文の running と同じ働きの -ing を含む文はどれですか。"
+    prompt_ja: "この文の running と同じ種類の -ing（進行形・名詞の説明・名詞〈〜すること〉のどれか）を含む文はどれですか。"
     sentence: "Avoid running the migration twice."
     choices:
       - "Running the migration twice corrupts the data."
@@ -64,7 +64,7 @@ exercises:
       - "Do not cancel a running migration."
     answer: 0
     hint_ja: "まず元の文の running の直前の語を見て、働きを「-ing の働きは、直前の語で決まる」の表で決める。次に、選択肢のそれぞれの running の直前の語を確かめる。"
-    explanation_ja: "Avoid running の running は、動詞 Avoid の後ろにあるので名詞（流すこと）。「Running the migration twice corrupts the data.」の Running は文の頭にあり、主語になる名詞（マイグレーションを 2 回流すこと）で、同じ働き。「The migration is running now.」は be 動詞の後ろなので進行形。「Restart the job running the migration.」は名詞 job の後ろなので job の説明（マイグレーションを流しているジョブ）。「Do not cancel a running migration.」は名詞の前の 1 語の -ing で、「動いている（マイグレーション）」と名詞を説明する。"
+    explanation_ja: "Avoid running の running は、動詞 Avoid の後ろにあるので名詞（流すこと）。「Running the migration twice corrupts the data.」の Running は文の頭にあり、主語になる名詞（マイグレーションを 2 回流すこと）で、どちらも名詞（〜すること）の -ing。「The migration is running now.」は be 動詞の後ろなので進行形。「Restart the job running the migration.」は名詞 job の後ろなので job の説明（マイグレーションを流しているジョブ）。「Do not cancel a running migration.」は名詞の前の 1 語の -ing で、「動いている（マイグレーション）」と名詞を説明する。"
     mistake_ja: "同じ running という語なので、どれも同じ働きに見えやすい。-ing の働きは語では決まらず、直前の語（be 動詞・名詞・動詞・前置詞・文の頭）で決まる。"
   - key: remaining-and-debugging
     type: choice
