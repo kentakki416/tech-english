@@ -390,7 +390,7 @@ entries:
 
   - lemma: distinct
     part_of_speech: 形容詞
-    meaning_ja: "（重ならない）別々の、異なる"
+    meaning_ja: "重複しない、別々の"
     note_ja: "SQL の DISTINCT は「重複を除く」。一般の英語では「はっきりした」の意味もある。"
     difficulty: 2
     surface: distinct
