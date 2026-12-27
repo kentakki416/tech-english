@@ -44,12 +44,12 @@ exercises:
     source: docs
     context_ja: オープンソースの貢献の手引き
     prompt_ja: "空所に入る最も適切なものを選んでください。"
-    sentence: "Developers ____ want to contribute should read the guide first."
+    sentence: "Developers ____ contribute to this project should read the guide first."
     choices: ["what", "which", "who", "whose"]
     answer: 2
     hint_ja: "空所の前の名詞が人か物かを先に決める。そのうえで「説明される名詞で、使う語が変わる」の表のどの行に当たるかを確かめる。"
-    explanation_ja: "空所の前の Developers（開発者）は人なので、人を説明する who を使う。who want to contribute（貢献したい）が Developers を説明し、文の本体の動詞は should read。「which」は物を説明する語で、人には使わない。「what」は前に名詞を置かずに使う語（「〜すること・もの」）で、名詞の後ろで説明を始めることはない。「whose」は後ろに名詞が要る（whose + 名詞）が、空所の後ろは動詞の want。"
-    mistake_ja: "日本語の「〜したい人」の「何」に引かれて what を選びやすい。what は前に名詞を置かずに使う語で、Developers のような名詞の後ろには来ない。名詞の後ろで人を説明するのは who（または that）。"
+    explanation_ja: "空所の前の Developers（開発者）は人なので、人を説明する who を使う。who contribute to this project（このプロジェクトに貢献する）が Developers を説明し、文の本体の動詞は should read。「which」は物を説明する語で、人には使わない。「what」は前に名詞を置かずに使う語（「〜すること・もの」）で、名詞の後ろで説明を始めることはない。「whose」は後ろに名詞が要る（whose + 名詞）が、空所の後ろは動詞の contribute。"
+    mistake_ja: "what を「〜するもの」と覚えていると、「貢献するもの（人）」のつもりで what を選びやすい。what は前に名詞を置かずに使う語で、Developers のような名詞の後ろには来ない。名詞の後ろで人を説明するのは who（または that）。"
   - key: job-that-cleans-up
     type: choice
     source: chat
