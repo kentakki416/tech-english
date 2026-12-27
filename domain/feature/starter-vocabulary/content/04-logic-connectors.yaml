@@ -359,7 +359,7 @@ entries:
     part_of_speech: 熟語
     meaning_ja: "もしあれば"
     note_ja: "無いこともある、という含みを持たせる。"
-    difficulty: 3
+    difficulty: 2
     surface: if any
     sentence: "The response contains the list of errors, if any."
     sentence_ja: "レスポンスには、エラーがあればその一覧が入ります。"

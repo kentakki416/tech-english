@@ -348,7 +348,7 @@ entries:
     part_of_speech: 句動詞
     meaning_ja: "〜を考慮に入れる"
     note_ja: "「〜の理由になる」「（割合を）占める」の意味もある。"
-    difficulty: 3
+    difficulty: 2
     surface: account for
     sentence: "The estimate does not account for network latency."
     sentence_ja: "この見積もりは、ネットワークの遅延を考慮に入れていません。"
