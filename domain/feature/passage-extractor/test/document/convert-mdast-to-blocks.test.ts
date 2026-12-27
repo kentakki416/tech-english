@@ -452,6 +452,17 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: `${sentence}.`, type: "paragraph" }])
     })
 
+    it.each([
+      ["前置詞・like", "You will see a simple page like:"],
+      ["be 動詞", "In summary, the current supported Vite versions are:"],
+      ["目的語の無い動詞", "Then you trigger the autocomplete with `Ctrl+Space` and you see:"],
+      ["example", "An example from the official Pydantic docs:"],
+    ])("「:」の直前で文が切れている・例を指す「:」で終わる文（%s）は、後ろに続くものが無ければ落とす", (_, sentence) => {
+      const blocks = convertMarkdown(`Open the page in your browser. ${sentence}\n\n![page](/page.png)\n`)
+
+      expect(blocks).toEqual([{ text: "Open the page in your browser.", type: "paragraph" }])
+    })
+
     it("複数の文の段落の最後の「:」で終わる文に指す語が無ければ、後ろが見出しでも「:」を「.」にして残す", () => {
       const source = "Show the time in a label. When the user presses \"Start\", you'll use `setInterval` in order to update the time every 10 milliseconds:"
       const blocks = convertMarkdown(`${source}\n\n## Next steps\n\nRead the guide.\n`)

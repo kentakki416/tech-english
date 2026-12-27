@@ -33,9 +33,14 @@ const isColonContinuation = (block: ConvertedBlock | undefined): boolean => {
 const FIGURE_REFERENCE_PATTERN = /\b(?:(?:below|above)\b(?!\s+(?:it|them)\b)|the following|as shown|diagrams?|figures?\b(?!\s+out\b)|illustrations?|screenshots?|try it)\b|\b(?:this|following)\s+(?:images?|pictures?|charts?|graphs?|tables?|videos?|examples?|demos?)\b|\bthe\s+(?:pictures?|charts?|graphs?|videos?|examples?|demos?)\b|\bhere(?:['’]s| is| are)\b/i
 
 /**
- * 「:」で終わる文の中の、後ろに続くはずだったもの（コード・図・例）を指す語。図を指す語のほかに this・these・like this・as follows・for example など
+ * 「:」で終わる文の中の、後ろに続くはずだったもの（コード・図・例）を指す語。図を指す語のほかに this・these・like this・as follows・example など
  */
-const COLON_REFERENCE_PATTERN = /\b(?:this|these|as follows|for example|for instance|such as)\b/i
+const COLON_REFERENCE_PATTERN = /\b(?:this|these|as follows|examples?|for instance|such as)\b/i
+
+/**
+ * 「:」の直前が、後ろに目的語・補語が続かないと文にならない語（「… a simple page like:」「… versions are:」「… and you see:」）
+ */
+const INCOMPLETE_COLON_ENDING_PATTERN = /\b(?:a|an|are|as|at|be|by|for|from|in|include|includes|including|into|is|like|of|on|see|the|to|using|via|was|were|with):$/i
 
 /**
  * 「For example:」「Run the server:」のように、後ろに続くものが無いと中身の無い短い文の語数の上限
@@ -43,16 +48,17 @@ const COLON_REFERENCE_PATTERN = /\b(?:this|these|as follows|for example|for inst
 const COLON_FRAGMENT_MAX_WORDS = 5
 
 /**
- * 「:」で終わる文が、後ろに続くはずだったものが無いと意味の通らない文（それを指す語を含むか、数語の断片）かを判定する
+ * 「:」で終わる文が、後ろに続くはずだったものが無いと意味の通らない文（それを指す語を含むか、「:」の直前で文が切れているか、数語の断片）かを判定する
  */
 const isLeadInSentence = (sentence: string): boolean =>
   FIGURE_REFERENCE_PATTERN.test(sentence) ||
   COLON_REFERENCE_PATTERN.test(sentence) ||
+  INCOMPLETE_COLON_ENDING_PATTERN.test(sentence) ||
   sentence.split(" ").filter(Boolean).length <= COLON_FRAGMENT_MAX_WORDS
 
 /**
  * 末尾が「:」なのに後ろに続くブロックが無いブロックを直した結果を返す。落とすなら undefined。
- * 段落の最後の文が、後ろに続くはずだったものを指すか数語の断片なら、その文を落とし（1 文だけなら段落ごと落とす）、
+ * 段落の最後の文が、後ろに続くはずだったものが無いと意味の通らない文（isLeadInSentence）なら、その文を落とし（1 文だけなら段落ごと落とす）、
  * それ以外の段落と、箇条書きの項目・引用は「:」を「.」にする。後ろに続くブロックがあるか、末尾が「:」でないブロックはそのまま返す
  */
 const fixDanglingColonBlock = (block: ConvertedBlock, nextBlock: ConvertedBlock | undefined): ConvertedBlock | undefined => {
