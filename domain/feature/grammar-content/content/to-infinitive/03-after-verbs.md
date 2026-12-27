@@ -80,7 +80,7 @@ exercises:
       - ["The", "reviewer", "asked", "me", "to", "split", "this", "PR."]
     hint_ja: "「レビュアーが私に頼んだ」を主語 + 動詞 + 名詞で先に作る。PR を分けるのは誰かを考えてから、「動詞 + 名詞 + to：名詞が〜するのを」の表の ask の行の形にする。"
     explanation_ja: "The reviewer asked me（レビュアーが私に頼んだ）の後ろに、何をするよう頼んだかを to split this PR（この PR を分けるよう）で続ける。PR を分ける（split）のは、asked のすぐ後ろの me。日本語の「頼まれた」は受け身だが、英語ではレビュアーを主語にして書ける。"
-    mistake_ja: "「頼まれた」につられて受動態にしたくなるが、この語には be 動詞が無い。ask + 名詞 + to + 動詞 の形で、頼む側の The reviewer を主語にする。"
+    mistake_ja: "「頼まれた」につられて受動態にしたくなるが、この問の語には be 動詞が無い。ask + 名詞 + to + 動詞 の形で、頼む側の The reviewer を主語にする。"
   - key: proxy-to-forward
     type: fill_blank
     source: docs

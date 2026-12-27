@@ -77,7 +77,7 @@ exercises:
     answers:
       - ["This", "setting", "allows", "guests", "to", "download", "files."]
     explanation_ja: "主語は This setting（この設定）、文の動詞は allows。allow + 名詞 + to + 動詞 で「（名詞）が〜できるようにする」なので、ダウンロードする側の guests を allows のすぐ後ろに置き、to download files を続ける。"
-    mistake_ja: "日本語の「ゲストが」につられて guests を主語にしたくなるが、この語では This が大文字で文の頭になる。ダウンロードする側は、allows の後ろの名詞の位置に置く。"
+    mistake_ja: "日本語の「ゲストが」につられて guests を主語にしたくなるが、それでは大文字の This が余る。ダウンロードする側の guests は、allows のすぐ後ろに置く。"
   - key: memory-to-speed
     type: reorder
     source: docs

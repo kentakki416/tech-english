@@ -77,7 +77,7 @@ exercises:
       - ["Cache", "dependencies", "to", "speed", "the", "build", "up"]
     hint_ja: "コミットメッセージなので、やること（命令形）+ 何を で先に文を作る。「ビルドを速くするために」は、「文の後ろの to は目的」のとおり後ろに付ける。「速くする」は句動詞（第 8 章）。"
     explanation_ja: "Cache dependencies（依存関係をキャッシュする）で文を作り、何のためにかを to speed up the build（ビルドを速くするために）で後ろに添える。speed up は第 8 章の句動詞で、the build を間に挟んで speed the build up と書いてもよい。"
-    mistake_ja: "日本語の「ビルドを速くするために → キャッシュする」の順につられて、to のかたまりを先に置きやすい。文の頭に置くなら To speed up the build, と大文字とカンマが要る。この語では、やることを先に書く。"
+    mistake_ja: "日本語の「ビルドを速くするために → キャッシュする」の順につられて、to のかたまりを先に置きやすい。文の頭に置くなら To speed up the build, と大文字とカンマが要る。この問では、やることを先に書く。"
   - key: timeout-to-avoid
     type: fill_blank
     source: error_message
