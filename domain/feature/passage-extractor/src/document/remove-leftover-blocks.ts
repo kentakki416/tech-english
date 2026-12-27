@@ -51,13 +51,6 @@ const FIGURE_REFERENCE_PATTERN = /\b(?:(?:below|above)\b(?!\s+(?:(?:it|them)\b|\
 const COLON_REFERENCE_PATTERN = /\b(?:this|these|as follows|examples?|for instance|such as)\b/i
 
 /**
- * 文の頭の、名詞の前に付いた This・These（「This option prevents …」）。前の文の話を受けていて、後ろに続くものを指さない。
- * 後ろが動詞の This・These（「This is how it looks」「These will be printed」）は含めない
- */
-const LEADING_DEMONSTRATIVE_DETERMINER_PATTERN =
-  /^(?:This|These)\s+(?!(?:is|are|was|were|will|would|can|could|should|may|might|must|does|do|has|have|looks?|shows?|means?|gives?|creates?|produces?|returns?|prints?|outputs?|renders?|displays?|generates?|yields?)\b)\w+/
-
-/**
  * 「:」の直前が、後ろに目的語・補語が続かないと文にならない語（「… a simple page like:」「… versions are:」「… and you see:」）
  */
 const INCOMPLETE_COLON_ENDING_PATTERN = /\b(?:a|an|are|as|at|be|by|for|from|in|include|includes|including|into|is|like|of|on|see|the|to|using|via|was|were|with):$/i
@@ -72,7 +65,7 @@ const COLON_FRAGMENT_MAX_WORDS = 5
  */
 const isLeadInSentence = (sentence: string): boolean =>
   FIGURE_REFERENCE_PATTERN.test(sentence) ||
-  COLON_REFERENCE_PATTERN.test(sentence.replace(LEADING_DEMONSTRATIVE_DETERMINER_PATTERN, "")) ||
+  COLON_REFERENCE_PATTERN.test(sentence) ||
   INCOMPLETE_COLON_ENDING_PATTERN.test(sentence) ||
   sentence.split(" ").filter(Boolean).length <= COLON_FRAGMENT_MAX_WORDS
 

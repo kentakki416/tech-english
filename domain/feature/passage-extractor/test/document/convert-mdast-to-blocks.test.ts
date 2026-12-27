@@ -506,14 +506,6 @@ describe("convertMdastToBlocks", () => {
       expect(blocks[0]).toEqual({ text: "The tool writes to stdout.", type: "paragraph" })
     })
 
-    it("文の頭の名詞の前に付いた This は後ろを指す語とみなさず、「:」を「.」にして残す", () => {
-      const blocks = convertMarkdown("Set a connection limit. This option prevents inactive clients from exhausting available connections:\n")
-
-      expect(blocks).toEqual([
-        { text: "Set a connection limit. This option prevents inactive clients from exhausting available connections.", type: "paragraph" },
-      ])
-    })
-
     it("箇条書きの項目は、「:」の直前で文が切れていれば落とし、そうでなければ「:」を「.」にする", () => {
       const blocks = convertMarkdown("- Learn about scheduling of Pods that use volumes in:\n\nThe scheduler picks a node.\n\n- Read the scheduler configuration reference:\n\nNext paragraph.\n")
 
