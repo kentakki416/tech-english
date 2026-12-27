@@ -33,14 +33,25 @@ const REWARD_DONE_BADGE_SIDE_CLASS: Record<CageSide, string> = defineClassNames(
 /**
  * マスの厚み（12px の壁）と、足元の床に落ちる楕円の影（after）。厚みの色（--wall）と面の光はマスの状態ごとの TILE_STATE_CLASS が置く。
  * 影はマスの面の外に描くので、押せる範囲に入れない。マスの後ろ（負の z-index）に置くと、body の重なりの文脈で背景の絵（app-backdrop）の下に隠れるので、
- * マスより前に描く（楕円の上の縁は透明なので、壁の下端に重なっても見えない）
+ * マスより前に描く（楕円の上の縁は透明なので、壁の下端に重なっても見えない）。
+ * 強制カラー（forced-colors）では面の色と影が消えるので、枠でマスの形を出す
  */
-export const TILE_DEPTH_CLASS = defineClassNames("shadow-pressable [--depth:12px] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[-26px] after:h-4 after:rounded-full after:bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)]")
+export const TILE_DEPTH_CLASS = defineClassNames("shadow-pressable [--depth:12px] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[-26px] after:h-4 after:rounded-full after:bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] forced-colors:border-2 forced-colors:border-[ButtonText]")
+
+/**
+ * ルミが立つマス（data-has-lumi）を押している間、ルミの層もマスと同じ時間と曲線で 12px（マスの厚みの --depth と同じ）沈める。マスと同じ親の直下にある要素にだけ効く
+ */
+export const LUMI_SINK_WITH_TILE_CLASS = defineClassNames("transition-[translate] duration-[180ms] ease-back motion-reduce:transition-none [:has(>[data-has-lumi]:active)>&]:translate-y-[12px] [:has(>[data-has-lumi]:active)>&]:duration-[80ms] [:has(>[data-has-lumi]:active)>&]:ease-out")
 
 /**
  * 押してマスが沈んでも、床の影は床に残す（影をマスと同じ時間と曲線で逆向きに動かし、打ち消す）
  */
 const TILE_FLOOR_SHADOW_PRESS_CLASS = defineClassNames("after:transition-[translate] after:duration-[180ms] after:ease-back active:after:-translate-y-(--depth) active:after:duration-[80ms] active:after:ease-out motion-reduce:after:transition-none")
+
+/**
+ * マスの面と壁を覆う押せる範囲。押してマスが沈んでも、床の影と同じく逆向きに動かして元の場所に残す（押した点がマスから外れると、離しても click が届かないため）
+ */
+const TILE_HIT_AREA_CLASS = defineClassNames("absolute inset-x-0 top-0 -bottom-(--depth) rounded-[inherit] transition-[translate] duration-[180ms] ease-back [:active>&]:-translate-y-(--depth) [:active>&]:duration-[80ms] [:active>&]:ease-out motion-reduce:transition-none")
 
 /**
  * 押せるマスの立体と押す動きと、キーボードで選んだときの枠。押すと厚みの分だけ沈み、離すと少し行き過ぎて戻る
@@ -58,7 +69,7 @@ const TILE_GLOW_CLASS = defineClassNames("before:absolute before:inset-0 before:
  */
 export const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defineClassNames({
   completed: `${FACE_LIGHT_CLASS.bright} ${TILE_GLOW_CLASS} bg-primary text-on-primary [--wall:var(--color-primary-deep)]`,
-  current: `${FACE_LIGHT_CLASS.dark} bg-tile-current-top text-primary [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary),0_3px_0_3px_var(--color-primary-deep)] motion-safe:before:animate-ring-pulse`,
+  current: `${FACE_LIGHT_CLASS.dark} bg-tile-current-top text-primary [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary),0_3px_0_3px_var(--color-primary-deep)] motion-safe:before:animate-ring-pulse forced-colors:before:border-[3px] forced-colors:before:border-[Highlight]`,
   locked: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-fg-faint [--wall:var(--color-tile-locked-wall)] focus-visible:z-30`,
   stranded: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-primary [--wall:var(--color-tile-locked-wall)] focus-visible:z-30`,
   upcoming: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-fg-faint [--wall:var(--color-tile-locked-wall)] focus-visible:z-30`,
@@ -76,6 +87,7 @@ const TILE_LIGHT_CLASS = defineClassNames(`${FACE_LIGHT_CLASS.bright} pointer-ev
 
 type PathTileProps = {
   ariaLabel: string
+  hasLumi: boolean
   /**
    * null なら押しても開かないマス（未到達・鍵）。何も起きないボタンにせず、押すと理由を出す
    */
@@ -94,7 +106,7 @@ type PathTileProps = {
  * ボードの 1 マスを、状態（完了・現在地・未到達・鍵・取り残し）の見た目とアイコンで出す。href があればその画面へのリンクにし、
  * 無ければ押すと onUnavailablePress を呼ぶボタンにする。完了した報酬のマスには ✓ を、鍵と取り残しのマスには角の印を付ける
  */
-export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
+export function PathTile({ ariaLabel, hasLumi, href, icon, isLighting, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
   const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${isLighting ? TILE_LIGHTING_CLASS : TILE_STATE_CLASS[state]}`
   const style = { left: buildTileLeft(offset), top }
   const stand = resolveLumiStand({ isReward, offset })
@@ -104,6 +116,7 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
    */
   const dataProps = {
     "data-cage-side": isReward ? cageSide : undefined,
+    "data-has-lumi": hasLumi || undefined,
     "data-lumi-stand-x": stand.x,
     "data-lumi-stand-y": stand.y,
     "data-tile-key": tileKey,
@@ -111,6 +124,7 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
   }
   const tileContent = (
     <>
+      <span aria-hidden className={TILE_HIT_AREA_CLASS} />
       <span aria-hidden className={TILE_LIGHT_CLASS} data-tile-part="light" />
       <PathTileIcon className={state === "current" && !isLighting ? "-translate-y-1" : ""} name={icon} />
       {isReward && state === "completed" && <span aria-hidden className={`${REWARD_DONE_BADGE_CLASS} ${REWARD_DONE_BADGE_SIDE_CLASS[cageSide]}`}>✓</span>}
