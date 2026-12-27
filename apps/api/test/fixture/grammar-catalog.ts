@@ -90,7 +90,7 @@ const ALPHA_ONE_EXERCISES: GrammarCatalogExercise[] = [
     type: "reorder",
   },
   {
-    accepted: ["is called"],
+    accepted: ["is called", "gets called"],
     contextJa: null,
     explanationJa: "穴埋めの解説",
     hintJa: null,

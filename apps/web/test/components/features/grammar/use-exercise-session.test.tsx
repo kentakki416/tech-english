@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 const ANSWERED = {
   completion: { can_complete: false, retry_exercise_keys: [], unanswered_exercise_keys: ["b"] },
-  result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: true, mistake_ja: "よくある間違い" },
+  result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: true, mistake_ja: "よくある間違い", other_answers: [] },
   status: "answered",
 }
 

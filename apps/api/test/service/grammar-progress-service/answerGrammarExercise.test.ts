@@ -62,6 +62,7 @@ describe("answerGrammarExercise", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          answer: { choiceIndex, type: "choice" },
           completion: {
             canComplete: false,
             firstCorrectCount: isCorrect ? 1 : 0,
@@ -93,6 +94,17 @@ describe("answerGrammarExercise", () => {
 
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(result.ok && result.value.isCorrect).toBe(true)
+    })
+
+    it("同じ client_activity_id の再送は、送り直した答えではなく記録した答えを返す（正しい答えをその答えから求めるため）", async () => {
+      const repo = createGrammarProgressRepo()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(
+        buildGrammarActivity({ answer: { text: "gets called", type: "fill_blank" }, exerciseKey: "alpha-fill", isCorrect: true }),
+      )
+
+      const result = await answerGrammarExercise(USER.id, "alpha.one", { ...CHOICE_INPUT, answer: { text: "is called", type: "fill_blank" }, exerciseKey: "alpha-fill" }, repo, DEPS)
+
+      expect(result.ok && result.value.answer).toEqual({ text: "gets called", type: "fill_blank" })
     })
 
     it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {

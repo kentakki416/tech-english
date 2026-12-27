@@ -9,7 +9,7 @@ import { Keycap } from "@/components/ui/Keycap"
 import type { ExerciseFeedback as Feedback } from "@/features/grammar/exercise-flow"
 import {
   buildGrammarAnswer,
-  describeGrammarAnswer,
+  describeAnswerResultAnnouncement,
   describeMissingAnswer,
   EMPTY_EXERCISE_DRAFT,
   type ExerciseDraft,
@@ -202,7 +202,7 @@ export function ExerciseView({
         />
       )}
       <p className="sr-only" role="status">
-        {feedback && `${feedback.result.is_correct ? "正解" : "不正解"}。正しい答えは ${describeGrammarAnswer({ answer: feedback.result.correct_answer, choiceOrder, exercise })} です`}
+        {feedback && describeAnswerResultAnnouncement({ choiceOrder, exercise, result: feedback.result })}
       </p>
       {feedback ? (
         <ExerciseFeedback choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} nextLabel={nextLabel} onNext={onNext} />
