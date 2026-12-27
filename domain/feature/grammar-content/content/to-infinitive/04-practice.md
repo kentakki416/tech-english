@@ -81,7 +81,7 @@ exercises:
 ## 手順：to の働きを決める
 
 1. to の直後を見る。動詞の原形なら to 不定詞。名詞や -ing なら前置詞の to（`Set the timeout to 60 seconds`：60 秒に。6-3 の `be used to + -ing`（慣れている）の to も前置詞）。`Set the log level to warn` のような設定の値は、動詞と同じ形の語でも前置詞の to
-2. to の直前を見て、下の表で働きを決める
+2. to の直前を見て、下の表で働きを決める。直前が名詞なら、その前が allow などの動詞か（3 行目）、名詞までで文ができあがっていて名詞の説明では意味が通らないか（4 行目）を先に確かめる
 3. 訳して、意味が通るかを確かめる
 
 | to の直前 | 働きと読み方 |
@@ -89,7 +89,7 @@ exercises:
 | 名詞（`a tool to sync files`） | 名詞の説明（12-1）：ファイルを同期するためのツール |
 | need / try / fail などの動詞（`fails to sync files`） | 動詞の中身（12-3）：ファイルを同期できない |
 | allow / require などの動詞 + 名詞（`allows the tool to sync files`） | 名詞が〜するのを（12-3）：ツールがファイルを同期できるようにする |
-| できあがった文（`Run the tool to sync files.`） | 目的（12-2）：ファイルを同期するには、そのツールを実行する |
+| できあがった文（`Run it to sync files.`） | 目的（12-2）：ファイルを同期するには、それを実行する |
 | 形容詞（`easy to set up`・`ready to merge`） | 形容詞の範囲：「〜するのに（やさしい）」「〜できる（状態だ）」。12-2 の `too large to show` と 12-3 の `unable to` も、この形 |
 
 名詞の後ろの to が、名詞の説明とも目的とも読めるときは、どちらで訳しても意味はほとんど変わらない（12-2）。
