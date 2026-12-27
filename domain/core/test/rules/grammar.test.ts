@@ -7,11 +7,11 @@ import {
 import {
   buildGrammarTestKey,
   countGrammarTestXpSources,
-  findGrammarCorrectAnswer,
   gradeGrammarAnswer,
   isGrammarTestKey,
   isGrammarTestPassed,
   normalizeGrammarAnswerText,
+  resolveGrammarCorrectAnswers,
   resolveGrammarSectionCompletion,
   splitGrammarSectionKey,
   summarizeGrammarTestSubmissions,
@@ -187,8 +187,8 @@ describe("gradeGrammarAnswer", () => {
 
   describe("正常系", () => {
     it("4 択は番号が一致すれば正解", () => {
-      expect(gradeGrammarAnswer(choice, { choiceIndex: 1, type: "choice" })).toEqual({ isCorrect: true, kind: "graded" })
-      expect(gradeGrammarAnswer(choice, { choiceIndex: 0, type: "choice" })).toEqual({ isCorrect: false, kind: "graded" })
+      expect(gradeGrammarAnswer(choice, { choiceIndex: 1, type: "choice" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
+      expect(gradeGrammarAnswer(choice, { choiceIndex: 0, type: "choice" })).toEqual({ isCorrect: false, kind: "graded", matchedCandidateIndex: null })
     })
 
     it("4 択の番号は 0 と最後（3）も範囲の中（境界値）", () => {
@@ -198,41 +198,41 @@ describe("gradeGrammarAnswer", () => {
 
     it("並べ替えは語の並びが正解のどれかと一致すれば正解", () => {
       expect(gradeGrammarAnswer(reorder, { tokens: ["This", "setting", "is", "ignored", "in", "production."], type: "reorder" }))
-        .toEqual({ isCorrect: true, kind: "graded" })
+        .toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
       expect(gradeGrammarAnswer(reorder, { tokens: ["This", "setting", "in", "is", "ignored", "production."], type: "reorder" }))
-        .toEqual({ isCorrect: false, kind: "graded" })
+        .toEqual({ isCorrect: false, kind: "graded", matchedCandidateIndex: null })
     })
 
     it("並べ替えは、同じ語が 2 つある設問で同じ語どうしを入れ替えても正解", () => {
       const repeated = { answers: [["the", "file", "and", "the", "folder"]], tokens: ["the", "folder", "and", "the", "file"], type: "reorder" } satisfies GradableGrammarExercise
 
-      expect(gradeGrammarAnswer(repeated, { tokens: ["the", "file", "and", "the", "folder"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded" })
+      expect(gradeGrammarAnswer(repeated, { tokens: ["the", "file", "and", "the", "folder"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
     })
 
-    it("並べ替えは、正解の並びが 2 つある設問でどちらも正解", () => {
+    it("並べ替えは、正解の並びが 2 つある設問でどちらも正解で、合った並びの位置を返す", () => {
       const twoAnswers = {
         answers: [["the", "cache", "is", "cleared", "nightly"], ["nightly", "the", "cache", "is", "cleared"]],
         tokens: ["is", "nightly", "the", "cleared", "cache"],
         type: "reorder",
       } satisfies GradableGrammarExercise
 
-      expect(gradeGrammarAnswer(twoAnswers, { tokens: ["the", "cache", "is", "cleared", "nightly"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded" })
-      expect(gradeGrammarAnswer(twoAnswers, { tokens: ["nightly", "the", "cache", "is", "cleared"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded" })
+      expect(gradeGrammarAnswer(twoAnswers, { tokens: ["the", "cache", "is", "cleared", "nightly"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
+      expect(gradeGrammarAnswer(twoAnswers, { tokens: ["nightly", "the", "cache", "is", "cleared"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 1 })
     })
 
-    it("穴埋めは空白・大文字・アポストロフィ・末尾のピリオドをならして比べ、候補のどれかと一致すれば正解", () => {
-      expect(gradeGrammarAnswer(fillBlank, { text: "  Is\u3000Called. ", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded" })
-      expect(gradeGrammarAnswer(fillBlank, { text: "gets called", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded" })
+    it("穴埋めは空白・大文字・アポストロフィ・末尾のピリオドをならして比べ、候補のどれかと一致すれば正解で、合った候補の位置を返す", () => {
+      expect(gradeGrammarAnswer(fillBlank, { text: "  Is\u3000Called. ", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
+      expect(gradeGrammarAnswer(fillBlank, { text: "gets called", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 1 })
       expect(gradeGrammarAnswer({ accepted: ["isn't"], type: "fill_blank" }, { text: "isn’t", type: "fill_blank" }))
-        .toEqual({ isCorrect: true, kind: "graded" })
-      expect(gradeGrammarAnswer(fillBlank, { text: "called", type: "fill_blank" })).toEqual({ isCorrect: false, kind: "graded" })
+        .toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
+      expect(gradeGrammarAnswer(fillBlank, { text: "called", type: "fill_blank" })).toEqual({ isCorrect: false, kind: "graded", matchedCandidateIndex: null })
     })
 
     it("穴埋めは全角の英数字・全角の空白で打っても候補と一致すれば正解で、違う語は不正解のまま", () => {
-      expect(gradeGrammarAnswer(fillBlank, { text: "Ｉｓ\u3000Ｃａｌｌｅｄ．", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded" })
+      expect(gradeGrammarAnswer(fillBlank, { text: "Ｉｓ\u3000Ｃａｌｌｅｄ．", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
       expect(gradeGrammarAnswer({ accepted: ["isn't"], type: "fill_blank" }, { text: "ｉｓｎ＇ｔ", type: "fill_blank" }))
-        .toEqual({ isCorrect: true, kind: "graded" })
-      expect(gradeGrammarAnswer(fillBlank, { text: "ｗａｓ\u3000ｃａｌｌｅｄ", type: "fill_blank" })).toEqual({ isCorrect: false, kind: "graded" })
+        .toEqual({ isCorrect: true, kind: "graded", matchedCandidateIndex: 0 })
+      expect(gradeGrammarAnswer(fillBlank, { text: "ｗａｓ\u3000ｃａｌｌｅｄ", type: "fill_blank" })).toEqual({ isCorrect: false, kind: "graded", matchedCandidateIndex: null })
     })
   })
 
@@ -268,12 +268,60 @@ describe("gradeGrammarAnswer", () => {
   })
 })
 
-describe("findGrammarCorrectAnswer", () => {
+describe("resolveGrammarCorrectAnswers", () => {
+  const fillBlank = { accepted: ["can't", "cannot", "can not"], type: "fill_blank" } satisfies GradableGrammarExercise
+  const reorder = {
+    answers: [["the", "cache", "is", "cleared", "nightly"], ["nightly", "the", "cache", "is", "cleared"]],
+    tokens: ["is", "nightly", "the", "cleared", "cache"],
+    type: "reorder",
+  } satisfies GradableGrammarExercise
+
   describe("正常系", () => {
-    it("4 択は正解の番号、並べ替え・穴埋めは候補の最初", () => {
-      expect(findGrammarCorrectAnswer({ answer: 2, choices: ["a", "b", "c", "d"], type: "choice" })).toEqual({ choiceIndex: 2, type: "choice" })
-      expect(findGrammarCorrectAnswer({ answers: [["a", "b"], ["b", "a"]], tokens: ["b", "a"], type: "reorder" })).toEqual({ tokens: ["a", "b"], type: "reorder" })
-      expect(findGrammarCorrectAnswer({ accepted: ["is called", "gets called"], type: "fill_blank" })).toEqual({ text: "is called", type: "fill_blank" })
+    it("選択は正解の番号を正しい答えにし、ほかの答え方は空", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { choiceIndex: 0, type: "choice" }, exercise: { answer: 2, choices: ["a", "b", "c", "d"], type: "choice" }, isCorrect: false }))
+        .toEqual({ correctAnswer: { choiceIndex: 2, type: "choice" }, otherAnswers: [] })
+    })
+
+    it("最初の候補で正解なら、最初の候補を正しい答えにし、残りを教材の順にほかの答え方にする", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { text: "Can't", type: "fill_blank" }, exercise: fillBlank, isCorrect: true })).toEqual({
+        correctAnswer: { text: "can't", type: "fill_blank" },
+        otherAnswers: [{ text: "cannot", type: "fill_blank" }, { text: "can not", type: "fill_blank" }],
+      })
+    })
+
+    it("別解で正解なら、学習者が打った文字ではなく合った候補の文字を正しい答えにし、最初の候補をほかの答え方の先頭にする", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { text: " Can  Not. ", type: "fill_blank" }, exercise: fillBlank, isCorrect: true })).toEqual({
+        correctAnswer: { text: "can not", type: "fill_blank" },
+        otherAnswers: [{ text: "can't", type: "fill_blank" }, { text: "cannot", type: "fill_blank" }],
+      })
+      expect(resolveGrammarCorrectAnswers({ answer: { tokens: ["nightly", "the", "cache", "is", "cleared"], type: "reorder" }, exercise: reorder, isCorrect: true })).toEqual({
+        correctAnswer: { tokens: ["nightly", "the", "cache", "is", "cleared"], type: "reorder" },
+        otherAnswers: [{ tokens: ["the", "cache", "is", "cleared", "nightly"], type: "reorder" }],
+      })
+    })
+
+    it("不正解なら、最初の候補を正しい答えにし、残りをほかの答え方にする", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { text: "can", type: "fill_blank" }, exercise: fillBlank, isCorrect: false })).toEqual({
+        correctAnswer: { text: "can't", type: "fill_blank" },
+        otherAnswers: [{ text: "cannot", type: "fill_blank" }, { text: "can not", type: "fill_blank" }],
+      })
+    })
+
+    it("候補が 1 つなら、ほかの答え方は空", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { text: "is called", type: "fill_blank" }, exercise: { accepted: ["is called"], type: "fill_blank" }, isCorrect: true }))
+        .toEqual({ correctAnswer: { text: "is called", type: "fill_blank" }, otherAnswers: [] })
+    })
+  })
+
+  describe("エッジケース", () => {
+    it("記録した正誤が不正解なら、答えが今の候補に合っても最初の候補を正しい答えにする（教材が後から候補を足したとき）", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { text: "cannot", type: "fill_blank" }, exercise: fillBlank, isCorrect: false }).correctAnswer)
+        .toEqual({ text: "can't", type: "fill_blank" })
+    })
+
+    it("記録した正誤が正解でも、答えが今の候補のどれにも合わなければ最初の候補を正しい答えにする（教材が後から候補を外したとき）", () => {
+      expect(resolveGrammarCorrectAnswers({ answer: { text: "can no", type: "fill_blank" }, exercise: fillBlank, isCorrect: true }).correctAnswer)
+        .toEqual({ text: "can't", type: "fill_blank" })
     })
   })
 })

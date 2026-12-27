@@ -33,9 +33,17 @@ export type GrammarAnswer =
   | { text: string; type: "fill_blank" }
   | { tokens: string[]; type: "reorder" }
 
+/**
+ * 採点の結果。matchedCandidateIndex は、正解のときに答えが合った正解の候補の位置（選択は 0）で、不正解なら null
+ */
 export type GrammarGradeResult =
-  | { isCorrect: boolean; kind: "graded" }
+  | { isCorrect: boolean; kind: "graded"; matchedCandidateIndex: number | null }
   | { kind: "invalid"; reason: "choice_out_of_range" | "empty_text" | "not_permutation" | "type_mismatch" }
+
+export type GrammarCorrectAnswers = {
+  correctAnswer: GrammarAnswer
+  otherAnswers: GrammarAnswer[]
+}
 
 export type GrammarAnswerRecord = {
   exerciseKey: string
