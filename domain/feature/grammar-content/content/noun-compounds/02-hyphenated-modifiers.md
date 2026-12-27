@@ -110,7 +110,7 @@ exercises:
 - 名詞 + 形容詞：`human-readable`（人が読める）、`CPU-intensive`（CPU を多く使う）
 - 形容詞 + 名詞：`third-party`（サードパーティの、外部の）、`real-time`（リアルタイムの）、`high-level`（高水準の、上位の）、`open-source`（オープンソースの）
 - 語句をまとめたもの：`up-to-date`（最新の）、`end-to-end`（最初から最後までを通す）、`out-of-memory`（メモリ不足の）
-- 句動詞から：`built-in`（組み込みの）、`opt-in`（自分で選んで加わる。8-1）
+- 動詞 + 副詞から：`built-in`（組み込みの）、`opt-in`（自分で選んで加わる。8-1 の句動詞 opt in から）
 
 -ing か過去分詞かは、9-2 と同じく、説明される名詞が動作をする側か受ける側かで決まる。`a long-running job` はジョブが動く側、`a well-tested library` はライブラリがテストされる側。
 
