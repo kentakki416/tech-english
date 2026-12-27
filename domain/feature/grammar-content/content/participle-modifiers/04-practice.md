@@ -21,6 +21,7 @@ examples:
     ja: "アスタリスク（*）の付いた項目は、入力が必須。"
   - id: variables-starting
     source: docs
+    context_ja: あるフレームワークの、環境変数の説明
     en: "Environment variables [[starting with]] `PUBLIC_` are included in the browser bundle."
     ja: "`PUBLIC_` で始まる環境変数は、ブラウザ向けのバンドルに入る。"
   - id: test-covering
