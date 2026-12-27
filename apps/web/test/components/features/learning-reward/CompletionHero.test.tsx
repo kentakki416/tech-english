@@ -177,20 +177,63 @@ describe("CompletionHero", () => {
       expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
     })
 
-    it("お祝いは押す・キーで先に閉じ、節目の 1 行は残る", () => {
+    it("お祝いは、押す・キーの 1 回目でバッジを止まった形にして残し、2 回目で先に閉じる。節目の 1 行は残る", () => {
       renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
       expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      expect(document.querySelector("[class*=\"animate-badge-spin\"]")).not.toBeNull()
 
       act(() => {
         fireEvent.keyDown(window, { key: "Escape" })
       })
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      expect(document.querySelector("[class*=\"animate-badge-spin\"]")).toBeNull()
 
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
       expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
       expect(screen.getByText("連続 7 日の節目です")).toBeTruthy()
     })
 
-    it("区画を押して飛ばすと、その後からお祝いを重ねる（同じ押下では閉じない）", () => {
+    it("キーを押し続けても反復の keydown では閉じず、押し直すと閉じる", () => {
+      renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" })
+      })
+      expect(document.querySelector("[class*=\"animate-badge-spin\"]")).toBeNull()
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter", repeat: true })
+      })
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" })
+      })
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+    })
+
+    it("押してバッジを止めても、閉じるのは出てから 2 秒のまま", () => {
+      renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      act(() => vi.advanceTimersByTime(1999))
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      act(() => vi.advanceTimersByTime(1))
+
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+    })
+
+    it("区画を押して飛ばすと、その後からお祝いを重ねる（同じ押下ではバッジを止めない）", () => {
       renderHero({ streak: buildStreak({ current: 30, milestone: 30 }) })
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      expect(screen.getByText("30 日連続で学習しました")).toBeTruthy()
 
       act(() => {
         fireEvent.pointerDown(window)
@@ -252,6 +295,9 @@ describe("CompletionHero", () => {
       )
       const milestone = buildStreak({ current: 7, milestone: 7 })
       const { rerender } = render(renderWithStreak(milestone))
+      act(() => {
+        fireEvent.keyDown(window, { key: "Escape" })
+      })
       act(() => {
         fireEvent.keyDown(window, { key: "Escape" })
       })
