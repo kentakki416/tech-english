@@ -30,7 +30,7 @@ import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { resolveStudyPlanSetupHref } from "@/features/learning-record/weekly-plan"
 import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
-import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
+import { countCompletedTiles, findCurrentTile, hasLockedTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
 import { getUserPlan } from "@/features/plan/get-user-plan"
 import { buildPlanPageHref, describePromoEndingNotice } from "@/features/plan/plan-page"
@@ -104,6 +104,10 @@ export default async function HomePage() {
     : null
   const primaryAction = resolveHomePrimaryAction({
     currentTile,
+    /**
+     * ボードの終わりの一文と同じ判定にし、カードと一文で次の章の言い方を食い違わせない
+     */
+    hasLockedTile: path !== null && hasLockedTile(path.units),
     pathStatus,
     recommendedPassageId: recommendedPassage?.id ?? null,
     retakeTest,

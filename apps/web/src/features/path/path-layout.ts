@@ -58,7 +58,10 @@ export const LUMI_APEX_TOP_GAP = 8
  */
 export const NEXT_CARD_BELOW_SPACE = 176
 
-export const NEXT_CARD_SIDE_SPACE = 56
+/**
+ * マスの横のカードは見出しが 2 行に折れると約 193px になり、トラックの下端から 65px はみ出す。そのときも次のユニットの見出しとの間が空く高さにする
+ */
+export const NEXT_CARD_SIDE_SPACE = 80
 
 export const NEXT_CARD_FOOTER_SPACE = 110
 
