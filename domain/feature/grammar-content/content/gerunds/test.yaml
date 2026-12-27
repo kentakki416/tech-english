@@ -87,12 +87,11 @@ exercises:
     type: reorder
     source: docs
     context_ja: チームの運用の決まり
-    prompt_ja: "「本番のデータベースに直接つなぐことは、許されていない。」という意味になるように並べ替えてください。"
-    tokens: ["allowed.", "Connecting", "is", "the", "to", "not", "production", "directly", "database"]
+    prompt_ja: "「本番のデータベースにつなぐことは、許されていない。」という意味になるように並べ替えてください。"
+    tokens: ["allowed.", "Connecting", "is", "the", "to", "not", "production", "database"]
     answers:
-      - ["Connecting", "directly", "to", "the", "production", "database", "is", "not", "allowed."]
-      - ["Connecting", "to", "the", "production", "database", "directly", "is", "not", "allowed."]
-    explanation_ja: "Connecting directly to the production database（本番のデータベースに直接つなぐこと）が主語のかたまりで、文の動詞は is not allowed（許されていない。受動態）。主語は 1 つのことなので is。directly（直接）は、Connecting の直後にも database の後ろにも置ける。"
+      - ["Connecting", "to", "the", "production", "database", "is", "not", "allowed."]
+    explanation_ja: "Connecting to the production database（本番のデータベースにつなぐこと）が主語のかたまりで、文の動詞は is not allowed（許されていない。受動態）。主語は 1 つのことなので is。"
     mistake_ja: "「〜することは」を It is ... で始めたくなるが、語に It は無い。-ing のかたまりをそのまま主語にする。"
   - key: stopped-accepting
     type: choice
