@@ -83,8 +83,8 @@ exercises:
     sentence: "The client retries failed requests up to three times, which helps with short network outages."
     choices: ["The client", "failed requests", "three times", "失敗したリクエストを 3 回まで再試行すること"]
     answer: 3
-    hint_ja: "`which` の後ろの動詞の -s から、指すものが 1 つか複数かを決める。そのうえで、この節の注意書きのとおり、前の名詞につないで意味が通るかを確かめる。"
-    explanation_ja: "which の後ろの helps に -s が付いているので、指すものは 1 つ。複数の「failed requests」「three times」は合わない（指すなら help になる）。カンマの後ろの which が名詞を指すときは、すぐ前の名詞を指すので、文の頭の「The client」も指さない（指すなら The client, which helps ..., retries ... と名詞のすぐ後ろに置く）。which が指すのはカンマの前の部分の全体（The client retries failed requests up to three times）で、「失敗したリクエストを 3 回まで再試行すること」が、短いネットワークの途切れに役立つ。"
+    hint_ja: "`which` の後ろの動詞の -s から、指すものが 1 つか複数かを決める。そのうえで、この節の注意書きのとおり、`which` が名詞のかたまりのすぐ後ろにあるかと、前の名詞につないで意味が通るかを確かめる。"
+    explanation_ja: "which の後ろの helps に -s が付いているので、指すものは 1 つ。複数の「failed requests」「three times」は合わない（指すなら help になる）。名詞を指す which は、その名詞（のかたまり）のすぐ後ろに置く。The client を指すなら The client, which helps ..., retries ... と書く。この文では間に本体の retries と failed requests up to three times が入っているので、「The client」ではない。which が指すのはカンマの前の部分の全体（The client retries failed requests up to three times）で、「失敗したリクエストを 3 回まで再試行すること」が、短いネットワークの途切れに役立つ。"
     mistake_ja: "すぐ前の three times や failed requests を指すと思いやすい。カンマの後ろの which はカンマの前の部分の全体を指すことがあり、動詞の -s と意味で確かめる。"
 ---
 
@@ -132,5 +132,5 @@ exercises:
 ::example{#cache-cleared-which-made}
 
 :::note{tone="pitfall"}
-カンマの後ろの `which` は、すぐ前の名詞ではなく、**カンマの前の部分の全体**（前の文、または同じ文のカンマの前まで）を指すことがある。上の文の `which` は `The build cache` ではなく、「ビルドのキャッシュが消されたこと」を指す。キャッシュそのものが次のビルドを遅くしたのではない。前の名詞につないで意味が通らないときは、カンマの前の部分の全体を当てはめてみる（指す語を追う読み方は、後の章でくわしく扱う）。
+カンマの後ろの `which` は、すぐ前の名詞ではなく、**カンマの前の部分の全体**（前の文、または同じ文のカンマの前まで）を指すことがある。上の文の `which` は `The build cache` ではなく、「ビルドのキャッシュが消されたこと」を指す。キャッシュそのものが次のビルドを遅くしたのではない。名詞を指す `which` は、その名詞（のかたまり）のすぐ後ろに来る。カンマの前が上の `was cleared` のように名詞のかたまりで終わっていないときや、前の名詞につないで意味が通らないときは、カンマの前の部分の全体を当てはめてみる（指す語を追う読み方は、後の章でくわしく扱う）。
 :::
