@@ -85,7 +85,7 @@ exercises:
     type: fill_blank
     source: docs
     context_ja: 開発用のサーバーの設定の説明
-    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください。"
+    prompt_ja: "「リクエストを 3000 番ポートに転送するように、プロキシを設定する。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください。"
     sentence: "Configure the proxy ____ (forward) requests to port 3000."
     accepted: ["to forward"]
     hint_ja: "リクエストを転送するのは誰（何）かを考える。「動詞 + 名詞 + to：名詞が〜するのを」の表の configure の行を見る。"
