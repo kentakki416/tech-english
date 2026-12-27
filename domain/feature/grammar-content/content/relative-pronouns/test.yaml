@@ -1,0 +1,114 @@
+key: relative-pronouns.test
+title: 章末テスト：関係代名詞
+minutes: 10
+status: draft
+exercises:
+  - key: hook-which-returns
+    type: choice
+    source: api_reference
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The library provides a hook ____ returns the current user."
+    choices: ["which", "who", "what", "whose"]
+    answer: 0
+    explanation_ja: "空所の前の a hook（フック。関数の一種）は物なので which。which returns the current user（今のユーザーを返す）が a hook を説明する。「who」は人を説明する語で、後ろの the current user につられて選びやすいが、説明されるのは前の a hook。「what」は前に名詞を置かずに使う語で、名詞の後ろで説明を始めない。「whose」は後ろに名詞が要るが、空所の後ろは動詞の returns。"
+    mistake_ja: "後ろの the current user（ユーザー ＝ 人）を見て who を選びやすい。使う語は、説明される前の名詞（a hook）で決まる。"
+  - key: migration-that-adds
+    type: choice
+    source: docs
+    context_ja: データベースの更新の手順
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The migration that adds the new index takes several minutes on large tables."
+    choices:
+      - "マイグレーションが終わると、大きなテーブルに新しいインデックスが数分ごとに足される"
+      - "大きなテーブルでは、マイグレーションの前に新しいインデックスを足す必要がある"
+      - "新しいインデックスを足すマイグレーションは、大きなテーブルでは数分かかる"
+      - "新しいインデックスは、大きなテーブルのマイグレーションを数分速くする"
+    answer: 2
+    explanation_ja: "that adds the new index（新しいインデックスを足す）が The migration を説明する。くくると The migration takes several minutes on large tables（そのマイグレーションは、大きなテーブルでは数分かかる）が残る。本体の動詞は takes。「数分ごとに足される」は takes several minutes（数分かかる）を「数分ごと」と読み違えたもの。「前に足す必要がある」は書かれていない手順。「数分速くする」は、インデックスがマイグレーションを速くすると、主語と動詞の関係を取り違えたもの。"
+    mistake_ja: "最初の動詞 adds を本体の動詞と読み、「インデックスを足す」ことが文の中心だと思いやすい。名詞の後ろの that のかたまりは説明で、本体の動詞はその後ろの takes。"
+  - key: settings-you-change
+    type: choice
+    source: docs
+    context_ja: 設定画面の説明
+    prompt_ja: "この文で、省かれている that を補うとしたら、どこに入りますか。"
+    sentence: "The settings you change here apply to all projects."
+    choices: ["you と change の間", "The settings と you の間", "change と here の間", "here と apply の間"]
+    answer: 1
+    explanation_ja: "The settings の後ろに you change（主語 + 動詞）が続くので、that は名詞と主語の間に入る。The settings (that) you change here（ここで変えた設定）が主語で、本体の動詞は apply（すべてのプロジェクトに当てはまる）。「you と change の間」に入れると you that change となり、形にならない。「change と here の間」に入れても形にならない。「here と apply の間」に入れると that apply to all projects まで説明になり、文の本体の動詞が無くなる。"
+    mistake_ja: "you change を文の本体（あなたが変える）と読むと、後ろの apply の行き場が分からなくなる。名詞のすぐ後ろに主語 + 動詞が続いたら、名詞と主語の間に that を補う。"
+  - key: projects-whose-owners
+    type: choice
+    source: docs
+    context_ja: 管理の決まりの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Projects whose owners have left the team are archived automatically."
+    choices:
+      - "チームを抜けたオーナーは、プロジェクトを自動でアーカイブする"
+      - "プロジェクトのオーナーは、チームを抜ける前にアーカイブしなければならない"
+      - "アーカイブされたプロジェクトのオーナーは、自動でチームから外される"
+      - "オーナーがチームを抜けたプロジェクトは、自動でアーカイブされる"
+    answer: 3
+    explanation_ja: "whose owners（そのオーナーが）は、前の Projects の持ち主を表す。whose owners have left the team（オーナーがチームを抜けた）が Projects を説明し、本体は are archived automatically（自動でアーカイブされる）。アーカイブされるのはプロジェクトで、オーナーが何かをするわけではない。「チームを抜けたオーナーは…アーカイブする」は owners を本体の主語と読んだもの。「抜ける前にアーカイブしなければならない」は書かれていない義務。「自動でチームから外される」は are archived の主語を取り違えたもの。"
+    mistake_ja: "whose の後ろの owners を文の主語と読み、「オーナーが〜する」と読みやすい。whose + 名詞は前の名詞（Projects）の説明の中にあり、本体の動詞 are archived の主語は Projects。"
+  - key: integration-tests-which
+    type: choice
+    source: docs
+    context_ja: CI の説明
+    prompt_ja: "この文から分かることとして、正しいものはどれですか。"
+    sentence: "The integration tests, which run on every push, take about ten minutes."
+    choices:
+      - "結合テストは、どれも push のたびに動き、10 分ほどかかる"
+      - "結合テストのうち、push のたびに動くものだけが 10 分ほどかかる"
+      - "push のたびに、結合テストのどれか 1 つが 10 分ほど動く"
+      - "結合テストは、10 分ごとに push される"
+    answer: 0
+    explanation_ja: "カンマで挟まれた which run on every push（push のたびに動く）は、The integration tests に情報を付け足す説明で、範囲を絞らない。結合テストの全部が push のたびに動き、本体の take about ten minutes（10 分ほどかかる）も全部について言っている。「push のたびに動くものだけ」はカンマの無い文（The integration tests that run on every push take ...）の読み方。「どれか 1 つ」と「10 分ごとに push される」は書かれていない。"
+    mistake_ja: "カンマを見落とすと、「push のたびに動くものだけ」と範囲を絞って読みやすい。カンマの有る説明は、名詞の全部に情報を足すだけ。"
+  - key: owner-of-services-that-fail
+    type: choice
+    source: docs
+    context_ja: 監視の通知の説明
+    prompt_ja: "この文の that fail が説明している名詞はどれですか。"
+    sentence: "The owner of the services in the cluster that fail is notified by email."
+    choices: ["The owner", "the cluster", "the services", "この文からは分からない"]
+    answer: 2
+    explanation_ja: "説明の中の動詞 fail に -s が無いので、かかるのは複数の名詞。The owner と the cluster は 1 つで、かかるなら that fails になる。複数なのは the services だけで、落ちたサービスのオーナーにメールで知らせが届く。本体の動詞 is notified の主語は The owner。動詞の形で決まるので「分からない」ではない。"
+    mistake_ja: "that のすぐ前の the cluster にかかると思いやすい。説明は、すぐ前の名詞にかかるとは限らない。説明の中の動詞の形（fail か fails か）で、数の合う名詞を探す。"
+  - key: api-keys-you-created
+    type: reorder
+    source: docs
+    context_ja: 設定画面の説明
+    prompt_ja: "「あなたが作った API キーは、このページに一覧で出る。」という意味になるように並べ替えてください。"
+    tokens: ["listed", "you", "The", "page.", "keys", "API", "created", "on", "this", "are"]
+    answers:
+      - ["The", "API", "keys", "you", "created", "are", "listed", "on", "this", "page."]
+    explanation_ja: "説明される The API keys のすぐ後ろに you created（あなたが作った。that が省かれている）を置き、本体の are listed（一覧で出る）と on this page（このページに）を続ける。"
+    mistake_ja: "you created を文の本体と読んで、you を文の頭に置きたくなる。you は小文字なので、文の頭には来ない。名詞の後ろに主語 + 動詞を置いて、名詞の説明にする。"
+  - key: commits-that-fail
+    type: reorder
+    source: docs
+    context_ja: マージの決まりの説明
+    prompt_ja: "「確認に通らないコミットは、マージできない。」という意味になるように並べ替えてください。"
+    tokens: ["be", "Commits", "checks", "fail", "cannot", "the", "that", "merged."]
+    answers:
+      - ["Commits", "that", "fail", "the", "checks", "cannot", "be", "merged."]
+    explanation_ja: "説明される Commits のすぐ後ろに that fail the checks（確認に通らない）を置き、本体の cannot be merged（マージできない）を続ける。fail に -s が無いのは、説明される Commits が複数だから。"
+    mistake_ja: "cannot と be の順を逆にしたり、that fail the checks を文の最後に回したりしやすい。説明は名詞のすぐ後ろに置き、ピリオドの付いた merged. が文の最後になる。"
+  - key: team-lead-who
+    type: fill_blank
+    source: pull_request
+    context_ja: PR の説明
+    prompt_ja: "空所に入る 1 語を入れてください。"
+    sentence: "Our team lead, ____ wrote the original parser, will review this PR."
+    accepted: ["who"]
+    explanation_ja: "Our team lead（チームのリーダー）は人で、1 人に決まっている人に情報を付け足す、カンマの有る説明なので who。that はカンマの後ろでは使わない。which は物に使う語。"
+    mistake_ja: "that を入れやすい。カンマで挟んだ説明には that を使わない。人なら who、物なら which。"
+  - key: anyone-who-has
+    type: fill_blank
+    source: docs
+    context_ja: ブランチの権限の説明
+    prompt_ja: "空所に入る 1 語を入れてください。"
+    sentence: "Anyone ____ has write access can push to this branch."
+    accepted: ["who", "that"]
+    explanation_ja: "Anyone（だれでも）は人なので who（that も使える）。who has write access（書き込みの権限を持っている）が Anyone を説明し、本体の動詞は can push。has に -s が付いているのは、Anyone を 1 人として扱うから。"
+    mistake_ja: "空所に何も入れないと、Anyone has write access が文の本体に見え、後ろの can push の行き場が無くなる。説明の中の主語に当たる who / that は省けない。"
