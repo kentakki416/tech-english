@@ -72,9 +72,9 @@ exercises:
     context_ja: PR のレビューのコメント
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください。"
     sentence: "These end-to-end tests are too slow ____ (run) on every commit, so let's run them nightly."
-    accepted: ["to run"]
+    accepted: ["to run", "to be run"]
     hint_ja: "空所の前の `too slow` と組になる形を考える。後半の `so let's run them nightly`（だから毎晩動かそう）も手がかりになる。"
-    explanation_ja: "too + 形容詞 + to + 動詞 で「〜すぎて…できない」。too slow to run on every commit は「遅すぎて、コミットのたびには動かせない」。だから後半で、毎晩（nightly）動かそうと続けている。"
+    explanation_ja: "too + 形容詞 + to + 動詞 で「〜すぎて…できない」。too slow to run on every commit は「遅すぎて、コミットのたびには動かせない」。だから後半で、毎晩（nightly）動かそうと続けている。受け身の to be run（動かされる）も入る。"
     mistake_ja: "too slow の後ろを -ing にして running としやすい。too ... の後ろに「何ができないか」を続けるときは、to + 動詞の原形にする。"
 ---
 
