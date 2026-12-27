@@ -21,13 +21,16 @@ const splitIntoSentences = (text: string): string[] => text.split(SENTENCE_BOUND
 const removeLastSentence = (text: string): string => splitIntoSentences(text).slice(0, -1).join(" ")
 
 /**
- * 「:」の後ろに続くブロック（コード・箇条書きの項目・引用）かを判定する
+ * 「:」の後ろに続くブロック（コード・箇条書きの項目・項目の見出し・引用）かを判定する
  */
 const isColonContinuation = (block: ConvertedBlock | undefined): boolean =>
-  block?.type === "code" || block?.type === "list_item" || block?.type === "quote"
+  block?.type === "code"
+  || block?.type === "list_item"
+  || block?.type === "quote"
+  || (block?.type === "heading" && block.isListItemLabel === true)
 
 /**
- * 末尾が「:」なのに後ろに続くブロックが無い（次が本文に残さなかった内容の印・段落・見出し・文書の終わり）ブロックを直す。
+ * 末尾が「:」なのに後ろに続くブロックが無い（次が本文に残さなかった内容の印・段落・項目の見出しでない見出し・文書の終わり）ブロックを直す。
  * 段落は最後の文を落とし（1 文だけなら段落ごと落とす）、箇条書きの項目・引用は項目の中身を残すため「:」を「.」にする
  */
 const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] =>

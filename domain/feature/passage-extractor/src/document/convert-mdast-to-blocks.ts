@@ -2,14 +2,14 @@ import type { Blockquote, Code, Heading, ListItem, Paragraph, PhrasingContent, R
 
 import type { PassageBlock } from "@repo/domain"
 
-import { PROSE_COMPONENT_NAMES } from "./const"
+import { LIST_ITEM_LABEL_MAX_WORDS, PROSE_COMPONENT_NAMES } from "./const"
 import type { MdxJsxFlowElement } from "./markdown-jsx"
 import { removeLeftoverBlocks } from "./remove-leftover-blocks"
 
 /**
- * 見出しの深さを持つブロック。切り分けにだけ使い、保存する前に PassageBlock に戻す
+ * 見出しの深さと、箇条書きの項目の見出しから作った見出しかを持つブロック。切り分けと跡の判定にだけ使い、保存する前に PassageBlock に戻す
  */
-export type DocumentBlock = PassageBlock & { headingDepth?: number }
+export type DocumentBlock = PassageBlock & { headingDepth?: number; isListItemLabel?: true }
 
 /**
  * 本文に残さなかった内容（図・表・コードの実行例など）があった位置の印。跡の段落を落とす判定にだけ使い、ブロックの列からは除く
@@ -156,6 +156,23 @@ const convertCode = (node: Code): DocumentBlock[] => {
 }
 
 /**
+ * 文の終わりか、文の途中で切れていることを表す末尾の記号
+ */
+const SENTENCE_END_PATTERN = /[.!?:;,]["'”’)\]]*$/
+
+/**
+ * 箇条書きの項目の子の先頭が、後ろに段落が続く短い段落（項目の見出し）なら、その見出しのテキストを返す。そうでなければ null。
+ * `- **The Handbook**`・`- [Vitest](https://vitest.dev/)`・`1. Whitebox: Unit Testing` の後ろに空行と説明の段落が続く形
+ */
+const findListItemLabel = (children: RootContent[]): string | null => {
+  const [first, second] = children
+  if (first?.type !== "paragraph" || second?.type !== "paragraph") return null
+  const text = convertPhrasingToText(first.children)
+  const wordCount = text.split(" ").filter(Boolean).length
+  return text && wordCount <= LIST_ITEM_LABEL_MAX_WORDS && !SENTENCE_END_PATTERN.test(text) ? text : null
+}
+
+/**
  * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除く）、
  * それ以外の子（入れ子の list / code など）は再帰で変換する。入れ子の list は list_item として続けて並ぶ（1 段に平坦化）。
  * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く
@@ -191,9 +208,14 @@ const convertContainerChildren = (
 }
 
 /**
- * 箇条書きの項目を list_item のブロックにする（入れ子の箇条書きは続く list_item に平坦化する）
+ * 箇条書きの項目を list_item のブロックにする（入れ子の箇条書きは続く list_item に平坦化する）。
+ * 先頭が項目の見出しなら、見出しのブロックに分けて後ろの段落の頭にくっつけない
  */
-const convertListItem = (node: ListItem): ConvertedBlock[] => convertContainerChildren(node.children, "list_item")
+const convertListItem = (node: ListItem): ConvertedBlock[] => {
+  const label = findListItemLabel(node.children)
+  if (label === null) return convertContainerChildren(node.children, "list_item")
+  return [{ isListItemLabel: true, text: label, type: "heading" }, ...convertContainerChildren(node.children.slice(1), "list_item")]
+}
 
 /**
  * 引用を quote のブロックにする

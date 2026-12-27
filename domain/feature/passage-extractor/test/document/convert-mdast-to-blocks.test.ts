@@ -89,6 +89,47 @@ describe("convertMdastToBlocks", () => {
       ])
     })
 
+    it("箇条書きの項目の先頭の短い段落の後ろに段落が続けば、項目の見出しのブロックに分ける", () => {
+      const blocks = convertMarkdown([
+        "The guide has three parts:",
+        "",
+        "- **The Basics**",
+        "",
+        "  This part explains the core ideas.",
+        "",
+        "  It also covers the common errors.",
+        "",
+        "- [Test Runner](https://runner.example.dev/)",
+        "",
+        "  The runner shares the build config.",
+        "",
+        "1. Whitebox: Unit Tests",
+        "",
+        "   These tests know the inner details.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { text: "The guide has three parts:", type: "paragraph" },
+        { isListItemLabel: true, text: "The Basics", type: "heading" },
+        { text: "This part explains the core ideas. It also covers the common errors.", type: "list_item" },
+        { isListItemLabel: true, text: "Test Runner", type: "heading" },
+        { text: "The runner shares the build config.", type: "list_item" },
+        { isListItemLabel: true, text: "Whitebox: Unit Tests", type: "heading" },
+        { text: "These tests know the inner details.", type: "list_item" },
+      ])
+    })
+
+    it.each([
+      ["文で終わる段落", "- The first step is done.\n\n  Then run the second step."],
+      ["後ろが入れ子の箇条書き", "- Use a public registry\n  - No setup is needed."],
+      ["英単語が上限を超える段落", "- One two three four five six seven eight nine\n\n  Then run the second step."],
+      ["段落が 1 つだけの項目", "- Use a public registry"],
+    ])("箇条書きの項目の先頭が%sなら、見出しに分けない", (_, source) => {
+      const blocks = convertMarkdown(source)
+
+      expect(blocks.every(({ type }) => type === "list_item")).toBe(true)
+    })
+
     it("lang の無いコードは lang の key を持たず、空のコードは捨てる", () => {
       const blocks = convertMarkdown("```\nplain text\n```\n\n```js\n```\n")
 
@@ -164,7 +205,7 @@ describe("convertMdastToBlocks", () => {
       const blocks = convertMarkdown(`Create a file named \`app.py\`:\n\n${next}\n\nThe server starts quickly.\n`)
 
       expect(blocks.map(({ text }) => text)).not.toContain("Create a file named `app.py`:")
-      expect(blocks.at(-1)).toEqual({ text: "The server starts quickly.", type: "paragraph" })
+      expect(blocks[blocks.length - 1]).toEqual({ text: "The server starts quickly.", type: "paragraph" })
     })
 
     it("「:」で終わる段落が複数の文なら、最後の文だけを落とす", () => {

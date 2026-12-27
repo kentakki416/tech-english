@@ -42,6 +42,16 @@ describe("extractDocument", () => {
       expect(result.wordCount).toBe(932)
     })
 
+    it("箇条書きの項目の見出しは、節を区切らず、保存する形のブロックに印を残さない", () => {
+      const content = `## Parts\n\n${buildWords(150)}.\n\n- **The Basics**\n\n  ${buildWords(100)}.\n`
+
+      const [chunk, ...rest] = extractDocument({ content, fallbackTitle: "docs/parts.md", format: "markdown" }).chunks
+
+      expect(rest).toEqual([])
+      expect(chunk?.title).toBe("Parts")
+      expect(chunk?.blocks[2]).toStrictEqual({ text: "The Basics", type: "heading" })
+    })
+
     it("タイトルが取れなければ fallbackTitle を使う", () => {
       const result = extractDocument({ content: "Just a paragraph.\n", fallbackTitle: "docs/plain.md", format: "markdown" })
 

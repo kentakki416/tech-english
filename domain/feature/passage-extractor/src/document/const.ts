@@ -45,6 +45,11 @@ export const SECTION_HEADING_MAX_DEPTH = 3
 export const ACRONYM_MAX_LETTERS = 4
 
 /**
+ * 箇条書きの項目の先頭の段落を、項目の見出し（`- **The Handbook**` の後ろに段落が続く形）とみなす英単語数の上限（この値ちょうどは見出しにする）
+ */
+export const LIST_ITEM_LABEL_MAX_WORDS = 8
+
+/**
  * 中身を本文として残す MDX / JSX のコンポーネント（文章を包むもの。react.dev の `<Intro>` / `<Note>` など）。タグだけ除いて中の文章を残す。
  * ここに無いコンポーネント（`<Sandpack>` / `<Diagram>` / `<Illustration>` / `<Challenges>` のようにコード・図・演習を包むもの）は中身ごと捨てる。
  * `<YouWillLearn>`（ページの目次）・`<Recap>`（ページ全体のまとめ）も捨てる。見出しが無いので隣の節の本文候補にくっつき、節の話題と混ざるため。
