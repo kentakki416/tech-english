@@ -11,7 +11,7 @@ exercises:
     sentence: "Open the file ____ contains the database settings."
     choices: ["where", "which", "when", "in which"]
     answer: 1
-    explanation_ja: "空所の後ろの contains the database settings（データベースの設定を含む）には主語が無い。主語に当たるのは前の the file なので which。the file which contains the database settings で「データベースの設定が入っているファイル」。「where」と「in which」は、後ろに欠けの無い文が続くときの語（the file where the settings are stored）。「when」は時の名詞の後ろに使う。"
+    explanation_ja: "空所の後ろの contains the database settings（データベースの設定を含む）には主語が無い。主語に当たるのは前の the file なので which。the file which contains the database settings で「データベースの設定が入っているファイル」。「where」と「in which」は、後ろに欠けの無い文が続くときの語（the file where the settings are stored）。「when」を入れても、when の後ろの contains the database settings に主語が無く、文が成り立たない。"
     mistake_ja: "ファイルを「設定が入っている場所」と考えて where を選びやすい。空所のすぐ後ろが動詞の contains で、主語が欠けているので which（または that）。"
   - key: date-when-shut-down
     type: choice
