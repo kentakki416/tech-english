@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import { Button, ButtonLink } from "@/components/ui/Button"
 import type { ButtonSize, ButtonVariant } from "@/components/ui/button-class-name"
 import { Chip } from "@/components/ui/Chip"
@@ -152,6 +153,8 @@ export function UiCatalog() {
           <ProgressBar label="進み具合（sm）" size="sm" value={0.3} />
           <ProgressBar label="進み具合（md）" value={0.6} />
           <ProgressBar label="進み具合（lg）" size="lg" value={1} />
+          <ProgressBar goal={{ icon: <PathTileIcon name="star" /> }} label="着く先のある進み具合（md、届く前）" value={0.6} />
+          <ProgressBar goal={{ icon: <PathTileIcon name="star" /> }} label="着く先のある進み具合（lg、届いた）" size="lg" value={1} />
         </div>
       </Panel>
 

@@ -376,7 +376,7 @@ describe("PathBoard", () => {
       expect(focusedElements).not.toContain(bandLink)
     })
 
-    it("全部の章を終えて帯が上に隠れたら、縮めた帯に ✓ と 5 / 5 を出す", () => {
+    it("全部の章を終えて帯が上に隠れたら、縮めた帯に 5 / 5 と端まで進んだバーを出し、番号の横に ✓ は出さない", () => {
       renderBoard({
         currentTileKey: null,
         isCompleted: true,
@@ -385,8 +385,9 @@ describe("PathBoard", () => {
       })
       scrollUnitHeaderAbove()
 
-      expect(findStickyBand()?.textContent).toContain("ユニット 1✓")
       expect(findStickyBand()?.textContent).toContain("5 / 5")
+      expect(findStickyBand()?.textContent).not.toContain("✓")
+      expect(findStickyBand()?.querySelector("[role='progressbar']")?.getAttribute("aria-valuenow")).toBe("100")
     })
   })
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 
 import { StudyPlanPrompt } from "@/components/features/learning-record/StudyPlanPrompt"
 import { WeeklyPlanStrip } from "@/components/features/learning-record/WeeklyPlanStrip"
+import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
@@ -75,7 +76,7 @@ function TodayDetailRows({
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">週の目標</dt>
           <dd className="ml-auto flex min-w-36 flex-1 items-center gap-3">
-            <ProgressBar className="flex-1" label="週の目標の進み" size="sm" value={weeklyGoal.progress / Math.max(weeklyGoal.target, 1)} />
+            <ProgressBar className="flex-1" goal={{ icon: <PathTileIcon name="star" /> }} label="週の目標の進み" size="sm" value={weeklyGoal.progress / Math.max(weeklyGoal.target, 1)} />
             <span className="shrink-0 text-fg tabular-nums">{weeklyGoal.progress} / {weeklyGoal.target} {weeklyGoal.unit}</span>
           </dd>
         </div>
