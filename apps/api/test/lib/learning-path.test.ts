@@ -18,6 +18,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "prepositions", tileKeys: ["prepositions.in-on-at", "prepositions.by-with-for", "prepositions.of-and-collocations", "prepositions.practice", "prepositions.test"] },
   { chapterKey: "phrasal-verbs", tileKeys: ["phrasal-verbs.basics", "phrasal-verbs.object-position", "phrasal-verbs.particles", "phrasal-verbs.practice", "phrasal-verbs.test"] },
   { chapterKey: "participle-modifiers", tileKeys: ["participle-modifiers.past-participle", "participle-modifiers.present-participle", "participle-modifiers.find-the-verb", "participle-modifiers.practice", "participle-modifiers.test"] },
+  { chapterKey: "relative-pronouns", tileKeys: ["relative-pronouns.which-that-who", "relative-pronouns.omitted-and-whose", "relative-pronouns.commas", "relative-pronouns.practice", "relative-pronouns.test"] },
 ]
 
 /**
