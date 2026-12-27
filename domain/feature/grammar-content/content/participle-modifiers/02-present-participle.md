@@ -102,12 +102,12 @@ exercises:
 
 ## -ed か -ing かは、名詞が「する側」か「される側」か
 
-| 名詞と動作 | 形 | 例 | 訳 |
-| --- | --- | --- | --- |
-| 名詞が動作をする側 | -ing | `the file containing the key` | 鍵を含むファイル |
-| 名詞が動作を受ける側 | 過去分詞 | `the key contained in the file` | ファイルに含まれる鍵 |
-| 名詞が動作をする側 | -ing | `the job sending emails` | メールを送るジョブ |
-| 名詞が動作を受ける側 | 過去分詞 | `the emails sent by the job` | ジョブが送ったメール |
+| 名詞と動作 | 形と例 |
+| --- | --- |
+| 名詞が動作をする側 | -ing：`the file containing the key`（鍵を含むファイル） |
+| 名詞が動作を受ける側 | 過去分詞：`the key contained in the file`（ファイルに含まれる鍵） |
+| 名詞が動作をする側 | -ing：`the job sending emails`（メールを送るジョブ） |
+| 名詞が動作を受ける側 | 過去分詞：`the emails sent by the job`（ジョブが送ったメール） |
 
 迷ったら、名詞を主語にした文を作ってみる。`The file contains the key.`（ファイルが鍵を含む）のようにそのまま文になれば -ing、`The key is contained in the file.`（鍵がファイルに含まれる）のように受動態になれば過去分詞。
 

@@ -103,11 +103,11 @@ exercises:
 
 ## 見分け方
 
-| 手がかり | 文の動詞（過去形） | 名詞の説明（過去分詞） |
-| --- | --- | --- |
-| 後ろに、時制を持つ動詞がもう 1 つあるか | 無い | ある |
-| 後ろに「何を」があるか | 「何を」を取る動詞なら、ある（`deleted the files`） | 無い（`deleted last week`・`deleted by the job`） |
-| 過去形と過去分詞の形が違う動詞 | `wrote`・`showed`・`began` | `written`・`shown`・`begun` |
+| 手がかり | どちらになるか |
+| --- | --- |
+| 後ろに、時制を持つ動詞がもう 1 つあるか | あれば名詞の説明（過去分詞）。無ければ文の動詞（過去形） |
+| 後ろに「何を」があるか | 名詞の説明には無い（`deleted last week`・`deleted by the job`）。文の動詞は、「何を」を取る動詞ならある（`deleted the files`） |
+| 過去形と過去分詞の形が違う動詞 | 文の動詞は過去形（`wrote`・`showed`・`began`）、名詞の説明は過去分詞（`written`・`shown`・`begun`） |
 
 ::example{#job-started}
 

@@ -94,10 +94,10 @@ exercises:
 3. くくった外から、文の動詞を探す
 4. くくった中を名詞の前に回して、「〜された（名詞）」「〜する（名詞）」と訳す
 
-| 文 | くくった形 | 訳 |
-| --- | --- | --- |
-| `Errors thrown inside the callback are passed to onError.` | `Errors (thrown inside the callback) are passed to onError.` | コールバックの中で投げられたエラーは、onError に渡される |
-| `The worker handling job 42 is not responding.` | `The worker (handling job 42) is not responding.` | ジョブ 42 を処理しているワーカーが、応答していない |
+| くくった形 | 訳 |
+| --- | --- |
+| `Errors (thrown inside the callback) are passed to onError.` | コールバックの中で投げられたエラーは、onError に渡される |
+| `The worker (handling job 42) is not responding.` | ジョブ 42 を処理しているワーカーが、応答していない |
 
 ::example{#errors-thrown}
 

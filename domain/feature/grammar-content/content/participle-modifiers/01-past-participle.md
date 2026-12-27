@@ -105,12 +105,12 @@ exercises:
 
 ::example{#value-returned}
 
-| 書かれている形 | 読み方 | 訳 |
-| --- | --- | --- |
-| `the value returned by this function` | 値 ← この関数に返された | この関数が返す値 |
-| `a file named .env` | ファイル ← .env と名付けられた | `.env` という名前のファイル |
-| `the options listed below` | オプション ← 下に挙げられた | 下に挙げたオプション |
-| `the files changed in this PR` | ファイル ← この PR で変更された | この PR で変更したファイル |
+| 書かれている形 | 読み方（訳） |
+| --- | --- |
+| `the value returned by this function` | 値 ← この関数に返された（この関数が返す値） |
+| `a file named .env` | ファイル ← .env と名付けられた（`.env` という名前のファイル） |
+| `the options listed below` | オプション ← 下に挙げられた（下に挙げたオプション） |
+| `the files changed in this PR` | ファイル ← この PR で変更された（この PR で変更したファイル） |
 
 日本語にするときは、「この PR で変更された」より「この PR で変更した」「この関数が返す」のように、する側から訳した方が自然なことが多い。意味は同じ。
 
@@ -136,7 +136,7 @@ exercises:
 
 過去分詞が 1 語だけなら、ふつうの形容詞と同じく名詞の **前** に置く。`by ~` や `in ~` などを連れて長くなると、名詞の **後ろ** に回る。
 
-| 1 語（名詞の前） | ほかの語を連れる（名詞の後ろ） |
+| 1 語なら前 | 語を連れたら後ろ |
 | --- | --- |
 | `the uploaded file`（アップロードされたファイル） | `the file uploaded by the user`（ユーザーがアップロードしたファイル） |
 | `the selected items`（選ばれた項目） | `the items selected in the list`（一覧で選んだ項目） |
