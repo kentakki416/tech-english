@@ -65,7 +65,7 @@ exercises:
       - ["Set", "the", "log", "level", "to", "error", "to", "keep", "the", "logs", "short."]
     hint_ja: "2 つの to の後ろに、名詞と動詞の原形のどちらが来るかで役割を分ける。「Set + 何を + to + 値」で先に文を作ってから、何のためにかを後ろに付ける。"
     explanation_ja: "Set the log level to error（ログのレベルを error にする）で文を作る。この to の後ろは設定の値の error で、前置詞の to（〜に）。その後ろに、何のためにかを to keep the logs short（ログを短く保つために）で付ける。こちらの to の後ろは動詞の原形 keep で、目的の to。"
-    mistake_ja: "2 つの to の置き場所を取り違えて、Set the logs to error to keep the log level short としやすい。英語の形は成り立つが、「ログのレベルを短く保つ」という違う意味になる。"
+    mistake_ja: "the log level と the logs を入れ替えて、Set the logs to error to keep the log level short としやすい。英語の形は成り立つが、「ログのレベルを短く保つ」という違う意味になる。"
   - key: too-slow-to-run
     type: fill_blank
     source: code_review
