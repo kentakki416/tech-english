@@ -108,7 +108,7 @@ exercises:
 
 ::example{#keys-issued-before}
 
-`that were issued before the date`（その日より前に発行された）が `Keys` を説明し、その中の `the date` に `on which the policy changed`（方針が変わった）がかかる。`on which` を戻すと `the policy changed on the date`。外側の説明は本体の動詞 `must be rotated` の手前で終わり、くくると `Keys must be rotated.` が残る。
+`that were issued before the date`（その日より前に発行された）が `Keys` を説明し、その中の `the date` に `on which the policy changed`（方針が変わった）がかかる。`on which` を戻すと `the policy changed on the date`。11-1 の `when` を使った `the date when the policy changed` と同じ意味で、かための文書では `on which` を使うことが多い。外側の説明は本体の動詞 `must be rotated` の手前で終わり、くくると `Keys must be rotated.` が残る。
 
 ## 手順のおさらい
 
