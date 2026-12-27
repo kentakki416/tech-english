@@ -6,6 +6,7 @@ import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
 import {
+  GrammarContentRepository,
   LearningRecordRepository,
   PassageRepository,
   ReadingAttemptRepository,
@@ -19,6 +20,7 @@ import { convertExpiredAttemptToResponse, convertInProgressAttemptToResponse, co
 
 export class AttemptDetailController {
   constructor(
+    private _grammarContentRepository: GrammarContentRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
@@ -56,6 +58,7 @@ export class AttemptDetailController {
       req.userId!,
       { attemptId: attempt.id, kind: "reading_submission" },
       {
+        grammarContentRepository: this._grammarContentRepository,
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,

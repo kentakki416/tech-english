@@ -48,6 +48,7 @@ const UNIT_TILE: CompletedPathTile = { is_unit_completed: true, key: "passive-vo
  * 埋まったマス（completedTiles）だけを変えた報酬を作る（連続日数と XP は固定）
  */
 const buildRewardsWithCompletedTiles = (completedTiles: CompletedPathTile[]): LearningActivityRewards => ({
+  level_up: null,
   path: { completed_tiles: completedTiles },
   streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
   weekly_mission: null,

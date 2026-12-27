@@ -99,6 +99,7 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
       })),
     },
   xp: {
+    level: { current: stats.xp.levelProgress.level, progress_xp: stats.xp.levelProgress.progressXp, remaining_xp: stats.xp.levelProgress.remainingXp },
     this_week: stats.xp.thisWeek,
     total: stats.xp.total,
   },

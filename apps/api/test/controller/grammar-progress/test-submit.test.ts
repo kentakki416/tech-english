@@ -127,6 +127,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
           },
         })),
         rewards: {
+          level_up: 2,
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
           weekly_mission: null,
@@ -158,7 +159,11 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       const res = await submitGrammarTest(token, buildSubmitRequestBody(0))
 
       expect(res.status).toBe(200)
+      /**
+       * 節 2 つの 20 XP（11 + 9。Lv 2）に、ユニットの完了を含む 30 XP を足して 50 XP になり、Lv 3 の境目にちょうど届く
+       */
       expect(res.body.rewards).toEqual({
+        level_up: 3,
         path: { completed_tiles: [ALPHA_TEST_TILE] },
         streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
         weekly_mission: null,

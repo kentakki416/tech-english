@@ -6,10 +6,12 @@ import {
   calculateStreakWithRescues,
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
+  calculateXpTotal,
   canEarnStreakRescue,
   countRemainingGrammarItems,
   createEmptyXpAward,
   findGrammarTileToFill,
+  findLevelUp,
   findRescuedDatesBefore,
   findStreakMilestone,
   findUnitsCompletedByTiles,
@@ -17,6 +19,7 @@ import {
   type GrammarActivity,
   isWeeklyMissionCompleted,
   type LearningPathCompletion,
+  listCompletedUnits,
   listStrandedTiles,
   mergeXpAwards,
   type PathActivityFacts,
@@ -78,6 +81,10 @@ export type LearningActivityStreakView = {
 }
 
 export type LearningActivityRewardsView = {
+  /**
+   * この活動で上がった先のレベル（2 つ以上上がったら一番上）。上がらなければ null
+   */
+  levelUp: number | null
   path: { completedTiles: CompletedTileView[] }
   streak: LearningActivityStreakView
   /**
@@ -88,6 +95,7 @@ export type LearningActivityRewardsView = {
 }
 
 type LearningActivityRewardsRepo = {
+  grammarContentRepository: GrammarContentRepository
   learningRecordRepository: LearningRecordRepository
   streakRescueRepository: StreakRescueRepository
   userRepository: UserRepository
@@ -164,7 +172,6 @@ type GrammarPathRecordDeps = {
 }
 
 type GrammarPathRewardsRepo = LearningActivityRewardsRepo & {
-  grammarContentRepository: GrammarContentRepository
   learningPathRepository: LearningPathRepository
 }
 
@@ -172,6 +179,14 @@ type ActivityOccurrence = {
   occurredAt: Date
   studyDate: string
   xp: XpAward
+}
+
+/**
+ * occurredAt は活動の時刻（記録に無い単語帳の答えなら null）
+ */
+type ResolvedActivityRewards = {
+  occurredAt: Date | null
+  rewards: Omit<LearningActivityRewardsView, "levelUp">
 }
 
 /**
@@ -248,18 +263,15 @@ const findWeeklyMissionCompletedBy = async (
 }
 
 /**
- * 活動 1 つの報酬（XP と連続学習日数）を返す。今日の最初の活動なら、連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
- * この活動で週のミッションを達成したなら、達成で救済が増えたかも返す（週は活動の学習日で決める）。
- * 長文の提出・文法の活動が記録に無ければ 404、単語帳の答えが無ければ XP 0 で返す。ユーザーが無ければ 401。
- * XP は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
- * 学習パスを読まないので、path.completedTiles はいつも空
+ * 活動 1 つの、レベルを除いた報酬（XP・連続学習日数・週のミッション）と活動の時刻を返す。
+ * 長文の提出・文法の活動が記録に無ければ 404、単語帳の答えが無ければ XP 0 で返す。ユーザーが無ければ 401
  */
-export const getLearningActivityRewards = async (
+const resolveActivityRewards = async (
   userId: number,
   activity: LearningActivity,
   repo: LearningActivityRewardsRepo,
   deps: { now: Date },
-): Promise<Result<LearningActivityRewardsView>> => {
+): Promise<Result<ResolvedActivityRewards>> => {
   const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
@@ -277,7 +289,10 @@ export const getLearningActivityRewards = async (
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates, today })
   const streakWithoutNotice: LearningActivityStreakView = { current: streakSummary.current, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] }
   if (!occurrence) {
-    return ok({ path: { completedTiles: [] }, streak: streakWithoutNotice, weeklyMission: null, xp: createEmptyXpAward() })
+    return ok({
+      occurredAt: null,
+      rewards: { path: { completedTiles: [] }, streak: streakWithoutNotice, weeklyMission: null, xp: createEmptyXpAward() },
+    })
   }
 
   const isFirstOfDay = occurrence.studyDate === today
@@ -299,7 +314,57 @@ export const getLearningActivityRewards = async (
     }
     : streakWithoutNotice
   const weeklyMission = await findWeeklyMissionCompletedBy(userId, activity, occurrence.studyDate, repo)
-  return ok({ path: { completedTiles: [] }, streak, weeklyMission, xp: occurrence.xp })
+  return ok({ occurredAt: occurrence.occurredAt, rewards: { path: { completedTiles: [] }, streak, weeklyMission, xp: occurrence.xp } })
+}
+
+/**
+ * until 以前（until ちょうどを含む）の記録から、累計 XP を stats の xp.total と同じ数え方（活動の XP とユニットの完了の XP）で数える
+ */
+const countXpTotalUntil = async (userId: number, until: Date, repo: LearningActivityRewardsRepo): Promise<number> => {
+  const [activityCounts, pathCompletions, pathUnits] = await Promise.all([
+    repo.learningRecordRepository.countXpActivitiesUntil(userId, until, PRIMARY_READ),
+    repo.learningRecordRepository.findPathCompletions(userId, PRIMARY_READ),
+    listLearningPathUnits(repo.grammarContentRepository),
+  ])
+  const completedUnits = listCompletedUnits({
+    progress: resolveLearningPathProgress({
+      completions: pathCompletions.filter((completion) => completion.completedAt.getTime() <= until.getTime()),
+      units: pathUnits,
+    }),
+  })
+  return calculateXpTotal({ ...activityCounts, completedUnitCount: completedUnits.length })
+}
+
+/**
+ * 時刻が occurredAt の活動で earnedXp を得たとき、その活動で上がった先のレベルを返す。上がらなければ null。
+ * 累計は活動の時刻までの記録で数える。活動が記録に無い（occurredAt が null）か、XP を得ていなければ数えずに null
+ */
+const findActivityLevelUp = async (
+  userId: number,
+  { earnedXp, occurredAt }: { earnedXp: number; occurredAt: Date | null },
+  repo: LearningActivityRewardsRepo,
+): Promise<number | null> => {
+  if (occurredAt === null || earnedXp === 0) return null
+  return findLevelUp({ earnedXp, totalXp: await countXpTotalUntil(userId, occurredAt, repo) })
+}
+
+/**
+ * 活動 1 つの報酬（XP と連続学習日数）を返す。今日の最初の活動なら、連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
+ * この活動で週のミッションを達成したなら、達成で救済が増えたかも返す（週は活動の学習日で決める）。この活動でレベルが上がったなら、上がった先のレベルも返す。
+ * 長文の提出・文法の活動が記録に無ければ 404、単語帳の答えが無ければ XP 0 で返す。ユーザーが無ければ 401。
+ * XP とレベルは保存せず記録から求める（レベルは活動の時刻までの記録で数える）ので、同じ活動について何度呼んでも同じ値を返す。連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
+ * 学習パスのマスを返さないので、path.completedTiles はいつも空
+ */
+export const getLearningActivityRewards = async (
+  userId: number,
+  activity: LearningActivity,
+  repo: LearningActivityRewardsRepo,
+  deps: { now: Date },
+): Promise<Result<LearningActivityRewardsView>> => {
+  const resolved = await resolveActivityRewards(userId, activity, repo, deps)
+  if (!resolved.ok) return resolved
+  const { occurredAt, rewards } = resolved.value
+  return ok({ ...rewards, levelUp: await findActivityLevelUp(userId, { earnedXp: rewards.xp.earned, occurredAt }, repo) })
 }
 
 /**
@@ -590,7 +655,8 @@ const findGrammarPathCompletedTiles = async (
 }
 
 /**
- * 文法の節の完了・章末テストの採点の報酬を返す。getLearningActivityRewards（XP・連続日数）に、この活動で埋めたマスと、終えたユニットごとの完了の XP（内訳の最後）を足す
+ * 文法の節の完了・章末テストの採点の報酬を返す。getLearningActivityRewards（XP・連続日数・週のミッション）に、この活動で埋めたマスと、終えたユニットごとの完了の XP（内訳の最後）を足し、
+ * ユニットの完了の XP を含めてレベルが上がったかを決める
  */
 export const getGrammarPathActivityRewards = async (
   userId: number,
@@ -598,9 +664,22 @@ export const getGrammarPathActivityRewards = async (
   repo: GrammarPathRewardsRepo,
   deps: { now: Date },
 ): Promise<Result<LearningActivityRewardsView>> => {
-  const rewards = await getLearningActivityRewards(userId, activity, repo, deps)
-  if (!rewards.ok) return rewards
-  const completedTiles = await findGrammarPathCompletedTiles(userId, activity, repo)
+  const resolved = await resolveActivityRewards(userId, activity, repo, deps)
+  if (!resolved.ok) return resolved
+  const { occurredAt, rewards } = resolved.value
+  /**
+   * 累計は埋めたマスに依らないので、マスと並べて数える（XP を得なかった活動でも数える）
+   */
+  const [completedTiles, totalXpUntilActivity] = await Promise.all([
+    findGrammarPathCompletedTiles(userId, activity, repo),
+    occurredAt === null ? null : countXpTotalUntil(userId, occurredAt, repo),
+  ])
   const unitCompletionXps = completedTiles.filter((tile) => tile.isUnitCompleted).map(() => calculateUnitCompletionXp())
-  return ok({ ...rewards.value, path: { completedTiles }, xp: mergeXpAwards([rewards.value.xp, ...unitCompletionXps]) })
+  const xp = mergeXpAwards([rewards.xp, ...unitCompletionXps])
+  return ok({
+    ...rewards,
+    levelUp: totalXpUntilActivity === null ? null : findLevelUp({ earnedXp: xp.earned, totalXp: totalXpUntilActivity }),
+    path: { completedTiles },
+    xp,
+  })
 }

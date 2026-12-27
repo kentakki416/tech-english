@@ -186,47 +186,11 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     range?: { from: string; to: string },
     options?: ReadOptions,
   ): Promise<XpActivityCounts> {
-    const reader = this._resolveReader(options)
-    const ranked = buildRankedSubmissions(reader, userId)
-    const isFirst = sql`${ranked.submissionRank} = 1`
-    const isRepeat = sql`${ranked.submissionRank} > 1`
-    const [[submissions], [reviews], [grammarSections], grammarTestRecords] = await Promise.all([
-      reader
-        .with(ranked)
-        .select({
-          firstCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isFirst}), 0)`.mapWith(Number),
-          firstSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isFirst})`.mapWith(Number),
-          repeatCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isRepeat}), 0)`.mapWith(Number),
-          repeatSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isRepeat})`.mapWith(Number),
-        })
-        .from(ranked)
-        .where(range ? and(gte(ranked.studyDate, range.from), lte(ranked.studyDate, range.to)) : undefined),
-      reader
-        .select({ reviewCount: count() })
-        .from(vocabularyReviews)
-        .where(
-          and(
-            buildReviewCondition(userId),
-            range ? gte(vocabularyReviews.studyDate, range.from) : undefined,
-            range ? lte(vocabularyReviews.studyDate, range.to) : undefined,
-          ),
-        ),
-      reader
-        .select({
-          completedCount: count(),
-          firstCorrectCount: sql<number>`coalesce(sum(${grammarSectionProgress.correctCount}), 0)`.mapWith(Number),
-        })
-        .from(grammarSectionProgress)
-        .where(buildCompletedGrammarSectionCondition(userId, range)),
-      this._findGrammarTestRecords(reader, userId),
-    ])
-    return {
-      grammarSections: { completedCount: grammarSections.completedCount, firstCorrectCount: grammarSections.firstCorrectCount },
-      grammarTests: countGrammarTestXpSources(summarizeGrammarTestSubmissions(grammarTestRecords), range),
-      readingFirstSubmissions: { correctCount: submissions.firstCorrectCount, submissionCount: submissions.firstSubmissionCount },
-      readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
-      vocabularyReviewCount: reviews.reviewCount,
-    }
+    return this._countXpActivities(this._resolveReader(options), userId, { range })
+  }
+
+  public async countXpActivitiesUntil(userId: number, until: Date, options?: ReadOptions): Promise<XpActivityCounts> {
+    return this._countXpActivities(this._resolveReader(options), userId, { until })
   }
 
   public async countWeeklyMissionActivities(
@@ -489,8 +453,8 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     }
   }
 
-  public async findPathCompletions(userId: number): Promise<PathCompletion[]> {
-    return this._db
+  public async findPathCompletions(userId: number, options?: ReadOptions): Promise<PathCompletion[]> {
+    return this._resolveReader(options)
       .select({ completedAt: learningPathCompletions.completedAt, tileKey: learningPathCompletions.tileKey })
       .from(learningPathCompletions)
       .where(eq(learningPathCompletions.userId, userId))
@@ -845,6 +809,70 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       .groupBy(vocabularyReviews.studyDate)
       .orderBy(asc(vocabularyReviews.studyDate))
     return rows.map((row) => ({ ...row, lastReviewedAt: convertUtcTimestampTextToDate(row.lastReviewedAt) }))
+  }
+
+  /**
+   * XP の元になる活動を数える。range は study_date（文法の節は完了した日）で、until は活動の時刻で絞る
+   */
+  private async _countXpActivities(
+    reader: DrizzleClient["$primary"],
+    userId: number,
+    filter: { range?: { from: string; to: string }; until?: Date },
+  ): Promise<XpActivityCounts> {
+    const { range, until } = filter
+    const ranked = buildRankedSubmissions(reader, userId)
+    const isFirst = sql`${ranked.submissionRank} = 1`
+    const isRepeat = sql`${ranked.submissionRank} > 1`
+    const [[submissions], [reviews], [grammarSections], grammarTestRecords] = await Promise.all([
+      reader
+        .with(ranked)
+        .select({
+          firstCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isFirst}), 0)`.mapWith(Number),
+          firstSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isFirst})`.mapWith(Number),
+          repeatCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isRepeat}), 0)`.mapWith(Number),
+          repeatSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isRepeat})`.mapWith(Number),
+        })
+        .from(ranked)
+        .where(
+          and(
+            range ? gte(ranked.studyDate, range.from) : undefined,
+            range ? lte(ranked.studyDate, range.to) : undefined,
+            until ? lte(ranked.submittedAt, until) : undefined,
+          ),
+        ),
+      reader
+        .select({ reviewCount: count() })
+        .from(vocabularyReviews)
+        .where(
+          and(
+            buildReviewCondition(userId),
+            range ? gte(vocabularyReviews.studyDate, range.from) : undefined,
+            range ? lte(vocabularyReviews.studyDate, range.to) : undefined,
+            until ? lte(vocabularyReviews.createdAt, until) : undefined,
+          ),
+        ),
+      reader
+        .select({
+          completedCount: count(),
+          firstCorrectCount: sql<number>`coalesce(sum(${grammarSectionProgress.correctCount}), 0)`.mapWith(Number),
+        })
+        .from(grammarSectionProgress)
+        .where(
+          and(
+            buildCompletedGrammarSectionCondition(userId, range),
+            until ? lte(grammarSectionProgress.completedAt, until) : undefined,
+          ),
+        ),
+      this._findGrammarTestRecords(reader, userId),
+    ])
+    const grammarTestRecordsUntil = until === undefined ? grammarTestRecords : grammarTestRecords.filter((record) => record.createdAt <= until)
+    return {
+      grammarSections: { completedCount: grammarSections.completedCount, firstCorrectCount: grammarSections.firstCorrectCount },
+      grammarTests: countGrammarTestXpSources(summarizeGrammarTestSubmissions(grammarTestRecordsUntil), range),
+      readingFirstSubmissions: { correctCount: submissions.firstCorrectCount, submissionCount: submissions.firstSubmissionCount },
+      readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
+      vocabularyReviewCount: reviews.reviewCount,
+    }
   }
 
   /**

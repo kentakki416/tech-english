@@ -92,6 +92,7 @@ export class AttemptSubmitController {
       req.userId!,
       { attemptId: submission.value.id, kind: "reading_submission" },
       {
+        grammarContentRepository: this._grammarContentRepository,
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,
