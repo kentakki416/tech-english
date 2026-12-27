@@ -22,7 +22,8 @@ const CAPTION_ID = "landing-board-caption"
 const EYEBROW_CLASS = defineClassNames("text-xs leading-none font-bold tracking-[0.08em] text-select tabular-nums")
 
 /**
- * ホームの次の 1 マスのカード（Panel の slab）と同じ地・枠・厚みで、小さく描く。三角はカードの右の縁から、現在地のマスの中心の高さを指す
+ * ホームの次の 1 マスのカード（Panel の slab）を小さく写す。Panel の内側の余白（p-5）では見本のカードの幅に収まらないので、地・枠・厚みを同じクラスで書く。
+ * 三角はカードの右の縁から、現在地のマスの中心の高さを指す
  */
 const NEXT_CARD_CLASS = defineClassNames("absolute z-20 rounded-card border border-line bg-surface p-3 shadow-slab after:absolute after:top-[45px] after:right-[-7.5px] after:size-3.5 after:rotate-45 after:border-t after:border-r after:border-line after:bg-surface after:content-['']")
 

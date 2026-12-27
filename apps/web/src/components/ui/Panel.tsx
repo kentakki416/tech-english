@@ -5,8 +5,7 @@ import { defineClassNames } from "@/libs/class-names"
 type PanelVariant = "flat" | "slab"
 
 /**
- * flat はふつうの説明のカード。slab はゲームの札で、面を平らにしたまま、枠と同じ色の厚みと遠くへ落ちる影で地から浮かせる。
- * 押せる物（面の光と明るい厚み）と形で見分けられるよう、slab に面の光は付けない
+ * flat はふつうの説明のカード、slab は地から浮いた押せないゲームの札。押せる物（面の光と明るい厚み）と形で見分けられるよう、slab に面の光は付けない
  */
 const VARIANT_CLASS: Record<PanelVariant, string> = defineClassNames({
   flat: "shadow-card",
