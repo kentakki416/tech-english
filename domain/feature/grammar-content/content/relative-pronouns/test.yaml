@@ -69,11 +69,11 @@ exercises:
     source: docs
     context_ja: 監視の通知の説明
     prompt_ja: "この文の that fail が説明している名詞はどれですか。"
-    sentence: "The owner of the services in the cluster that fail is notified by email."
+    sentence: "The owner of the services that fail in the cluster is notified by email."
     choices: ["The owner", "the cluster", "the services", "この文からは分からない"]
     answer: 2
-    explanation_ja: "説明の中の動詞 fail に -s が無いので、かかるのは複数の名詞。The owner と the cluster は 1 つで、かかるなら that fails になる。複数なのは the services だけで、落ちたサービスのオーナーにメールで知らせが届く。本体の動詞 is notified の主語は The owner。動詞の形で決まるので「分からない」ではない。"
-    mistake_ja: "that のすぐ前の the cluster にかかると思いやすい。説明は、すぐ前の名詞にかかるとは限らない。説明の中の動詞の形（fail か fails か）で、数の合う名詞を探す。"
+    explanation_ja: "説明の中の動詞 fail に -s が無いので、かかるのは複数の名詞。「The owner」は 1 つで、かかるなら that fails になる。複数なのは「the services」で、クラスタの中で落ちたサービスのオーナーに、メールで知らせが届く。「the cluster」は説明の中にある語（in the cluster：クラスタの中で）で、説明される名詞ではない。本体の動詞 is notified の主語は The owner。動詞の形で決まるので「分からない」ではない。"
+    mistake_ja: "本体の動詞 is notified の主語の The owner に、説明もかかると思いやすい。説明の中の動詞の形（fail か fails か）で、数の合う名詞を探す。"
   - key: api-keys-you-created
     type: reorder
     source: docs
