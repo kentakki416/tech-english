@@ -13,6 +13,7 @@ parts:
     title: 基礎編：文の骨組みとドキュメントの決まった形
   - chapters:
       - participle-modifiers
+      - relative-pronouns
       - relative-adverbs
     key: modifiers
     level: intermediate
