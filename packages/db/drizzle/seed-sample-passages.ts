@@ -368,9 +368,12 @@ const countEnglishWords = (blocks: PassageBlock[]): number =>
     .reduce((sum, text) => sum + text.split(/\s+/).filter((token) => WORD_CHARACTER_PATTERN.test(token)).length, 0)
 
 /**
- * サンプルの本文が同じ本文かを比べるハッシュを求める（@repo/passage-extractor の calculateContentHash と同じ）
+ * サンプルの本文を upsert するときの鍵にするハッシュを求める。@repo/passage-extractor の calculateContentHash とは形が違う
  */
 const calculateContentHash = (blocks: PassageBlock[]): string => {
+  /**
+   * 入れ済みのサンプルの `content_hash` カラムと同じ値にして二重に入れないため、ブロックの種類を含めない形のまま求める
+   */
   const normalizedText = blocks.map((block) => block.text).join(" ").replace(/\s+/g, " ").trim().toLowerCase()
   return createHash("sha256").update(normalizedText).digest("hex")
 }
