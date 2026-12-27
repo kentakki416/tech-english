@@ -1,7 +1,7 @@
 category: action-verbs
 title_ja: 動作の動詞
 description_ja: ドキュメントの手順・API の説明・レビューで「何をするか」を表す動詞。意味が一般の英語とほぼ同じで、訳語を知っていれば読める語を集めた（技術の文脈で意味がずれる動詞は「技術の文脈で意味がずれる語」へ）。
-status: draft
+status: published
 entries:
   - lemma: specify
     part_of_speech: 動詞

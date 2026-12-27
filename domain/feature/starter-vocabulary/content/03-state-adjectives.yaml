@@ -1,7 +1,7 @@
 category: state-adjectives
 title_ja: 状態の形容詞と副詞
 description_ja: 仕様・API の説明・レビューで、値やシステムの状態・性質を表す形容詞と副詞。必須か省略できるか、一時的か、壊れているか、などを読み取るのに要る語を集めた。
-status: draft
+status: published
 entries:
   - lemma: applicable
     part_of_speech: 形容詞

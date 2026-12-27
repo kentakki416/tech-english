@@ -1,7 +1,7 @@
 category: idioms
 title_ja: 決まった言い回し
 description_ja: 単語を 1 つずつ訳しても意味が取れない、まとまりで覚える言い回し。ドキュメント・Issue・チャットで決まり文句として出てくるものを集めた。
-status: draft
+status: published
 entries:
   - lemma: under the hood
     part_of_speech: 熟語

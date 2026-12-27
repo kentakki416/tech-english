@@ -1,7 +1,7 @@
 category: logic-connectors
 title_ja: 接続と論理の語
 description_ja: 条件・対比・理由・範囲・時点を表す接続詞・副詞・前置詞と、決まった組み合わせ。仕様の「どんなときに・どこまで」を読み違えないために要る語を集めた。
-status: draft
+status: published
 entries:
   - lemma: otherwise
     part_of_speech: 副詞
