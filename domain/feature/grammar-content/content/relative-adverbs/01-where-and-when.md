@@ -69,7 +69,7 @@ exercises:
     type: fill_blank
     source: docs
     context_ja: ログの設定の説明
-    prompt_ja: "空所に入る 1 語を入れてください。"
+    prompt_ja: "「ログのファイルを書き込むディレクトリを LOG_DIR に設定してください。」という意味になるように、空所に 1 語を入れてください。"
     sentence: "Set `LOG_DIR` to the directory ____ the log files should be written."
     accepted: ["where"]
     hint_ja: "空所の後ろの `the log files should be written` に、主語か「何を」が欠けているかを見る。欠けていなければ、前の `the directory` が説明の中の何に当たるかを考える。"
