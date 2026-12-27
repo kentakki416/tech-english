@@ -320,6 +320,8 @@ Tailwind の既定の `rounded-lg`（8px）などは今 55 か所で使ってい
 
 光（`shadow-glow-primary*` と `highlight-glow` のキーフレーム）は `color-mix` で `--color-primary` から作る。主色を変えるときに `--color-primary` の 1 か所で済むようにするため。不透明度は初期値で、画面で強すぎれば下げる。
 
+押せる物と押せない立体の札の影（`shadow-pressable`・`shadow-pressable-pressed`・`shadow-slab`）は M10 で足し、上の `shadow-lip-*` とボタン・選択肢のその場の厚み（`--lip`・`--lip-color`）を置き換える。値と決まりの正本は [game-3d-direction.md](game-3d-direction.md) の (c) で、ここには写さない。
+
 ### 間隔
 
 Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 16 / 20 / 24 / 32 / 48 / 64px。カードの内側は 20px、カードどうしは 16px、節どうしは 48〜56px。
@@ -337,6 +339,8 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | `ease-out-soft` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 出てくる動き（今の `lamp-on` などと同じ） |
 | `ease-back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | はねて止まる動き（着地、ポップ） |
 | `ease-travel` | `cubic-bezier(0.45, 0, 0.55, 1)` | 場所の移動（ジャンプの横の動き） |
+
+押せる物を離したときの戻り（180ms の `ease-spring`。ボードのマスは `ease-back`）は M10 で足す。値は [game-3d-direction.md](game-3d-direction.md) の (c)。
 
 学習パスの演出の時間は [learning-path-motion.md](learning-path-motion.md) に書く。`prefers-reduced-motion: reduce` のときは、移動・拡大・ループする動きを止め、200ms 以下の色と不透明度の切り替えだけにする。
 
