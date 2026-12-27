@@ -31,13 +31,18 @@ const isColonContinuation = (block: ConvertedBlock | undefined): boolean => {
 
 /**
  * 末尾が「:」なのに後ろに続くブロックが無い（次が本文に残さなかった内容の印・段落・項目の見出しでない見出し・文書の終わり）ブロックを直す。
- * 段落は最後の文を落とし（1 文だけなら段落ごと落とす）、箇条書きの項目・引用は項目の中身を残すため「:」を「.」にする。
- * 「Used by Pydantic:」のように「:」の段落が続く形のため、後ろから順に直し、直した後の次のブロックで判定する
+ * 段落は最後の文を落とし（1 文だけなら段落ごと落とす）、箇条書きの項目・引用は「:」を「.」にする。後ろから順に、直した後の次のブロックで判定する
  */
 const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] =>
+  /**
+   * 「Used by Pydantic:」のように「:」の段落が続く形では、後ろの段落を直した結果で前の段落の続きの有無が決まるため、後ろから直す
+   */
   blocks.reduceRight<ConvertedBlock[]>((fixedBlocks, block) => {
     if (block.type === "omitted" || block.type === "code" || block.type === "heading") return [block, ...fixedBlocks]
     if (!DANGLING_COLON_PATTERN.test(block.text) || isColonContinuation(fixedBlocks[0])) return [block, ...fixedBlocks]
+    /**
+     * 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」だけを直す
+     */
     if (block.type !== "paragraph") return [{ ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }, ...fixedBlocks]
     const text = removeLastSentence(block.text)
     return text ? [{ ...block, text }, ...fixedBlocks] : fixedBlocks

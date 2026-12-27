@@ -172,7 +172,7 @@ const isLinkOnly = (nodes: PhrasingContent[]): boolean => {
   if (!nodes.some(hasLink)) return false
   const textWithoutLinks = normalizeProseText(nodes.map(convertInlineToTextWithoutLinks).join(""))
   if (LINK_LABEL_PATTERN.test(textWithoutLinks)) return true
-  if (/[A-Za-z0-9]/.test(textWithoutLinks)) return false
+  if (WORD_CHARACTER_PATTERN.test(textWithoutLinks)) return false
   /**
    * 文をまるごとリンクにした項目（「[Consider using external Secret store providers](…).」）は、移動のためのリンクの一覧でなく本文の一部なので残す
    */
@@ -231,10 +231,12 @@ const hasImageContent = (node: Paragraph): boolean => node.children.some(isImage
 const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
 
 /**
- * 段落を本文に残さないか（画像の無いリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する。
- * ショートコードの値は分からないので、埋めずに段落ごと落とす
+ * 段落を本文に残さないか（画像の無いリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する
  */
 const isDiscardedParagraph = (node: Paragraph): boolean =>
+  /**
+   * ショートコードの値は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
+   */
   (!hasImageContent(node) && isLinkOnly(node.children)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
 
 /**
