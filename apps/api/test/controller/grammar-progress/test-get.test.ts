@@ -63,7 +63,7 @@ describe("GET /api/grammar-progress/tests/:chapter_key", () => {
           results: EXERCISE_KEYS.map((key, index) => ({
             answer: { choice_index: index < 1 ? 0 : 1, type: "choice" },
             exercise_key: key,
-            result: { correct_answer: { choice_index: 0, type: "choice" }, explanation_ja: `${key} の解説`, is_correct: index < 1, mistake_ja: `${key} のよくある間違い` },
+            result: { correct_answer: { choice_index: 0, type: "choice" }, explanation_ja: `${key} の解説`, is_correct: index < 1, mistake_ja: `${key} のよくある間違い`, other_answers: [] },
           })),
           submitted_at: expect.any(String),
         },

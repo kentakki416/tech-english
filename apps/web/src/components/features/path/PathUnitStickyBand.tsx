@@ -1,5 +1,5 @@
+import { PathUnitProgressBar } from "@/components/features/path/PathUnitProgressBar"
 import { ButtonLink } from "@/components/ui/Button"
-import { ProgressBar } from "@/components/ui/ProgressBar"
 import { buildGrammarChapterHref } from "@/features/grammar/grammar-toc"
 import type { LearningPathUnit } from "@/features/path/path-labels"
 import { defineClassNames } from "@/libs/class-names"
@@ -31,15 +31,14 @@ export function PathUnitStickyBand({
     <div aria-hidden className={`${BAND_CLASS} ${isShown ? "" : HIDDEN_CLASS} ${isCelebrating ? "ring-primary after:opacity-100" : "ring-select/25 after:opacity-0"}`} inert={!isShown}>
       <p className="shrink-0 font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">
         ユニット {unit.order}
-        {completedTileCount === tileCount && <span className="ml-1 text-primary">✓</span>}
       </p>
       <p className="min-w-0 flex-1 truncate text-sm leading-normal font-bold text-fg">{unit.title}</p>
       {/**
         * 進みの数はバーの上に重ねて、375px でも章の名前に 80px を残す
         */}
-      <div className="grid w-12 shrink-0 gap-1 text-center text-xs leading-none text-fg-muted">
+      <div className="grid w-13.5 shrink-0 gap-1 text-center text-xs leading-none text-fg-muted sm:w-20">
         <span className="tabular-nums">{completedTileCount} / {tileCount}</span>
-        <ProgressBar label={`ユニット ${unit.order} の進み具合`} size="sm" value={completedTileCount / Math.max(tileCount, 1)} />
+        <PathUnitProgressBar completedTileCount={completedTileCount} isCelebrating={isCelebrating} unit={unit} />
       </div>
       <ButtonLink className="shrink-0" href={buildGrammarChapterHref(unit.chapter_key)} size="sm" tabIndex={-1} variant="secondary">文法ガイド</ButtonLink>
     </div>

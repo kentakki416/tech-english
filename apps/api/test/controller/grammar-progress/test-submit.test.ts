@@ -124,6 +124,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
             explanation_ja: `${key} の解説`,
             is_correct: index < 7,
             mistake_ja: `${key} のよくある間違い`,
+            other_answers: [],
           },
         })),
         rewards: {

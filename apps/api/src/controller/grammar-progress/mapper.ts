@@ -8,10 +8,10 @@ import type {
   GrammarTestResultItemResponse,
 } from "@repo/api-schema"
 import {
-  findGrammarCorrectAnswer,
   type GrammarAnswer,
   type GrammarCatalogExercise,
   type GrammarSectionCompletion,
+  resolveGrammarCorrectAnswers,
 } from "@repo/domain"
 
 import type { GrammarTestResultItem } from "../../lib/grammar-test"
@@ -47,14 +47,27 @@ export const convertGrammarAnswerFromRequest = (answer: GrammarAnswerResponse): 
 }
 
 /**
- * 確認問題の採点の結果を API のレスポンスの形にする。正しい答え・解説・よくある間違いは今の中身から作り、is_correct は渡された答えた時点の正誤にする
+ * 確認問題の答えと採点の結果を API のレスポンスの形にする。正しい答え・ほかの答え方・解説・よくある間違いは今の中身と答えから作り、
+ * is_correct は渡された答えた時点の正誤にする
  */
-export const convertGrammarAnswerResultToResponse = (exercise: GrammarCatalogExercise, isCorrect: boolean): GrammarAnswerResultResponse => ({
-  correct_answer: convertGrammarAnswerToResponse(findGrammarCorrectAnswer(exercise)),
-  explanation_ja: exercise.explanationJa,
-  is_correct: isCorrect,
-  mistake_ja: exercise.mistakeJa,
-})
+export const convertGrammarAnswerResultToResponse = ({
+  answer,
+  exercise,
+  isCorrect,
+}: {
+  answer: GrammarAnswer
+  exercise: GrammarCatalogExercise
+  isCorrect: boolean
+}): GrammarAnswerResultResponse => {
+  const { correctAnswer, otherAnswers } = resolveGrammarCorrectAnswers({ answer, exercise, isCorrect })
+  return {
+    correct_answer: convertGrammarAnswerToResponse(correctAnswer),
+    explanation_ja: exercise.explanationJa,
+    is_correct: isCorrect,
+    mistake_ja: exercise.mistakeJa,
+    other_answers: otherAnswers.map(convertGrammarAnswerToResponse),
+  }
+}
 
 /**
  * 節を完了できるかと、まだ答えていない・正解し直す確認問題のキーを API のレスポンスの形にする
@@ -76,7 +89,7 @@ export const convertGrammarSectionProgressToResponse = (view: GrammarSectionProg
     exercise_key: item.exercise.key,
     first_is_correct: item.firstIsCorrect,
     last_answer: convertGrammarAnswerToResponse(item.lastAnswer),
-    last_result: convertGrammarAnswerResultToResponse(item.exercise, item.lastIsCorrect),
+    last_result: convertGrammarAnswerResultToResponse({ answer: item.lastAnswer, exercise: item.exercise, isCorrect: item.lastIsCorrect }),
   })),
   section_key: view.sectionKey,
 })
@@ -108,7 +121,7 @@ export const convertGrammarProgressToResponse = (view: GrammarProgressView): Get
 export const convertGrammarTestResultItemToResponse = (item: GrammarTestResultItem): GrammarTestResultItemResponse => ({
   answer: convertGrammarAnswerToResponse(item.answer),
   exercise_key: item.exercise.key,
-  result: convertGrammarAnswerResultToResponse(item.exercise, item.isCorrect),
+  result: convertGrammarAnswerResultToResponse(item),
 })
 
 /**

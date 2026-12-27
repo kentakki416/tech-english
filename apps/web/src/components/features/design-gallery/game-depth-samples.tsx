@@ -7,7 +7,7 @@ import { TILE_PRESSABLE_CLASS, TILE_STATE_CLASS } from "@/components/features/pa
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import { Button } from "@/components/ui/Button"
 import { FACE_LIGHT_CLASS } from "@/components/ui/pressable-class-name"
-import { convertProgressToPercent } from "@/components/ui/progress-percent"
+import { ProgressBar } from "@/components/ui/ProgressBar"
 import { defineClassNames } from "@/libs/class-names"
 
 import type { EffectSample } from "./effect-samples"
@@ -107,54 +107,15 @@ function TileSamples() {
 const PROGRESS_STEP_COUNT = 5
 
 /**
- * 板に彫り込んだ形。暗く彫り、下の縁にだけ細い光を入れる。進みのバーの溝と、右端の着く先の受け皿に使う
- */
-const ENGRAVED_CLASS = defineClassNames("bg-canvas shadow-[inset_0_3px_4px_rgb(0_0_0/0.6),0_1px_0_rgb(255_255_255/0.06)]")
-
-const PROGRESS_TRACK_CLASS = defineClassNames(`relative h-5 flex-1 rounded-full ${ENGRAVED_CLASS}`)
-
-/**
- * 値の棒は、面の光・下の縁の濃い黄緑・上の光の筋（before）で丸い管に見せ、先の端（after）を光らせる
- */
-const PROGRESS_FILL_CLASS = defineClassNames(`absolute inset-y-0 left-0 rounded-full bg-primary ${FACE_LIGHT_CLASS.bright} shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_rgb(255_255_255/0.55)] transition-[width] duration-[600ms] ease-out-soft motion-reduce:transition-none before:absolute before:inset-x-2 before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:absolute after:top-1/2 after:right-1 after:size-2.5 after:-translate-y-1/2 after:rounded-full after:bg-primary-bright after:shadow-glow-primary-sm`)
-
-/**
- * 進みのバーの右端の着く先。押せないので立体にせず、溝と同じく彫り込んだ受け皿にする
- */
-const PROGRESS_GOAL_CLASS = defineClassNames("relative grid size-10 shrink-0 place-items-center rounded-full")
-
-/**
- * 着くまでは暗い受け皿に灰色の星、着いたら受け皿が黄緑に灯る（彫り込みの内側の影は残す）
- */
-const PROGRESS_GOAL_STATE_CLASS: Record<"done" | "waiting", string> = defineClassNames({
-  done: "bg-primary text-on-primary shadow-[inset_0_3px_4px_rgb(0_0_0/0.3),0_1px_0_rgb(255_255_255/0.06)] before:absolute before:inset-0 before:-z-10 before:rounded-full before:shadow-glow-primary",
-  waiting: `${ENGRAVED_CLASS} text-fg-faint`,
-})
-
-/**
- * 進みのバーを 5 マスで 1 マスずつ進める。右端に着くと受け皿が灯り、光の粒が出る
+ * 本物の進みのバー（lg）を 5 マスで 1 マスずつ進める。右端に着くと受け皿が灯り、光の粒が出る
  */
 function ProgressSample() {
   const [stepCount, setStepCount] = useState(1)
   const isDone = stepCount === PROGRESS_STEP_COUNT
-  const percent = convertProgressToPercent(stepCount / PROGRESS_STEP_COUNT)
 
   return (
     <div className="grid gap-4">
-      <div className="isolate flex items-center gap-3">
-        <div aria-label="ユニットの進み" aria-valuemax={100} aria-valuemin={0} aria-valuenow={percent} className={PROGRESS_TRACK_CLASS} role="progressbar">
-          {/**
-            * 幅が 0 でも先の端の光（after）は溝の左に出るので、0 のときは棒ごと見せない
-            */}
-          <span className={`${PROGRESS_FILL_CLASS} ${percent === 0 ? "opacity-0" : ""}`} style={{ width: `${percent}%` }} />
-        </div>
-        <span className={`${PROGRESS_GOAL_CLASS} ${PROGRESS_GOAL_STATE_CLASS[isDone ? "done" : "waiting"]}`}>
-          <PathTileIcon className="size-5" name="star" />
-          <span className="absolute top-1/2 left-1/2">
-            <LightBurst isPlaying={isDone} scale={0.45} />
-          </span>
-        </span>
-      </div>
+      <ProgressBar goal={{ icon: <PathTileIcon name="star" />, isBursting: isDone }} label="ユニットの進み" size="lg" value={stepCount / PROGRESS_STEP_COUNT} />
       <div className="flex items-center gap-3">
         <Button size="sm" variant="secondary" onClick={() => setStepCount(count => (count === PROGRESS_STEP_COUNT ? 0 : count + 1))}>
           {isDone ? "最初から" : "1 マス進める"}

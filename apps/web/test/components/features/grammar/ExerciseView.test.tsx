@@ -51,6 +51,7 @@ const FEEDBACK: ExerciseFeedback = {
     explanation_ja: "エラーは投げられる側",
     is_correct: false,
     mistake_ja: "throws は能動態",
+    other_answers: [],
   },
 }
 
@@ -112,6 +113,35 @@ describe("ExerciseView", () => {
       expect(screen.getByRole("status").textContent).toContain("不正解。正しい答えは B is thrown です")
       expect(screen.getByText("throws は能動態")).toBeTruthy()
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
+    })
+
+    it("ほかの答え方があれば、正しい答えの下に「 ／ 」で区切って英文として出し、読み上げには「・」でつないで続ける", () => {
+      renderView({
+        exercise: FILL_BLANK,
+        feedback: {
+          answer: { text: "can't", type: "fill_blank" },
+          exerciseKey: "handler-called",
+          phase: "first_pass",
+          result: {
+            correct_answer: { text: "can't", type: "fill_blank" },
+            explanation_ja: "否定の解説",
+            is_correct: true,
+            mistake_ja: "否定のよくある間違い",
+            other_answers: [{ text: "cannot", type: "fill_blank" }, { text: "can not", type: "fill_blank" }],
+          },
+        },
+      })
+
+      expect(screen.getByText("ほかの答え方：").parentElement?.textContent).toBe("ほかの答え方：cannot ／ can not")
+      expect(screen.getByText("cannot ／ can not").closest("[lang=en]")).toBeTruthy()
+      expect(screen.getByRole("status").textContent).toBe("正解。正しい答えは can't です。ほかの答え方は cannot・can not です")
+    })
+
+    it("ほかの答え方が無ければ、その行を出さず、読み上げも正しい答えで終える", () => {
+      renderView({ feedback: FEEDBACK })
+
+      expect(screen.queryByText("ほかの答え方：")).toBeNull()
+      expect(screen.getByRole("status").textContent).toBe("不正解。正しい答えは B is thrown です")
     })
 
     it("正誤の帯が出たら、「次へ」ではなく、「次へ」から帯の下端までの区画をスクロールで入れる", () => {

@@ -1,11 +1,13 @@
 import {
   GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN,
   type GrammarAnswerResponse,
+  type GrammarAnswerResultResponse,
   grammarAnswerSchema,
   type GrammarPublicExercise,
 } from "@repo/api-schema"
 
 import { formatChoiceLetter } from "@/libs/format"
+import { splitInlineCode } from "@/libs/inline-code"
 
 import type { ExerciseFeedback } from "./exercise-flow"
 
@@ -23,6 +25,11 @@ const WIDE_CHARACTER_PATTERN = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\
 const MIN_FILL_BLANK_INPUT_SIZE = 12
 
 const MAX_LISTED_JAPANESE_CHARACTERS = 3
+
+/**
+ * 並べ替えの答えは文なので、「・」でつなぐと前の文の終わりと次の文の始まりが続けて読めてしまう。前後に空白を入れて文の間をはっきり空ける
+ */
+const OTHER_GRAMMAR_ANSWERS_SEPARATOR = " ／ "
 
 export type SentenceAroundBlank = {
   after: string
@@ -219,6 +226,58 @@ export const describeGrammarAnswer = ({
   case "reorder":
     return joinReorderTokens(answer.tokens)
   }
+}
+
+/**
+ * ほかの答え方を、答えごとに表示の文にして返す
+ */
+const listOtherGrammarAnswerTexts = ({
+  choiceOrder,
+  exercise,
+  otherAnswers,
+}: {
+  choiceOrder: readonly number[]
+  exercise: GrammarPublicExercise
+  otherAnswers: readonly GrammarAnswerResponse[]
+}): string[] => otherAnswers.map(answer => describeGrammarAnswer({ answer, choiceOrder, exercise }))
+
+/**
+ * 画面に出すほかの答え方の文を、答えの間を OTHER_GRAMMAR_ANSWERS_SEPARATOR で区切って返す。ほかの答え方が無ければ null
+ */
+export const describeOtherGrammarAnswers = (input: Parameters<typeof listOtherGrammarAnswerTexts>[0]): string | null => {
+  const otherAnswerTexts = listOtherGrammarAnswerTexts(input)
+  return otherAnswerTexts.length === 0 ? null : otherAnswerTexts.join(OTHER_GRAMMAR_ANSWERS_SEPARATOR)
+}
+
+/**
+ * 教材の文から、インラインコードを囲むバッククォートを外した文字を返す
+ */
+const removeInlineCodeMarks = (text: string): string => splitInlineCode(text).map(part => part.text).join("")
+
+/**
+ * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける。
+ * 正しい答えとほかの答え方からは、インラインコードを囲むバッククォートを外す
+ */
+export const describeAnswerResultAnnouncement = ({
+  choiceOrder,
+  exercise,
+  result,
+}: {
+  choiceOrder: readonly number[]
+  exercise: GrammarPublicExercise
+  result: GrammarAnswerResultResponse
+}): string => {
+  /**
+   * 画面では GrammarInlineText がバッククォートをコードの見た目にするが、読み上げの文に残ると記号の名前として読まれうるので外す
+   */
+  const correctAnswerText = removeInlineCodeMarks(describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise }))
+  const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${correctAnswerText} です`
+  const otherAnswerTexts = listOtherGrammarAnswerTexts({ choiceOrder, exercise, otherAnswers: result.other_answers }).map(removeInlineCodeMarks)
+  if (otherAnswerTexts.length === 0) return resultSentence
+  /**
+   * 画面の区切りの「／」は読み上げで記号の名前として読まれうるので、読み上げは「・」でつなぐ
+   */
+  return `${resultSentence}。ほかの答え方は ${otherAnswerTexts.join("・")} です`
 }
 
 export type ChoiceBlankTone = "correct" | "open" | "wrong"

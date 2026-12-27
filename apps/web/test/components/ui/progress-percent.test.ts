@@ -7,6 +7,11 @@ describe("convertProgressToPercent", () => {
       expect(convertProgressToPercent(0)).toBe(0)
       expect(convertProgressToPercent(1)).toBe(100)
     })
+
+    it("1 に届くまでは、丸めると 100 になる値でも 99 で止める", () => {
+      expect(convertProgressToPercent(209 / 210)).toBe(99)
+      expect(convertProgressToPercent(0.999)).toBe(99)
+    })
   })
 
   describe("異常系", () => {
