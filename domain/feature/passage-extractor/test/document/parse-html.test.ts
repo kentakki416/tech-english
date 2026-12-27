@@ -147,16 +147,27 @@ describe("parseHtml", () => {
       ["リンクで包んだ画像", "<a href=\"/diagram.png\"><img src=\"/diagram.png\" alt=\"\"></a>"],
       ["図", "<figure><img src=\"/diagram.png\" alt=\"\"><figcaption>FIG 1 A diagram</figcaption></figure>"],
       ["画像の無い図", "<figure><div>Score against tokens</div><figcaption>FIG 1 A chart</figcaption></figure>"],
-    ])("「:」で終わる段落の後ろの%sを捨てたら、末尾の「:」を「.」にする", (_, dropped) => {
+    ])("「:」で終わる段落の後ろの%sを捨てたら、後ろにコードが続いてもその段落を落とす", (_, dropped) => {
       const { root } = parseHtml(
-        `<main><p>For example:</p>${dropped}<p>Next.</p></main>`,
+        `<main><p>For example:</p>${dropped}<pre><code>npm run build</code></pre></main>`,
         { contentSelector: "main", excludeSelectors: [], url: "https://docs.example.dev/" },
       )
 
-      expect(convertMdastToBlocks(root)).toEqual([
-        { text: "For example.", type: "paragraph" },
-        { text: "Next.", type: "paragraph" },
-      ])
+      expect(convertMdastToBlocks(root)).toEqual([{ text: "npm run build", type: "code" }])
+    })
+  })
+
+  describe("mermaid", () => {
+    it.each([
+      ["pre", "<pre class=\"mermaid\">graph TD; a --> b</pre>"],
+      ["div", "<div class=\"mermaid\">graph TD; a --> b</div>"],
+    ])("class が mermaid の %s を図として除き、手前の「:」で終わる段落も落とす", (_, mermaid) => {
+      const { root } = parseHtml(
+        `<main><p>The flow looks like this:</p>${mermaid}<p>Each step runs once.</p></main>`,
+        { contentSelector: "main", excludeSelectors: [], url: "https://docs.example.dev/" },
+      )
+
+      expect(convertMdastToBlocks(root)).toEqual([{ text: "Each step runs once.", type: "paragraph" }])
     })
   })
 

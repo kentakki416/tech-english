@@ -96,9 +96,9 @@ const mergeShortUnits = (units: Unit[]): Unit[] => {
 }
 
 /**
- * 切り分けにだけ使う見出しの深さを除いて、保存する形のブロックにする
+ * 切り分けと跡の判定にだけ使う見出しの深さと項目の見出しの印を除いて、保存する形のブロックにする
  */
-const convertToPassageBlock = ({ headingDepth: _headingDepth, ...block }: DocumentBlock): PassageBlock => block
+const convertToPassageBlock = ({ headingDepth: _headingDepth, isListItemLabel: _isListItemLabel, ...block }: DocumentBlock): PassageBlock => block
 
 /**
  * 本文候補のタイトルを決める。塊の中の最初の見出し → 節の見出し → 文書のタイトルの順。
@@ -119,7 +119,10 @@ const buildChunkTitle = (unit: Unit, firstHeadingText: string | undefined, docum
  */
 const buildChunk = (unit: Unit, documentTitle: string): PassageChunk => {
   const blocks = unit.blocks.map(convertToPassageBlock)
-  const firstHeading = blocks.find((block) => block.type === "heading")
+  /**
+   * 項目の見出し（「Details」など）は同じ文書に何度も出て、題にすると同じ題の塊が並ぶため、題に使わない
+   */
+  const firstHeading = unit.blocks.find((block) => block.type === "heading" && block.isListItemLabel !== true)
   return {
     blocks,
     contentHash: calculateContentHash(blocks),

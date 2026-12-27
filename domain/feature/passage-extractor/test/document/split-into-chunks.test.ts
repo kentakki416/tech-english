@@ -1,4 +1,5 @@
 import { calculateContentHash } from "../../src/document/content-hash"
+import type { DocumentBlock } from "../../src/document/convert-mdast-to-blocks"
 import { splitIntoChunks } from "../../src/document/split-into-chunks"
 
 import { buildHeading, buildParagraph, buildSection } from "./helpers"
@@ -86,6 +87,20 @@ describe("splitIntoChunks", () => {
       const chunks = splitIntoChunks(blocks, DOCUMENT_TITLE)
 
       expect(chunks.map(({ title }) => title)).toEqual(["Long", "Detail"])
+    })
+
+    it("分けた後ろの塊の最初の見出しが箇条書きの項目の見出しなら、それを使わずに節の見出しに番号を付けたものをタイトルにする", () => {
+      const blocks = [
+        buildHeading("Long", 2),
+        buildParagraph(599),
+        { isListItemLabel: true, text: "Details", type: "heading" },
+        buildParagraph(100),
+      ] satisfies DocumentBlock[]
+
+      const chunks = splitIntoChunks(blocks, DOCUMENT_TITLE)
+
+      expect(chunks.map(({ title }) => title)).toEqual(["Long", "Long (2)"])
+      expect(chunks[1]?.blocks[0]).toStrictEqual({ text: "Details", type: "heading" })
     })
 
     it("塊のブロックは headingDepth を落とした PassageBlock で、contentHash は塊のブロックのハッシュ", () => {

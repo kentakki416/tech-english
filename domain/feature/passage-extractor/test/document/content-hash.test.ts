@@ -17,8 +17,8 @@ describe("calculateContentHash", () => {
       expect(reformatted).toBe(original)
     })
 
-    it("正規化したテキストの SHA-256 を 16 進数で返す", () => {
-      const expected = createHash("sha256").update("hello world").digest("hex")
+    it("ブロックごとの種類と正規化したテキストを改行でつないだものの SHA-256 を 16 進数で返す", () => {
+      const expected = createHash("sha256").update("heading:hello\nparagraph:world").digest("hex")
 
       expect(calculateContentHash([{ text: "Hello", type: "heading" }, { text: "World", type: "paragraph" }])).toBe(expected)
     })
@@ -30,6 +30,15 @@ describe("calculateContentHash", () => {
       const changed = calculateContentHash([{ text: "State lets a component forget.", type: "paragraph" }])
 
       expect(changed).not.toBe(original)
+    })
+
+    it("テキストが同じでも、ブロックの種類か区切りが違えば別の値になる", () => {
+      const joined = calculateContentHash([{ text: "Details The hook runs once.", type: "list_item" }])
+      const split = calculateContentHash([{ text: "Details", type: "heading" }, { text: "The hook runs once.", type: "paragraph" }])
+      const retyped = calculateContentHash([{ text: "Details The hook runs once.", type: "paragraph" }])
+
+      expect(split).not.toBe(joined)
+      expect(retyped).not.toBe(joined)
     })
   })
 })

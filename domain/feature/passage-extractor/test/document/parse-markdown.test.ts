@@ -149,13 +149,50 @@ describe("parseMarkdown", () => {
     it.each([
       [".md", false],
       [".mdx", true],
-    ])("%s の自己終了のコンポーネントも捨てた内容に数え、手前の「:」で終わる段落を「.」にする", (_, isMdx) => {
-      const source = "Look at this:\n\n<Diagram name=\"copies\" />\n\nNext.\n"
+    ])("%s の自己終了のコンポーネントも捨てた内容に数え、後ろにコードが続いても手前の「:」で終わる段落を落とす", (_, isMdx) => {
+      const source = "Look at this:\n\n<Diagram name=\"copies\" />\n\n```js\nconst a = 1\n```\n"
 
-      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx }).root)).toEqual([
-        { text: "Look at this.", type: "paragraph" },
-        { text: "Next.", type: "paragraph" },
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx }).root)).toEqual([{ lang: "js", text: "const a = 1", type: "code" }])
+    })
+
+    it("1 行の Hugo の図を除いた所とみなし、すぐ後の図を指す文を落とす", () => {
+      const source = [
+        "A cluster has a control plane and nodes.",
+        "",
+        "{{< figure src=\"/images/cluster.svg\" alt=\"The parts of a cluster\" caption=\"Figure 1\" >}}",
+        "",
+        "The diagram in Figure 1 shows one example. The real layout can vary.",
+      ].join("\n")
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "A cluster has a control plane and nodes.", type: "paragraph" },
+        { text: "The real layout can vary.", type: "paragraph" },
       ])
+    })
+
+    it("Hugo の mermaid の図の定義を、本文の段落とコードに入れない", () => {
+      const source = "The autoscaler talks to two systems.\n\n{{< mermaid >}}\ngraph TD\n    na[Autoscaler]\n\n    na --> |reads Pods|k8s\n{{</ mermaid >}}\n\n### Implementations\n\nTwo autoscalers exist.\n"
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "The autoscaler talks to two systems.", type: "paragraph" },
+        { headingDepth: 3, text: "Implementations", type: "heading" },
+        { text: "Two autoscalers exist.", type: "paragraph" },
+      ])
+    })
+
+    it.each([
+      ["空行を挟まない", "{{< figure src=\"/images/cluster.svg\" >}}\nKeep this paragraph."],
+      ["空行を挟む", "{{< figure src=\"/images/cluster.svg\" >}}\n\nKeep this paragraph."],
+    ])("1 行の Hugo の図のすぐ下の本文を、%sときも残す", (_, source) => {
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "Keep this paragraph.", type: "paragraph" },
+      ])
+    })
+
+    it("閉じの無い Hugo の mermaid の後ろの見出しと本文を残す", () => {
+      const source = "{{< mermaid >}}\ngraph TD\n\n## Next\n\nKeep this paragraph.\n"
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toContainEqual({ text: "Keep this paragraph.", type: "paragraph" })
     })
 
     it("frontmatter の title が文字列でなければ最初の h1 をタイトルにする", () => {

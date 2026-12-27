@@ -50,6 +50,36 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "The scheduler assigns Pods to nodes, and the kubelet runs them.", type: "paragraph" }])
     })
 
+    it.each([
+      ["語にくっついた値", "If you need the images for a release (such as v{{< skew latestVersion >}}, the newest release), visit the download page."],
+      ["文の途中の値", "The current version is {{< param \"version\" >}} for this page."],
+      ["文の終わりの値", "The current version is {{< param \"version\" >}}."],
+    ])("値を埋める Hugo のショートコードを文の中に持つ段落は、値が分からないので段落ごと落とす（%s）", (_, sentence) => {
+      const blocks = convertMarkdown(`{{< note >}}\n${sentence}\n{{< /note >}}\n\nThe next paragraph stays.\n`)
+
+      expect(blocks).toEqual([{ text: "The next paragraph stays.", type: "paragraph" }])
+    })
+
+    it("箇条書きの項目の中の、値を埋めるショートコードを持つ段落も落とす", () => {
+      const blocks = convertMarkdown("- The kubelet pulls the image.\n\n  The default is v{{< skew currentVersion >}} here.\n")
+
+      expect(blocks).toEqual([{ text: "The kubelet pulls the image.", type: "list_item" }])
+    })
+
+    it("値を埋めるショートコードを持つ項目の先頭の段落は、項目の見出しにせずに落とす", () => {
+      const blocks = convertMarkdown("- The latest version is v{{< skew latestVersion >}}\n\n  Upgrade one minor version at a time.\n")
+
+      expect(blocks).toEqual([{ text: "Upgrade one minor version at a time.", type: "list_item" }])
+    })
+
+    it.each([
+      ["段落の頭の feature-state", "{{< feature-state for_k8s_version=\"v1.30\" state=\"beta\" >}}\nThe kubelet can pull images in parallel.", "The kubelet can pull images in parallel."],
+      ["文の中の glossary_tooltip", "Create a {{< glossary_tooltip text=\"Pod\" term_id=\"pod\" >}} first.", "Create a Pod first."],
+      ["同じ段落に閉じのある囲み", "The kubelet runs. {{< hint >}} Check the logs. {{< /hint >}}", "The kubelet runs. Check the logs."],
+    ])("%sは値を埋めるショートコードとみなさない", (_, source, expected) => {
+      expect(convertMarkdown(source)).toEqual([{ text: expected, type: "paragraph" }])
+    })
+
     it("GitHub の注記マーカー（[!NOTE]）を消して quote にする", () => {
       const blocks = convertMarkdown("> [!NOTE]\n> Use the **latest** version.\n")
 
@@ -87,6 +117,254 @@ describe("convertMdastToBlocks", () => {
         { lang: "bash", text: "make build", type: "code" },
         { text: "Text after the code.", type: "list_item" },
       ])
+    })
+
+    it("箇条書きの項目の先頭の短い段落の後ろに段落が続けば、項目の見出しのブロックに分ける", () => {
+      const blocks = convertMarkdown([
+        "The guide has three parts:",
+        "",
+        "- **The Basics**",
+        "",
+        "  This part explains the core ideas.",
+        "",
+        "  It also covers the common errors.",
+        "",
+        "- [Test Runner](https://runner.example.dev/)",
+        "",
+        "  The runner shares the build config.",
+        "",
+        "1. Whitebox: Unit Tests",
+        "",
+        "   These tests know the inner details.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { text: "The guide has three parts:", type: "paragraph" },
+        { isListItemLabel: true, text: "The Basics", type: "heading" },
+        { text: "This part explains the core ideas. It also covers the common errors.", type: "list_item" },
+        { isListItemLabel: true, text: "Test Runner", type: "heading" },
+        { text: "The runner shares the build config.", type: "list_item" },
+        { isListItemLabel: true, text: "Whitebox: Unit Tests", type: "heading" },
+        { text: "These tests know the inner details.", type: "list_item" },
+      ])
+    })
+
+    it.each([
+      ["文で終わる段落", "- The first step is done.\n\n  Then run the second step."],
+      ["後ろが入れ子の箇条書き", "- Use a public registry\n  - No setup is needed."],
+      ["英単語が上限を超える段落", "- One two three four five six seven eight nine\n\n  Then run the second step."],
+      ["段落が 1 つだけの項目", "- Use a public registry"],
+    ])("箇条書きの項目の先頭が%sなら、見出しに分けない", (_, source) => {
+      const blocks = convertMarkdown(source)
+
+      expect(blocks.every(({ type }) => type === "list_item")).toBe(true)
+    })
+
+    it("次の同じか上の階層の見出しまでに中身の無い見出しを落とし、下の階層の見出しに中身があれば残す", () => {
+      const blocks = convertMarkdown([
+        "## Sponsors",
+        "",
+        "### Gold Sponsors",
+        "",
+        "![first logo](/first.png)",
+        "",
+        "### Silver Sponsors",
+        "",
+        "<img src=\"/second.png\">",
+        "",
+        "## Settings",
+        "",
+        "### Providers",
+        "",
+        "A provider records the traces.",
+        "",
+        "### Exporters",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 2, text: "Settings", type: "heading" },
+        { headingDepth: 3, text: "Providers", type: "heading" },
+        { text: "A provider records the traces.", type: "paragraph" },
+      ])
+    })
+
+    it("ショートコードを消して空になった節の見出しを落とす", () => {
+      const blocks = convertMarkdown([
+        "### api-server",
+        "",
+        "{{< glossary_definition term_id=\"api-server\" length=\"all\" >}}",
+        "",
+        "### scheduler",
+        "",
+        "The scheduler picks a node for each Pod.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 3, text: "scheduler", type: "heading" },
+        { text: "The scheduler picks a node for each Pod.", type: "paragraph" },
+      ])
+    })
+
+    it("除いた図のすぐ前の段落の最後の文と、すぐ後の段落の最初の文が図を指せば、その文だけを落とす", () => {
+      const blocks = convertMarkdown([
+        "Each layer stores only the changes. The layers form a stack. The diagram below shows the stack.",
+        "",
+        "![layers](/layers.png)",
+        "",
+        "In the diagram above, the top layer is writable. The lower layers are read-only.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { text: "Each layer stores only the changes. The layers form a stack.", type: "paragraph" },
+        { text: "The lower layers are read-only.", type: "paragraph" },
+      ])
+    })
+
+    it("除いた動く例を指す 1 文の段落は段落ごと落とす", () => {
+      const blocks = convertMarkdown([
+        "The counter does not update (you can try it!).",
+        "",
+        "<Sandpack>",
+        "",
+        "```js",
+        "let count = 0",
+        "```",
+        "",
+        "</Sandpack>",
+        "",
+        "Here is why it fails.",
+      ].join("\n"), true)
+
+      expect(blocks).toEqual([])
+    })
+
+    it("除いた図のすぐ後の段落が 3 文以上なら、最初の文が図を指しても落とさない", () => {
+      const after = "In this example, the list has no keys. Instead, it uses the index. That works for static lists."
+      const blocks = convertMarkdown(`The list renders three rows.\n\n<Sandpack>\n\n\`\`\`js\nconst rows = []\n\`\`\`\n\n</Sandpack>\n\n${after}\n`, true)
+
+      expect(blocks).toEqual([
+        { text: "The list renders three rows.", type: "paragraph" },
+        { text: after, type: "paragraph" },
+      ])
+    })
+
+    it.each([
+      ["除いた所に接していない文", "The table below lists the ports. Each port is open.\n\nThe server listens on them.\n\n![ports](/ports.png)\n\nNext text."],
+      ["指す語の無い文", "The server listens on two ports.\n\n![ports](/ports.png)\n\nFor example, the API uses port 8080."],
+    ])("%sは落とさない", (_, source) => {
+      const texts = convertMarkdown(source).map(({ text }) => text)
+
+      expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
+    })
+
+    it.each([
+      ["動詞の「figure out」", "The browser parses `A` before it can figure out that it also needs `C`.\n\n![chunks](/chunks.png)\n\nThis results in an extra roundtrip."],
+      ["木の下を表す「below it」", "Context lets a parent share data with any component in the tree below it.\n\n![tree](/tree.png)\n\nEach heading reads the value."],
+      ["木の上を表す「above them」", "The tree has many levels.\n\n![tree](/tree.png)\n\nThe components use the nearest provider above them."],
+      ["数の大小の「above 10 MB」", "The server rejects requests above 10 MB.\n\n![limits](/limits.png)\n\nSmaller requests pass."],
+    ])("%sは図を指す語とみなさず、除いた図に接していても文を落とさない", (_, source) => {
+      const texts = convertMarkdown(source).map(({ text }) => text)
+
+      expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
+    })
+
+    it("除いた図の間の段落は、末尾の図を指す文を落とす前の文の数で、先頭の文を落とすかを決める", () => {
+      const blocks = convertMarkdown("![before](/before.png)\n\nIn this example, the list has no keys. Instead, it uses the index. The diagram below shows the result.\n\n![after](/after.png)\n")
+
+      expect(blocks).toEqual([{ text: "In this example, the list has no keys. Instead, it uses the index.", type: "paragraph" }])
+    })
+
+    it("リンクだけの段落・項目と、ラベルと「:」の後ろがリンクだけの段落を落とし、導入だけの「:」の段落と空になった見出しも落とす", () => {
+      const blocks = convertMarkdown([
+        "# Toolkit",
+        "",
+        "**Docs**: [https://toolkit.example.dev](https://toolkit.example.dev)",
+        "",
+        "The toolkit builds small services.",
+        "",
+        "https://toolkit.example.dev/start",
+        "",
+        "See also:",
+        "",
+        "- [Install guide](/install)",
+        "- [FAQ](/faq), [Contact](/contact)",
+        "",
+        "## Related pages",
+        "",
+        "- [Deploy guide](/deploy)",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 1, text: "Toolkit", type: "heading" },
+        { text: "The toolkit builds small services.", type: "paragraph" },
+      ])
+    })
+
+    it("リンクのほかに語が残る段落・項目は残す", () => {
+      const blocks = convertMarkdown("Read the [install guide](/install) first.\n\n- [Parser](/parser) for the input data.\n")
+
+      expect(blocks).toEqual([
+        { text: "Read the install guide first.", type: "paragraph" },
+        { text: "Parser for the input data.", type: "list_item" },
+      ])
+    })
+
+    it("文をまるごとリンクにして文の終わりの記号で終わる項目は残し、ラベルの後ろのリンクは文の終わりの記号があっても落とす", () => {
+      const blocks = convertMarkdown("- Restrict access to the store.\n- [Consider using an external secret store](/store).\n\nDocs: [Secret store](/store).\n")
+
+      expect(blocks).toEqual([
+        { text: "Restrict access to the store.", type: "list_item" },
+        { text: "Consider using an external secret store.", type: "list_item" },
+      ])
+    })
+
+    it("リンクでない項目のある一覧では、リンクだけの項目も一覧の中身として残す", () => {
+      const blocks = convertMarkdown("- Warnings for common errors\n- [Reactivity debugging hooks](/hooks)\n- Devtools integration\n")
+
+      expect(blocks).toEqual([
+        { text: "Warnings for common errors", type: "list_item" },
+        { text: "Reactivity debugging hooks", type: "list_item" },
+        { text: "Devtools integration", type: "list_item" },
+      ])
+    })
+
+    it("文字がインラインコードのリンクだけの項目は、名前の一覧の中身として残す", () => {
+      const blocks = convertMarkdown("- [`extends`](https://example.com/tsconfig#extends)\n- [`jsx`](https://example.com/tsconfig#jsx)\n")
+
+      expect(blocks).toEqual([
+        { text: "`extends`", type: "list_item" },
+        { text: "`jsx`", type: "list_item" },
+      ])
+    })
+
+    it("強調で包んだ、文字がインラインコードのリンクだけの項目も残す", () => {
+      const blocks = convertMarkdown("- **[`extends`](https://example.com/tsconfig#extends)**\n- [**`jsx`**](https://example.com/tsconfig#jsx)\n")
+
+      expect(blocks).toEqual([
+        { text: "`extends`", type: "list_item" },
+        { text: "`jsx`", type: "list_item" },
+      ])
+    })
+
+    it("リンクの文字の後ろにコードを持つ項目は、リンクだけの項目とみなさない", () => {
+      const blocks = convertMarkdown("- [Run the build](/build)\n\n  ```sh\n  npm run build\n  ```\n")
+
+      expect(blocks).toEqual([
+        { text: "Run the build", type: "list_item" },
+        { lang: "sh", text: "npm run build", type: "code" },
+      ])
+    })
+
+    it("項目の見出しの後ろが画像だけなら見出しを出さず、一覧の外の段落を見出しの中身にしない", () => {
+      const blocks = convertMarkdown("- **Architecture**\n\n  ![diagram](/diagram.png)\n\nThe control plane manages the cluster.\n")
+
+      expect(blocks).toEqual([{ text: "The control plane manages the cluster.", type: "paragraph" }])
+    })
+
+    it("言語が mermaid のコードは図として除き、手前の「:」で終わる段落も落とす", () => {
+      const blocks = convertMarkdown("Each role depends on the one before it, as follows:\n\n```mermaid\ngraph TB\nuser --> admin\n```\n\nThe admin role has every permission.\n")
+
+      expect(blocks).toEqual([{ text: "The admin role has every permission.", type: "paragraph" }])
     })
 
     it("lang の無いコードは lang の key を持たず、空のコードは捨てる", () => {
@@ -127,7 +405,7 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "Press Enter to save now.", type: "paragraph" }])
     })
 
-    it("「:」で終わる段落の後ろの <Sandpack> を捨てたら、末尾の「:」を「.」にする", () => {
+    it("「:」で終わる 1 文の段落は、後ろの <Sandpack> を捨てたら段落ごと落とす", () => {
       const blocks = convertMarkdown([
         "Here is the result:",
         "",
@@ -142,10 +420,7 @@ describe("convertMdastToBlocks", () => {
         "Next paragraph.",
       ].join("\n"), true)
 
-      expect(blocks).toEqual([
-        { text: "Here is the result.", type: "paragraph" },
-        { text: "Next paragraph.", type: "paragraph" },
-      ])
+      expect(blocks).toEqual([{ text: "Next paragraph.", type: "paragraph" }])
     })
 
     it.each([
@@ -153,17 +428,99 @@ describe("convertMdastToBlocks", () => {
       ["画像だけの段落", "![diagram](/diagram.png)"],
       ["HTML", "<div>Banner</div>"],
       ["リンクで包んだ画像の段落", "[![diagram](/diagram.png)](/diagram.png)"],
-    ])("「:」で終わる段落の後ろの%sを捨てたら「.」にする", (_, dropped) => {
-      const blocks = convertMarkdown(`For example:\n\n${dropped}\n\nNext.\n`)
+    ])("「:」で終わる段落の後ろの%sを捨てたら、その後ろにコードが続いても段落を落とす", (_, dropped) => {
+      const blocks = convertMarkdown(`For example:\n\n${dropped}\n\n\`\`\`sh\nnpm test\n\`\`\`\n`)
+
+      expect(blocks).toEqual([{ lang: "sh", text: "npm test", type: "code" }])
+    })
+
+    it.each([
+      ["段落", "Next."],
+      ["見出し", "## Next"],
+      ["取り込みの記法（消した後に何も残らない）", "{* ../../src/app.py hl[3] *}"],
+    ])("「:」で終わる段落の後ろが%sなら、その段落を落とす", (_, next) => {
+      const blocks = convertMarkdown(`Create a file named \`app.py\`:\n\n${next}\n\nThe server starts quickly.\n`)
+
+      expect(blocks.map(({ text }) => text)).not.toEqual(expect.arrayContaining([expect.stringContaining("Create a file named")]))
+      expect(blocks[blocks.length - 1]).toEqual({ text: "The server starts quickly.", type: "paragraph" })
+    })
+
+    it("「:」で終わる段落が複数の文なら、最後の文だけを落とす", () => {
+      const blocks = convertMarkdown("The tool reads the config first. Then it prints the result:\n\n![output](/output.png)\n")
+
+      expect(blocks).toEqual([{ text: "The tool reads the config first.", type: "paragraph" }])
+    })
+
+    it("略語（e.g.・i.e.）の後ろでは文を区切らず、最後の文をまるごと落とす", () => {
+      const blocks = convertMarkdown("The tool reads the config first. Use a bundler (e.g. Vite) or a runner (i.e. Vitest) like this:\n\n![output](/output.png)\n")
+
+      expect(blocks).toEqual([{ text: "The tool reads the config first.", type: "paragraph" }])
+    })
+
+    it("文書の最後の「:」で終わる段落は落とす", () => {
+      expect(convertMarkdown("Keep this sentence.\n\nRun this command:\n")).toEqual([{ text: "Keep this sentence.", type: "paragraph" }])
+    })
+
+    it("「:」で終わる文に指す語が無く数語の断片でもなければ、取り込みの記法を消した後も「:」を「.」にして残し、節の見出しも残る", () => {
+      const blocks = convertMarkdown([
+        "## Import `BaseModel`",
+        "",
+        "First, you need to import `BaseModel` from `pydantic`:",
+        "",
+        "{* ../../docs_src/body/tutorial001.py hl[4] *}",
+        "",
+        "## Create your data model",
+        "",
+        "Then you declare your data model as a class that inherits from `BaseModel`.",
+      ].join("\n"))
 
       expect(blocks).toEqual([
-        { text: "For example.", type: "paragraph" },
-        { text: "Next.", type: "paragraph" },
+        { headingDepth: 2, text: "Import `BaseModel`", type: "heading" },
+        { text: "First, you need to import `BaseModel` from `pydantic`.", type: "paragraph" },
+        { headingDepth: 2, text: "Create your data model", type: "heading" },
+        { text: "Then you declare your data model as a class that inherits from `BaseModel`.", type: "paragraph" },
       ])
     })
 
-    it("文書の最後の「:」で終わる段落は「.」にする", () => {
-      expect(convertMarkdown("Run this command:\n")).toEqual([{ text: "Run this command.", type: "paragraph" }])
+    it("「:」で終わる文に指す語が無ければ、後ろの <Sandpack> を捨てても「:」を「.」にして残す", () => {
+      const sentence = "In React, it's done by calling `createRoot` with the target DOM node, and then calling its `render` method with your component"
+      const blocks = convertMarkdown(`${sentence}:\n\n<Sandpack>\n\n\`\`\`js\nconst root = createRoot(node)\n\`\`\`\n\n</Sandpack>\n`, true)
+
+      expect(blocks).toEqual([{ text: `${sentence}.`, type: "paragraph" }])
+    })
+
+    it.each([
+      ["前置詞・like", "You will see a simple page like:"],
+      ["be 動詞", "In summary, the current supported Vite versions are:"],
+      ["目的語の無い動詞", "Then you trigger the autocomplete with `Ctrl+Space` and you see:"],
+      ["example", "An example from the official Pydantic docs:"],
+    ])("「:」の直前で文が切れている・例を指す「:」で終わる文（%s）は、後ろに続くものが無ければ落とす", (_, sentence) => {
+      const blocks = convertMarkdown(`Open the page in your browser. ${sentence}\n\n![page](/page.png)\n`)
+
+      expect(blocks).toEqual([{ text: "Open the page in your browser.", type: "paragraph" }])
+    })
+
+    it("インラインコードの中の「.」では文を区切らず、「:」で終わる最後の文だけを落とす", () => {
+      const blocks = convertMarkdown("The tool writes to stdout. Run `printf 'Hello. World.'` as follows:\n\n## Next\n\nMore text.\n")
+
+      expect(blocks[0]).toEqual({ text: "The tool writes to stdout.", type: "paragraph" })
+    })
+
+    it("箇条書きの項目は、「:」の直前で文が切れていれば落とし、そうでなければ「:」を「.」にする", () => {
+      const blocks = convertMarkdown("- Learn about scheduling of Pods that use volumes in:\n\nThe scheduler picks a node.\n\n- Read the scheduler configuration reference:\n\nNext paragraph.\n")
+
+      expect(blocks).toEqual([
+        { text: "The scheduler picks a node.", type: "paragraph" },
+        { text: "Read the scheduler configuration reference.", type: "list_item" },
+        { text: "Next paragraph.", type: "paragraph" },
+      ])
+    })
+
+    it("複数の文の段落の最後の「:」で終わる文に指す語が無ければ、後ろが見出しでも「:」を「.」にして残す", () => {
+      const source = "Show the time in a label. When the user presses \"Start\", you'll use `setInterval` in order to update the time every 10 milliseconds:"
+      const blocks = convertMarkdown(`${source}\n\n## Next steps\n\nRead the guide.\n`)
+
+      expect(blocks[0]).toEqual({ text: source.replace(/:$/, "."), type: "paragraph" })
     })
 
     it("末尾の絵文字のショートコードの「:」は変えない", () => {
@@ -174,8 +531,6 @@ describe("convertMdastToBlocks", () => {
       ["コード", "```sh\nnpm install\n```"],
       ["箇条書き", "* one"],
       ["引用", "> quoted"],
-      ["段落", "Second paragraph."],
-      ["見出し", "## Next step"],
       ["ショートコードだけの段落とコード", "{{< tabs >}}\n\n```yaml\nkind: Pod\n```"],
       ["区切り線とコード", "---\n\n```yaml\nkind: Pod\n```"],
       ["HTML のコメントとコード", "<!-- generated -->\n\n```yaml\nkind: Pod\n```"],
@@ -186,9 +541,39 @@ describe("convertMdastToBlocks", () => {
       expect(blocks[0]).toEqual({ text: "Apply the manifest:", type: "paragraph" })
     })
 
-    it("<Note> の中の「:」で終わる段落も、後ろの <Sandpack> を捨てたら「.」にする", () => {
+    it("「:」で終わる段落の後ろに、箇条書きが続く「:」で終わる段落があれば、どちらも残す", () => {
+      const blocks = convertMarkdown("The full install adds these packages:\n\nUsed by the parser:\n\n* a validator\n")
+
+      expect(blocks).toEqual([
+        { text: "The full install adds these packages:", type: "paragraph" },
+        { text: "Used by the parser:", type: "paragraph" },
+        { text: "a validator", type: "list_item" },
+      ])
+    })
+
+    it("定義の一覧（term の次の行の「: definition」）は「term: definition」の箇条書きの項目にし、手前の「:」で終わる段落を残す", () => {
+      const blocks = convertMarkdown([
+        "The policy takes one of these values:",
+        "",
+        "`IfMissing`",
+        ": the file is fetched only when it is missing.",
+        "",
+        "Every time",
+        ": the file is fetched on each start.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { text: "The policy takes one of these values:", type: "paragraph" },
+        { text: "`IfMissing`: the file is fetched only when it is missing.", type: "list_item" },
+        { text: "Every time: the file is fetched on each start.", type: "list_item" },
+      ])
+    })
+
+    it("<Note> の中の「:」で終わる段落も、後ろの <Sandpack> を捨てたら落とす", () => {
       const blocks = convertMarkdown([
         "<Note>",
+        "",
+        "Keep this sentence.",
         "",
         "Try this:",
         "",
@@ -203,12 +588,12 @@ describe("convertMdastToBlocks", () => {
         "</Note>",
       ].join("\n"), true)
 
-      expect(blocks).toEqual([{ text: "Try this.", type: "paragraph" }])
+      expect(blocks).toEqual([{ text: "Keep this sentence.", type: "paragraph" }])
     })
 
-    it("箇条書きの項目の末尾の「:」と、末尾が「:」でない段落は、後ろの <Sandpack> を捨てても変えない", () => {
+    it("箇条書きの項目の末尾の「:」は、後ろに続くブロックが無ければ項目を残して「.」にし、末尾が「:」でない段落は変えない", () => {
       const blocks = convertMarkdown([
-        "* Try this:",
+        "* Document it in the schema:",
         "",
         "<Sandpack>",
         "",
@@ -218,7 +603,7 @@ describe("convertMdastToBlocks", () => {
         "",
         "</Sandpack>",
         "",
-        "Here is the result.",
+        "The counter starts at zero.",
         "",
         "<Sandpack>",
         "",
@@ -230,9 +615,15 @@ describe("convertMdastToBlocks", () => {
       ].join("\n"), true)
 
       expect(blocks).toEqual([
-        { text: "Try this:", type: "list_item" },
-        { text: "Here is the result.", type: "paragraph" },
+        { text: "Document it in the schema.", type: "list_item" },
+        { text: "The counter starts at zero.", type: "paragraph" },
       ])
+    })
+
+    it("箇条書きの項目の末尾の「:」は、入れ子の項目が続けば「:」のまま", () => {
+      const blocks = convertMarkdown("* The map holds:\n  * a name\n  * a price\n")
+
+      expect(blocks[0]).toEqual({ text: "The map holds:", type: "list_item" })
     })
   })
 
