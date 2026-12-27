@@ -45,6 +45,8 @@ const HUGO_FIGURE_LINE_PATTERN = /^\s*\{\{<\s*figure\b.*>\}\}\s*$/
  */
 const FIGURE_PLACEHOLDER = "<img alt=\"\">"
 
+const LEADING_WHITESPACE_PATTERN = /^\s*/
+
 /**
  * Hugo の mermaid の図の始まり（`{{< mermaid >}}`）と終わり（`{{< /mermaid >}}`）の行
  */
@@ -87,7 +89,7 @@ const removeHeadingSuffix = (line: string): string => {
 
 /**
  * サイトのビルドが処理する記法を消す。囲みの中の本文は残す。コードブロックの中は消さない。1 行の Hugo の図は画像の要素に、
- * Hugo の mermaid の図は言語が mermaid のコードブロックに置き換える。
+ * 閉じのある Hugo の mermaid の図は言語が mermaid のコードブロックに置き換える。
  * MDX の `{* ... *}` や見出しの `{#id}` は式として読まれて構文エラーになるので、Markdown として読む前に消す。
  * 行を先頭から順に見て、コードブロックの中か・MDC の属性の中か・Hugo の mermaid の中かを openFence・mdcPropsState・isInsideHugoMermaid で次の行に引き継ぐ
  */
@@ -95,9 +97,10 @@ export const removeSiteSyntax = (source: string): string => {
   let openFence: string | null = null
   let mdcPropsState: "after_opening" | "inside" | "outside" = "outside"
   let isInsideHugoMermaid = false
-  return source
-    .split("\n")
-    .flatMap((line) => {
+  const lines = source.split("\n")
+  const lastMermaidClosingIndex = lines.reduce((lastIndex, line, index) => (HUGO_MERMAID_CLOSING_PATTERN.test(line) ? index : lastIndex), -1)
+  return lines
+    .flatMap((line, index) => {
       if (isInsideHugoMermaid) {
         if (!HUGO_MERMAID_CLOSING_PATTERN.test(line)) return [line]
         isInsideHugoMermaid = false
@@ -122,8 +125,14 @@ export const removeSiteSyntax = (source: string): string => {
         return [line]
       }
       if (MDC_BLOCK_OPENING_PATTERN.test(line)) mdcPropsState = "after_opening"
-      if (HUGO_FIGURE_LINE_PATTERN.test(line)) return [FIGURE_PLACEHOLDER]
-      if (HUGO_MERMAID_OPENING_PATTERN.test(line)) {
+      /**
+       * 画像の要素の HTML のブロックは空行まで続き、すぐ下の行の本文を飲み込むため、後ろに空行を置く。字下げは箇条書きの中の図のために残す
+       */
+      if (HUGO_FIGURE_LINE_PATTERN.test(line)) return [`${LEADING_WHITESPACE_PATTERN.exec(line)?.[0] ?? ""}${FIGURE_PLACEHOLDER}`, ""]
+      /**
+       * 閉じの無い mermaid をコードブロックにすると文書の終わりまでがコードになり、後ろの本文が消えるため、閉じがあるときだけ置き換える
+       */
+      if (HUGO_MERMAID_OPENING_PATTERN.test(line) && index < lastMermaidClosingIndex) {
         isInsideHugoMermaid = true
         return ["```mermaid"]
       }
