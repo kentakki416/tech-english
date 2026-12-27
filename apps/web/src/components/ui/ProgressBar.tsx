@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import { defineClassNames } from "@/libs/class-names"
 
+import { CompletionSparks } from "./CompletionSparks"
 import { FACE_LIGHT_CLASS } from "./pressable-class-name"
 import { convertProgressToPercent, isProgressComplete } from "./progress-percent"
 
@@ -29,19 +30,28 @@ const FILL_CLASS = defineClassNames(`absolute inset-0 rounded-full bg-primary ${
  * md 以上は棒の上に光の筋を入れ、つやのある管に見せる。sm は細すぎて筋が線にしか見えないので入れず、縁の光と陰も細くする
  */
 const FILL_SIZE_CLASS: Record<ProgressBarSize, string> = defineClassNames({
-  lg: "shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_rgb(255_255_255/0.55)] before:absolute before:inset-x-[7px] before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:right-1 after:size-2.5",
-  md: "shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_rgb(255_255_255/0.55)] before:absolute before:inset-x-[7px] before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:right-[3px] after:size-2",
-  sm: "shadow-[inset_0_-2px_0_var(--color-primary-deep),inset_0_1px_0_rgb(255_255_255/0.55)] after:right-0.5 after:size-1",
+  lg: "shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_var(--rim)] before:absolute before:inset-x-[7px] before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:right-1 after:size-2.5",
+  md: "shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_var(--rim)] before:absolute before:inset-x-[7px] before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:right-[3px] after:size-2",
+  sm: "shadow-[inset_0_-2px_0_var(--color-primary-deep),inset_0_1px_0_var(--rim)] after:right-0.5 after:size-1",
 })
 
 /**
- * 着く先の受け皿の大きさと、着いたときに光の粒を飛ばす距離（--burst）。溝の太さの 2〜3 倍にする
+ * 着く先の受け皿の大きさ。溝の太さの 2〜3 倍にする
  */
 const GOAL_SIZE_CLASS: Record<ProgressBarSize, string> = defineClassNames({
-  lg: "size-10 [--burst:32px]",
-  md: "size-8 [--burst:26px]",
-  sm: "size-6 [--burst:20px]",
+  lg: "size-10",
+  md: "size-8",
+  sm: "size-6",
 })
+
+/**
+ * 着いたときに受け皿の中心から光の粒を飛ばす距離。受け皿の縁の少し外に届く長さにする
+ */
+const GOAL_SPARK_DISTANCE: Record<ProgressBarSize, string> = {
+  lg: "32px",
+  md: "26px",
+  sm: "20px",
+}
 
 /**
  * 印（svg）の大きさは受け皿に合わせてここで決め、呼ぶ側の印の大きさのクラスより優先する
@@ -55,18 +65,6 @@ const GOAL_STATE_CLASS: Record<"reached" | "waiting", string> = defineClassNames
   reached: "bg-primary text-on-primary shadow-[inset_0_3px_4px_rgb(0_0_0/0.3),0_1px_0_rgb(255_255_255/0.06)] before:absolute before:inset-0 before:-z-10 before:rounded-full before:shadow-glow-primary-sm forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none",
   waiting: `${ENGRAVED_CLASS} text-fg-faint`,
 })
-
-/**
- * 着いたときに受け皿から散らす光の粒。黄緑と藤色を交互に、6 方向へ --burst の距離だけ飛ばす
- */
-const GOAL_SPARKS = [
-  { color: "bg-primary", x: 0, y: -1 },
-  { color: "bg-select", x: 0.87, y: -0.5 },
-  { color: "bg-primary", x: 0.87, y: 0.5 },
-  { color: "bg-select", x: 0, y: 1 },
-  { color: "bg-primary", x: -0.87, y: 0.5 },
-  { color: "bg-select", x: -0.87, y: -0.5 },
-]
 
 /**
  * 進みの棒を、value（0〜1）を百分率にした長さで描き、label を名前にした progressbar として読み上げる。値が変わると棒を動かして伸ばす（動きを減らす設定では動かさない）。
@@ -130,13 +128,7 @@ export function ProgressBar({
       {track}
       <span aria-hidden className={`${GOAL_CLASS} ${GOAL_SIZE_CLASS[size]} ${GOAL_STATE_CLASS[isReached ? "reached" : "waiting"]}`}>
         {goal.icon}
-        {isReached && goal.isBursting && GOAL_SPARKS.map(spark => (
-          <span
-            key={`${spark.x}${spark.y}`}
-            className={`absolute top-1/2 left-1/2 -mt-0.5 -ml-0.5 size-1 rounded-full opacity-0 ${spark.color} motion-safe:animate-completion-spark`}
-            style={{ "--spark-x": `calc(var(--burst) * ${spark.x})`, "--spark-y": `calc(var(--burst) * ${spark.y})` } as CSSProperties}
-          />
-        ))}
+        {isReached && goal.isBursting && <CompletionSparks distance={GOAL_SPARK_DISTANCE[size]} size="sm" />}
       </span>
     </div>
   )
