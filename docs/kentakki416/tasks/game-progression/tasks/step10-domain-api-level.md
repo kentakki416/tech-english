@@ -38,17 +38,20 @@
 
 ```ts
 xp: z.object({
-  level: z.object({
-    current: z.number().int(),
-    progress_xp: z.number().int(),
-    remaining_xp: z.number().int(),
-  }),
+  level: z
+    .object({
+      current: z.number().int(),
+      progress_xp: z.number().int(),
+      remaining_xp: z.number().int(),
+    })
+    .nullable()
+    .default(null),
   this_week: z.number().int(),
   total: z.number().int(),
 }),
 ```
 
-`level` は `total` から決める。`current` は 1 から、`progress_xp` は今のレベルに届いてから貯めた XP、`remaining_xp` は次のレベルまでの XP。例（累計 120 XP）：
+`level` は `total` から決める。`current` は 1 から、`progress_xp` は今のレベルに届いてから貯めた XP、`remaining_xp` は次のレベルまでの XP。api はいつも値を返すが、web・mobile を api より先に出しても読めるように、項目の無い返事は null として読む（`weekly_mission` と同じ。画面は null ならレベルを出さない）。例（累計 120 XP）：
 
 ```json
 { "xp": { "level": { "current": 4, "progress_xp": 15, "remaining_xp": 40 }, "this_week": 45, "total": 120 } }
