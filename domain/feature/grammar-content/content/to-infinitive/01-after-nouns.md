@@ -142,7 +142,7 @@ API リファレンスの引数の説明は、`The number of times to retry ...`
 | `the job running in the background` | 名詞が「する」側。今のこと・いつものこと（裏で動いているジョブ） |
 | `the files to upload` | 多くは、まだしていない・これからすること（アップロードするファイル・アップロードすべきファイル） |
 
-`the files uploaded` と `the files to upload` は、どちらも「アップロードするファイル」と訳せることがある。前者はアップロードが済んだファイル、後者はこれからアップロードするファイルで、指すものが違う。
+日本語では「アップロードしたファイル」と「アップロードするファイル」を言い間違えやすい。`the files uploaded` はアップロードされたファイル、`the files to upload` はこれからアップロードするファイルで、指すものが違う。
 
 :::note{tone="tip"}
 見出しの `How to deploy`（デプロイのしかた）や、`what to do`（何をすべきか）の to も、これからすることを表す。how / what + to のかたまりは、「〜のしかた」「何を〜すべきか」と読む。
