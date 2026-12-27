@@ -492,6 +492,7 @@ describe("POST /api/attempt/:id/submit", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({
+        level_up: null,
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
         weekly_mission: null,
