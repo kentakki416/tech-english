@@ -45,14 +45,14 @@ exercises:
     source: docs
     context_ja: 困ったときの手引き
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "If the tests pass locally but fail on CI, try running them with the same runtime version."
+    sentence: "If the tests pass locally but fail on CI, try running them with the same runtime version that CI uses."
     choices:
-      - "ローカルで通って CI で落ちるなら、試しに同じ版のランタイムでテストを動かしてみる"
-      - "ローカルで通って CI で落ちるなら、同じ版のランタイムでテストを動かそうとしたが、動かせなかった"
-      - "ローカルで通って CI で落ちるなら、同じ版のランタイムでテストを動かすのはやめる"
-      - "ローカルで通って CI で落ちるのは、同じ版のランタイムでテストを動かしているからだ"
+      - "ローカルで通って CI で落ちるなら、試しに CI と同じバージョンのランタイムでテストを動かしてみる"
+      - "ローカルで通って CI で落ちるなら、CI と同じバージョンのランタイムでテストを動かそうとしたが、動かせなかった"
+      - "ローカルで通って CI で落ちるなら、CI と同じバージョンのランタイムでテストを動かすのはやめる"
+      - "ローカルで通って CI で落ちるのは、CI と同じバージョンのランタイムでテストを動かしているからだ"
     answer: 0
-    explanation_ja: "try + -ing は「試しに〜してみる」。CI で落ちる原因を探る手引きなので、「試しに同じ版のランタイムでテストを動かしてみて」と読む。「動かそうとしたが、動かせなかった」は try to（〜しようとする）を過去のことと読んだもので、try は命令の形。「動かすのはやめる」は stop + -ing の読み方。「動かしているからだ」は running を進行形と読み、if の文を理由の文にしている。"
+    explanation_ja: "try + -ing は「試しに〜してみる」。CI で落ちる原因を探る手引きなので、「試しに CI と同じバージョンのランタイムでテストを動かしてみて」と読む。「動かそうとしたが、動かせなかった」は try to（〜しようとする）を過去のことと読んだもので、try は命令の形。「動かすのはやめる」は stop + -ing の読み方。「動かしているからだ」は running を進行形と読み、if の文を理由の文にしている。that CI uses（CI が使っている）は version の説明（第 10 章）。"
     mistake_ja: "try を「〜しようとする」とだけ覚えていると、できるかどうか分からない読み方にしやすい。try の後ろが -ing なら「試しに〜してみる」。"
   - key: thanks-for-reporting
     type: fill_blank
