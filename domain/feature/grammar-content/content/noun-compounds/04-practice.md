@@ -51,7 +51,7 @@ exercises:
       - "Use a request 5-second timeout."
       - "Use a 5-second requests timeout."
     answer: 0
-    hint_ja: "中心の名詞 `timeout` の前に、「何の」と「どれだけの」の 2 つの説明を置く。説明の名詞と単位を単数にするか複数にするかは 14-1・14-3 で、並べる順は 14-3 の「記号の単位は、空白で区切って前に置く」の最後の段落で確かめる。"
+    hint_ja: "中心の名詞 `timeout` の前に、「何の」と「どれだけの」の 2 つの説明を置く。説明の名詞と単位を単数にするか複数にするかは 14-1・14-3 で、並べる順は 14-3 の「数と単位は、名詞の重なりより前に置く」で確かめる。"
     explanation_ja: "of 5 seconds（5 秒の）は 5-second に、for requests（リクエストの）は request にして、どちらも timeout の前に置く。数と単位の説明は名詞の重なりより前に置くので、a 5-second request timeout（5 秒のリクエストのタイムアウト）。「5-seconds」は単位が複数のまま。「request 5-second timeout」は、数と単位の説明を名詞の重なりの中に入れている。「requests timeout」は、前に置いた説明の名詞に -s を付けている。"
     mistake_ja: "後ろから説明する順のまま「timeout → 5 秒 → リクエスト」と考えて、前に重ねる順を取り違えやすい。前に重ねるときは中心の timeout を最後に置き、数と単位を冠詞のすぐ後ろに置く。"
   - key: older-than-retention
@@ -74,7 +74,7 @@ exercises:
     accepted: ["auto-generated"]
     hint_ja: "ファイルが「作る」側か「作られる」側かを考え、14-2 の「よく出る形」の後ろの段落のとおりに形を決めてから、ハイフンでつなぐ。"
     explanation_ja: "ファイルは自動で「作られる」側なので、generate を過去分詞の generated にし、auto とハイフンでつないで auto-generated（自動で作られた）にする。auto-generated files で「自動で作られたファイル」。後ろから説明するなら files generated automatically。"
-    mistake_ja: "-ing の auto-generating にすると、ファイルが何かを作る側になる。説明される名詞が動作を受ける側なら、過去分詞（9-1・14-2）。"
+    mistake_ja: "-ing の auto-generating にすると、ファイルが何かを作る側になる。説明される名詞が動作を受ける側なら、過去分詞（9-2・14-2）。"
   - key: message-templates-are
     type: fill_blank
     source: docs

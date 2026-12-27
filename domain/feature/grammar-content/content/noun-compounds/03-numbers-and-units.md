@@ -72,7 +72,7 @@ exercises:
     tokens: ["upload", "exceed", "5", "the", "not", "limit.", "MB", "Do"]
     answers:
       - ["Do", "not", "exceed", "the", "5", "MB", "upload", "limit."]
-    hint_ja: "否定の命令の文。何を超えるかの「5 MB のアップロードの上限」の語の順は、「記号の単位は、空白で区切って前に置く」の例文の後ろの段落で確かめる。"
+    hint_ja: "否定の命令の文。何を超えるかの「5 MB のアップロードの上限」の語の順は、「数と単位は、名詞の重なりより前に置く」で確かめる。"
     explanation_ja: "否定の命令 Do not exceed（超えないでください）で始め、何を：the 5 MB upload limit（5 MB のアップロードの上限）。中心は limit で、upload が「何の上限か」、5 MB が「どれだけの上限か」を説明する。数と単位の説明は名詞の重なりより前に置き、記号の単位 MB は空白で区切ったまま、-s を付けない。"
     mistake_ja: "upload を動詞と読んで Do not upload ... と組み始めやすいが、それでは exceed の置き場所が無い。the upload 5 MB limit のように、数と単位を名詞の重なりの中に入れるのも誤り。"
 ---
@@ -103,7 +103,9 @@ exercises:
 
 ::example{#upload-limit-2gb}
 
-`the 2 GB upload limit` も、14-1 と同じく右から読む：上限 ← アップロードの ← 2 GB の（2 GB のアップロードの上限）。数と単位の説明は、ふつうは名詞の重なりより前（左）に置く（`a 30-second request timeout`）。
+## 数と単位は、名詞の重なりより前に置く
+
+名詞の重なりに数と単位の説明を足すときは、ふつうは重なりより前（左）に置く。`the 2 GB upload limit` も、14-1 と同じく右から読む：上限 ← アップロードの ← 2 GB の（2 GB のアップロードの上限）。ハイフンでつなぐ単位でも同じで、`a 30-second request timeout` は、タイムアウト ← リクエストの ← 30 秒の。
 
 ## 番号の数には、ハイフンも単位も付かない
 
