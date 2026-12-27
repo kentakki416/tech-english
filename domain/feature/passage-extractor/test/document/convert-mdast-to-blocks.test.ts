@@ -66,6 +66,12 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "The kubelet pulls the image.", type: "list_item" }])
     })
 
+    it("値を埋めるショートコードを持つ項目の先頭の段落は、項目の見出しにせずに落とす", () => {
+      const blocks = convertMarkdown("- The latest version is v{{< skew latestVersion >}}\n\n  Upgrade one minor version at a time.\n")
+
+      expect(blocks).toEqual([{ text: "Upgrade one minor version at a time.", type: "list_item" }])
+    })
+
     it.each([
       ["段落の頭の feature-state", "{{< feature-state for_k8s_version=\"v1.30\" state=\"beta\" >}}\nThe kubelet can pull images in parallel.", "The kubelet can pull images in parallel."],
       ["文の中の glossary_tooltip", "Create a {{< glossary_tooltip text=\"Pod\" term_id=\"pod\" >}} first.", "Create a Pod first."],
@@ -255,10 +261,17 @@ describe("convertMdastToBlocks", () => {
       ["動詞の「figure out」", "The browser parses `A` before it can figure out that it also needs `C`.\n\n![chunks](/chunks.png)\n\nThis results in an extra roundtrip."],
       ["木の下を表す「below it」", "Context lets a parent share data with any component in the tree below it.\n\n![tree](/tree.png)\n\nEach heading reads the value."],
       ["木の上を表す「above them」", "The tree has many levels.\n\n![tree](/tree.png)\n\nThe components use the nearest provider above them."],
+      ["数の大小の「above 10 MB」", "The server rejects requests above 10 MB.\n\n![limits](/limits.png)\n\nSmaller requests pass."],
     ])("%sは図を指す語とみなさず、除いた図に接していても文を落とさない", (_, source) => {
       const texts = convertMarkdown(source).map(({ text }) => text)
 
       expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
+    })
+
+    it("除いた図の間の段落は、末尾の図を指す文を落とす前の文の数で、先頭の文を落とすかを決める", () => {
+      const blocks = convertMarkdown("![before](/before.png)\n\nIn this example, the list has no keys. Instead, it uses the index. The diagram below shows the result.\n\n![after](/after.png)\n")
+
+      expect(blocks).toEqual([{ text: "In this example, the list has no keys. Instead, it uses the index.", type: "paragraph" }])
     })
 
     it("リンクだけの段落・項目と、ラベルと「:」の後ろがリンクだけの段落を落とし、導入だけの「:」の段落と空になった見出しも落とす", () => {
@@ -322,6 +335,30 @@ describe("convertMdastToBlocks", () => {
         { text: "`extends`", type: "list_item" },
         { text: "`jsx`", type: "list_item" },
       ])
+    })
+
+    it("強調で包んだ、文字がインラインコードのリンクだけの項目も残す", () => {
+      const blocks = convertMarkdown("- **[`extends`](https://example.com/tsconfig#extends)**\n- [**`jsx`**](https://example.com/tsconfig#jsx)\n")
+
+      expect(blocks).toEqual([
+        { text: "`extends`", type: "list_item" },
+        { text: "`jsx`", type: "list_item" },
+      ])
+    })
+
+    it("リンクの文字の後ろにコードを持つ項目は、リンクだけの項目とみなさない", () => {
+      const blocks = convertMarkdown("- [Run the build](/build)\n\n  ```sh\n  npm run build\n  ```\n")
+
+      expect(blocks).toEqual([
+        { text: "Run the build", type: "list_item" },
+        { lang: "sh", text: "npm run build", type: "code" },
+      ])
+    })
+
+    it("項目の見出しの後ろが画像だけなら見出しを出さず、一覧の外の段落を見出しの中身にしない", () => {
+      const blocks = convertMarkdown("- **Architecture**\n\n  ![diagram](/diagram.png)\n\nThe control plane manages the cluster.\n")
+
+      expect(blocks).toEqual([{ text: "The control plane manages the cluster.", type: "paragraph" }])
     })
 
     it("言語が mermaid のコードは図として除き、手前の「:」で終わる段落も落とす", () => {
@@ -404,7 +441,7 @@ describe("convertMdastToBlocks", () => {
     ])("「:」で終わる段落の後ろが%sなら、その段落を落とす", (_, next) => {
       const blocks = convertMarkdown(`Create a file named \`app.py\`:\n\n${next}\n\nThe server starts quickly.\n`)
 
-      expect(blocks.map(({ text }) => text)).not.toContain("Create a file named `app.py`:")
+      expect(blocks.map(({ text }) => text)).not.toEqual(expect.arrayContaining([expect.stringContaining("Create a file named")]))
       expect(blocks[blocks.length - 1]).toEqual({ text: "The server starts quickly.", type: "paragraph" })
     })
 
@@ -461,6 +498,20 @@ describe("convertMdastToBlocks", () => {
       const blocks = convertMarkdown(`Open the page in your browser. ${sentence}\n\n![page](/page.png)\n`)
 
       expect(blocks).toEqual([{ text: "Open the page in your browser.", type: "paragraph" }])
+    })
+
+    it("インラインコードの中の「.」では文を区切らず、「:」で終わる最後の文だけを落とす", () => {
+      const blocks = convertMarkdown("The tool writes to stdout. Run `printf 'Hello. World.'` as follows:\n\n## Next\n\nMore text.\n")
+
+      expect(blocks[0]).toEqual({ text: "The tool writes to stdout.", type: "paragraph" })
+    })
+
+    it("文の頭の名詞の前に付いた This は後ろを指す語とみなさず、「:」を「.」にして残す", () => {
+      const blocks = convertMarkdown("Set a connection limit. This option prevents inactive clients from exhausting available connections:\n")
+
+      expect(blocks).toEqual([
+        { text: "Set a connection limit. This option prevents inactive clients from exhausting available connections.", type: "paragraph" },
+      ])
     })
 
     it("箇条書きの項目は、「:」の直前で文が切れていれば落とし、そうでなければ「:」を「.」にする", () => {

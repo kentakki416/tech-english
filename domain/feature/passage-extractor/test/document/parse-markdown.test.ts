@@ -180,6 +180,21 @@ describe("parseMarkdown", () => {
       ])
     })
 
+    it.each([
+      ["空行を挟まない", "{{< figure src=\"/images/cluster.svg\" >}}\nKeep this paragraph."],
+      ["空行を挟む", "{{< figure src=\"/images/cluster.svg\" >}}\n\nKeep this paragraph."],
+    ])("1 行の Hugo の図のすぐ下の本文を、%sときも残す", (_, source) => {
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "Keep this paragraph.", type: "paragraph" },
+      ])
+    })
+
+    it("閉じの無い Hugo の mermaid の後ろの見出しと本文を残す", () => {
+      const source = "{{< mermaid >}}\ngraph TD\n\n## Next\n\nKeep this paragraph.\n"
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toContainEqual({ text: "Keep this paragraph.", type: "paragraph" })
+    })
+
     it("frontmatter の title が文字列でなければ最初の h1 をタイトルにする", () => {
       const { title } = parseMarkdown("---\ntitle: 42\n---\n\n## Second\n\n# First Heading\n", { isMdx: false })
 
