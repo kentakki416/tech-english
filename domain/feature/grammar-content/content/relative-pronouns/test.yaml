@@ -89,11 +89,11 @@ exercises:
     source: docs
     context_ja: マージの決まりの説明
     prompt_ja: "「確認に通らないコミットは、マージできない。」という意味になるように並べ替えてください。"
-    tokens: ["be", "Commits", "checks", "fail", "cannot", "the", "that", "merged."]
+    tokens: ["be", "commit", "checks", "fails", "cannot", "the", "that", "A", "merged."]
     answers:
-      - ["Commits", "that", "fail", "the", "checks", "cannot", "be", "merged."]
-    explanation_ja: "説明される Commits のすぐ後ろに that fail the checks（確認に通らない）を置き、本体の cannot be merged（マージできない）を続ける。fail に -s が無いのは、説明される Commits が複数だから。"
-    mistake_ja: "cannot と be の順を逆にしたり、that fail the checks を文の最後に回したりしやすい。説明は名詞のすぐ後ろに置き、ピリオドの付いた merged. が文の最後になる。"
+      - ["A", "commit", "that", "fails", "the", "checks", "cannot", "be", "merged."]
+    explanation_ja: "説明される A commit のすぐ後ろに that fails the checks（確認に通らない）を置き、本体の cannot be merged（マージできない）を続ける。fails に -s が付いているのは、説明される A commit が 1 つだから。A commit that the checks fails ... と並べると、複数の the checks に -s の付いた fails が合わないので、文にならない。"
+    mistake_ja: "cannot と be の順を逆にしたり、that fails the checks を文の最後に回したりしやすい。説明は名詞のすぐ後ろに置き、ピリオドの付いた merged. が文の最後になる。"
   - key: team-lead-who
     type: fill_blank
     source: pull_request
