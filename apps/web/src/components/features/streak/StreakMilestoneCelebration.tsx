@@ -34,15 +34,21 @@ export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: 
   useEffect(() => {
     const timer = window.setTimeout(() => close(), MILESTONE_CELEBRATION_MS)
     /**
-     * window の押す・キーを handlePress に渡す
+     * window の押す操作を handlePress に渡す
      */
-    const handlePressEvent = () => handlePress()
-    window.addEventListener("pointerdown", handlePressEvent)
-    window.addEventListener("keydown", handlePressEvent)
+    const handlePointerDown = () => handlePress()
+    /**
+     * window のキーを handlePress に渡す。キーを押し続けたときに届く反復（repeat）の keydown は渡さない
+     */
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!event.repeat) handlePress()
+    }
+    window.addEventListener("pointerdown", handlePointerDown)
+    window.addEventListener("keydown", handleKeyDown)
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener("pointerdown", handlePressEvent)
-      window.removeEventListener("keydown", handlePressEvent)
+      window.removeEventListener("pointerdown", handlePointerDown)
+      window.removeEventListener("keydown", handleKeyDown)
     }
   }, [])
 

@@ -195,6 +195,25 @@ describe("CompletionHero", () => {
       expect(screen.getByText("連続 7 日の節目です")).toBeTruthy()
     })
 
+    it("キーを押し続けても反復の keydown では閉じず、押し直すと閉じる", () => {
+      renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" })
+      })
+      expect(document.querySelector("[class*=\"animate-badge-spin\"]")).toBeNull()
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter", repeat: true })
+      })
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" })
+      })
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+    })
+
     it("押してバッジを止めても、閉じるのは出てから 2 秒のまま", () => {
       renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
 
