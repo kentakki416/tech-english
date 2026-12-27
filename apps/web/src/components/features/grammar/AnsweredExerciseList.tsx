@@ -63,7 +63,7 @@ export function AnsweredExerciseList({
           const exercise = exercises[exerciseIndex]
           if (!exercise) return null
           const choiceOrder = choiceOrders.get(exercise.key) ?? []
-          const otherAnswers = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: record.last_result.other_answers })
+          const otherAnswersText = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: record.last_result.other_answers })
           return (
             <li key={record.exercise_key} className="space-y-1.5 py-4 text-sm leading-relaxed text-fg">
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
@@ -83,10 +83,10 @@ export function AnsweredExerciseList({
                 <span className="text-fg-muted">正しい答え：</span>
                 <GrammarInlineText text={describeGrammarAnswer({ answer: record.last_result.correct_answer, choiceOrder, exercise })} />
               </p>
-              {otherAnswers !== null && (
+              {otherAnswersText !== null && (
                 <p>
                   <span className="text-fg-muted">ほかの答え方：</span>
-                  <GrammarInlineText text={otherAnswers} />
+                  <GrammarInlineText text={otherAnswersText} />
                 </p>
               )}
               <p className="text-fg-muted">
