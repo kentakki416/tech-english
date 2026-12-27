@@ -305,6 +305,24 @@ describe("convertMdastToBlocks", () => {
       ])
     })
 
+    it("リンクでない項目のある一覧では、リンクだけの項目も一覧の中身として残す", () => {
+      const blocks = convertMarkdown("- Warnings for common errors\n- [Reactivity debugging hooks](/hooks)\n- Devtools integration\n")
+
+      expect(blocks).toEqual([
+        { text: "Warnings for common errors", type: "list_item" },
+        { text: "Reactivity debugging hooks", type: "list_item" },
+        { text: "Devtools integration", type: "list_item" },
+      ])
+    })
+
+    it("文字がインラインコードのリンクだけの項目は、名前の一覧の中身として残す", () => {
+      const blocks = convertMarkdown("- [`extends`](https://example.com/tsconfig#extends)\n- [`jsx`](https://example.com/tsconfig#jsx)\n")
+
+      expect(blocks).toEqual([
+        { text: "`extends`", type: "list_item" },
+        { text: "`jsx`", type: "list_item" },
+      ])
+    })
 
     it("言語が mermaid のコードは図として除き、手前の「:」で終わる段落も落とす", () => {
       const blocks = convertMarkdown("Each role depends on the one before it, as follows:\n\n```mermaid\ngraph TB\nuser --> admin\n```\n\nThe admin role has every permission.\n")

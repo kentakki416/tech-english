@@ -1,4 +1,4 @@
-import type { Blockquote, Code, Heading, ListItem, Paragraph, PhrasingContent, Root, RootContent } from "mdast"
+import type { Blockquote, Code, Heading, List, ListItem, Paragraph, PhrasingContent, Root, RootContent } from "mdast"
 
 import type { PassageBlock } from "@repo/domain"
 
@@ -165,14 +165,26 @@ const LINK_LABEL_PATTERN = /^(?:[A-Za-z][\w'-]*\s*){1,3}:[\s,;.|·•–—-]*$/
 const SENTENCE_END_MARK_PATTERN = /[.!?]["'”’)\]]*$/
 
 /**
+ * インラインのノードが、文字がインラインコードだけのリンク（`[`extends`](…)`）かを判定する
+ */
+const isCodeLink = (node: PhrasingContent): boolean =>
+  (node.type === "link" || node.type === "linkReference") &&
+  node.children.length > 0 &&
+  node.children.every((child) => child.type === "inlineCode")
+
+/**
  * 段落がリンクだけか（リンクの文字と URL を除くと語が残らないか、ラベルと「:」だけが残る）を判定する。
- * ラベルの無いリンクだけの段落でも、文の終わりの記号で終わるものはリンクだけとみなさない
+ * ラベルの無いリンクだけの段落でも、文字がインラインコードのリンクを持つものと、文の終わりの記号で終わるものはリンクだけとみなさない
  */
 const isLinkOnly = (nodes: PhrasingContent[]): boolean => {
   if (!nodes.some(hasLink)) return false
   const textWithoutLinks = normalizeProseText(nodes.map(convertInlineToTextWithoutLinks).join(""))
   if (LINK_LABEL_PATTERN.test(textWithoutLinks)) return true
   if (WORD_CHARACTER_PATTERN.test(textWithoutLinks)) return false
+  /**
+   * 文字がインラインコードのリンク（設定・API の名前）は、移動のためのリンクでなく、名前の一覧の中身なので残す
+   */
+  if (nodes.some(isCodeLink)) return false
   /**
    * 文をまるごとリンクにした項目（「[Consider using external Secret store providers](…).」）は、移動のためのリンクの一覧でなく本文の一部なので残す
    */
@@ -231,20 +243,25 @@ const hasImageContent = (node: Paragraph): boolean => node.children.some(isImage
 const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
 
 /**
- * 段落を本文に残さないか（画像の無いリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する
+ * 段落が画像の無いリンクだけの段落かを判定する
  */
-const isDiscardedParagraph = (node: Paragraph): boolean =>
+const isLinkOnlyParagraph = (node: Paragraph): boolean => !hasImageContent(node) && isLinkOnly(node.children)
+
+/**
+ * 段落を本文に残さないか（リンクだけの段落を落とすときのリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する
+ */
+const isDiscardedParagraph = (node: Paragraph, shouldDropLinkOnly: boolean): boolean =>
   /**
    * ショートコードの値は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
    */
-  (!hasImageContent(node) && isLinkOnly(node.children)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
+  (shouldDropLinkOnly && isLinkOnlyParagraph(node)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
 
 /**
  * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。定義の一覧の段落は「term: definition」の list_item にする。
  * 画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く。本文に残さない段落（isDiscardedParagraph）は捨てる
  */
 const convertParagraph = (node: Paragraph): ConvertedBlock[] => {
-  if (isDiscardedParagraph(node)) return []
+  if (isDiscardedParagraph(node, true)) return []
   const rawText = node.children.map(convertInlineToText).join("")
   const isDefinition = DEFINITION_LINE_PATTERN.test(rawText)
   const text = normalizeProseText(rawText.split(DEFINITION_LINE_PATTERN).join(": "))
@@ -288,6 +305,7 @@ const findListItemLabel = (children: RootContent[]): string | null => {
 const convertContainerChildren = (
   children: RootContent[],
   type: "list_item" | "quote",
+  shouldDropLinkOnly: boolean,
 ): ConvertedBlock[] => {
   const blocks: ConvertedBlock[] = []
   let paragraphTexts: string[] = []
@@ -302,7 +320,7 @@ const convertContainerChildren = (
   }
   for (const child of children) {
     if (child.type === "paragraph") {
-      if (isDiscardedParagraph(child)) continue
+      if (isDiscardedParagraph(child, shouldDropLinkOnly)) continue
       paragraphTexts.push(convertPhrasingToText(child.children))
       if (!hasImageContent(child)) continue
       flushParagraphs()
@@ -318,18 +336,40 @@ const convertContainerChildren = (
 
 /**
  * 箇条書きの項目を list_item のブロックにする（入れ子の箇条書きは続く list_item に平坦化する）。
- * 先頭が項目の見出しなら、見出しのブロックに分けて後ろの段落の頭にくっつけない
+ * 先頭が項目の見出しなら、見出しのブロックに分けて後ろの段落の頭にくっつけない。shouldDropLinkOnly なら、リンクだけの段落を落とす
  */
-const convertListItem = (node: ListItem): ConvertedBlock[] => {
+const convertListItem = (node: ListItem, shouldDropLinkOnly: boolean): ConvertedBlock[] => {
   const label = findListItemLabel(node.children)
-  if (label === null) return convertContainerChildren(node.children, "list_item")
-  return [{ isListItemLabel: true, text: label, type: "heading" }, ...convertContainerChildren(node.children.slice(1), "list_item")]
+  if (label === null) return convertContainerChildren(node.children, "list_item", shouldDropLinkOnly)
+  return [
+    { isListItemLabel: true, text: label, type: "heading" },
+    ...convertContainerChildren(node.children.slice(1), "list_item", shouldDropLinkOnly),
+  ]
+}
+
+/**
+ * 箇条書きの項目が、リンクだけの段落しか持たない（入れ子の箇条書きは見ない）かを判定する
+ */
+const isLinkOnlyListItem = (node: ListItem): boolean => {
+  const paragraphs = node.children.filter((child): child is Paragraph => child.type === "paragraph")
+  return paragraphs.length > 0 && paragraphs.every(isLinkOnlyParagraph)
+}
+
+/**
+ * 箇条書きを list_item のブロックにする。リンクだけの項目は、すべての項目がリンクだけの一覧のときだけ落とす
+ */
+const convertList = (node: List): ConvertedBlock[] => {
+  /**
+   * 一覧の中にリンクでない項目があれば、リンクの付いた項目も一覧の中身の 1 つなので残す
+   */
+  const isLinkList = node.children.every(isLinkOnlyListItem)
+  return node.children.flatMap((item) => convertListItem(item, isLinkList))
 }
 
 /**
  * 引用を quote のブロックにする
  */
-const convertBlockquote = (node: Blockquote): ConvertedBlock[] => convertContainerChildren(node.children, "quote")
+const convertBlockquote = (node: Blockquote): ConvertedBlock[] => convertContainerChildren(node.children, "quote", true)
 
 /**
  * HTML のノードを、テキストかメディアがあれば本文に残さなかった内容の印に、囲みのタグ・コメントだけなら空にする
@@ -359,9 +399,9 @@ const convertNode = (node: RootContent): ConvertedBlock[] => {
   case "html":
     return convertHtml(node.value)
   case "list":
-    return node.children.flatMap(convertListItem)
+    return convertList(node)
   case "listItem":
-    return convertListItem(node)
+    return convertListItem(node, true)
   case "mdxJsxFlowElement":
     return convertJsxElement(node)
   case "paragraph":
