@@ -64,8 +64,8 @@ exercises:
     type: choice
     source: changelog
     context_ja: サポートの終わりのお知らせ
-    prompt_ja: "6 月に更新が止まるのは、どのアプリですか。"
-    sentence: "Our mobile apps, which were released last year, will stop receiving updates in June."
+    prompt_ja: "6 月より後に更新されなくなるのは、どのアプリですか。"
+    sentence: "Our mobile apps, which were released last year, will not be updated after June."
     choices:
       - "去年出したモバイルアプリだけ（ほかの年に出したモバイルアプリもある）"
       - "モバイルアプリの全部（どれも去年出した）"
@@ -73,7 +73,7 @@ exercises:
       - "この文からは分からない"
     answer: 1
     hint_ja: "`Our mobile apps` の後ろに何があるかを見て、「再起動されるサーバー」の表のどちらの行の読み方になるかを決める。"
-    explanation_ja: "Our mobile apps の後ろにカンマがあるので、which were released last year（去年出した）は付け足す説明で、範囲を絞らない。更新が止まるのは私たちのモバイルアプリの全部で、どれも去年出したもの。「去年出したモバイルアプリだけ」はカンマの無い文（Our mobile apps that were released last year ...）の読み方。「去年より前に出した」は書かれていない。カンマで範囲が決まるので「分からない」ではない。"
+    explanation_ja: "Our mobile apps の後ろにカンマがあるので、which were released last year（去年出した）は付け足す説明で、範囲を絞らない。6 月より後に更新されなくなるのは私たちのモバイルアプリの全部で、どれも去年出したもの。「去年出したモバイルアプリだけ」はカンマの無い文（Our mobile apps that were released last year ...）の読み方。「去年より前に出した」は書かれていない。カンマで範囲が決まるので「分からない」ではない。"
     mistake_ja: "カンマを見落として「去年出したものだけ」と絞って読みやすい。カンマで挟まれた説明は、外しても対象が変わらない。"
   - key: client-retries-which
     type: choice
