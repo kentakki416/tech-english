@@ -77,8 +77,8 @@ exercises:
     sentence: "Delete the branches ____ pull requests have been merged."
     accepted: ["whose"]
     hint_ja: "空所のすぐ後ろに名詞（`pull requests`）が来ている。`that` や `which` を入れたとき、後ろに主語か「何を」が欠けているかを確かめる。欠けていなければ、`pull requests` が前の `the branches` の何に当たるかを考える。"
-    explanation_ja: "空所の後ろに名詞 pull requests があり、「（そのブランチの）プルリクエストが」と、前の the branches の持ち物を表すので whose。whose pull requests have been merged（そのプルリクエストがマージ済みの）が the branches を説明する。which や that を入れると、後ろの pull requests have been merged が主語も「何を」も欠けていない文になり、説明としてつながらない。"
-    mistake_ja: "日本語の「〜の」から of を入れたくなるが、of pull requests have been merged は形にならない。後ろに「名詞 + 動詞」が続き、その名詞が前の名詞の持ち物なら whose。"
+    explanation_ja: "空所の後ろに名詞 pull requests があり、「（そのブランチの）プルリクエストが」と、前の the branches の持ち物を表すので whose。whose pull requests have been merged（そのプルリクエストがマージ済みの）が the branches を説明する。"
+    mistake_ja: "物の説明だからと which / that を入れやすい。後ろの pull requests have been merged には主語も「何を」も欠けていないので、which / that ではつながらない。後ろに「名詞 + 動詞」が続き、その名詞が前の名詞の持ち物なら whose。"
   - key: tests-you-wrote
     type: reorder
     source: code_review
