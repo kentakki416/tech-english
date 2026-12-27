@@ -137,7 +137,7 @@ be 動詞の後ろの -ing は、ほとんどが進行形（3-1）。ただし�
 | 名詞と -ing の関係 | 読み方と例 |
 | --- | --- |
 | 名詞がその動作をする（`The tests are failing.` と言える） | 〜している（名詞）：`failing tests`（失敗しているテスト）・`a running container`（動いているコンテナ）・`missing fields`（足りない項目） |
-| 名詞はその動作をしない（`The error is parsing.` とは言えない） | 〜の・〜するための（名詞）：`a parsing error`（解析のエラー）・`the billing page`（請求のページ）・`the logging level`（ログのレベル） |
+| 名詞はその動作をしない（`The error is parsing.` とは言えない） | 〜の・〜するための（名詞）。この -ing は動名詞：`a parsing error`（解析のエラー）・`the billing page`（請求のページ）・`the logging level`（ログのレベル） |
 
 ::example{#parsing-error}
 
