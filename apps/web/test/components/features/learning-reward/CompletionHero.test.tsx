@@ -180,11 +180,13 @@ describe("CompletionHero", () => {
     it("お祝いは、押す・キーの 1 回目でバッジを止まった形にして残し、2 回目で先に閉じる。節目の 1 行は残る", () => {
       renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
       expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      expect(document.querySelector("[class*=\"animate-badge-spin\"]")).not.toBeNull()
 
       act(() => {
         fireEvent.keyDown(window, { key: "Escape" })
       })
       expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      expect(document.querySelector("[class*=\"animate-badge-spin\"]")).toBeNull()
 
       act(() => {
         fireEvent.pointerDown(window)

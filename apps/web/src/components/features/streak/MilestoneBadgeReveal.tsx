@@ -50,7 +50,7 @@ export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?:
     <div className="relative grid size-32 place-items-center">
       <span aria-hidden className={`absolute -bottom-1 h-3.5 w-24 rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] ${isStill ? "" : "motion-safe:animate-badge-shadow"}`} />
       {/**
-        * 出てくるときの薄さはこの包みで付け、回る要素（transform-3d）の opacity は動かさない。動かすと平らに描かれ、裏返った面が左右反転で見えるため。
+        * 出てくるときの薄さはこの包みで付け、回る要素（transform-3d）の opacity は動かさない。
         * 包みはコインより大きくし、下から小さく出てくるコインを包みの中に収める（Playwright の WebKit では、薄さを付けた包みの外が切れて描かれた）
         */}
       <div className={`grid size-32 place-items-center perspective-[700px] ${isStill ? "" : "motion-safe:animate-badge-appear"}`}>
