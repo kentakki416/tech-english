@@ -1,11 +1,20 @@
 import type { GrammarAnswerResultResponse, GrammarPublicExercise } from "@repo/api-schema"
 
-import { describeGrammarAnswer, isJapaneseText } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, describeOtherGrammarAnswers, isJapaneseText } from "@/features/grammar/exercise-text"
 
 import { GrammarInlineText } from "./GrammarInlineText"
 
 /**
- * 1 問の採点の結果（正誤・正しい答え・解説）を出し、不正解ならよくある間違いも出す。正しい答えは、日本語でなければ英文の書体で出す
+ * 答えの文を、日本語でなければ英文の書体で出す
+ */
+function AnswerText({ text }: { text: string }) {
+  return isJapaneseText(text) ? <GrammarInlineText text={text} /> : (
+    <span className="font-reading text-[15px]" lang="en"><GrammarInlineText text={text} /></span>
+  )
+}
+
+/**
+ * 1 問の採点の結果（正誤・正しい答え・ほかの答え方があればその答え方・解説）を出し、不正解ならよくある間違いも出す
  */
 export function ExerciseResultDetails({
   choiceOrder,
@@ -17,6 +26,7 @@ export function ExerciseResultDetails({
   result: GrammarAnswerResultResponse
 }) {
   const correctAnswer = describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise })
+  const otherAnswersText = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: result.other_answers })
 
   return (
     <>
@@ -30,10 +40,14 @@ export function ExerciseResultDetails({
         </p>
         <p className="mt-2 text-sm text-fg">
           <span className="font-bold">正しい答え：</span>
-          {isJapaneseText(correctAnswer) ? <GrammarInlineText text={correctAnswer} /> : (
-            <span className="font-reading text-[15px]" lang="en"><GrammarInlineText text={correctAnswer} /></span>
-          )}
+          <AnswerText text={correctAnswer} />
         </p>
+        {otherAnswersText !== null && (
+          <p className="mt-1 text-sm text-fg">
+            <span className="font-bold">ほかの答え方：</span>
+            <AnswerText text={otherAnswersText} />
+          </p>
+        )}
       </div>
       <p className="mt-3 text-sm leading-relaxed text-fg">
         <span className="font-bold">解説：</span>

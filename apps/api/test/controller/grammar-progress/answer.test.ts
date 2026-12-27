@@ -45,6 +45,7 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
           explanation_ja: "alpha-choice の解説",
           is_correct: false,
           mistake_ja: "alpha-choice のよくある間違い",
+          other_answers: [],
         },
       })
       expect(await testDb.select().from(grammarActivities).where(eq(grammarActivities.userId, user.id))).toMatchObject([
@@ -67,8 +68,33 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
         .set("Authorization", `Bearer ${token}`)
         .send(buildAnswerRequestBody({ answer: { text: "  Is Called. ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
 
-      expect(reorder.body.result).toMatchObject({ correct_answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" }, is_correct: true })
-      expect(fill.body.result).toMatchObject({ correct_answer: { text: "is called", type: "fill_blank" }, is_correct: true })
+      expect(reorder.body.result).toMatchObject({ correct_answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" }, is_correct: true, other_answers: [] })
+      expect(fill.body.result).toMatchObject({ correct_answer: { text: "is called", type: "fill_blank" }, is_correct: true, other_answers: [{ text: "gets called", type: "fill_blank" }] })
+    })
+
+    it("穴埋めを別解で正解すると、打った文字ではなく合った別解を正しい答えにし、最初の候補をほかの答え方に返す。開き直した節の進みでも同じ", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app)
+        .post("/api/grammar-progress/sections/alpha.one/answers")
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildAnswerRequestBody({ answer: { text: " Gets Called. ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+      const progress = await request(app).get("/api/grammar-progress/sections/alpha.one").set("Authorization", `Bearer ${token}`)
+
+      const expectedResult = { correct_answer: { text: "gets called", type: "fill_blank" }, is_correct: true, other_answers: [{ text: "is called", type: "fill_blank" }] }
+      expect(res.body.result).toMatchObject(expectedResult)
+      expect(progress.body.exercises).toMatchObject([{ exercise_key: "alpha-fill", last_result: expectedResult }])
+    })
+
+    it("穴埋めを間違えると、最初の候補を正しい答えにし、残りの候補をほかの答え方に返す", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app)
+        .post("/api/grammar-progress/sections/alpha.one/answers")
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildAnswerRequestBody({ answer: { text: "called", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+
+      expect(res.body.result).toMatchObject({ correct_answer: { text: "is called", type: "fill_blank" }, is_correct: false, other_answers: [{ text: "gets called", type: "fill_blank" }] })
     })
 
     it("穴埋めは全角の英数字・全角の空白で打っても正しい語なら正解にし、違う語は不正解のまま", async () => {

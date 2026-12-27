@@ -45,6 +45,7 @@ describe("GET /api/grammar-progress/sections/:section_key", () => {
               explanation_ja: "alpha-choice の解説",
               is_correct: true,
               mistake_ja: "alpha-choice のよくある間違い",
+              other_answers: [],
             },
           },
         ],

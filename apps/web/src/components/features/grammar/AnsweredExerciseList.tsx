@@ -4,7 +4,7 @@ import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-sch
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { ExerciseRecord } from "@/features/grammar/exercise-flow"
-import { describeGrammarAnswer, fillBlanksWithCorrectAnswer, type SentenceExercise } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, describeOtherGrammarAnswers, fillBlanksWithCorrectAnswer, type SentenceExercise } from "@/features/grammar/exercise-text"
 
 import { ExerciseBlank } from "./ExerciseBlank"
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -36,7 +36,7 @@ function CorrectAnswerSentence({
 
 /**
  * 答えた問題の一覧を、開閉（「答えた問題 n」）の中に records の順（節の順）で出す。問題ごとに 1 回目の正誤（2 回以上答えたら最後の正誤も）・問い・
- * 正しい答えを空所に入れた文・自分の答え・正しい答え・解説を、答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
+ * 正しい答えを空所に入れた文・自分の答え・正しい答え（ほかの答え方があればその答え方も）・解説を、答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
  */
 export function AnsweredExerciseList({
   choiceOrders,
@@ -63,6 +63,7 @@ export function AnsweredExerciseList({
           const exercise = exercises[exerciseIndex]
           if (!exercise) return null
           const choiceOrder = choiceOrders.get(exercise.key) ?? []
+          const otherAnswersText = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: record.last_result.other_answers })
           return (
             <li key={record.exercise_key} className="space-y-1.5 py-4 text-sm leading-relaxed text-fg">
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
@@ -82,6 +83,12 @@ export function AnsweredExerciseList({
                 <span className="text-fg-muted">正しい答え：</span>
                 <GrammarInlineText text={describeGrammarAnswer({ answer: record.last_result.correct_answer, choiceOrder, exercise })} />
               </p>
+              {otherAnswersText !== null && (
+                <p>
+                  <span className="text-fg-muted">ほかの答え方：</span>
+                  <GrammarInlineText text={otherAnswersText} />
+                </p>
+              )}
               <p className="text-fg-muted">
                 <span className="font-bold text-fg">解説：</span>
                 <GrammarInlineText text={record.last_result.explanation_ja} />
