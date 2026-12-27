@@ -59,13 +59,13 @@ exercises:
     type: reorder
     source: docs
     context_ja: ログの設定の説明
-    prompt_ja: "「ログを短く保つために、ログのレベルを warn にする。」という意味になるように並べ替えてください。"
-    tokens: ["to", "Set", "keep", "the", "level", "log", "warn", "to", "the", "logs", "short."]
+    prompt_ja: "「ログを短く保つために、ログのレベルを error にする。」という意味になるように並べ替えてください。"
+    tokens: ["to", "Set", "keep", "the", "level", "log", "error", "to", "the", "logs", "short."]
     answers:
-      - ["Set", "the", "log", "level", "to", "warn", "to", "keep", "the", "logs", "short."]
+      - ["Set", "the", "log", "level", "to", "error", "to", "keep", "the", "logs", "short."]
     hint_ja: "2 つの to の後ろに、名詞と動詞の原形のどちらが来るかで役割を分ける。「Set + 何を + to + 値」で先に文を作ってから、何のためにかを後ろに付ける。"
-    explanation_ja: "Set the log level to warn（ログのレベルを warn にする）で文を作る。この to の後ろは値の warn で、前置詞の to（〜に）。その後ろに、何のためにかを to keep the logs short（ログを短く保つために）で付ける。こちらの to の後ろは動詞の原形 keep で、目的の to。"
-    mistake_ja: "2 つの to の置き場所を取り違えて、Set the logs to warn to keep the log level short としやすい。英語の形は成り立つが、「ログのレベルを短く保つ」という違う意味になる。"
+    explanation_ja: "Set the log level to error（ログのレベルを error にする）で文を作る。この to の後ろは設定の値の error で、前置詞の to（〜に）。その後ろに、何のためにかを to keep the logs short（ログを短く保つために）で付ける。こちらの to の後ろは動詞の原形 keep で、目的の to。"
+    mistake_ja: "2 つの to の置き場所を取り違えて、Set the logs to error to keep the log level short としやすい。英語の形は成り立つが、「ログのレベルを短く保つ」という違う意味になる。"
   - key: too-slow-to-run
     type: fill_blank
     source: code_review
@@ -80,7 +80,7 @@ exercises:
 
 ## 手順：to の働きを決める
 
-1. to の直後を見る。動詞の原形なら to 不定詞。名詞や -ing なら前置詞の to（`Set the timeout to 60 seconds`：60 秒に。6-3 の `be used to working` の to も前置詞）
+1. to の直後を見る。動詞の原形なら to 不定詞。名詞や -ing なら前置詞の to（`Set the timeout to 60 seconds`：60 秒に。6-3 の `be used to working` の to も前置詞）。`Set the log level to warn` のような設定の値は、動詞と同じ形の語でも前置詞の to
 2. to の直前を見て、下の表で働きを決める
 3. 訳して、意味が通るかを確かめる
 
