@@ -280,6 +280,7 @@ step のファイル名の番号は、ロードマップの `M3-N` の `N` に�
 | M3-7a | [step7a-api-path-grammar-units](./tasks/step7a-api-path-grammar-units.md) | 学習パスを文法の章から組む（カタログの本の順・第 1 章から続く分だけ・`chapter_key`・`section_type`・公開した章の並びの固定のテスト） | B | なし |
 | M3-7b | [step7b-api-path-grammar-activity](./tasks/step7b-api-path-grammar-activity.md) | 文法の活動でマスを埋める（節の完了・章末テストの採点、棚で先に終えたマスを続けて埋める、報酬のマスとユニットの完了の XP） | B | なし |
 | M3-8 | [step8-web-grammar-public](./tasks/step8-web-grammar-public.md) | ログインなしで解説を読めるようにする（公開のパス・ログインしていないときのバー・ログインの案内・metadata・サイトマップ） | A | ― |
+| M9-G12a | [step12-other-answers](./tasks/step12-other-answers.md) | 別解で正解したときは、その答えを正しい答えとして出し、ほかの答え方を添える（D270） | A・B | なし |
 | M3-C0・M3-C1〜C8 | [stepC-content-grammar-chapters](./tasks/stepC-content-grammar-chapters.md) | 下書きの取り込みと、章ごとの公開（教材の PR） | 教材（Claude が作り、オーナーが確かめる） | ― |
 
 ### 依存と並行
@@ -949,6 +950,7 @@ sequenceDiagram
 | [step7a-api-path-grammar-units](./tasks/step7a-api-path-grammar-units.md)（M3-7a） | 学習パスをカタログの本の順に組む（第 1 章から続く分だけ。1 ユニット = 1 章、マス = 節の順 + 章末テスト）、`chapter_key`・`section_type`、公開した章のマスのキーの並びの固定のテスト、ユニットの完了の XP |
 | [step7b-api-path-grammar-activity](./tasks/step7b-api-path-grammar-activity.md)（M3-7b） | 節の完了・章末テストの採点で現在地のマスを埋める、棚で先に終えたマスを続けて埋める、報酬のマスとユニットの完了の XP（`recordGrammarPathActivity`・`getGrammarPathActivityRewards`） |
 | [step8-web-grammar-public](./tasks/step8-web-grammar-public.md)（M3-8） | `/grammar` を公開のパスに、ログインしていないときのバー・ログインの案内・`generateMetadata`・サイトマップ・robots |
+| [step12-other-answers](./tasks/step12-other-answers.md)（M9-G12a） | 採点が合った候補の位置を返す、正しい答え（別解で正解ならその別解）とほかの答え方（`other_answers`）、正誤の帯・読み上げ・答えた問題の一覧の「ほかの答え方：…」 |
 | [stepC-content-grammar-chapters](./tasks/stepC-content-grammar-chapters.md)（M3-C0・M3-C1〜C8） | 下書きの取り込みと章の公開の手順、オーナーの確認の挟み方、G1〜G9 の記録の書き方 |
 
 各 step の PR は [品質ゲート](../../relaunch/director/quality-gate.md) の PR 本文のテンプレートで出す。本文の最初に step の ID（`M3-1` など）を書く（A1）。
