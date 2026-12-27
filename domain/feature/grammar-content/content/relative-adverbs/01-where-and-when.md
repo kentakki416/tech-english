@@ -45,10 +45,10 @@ exercises:
     context_ja: データの書き出しの手順
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "Open the folder ____ the exported files are saved."
-    choices: ["that", "when", "where", "what"]
+    choices: ["that", "which", "where", "what"]
     answer: 2
     hint_ja: "空所の後ろの `the exported files are saved` に、主語か「何を」が欠けているかを確かめる。「which / that か、where / when か：説明の中の欠けで決める」の表のどの行に当たるかを見る。"
-    explanation_ja: "空所の後ろの the exported files are saved（書き出したファイルが保存される）は、主語も動詞もそろった文で、欠けているのは「どこに」だけ。前の the folder が「どこに」に入るので where。the folder where the exported files are saved で「書き出したファイルを保存するフォルダ」。「that」は説明の中に主語か「何を」が欠けているときに使う語で、この文には that の入る場所が無い。「when」は時を表す名詞の後ろに使う。「what」は前に名詞を置かずに使う語で、名詞の後ろで説明を始めない。"
+    explanation_ja: "空所の後ろの the exported files are saved（書き出したファイルが保存される）は、主語も動詞もそろった文で、欠けているのは「どこに」だけ。前の the folder が「どこに」に入るので where。the folder where the exported files are saved で「書き出したファイルを保存するフォルダ」。「that」と「which」は、説明の中に主語か「何を」が欠けているときに使う語で、この文にはどちらも入る場所が無い（the folder which the exported files are saved では、in が無いので「どこに」がつながらない。which を使うなら in which。11-2）。「what」は前に名詞を置かずに使う語で、名詞の後ろで説明を始めない。"
     mistake_ja: "第 10 章のとおり、物の名詞の後ろだからと that を選びやすい。that / which を使うのは、説明の中に主語か「何を」が欠けているとき。the exported files are saved は欠けの無い文なので、場所を表す where でつなぐ。"
   - key: cases-where-timeout
     type: choice
