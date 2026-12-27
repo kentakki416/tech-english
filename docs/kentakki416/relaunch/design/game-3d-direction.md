@@ -145,6 +145,8 @@ flowchart TB
 
 ディレクタ W が roadmap に起こす前の案。どれもエンジニアが 1 PR で作れる大きさにした。
 
+roadmap の M10 に起こした（M10-0〜M10-12。G10b は G7 とまとめて M10-6。G と step の対応は roadmap の M10 の表、計画は D260）。
+
 | step | 中身 | 範囲 | 依存 |
 |---|---|---|---|
 | G1 | 立体のトークンと `/design` の見本（[#398](https://github.com/kentakki416/tech-english/pull/398)） | web | ― |
