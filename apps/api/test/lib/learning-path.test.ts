@@ -22,6 +22,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "relative-adverbs", tileKeys: ["relative-adverbs.where-and-when", "relative-adverbs.preposition-which", "relative-adverbs.preposition-at-end", "relative-adverbs.practice", "relative-adverbs.test"] },
   { chapterKey: "to-infinitive", tileKeys: ["to-infinitive.after-nouns", "to-infinitive.purpose-and-result", "to-infinitive.after-verbs", "to-infinitive.practice", "to-infinitive.test"] },
   { chapterKey: "gerunds", tileKeys: ["gerunds.subject-and-object", "gerunds.after-prepositions", "gerunds.tell-apart", "gerunds.practice", "gerunds.test"] },
+  { chapterKey: "noun-compounds", tileKeys: ["noun-compounds.stacked-nouns", "noun-compounds.hyphenated-modifiers", "noun-compounds.numbers-and-units", "noun-compounds.practice", "noun-compounds.test"] },
 ]
 
 /**
