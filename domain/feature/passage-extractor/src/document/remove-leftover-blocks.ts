@@ -48,7 +48,31 @@ const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[
 const isDocumentBlock = (block: ConvertedBlock): block is DocumentBlock => block.type !== "omitted"
 
 /**
+ * 見出しの階層を返す。深さの無い見出し（箇条書きの項目の見出し）は、どの見出しよりも下の階層にする
+ */
+const findHeadingLevel = (block: DocumentBlock): number => block.headingDepth ?? Number.POSITIVE_INFINITY
+
+/**
+ * index の見出しの後ろ、次の同じか上の階層の見出しまでに、見出しでないブロックがあるかを判定する
+ */
+const hasSectionContent = (blocks: DocumentBlock[], index: number): boolean => {
+  const level = findHeadingLevel(blocks[index])
+  for (const block of blocks.slice(index + 1)) {
+    if (block.type !== "heading") return true
+    if (findHeadingLevel(block) <= level) return false
+  }
+  return false
+}
+
+/**
+ * 中身の無い見出し（次の同じか上の階層の見出しまでに見出しでないブロックが無いもの）を落とす。
+ * 中身が図・ロゴ・ショートコードだけで、それを除いて空になった節の見出し
+ */
+const removeEmptyHeadings = (blocks: DocumentBlock[]): DocumentBlock[] =>
+  blocks.filter((block, index) => block.type !== "heading" || hasSectionContent(blocks, index))
+
+/**
  * 本文に残さなかった内容（図・表・コードの実行例など）の跡を除き、本文のブロックの列にする
  */
 export const removeLeftoverBlocks = (blocks: ConvertedBlock[]): DocumentBlock[] =>
-  removeDanglingColonSentences(blocks).filter(isDocumentBlock)
+  removeEmptyHeadings(removeDanglingColonSentences(blocks).filter(isDocumentBlock))

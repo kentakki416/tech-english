@@ -130,6 +130,51 @@ describe("convertMdastToBlocks", () => {
       expect(blocks.every(({ type }) => type === "list_item")).toBe(true)
     })
 
+    it("次の同じか上の階層の見出しまでに中身の無い見出しを落とし、下の階層の見出しに中身があれば残す", () => {
+      const blocks = convertMarkdown([
+        "## Sponsors",
+        "",
+        "### Gold Sponsors",
+        "",
+        "![first logo](/first.png)",
+        "",
+        "### Silver Sponsors",
+        "",
+        "<img src=\"/second.png\">",
+        "",
+        "## Settings",
+        "",
+        "### Providers",
+        "",
+        "A provider records the traces.",
+        "",
+        "### Exporters",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 2, text: "Settings", type: "heading" },
+        { headingDepth: 3, text: "Providers", type: "heading" },
+        { text: "A provider records the traces.", type: "paragraph" },
+      ])
+    })
+
+    it("ショートコードを消して空になった節の見出しを落とす", () => {
+      const blocks = convertMarkdown([
+        "### api-server",
+        "",
+        "{{< glossary_definition term_id=\"api-server\" length=\"all\" >}}",
+        "",
+        "### scheduler",
+        "",
+        "The scheduler picks a node for each Pod.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 3, text: "scheduler", type: "heading" },
+        { text: "The scheduler picks a node for each Pod.", type: "paragraph" },
+      ])
+    })
+
     it("lang の無いコードは lang の key を持たず、空のコードは捨てる", () => {
       const blocks = convertMarkdown("```\nplain text\n```\n\n```js\n```\n")
 
