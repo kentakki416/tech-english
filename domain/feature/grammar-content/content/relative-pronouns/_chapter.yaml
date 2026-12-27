@@ -1,0 +1,14 @@
+key: relative-pronouns
+title: 関係代名詞
+description: "`which` / `that` / `who` が前のどの名詞を説明しているかを見分ける。カンマの有無で意味が変わる"
+required_plan: pro
+goals_ja:
+  - 名詞の後ろの which / that / who を見たら、前のどの名詞の説明かを決め、説明を 1 つにくくってから文の本体の動詞を探せる
+  - 人には who、物には which、どちらにも that を使うことを知り、説明の中の動詞の形（-s の有無・is と are）から、説明がかかる名詞を確かめられる
+  - the file you uploaded のように that が省かれた形と、whose + 名詞（その〜が）を補って読める
+  - カンマの無い説明（どれのことかを絞り込む）とカンマの有る説明（決まっている名詞に付け足す）を読み分け、消す・止める対象の範囲を取り違えない
+sections:
+  - relative-pronouns.which-that-who
+  - relative-pronouns.omitted-and-whose
+  - relative-pronouns.commas
+  - relative-pronouns.practice
