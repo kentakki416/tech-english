@@ -69,7 +69,7 @@ export const buildGeneratedOutput = (overrides: Partial<GenerateQuestionsOutput>
       ],
       choicesJa: null,
       correctChoiceIndex: 1,
-      evidence: { blockIndex: 2, quote: "sending it twice has the same effect as sending it once" },
+      evidence: { blockIndex: 2, quote: "Retries are only safe when a request is idempotent, which means that sending it twice has the same effect as sending it once." },
       explanationJa: "直後で「2 回送っても 1 回と同じ効果」と言い換えている。",
       prompt: "The word \"idempotent\" in paragraph 2 is closest in meaning to ...",
       promptJa: "第 2 段落の \"idempotent\" に最も意味が近いものはどれか。",

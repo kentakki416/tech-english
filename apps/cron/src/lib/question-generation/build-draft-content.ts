@@ -9,8 +9,10 @@ import {
   shuffleQuestionChoices,
 } from "@repo/domain"
 
-import type { GenerateQuestionsOutput } from "../../prompt"
+import type { GeneratedQuestion, GenerateQuestionsOutput } from "../../prompt"
 import type { DraftContent, DraftGlossaryEntry, DraftQuestion } from "../../repository"
+
+import { findUntranslatedEnglish, joinSourceWords } from "./find-untranslated-english"
 
 /**
  * 生成の記録（モデル・プロンプトの版）は service が足す
@@ -144,14 +146,39 @@ const locateGlossary = (
 }
 
 /**
+ * 設問の和訳（設問文・選択肢・解説）に英語の地の文が残っていれば、欄ごとの要確認の理由（「Q2：設問文の和訳に英語が残っています（paragraph 3）」）を返す。
+ * 語義の設問は、英語のままの選択肢も本文と同じく元の英文として比べる
+ */
+const listUntranslatedEnglishReasons = (
+  question: GeneratedQuestion,
+  questionLabel: string,
+  passageTexts: string[],
+): string[] => {
+  /**
+   * 語義の設問は選択肢を訳さず、解説が英語の選択肢を引いて説明するため
+   */
+  const sourceWords = joinSourceWords(question.type === "vocabulary" ? [...passageTexts, ...question.choices] : passageTexts)
+  const fields: { label: string; texts: string[] }[] = [
+    { label: "設問文の和訳", texts: [question.promptJa] },
+    { label: "選択肢の和訳", texts: question.choicesJa ?? [] },
+    { label: "解説", texts: [question.explanationJa] },
+  ]
+  return fields.flatMap(({ label, texts }) => {
+    const runs = [...new Set(texts.flatMap((text) => findUntranslatedEnglish(text, sourceWords)))]
+    return runs.length === 0 ? [] : [`${questionLabel}：${label}に英語が残っています（${runs.join("、")}）`]
+  })
+}
+
+/**
  * LLM の出力（`validateGeneratedOutput` に合格したもの）を保存する形に加工し、要確認の理由を集める。
  *
  * 1. 和訳を code 以外のブロックに入れる。和訳の無いブロックは要確認
  * 2. 用語集の位置を `findSurfaceRange` で本文から求める。見つからない語句は捨てて droppedGlossary に入れる
  * 3. 根拠の引用が本文に無ければ要確認（保存はする）
  * 4. 語義設問の対象を用語集の項目に紐づける。用語集に無ければ意味が空の項目を足して紐づけ、本文に無ければ紐づけない（どちらも要確認）
- * 5. 選択肢と選択肢の和訳を、本文と設問の番号で決まる順に並べ替えて、正解の位置を散らす
- * 6. 制限時間を計算式で求める
+ * 5. 設問文・選択肢の和訳と解説に英語の地の文が残っていれば要確認
+ * 6. 選択肢と選択肢の和訳を、本文と設問の番号で決まる順に並べ替えて、正解の位置を散らす
+ * 7. 制限時間を計算式で求める
  *
  * 用語集は位置の順に並べ、設問は glossary の index で指す
  */
@@ -168,6 +195,7 @@ export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftCont
   })
 
   const { droppedGlossary, glossary } = locateGlossary(input.blocks, output.glossary)
+  const passageTexts = input.blocks.map((block) => block.text)
 
   const questionsWithTarget = output.questions.map((question, index) => {
     const questionLabel = `Q${index + 1}`
@@ -208,6 +236,8 @@ export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftCont
         }
       }
     }
+
+    attentionReasons.push(...listUntranslatedEnglishReasons(question, questionLabel, passageTexts))
 
     /**
      * 生成のモデルは正解を特定の位置に置きがちなので、保存の前に並べ替える
