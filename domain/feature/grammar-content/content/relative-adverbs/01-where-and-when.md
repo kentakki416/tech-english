@@ -119,7 +119,7 @@ exercises:
 ::example{#callback-runs-when}
 
 :::note{tone="pitfall"}
-3-4 で読んだ `when the page loads`（ページが読み込まれたとき）は、前に名詞が無く、上の文の `runs` のような動詞の後ろや、文の始めに来る。名詞の説明ではなく、文の本体の動詞に「いつ」を添えるかたまり。`when` のすぐ前に時を表す名詞があり、**`when` 以下をその名詞につないで「〜する時（時間帯・日）」と意味が通れば** 名詞の説明と読む。`The build takes ten minutes when the cache is empty.`（キャッシュが空のときは、ビルドに 10 分かかる）のように、つなぐと意味が通らなければ（「キャッシュが空の 10 分」ではない）3-4 のかたまり。
+3-4 で読んだ `when the page loads`（ページが読み込まれたとき）は、前に名詞が無く、上の文の `runs` のような動詞の後ろや、文の始めに来る。名詞の説明ではなく、文の本体の動詞に「いつ」を添えるかたまり。`when` のすぐ前に時を表す名詞があり、`when` 以下をその名詞につないで、**「〜する時（時間帯・日）」と意味が通れば** 名詞の説明と読む。`The build takes ten minutes when the cache is empty.`（キャッシュが空のときは、ビルドに 10 分かかる）のように、つなぐと意味が通らなければ（「キャッシュが空の 10 分」ではない）3-4 のかたまり。
 :::
 
 ## which / that か、where / when か：説明の中の欠けで決める
@@ -130,6 +130,6 @@ exercises:
 | `the directory you created` | 「何を」（ディレクトリを作った）→ `that` / `which`（省ける） |
 | `the directory where the logs are stored` | 無い（ログがそこに保存される）→ `where` |
 
-前の名詞が場所でも、説明の中で主語か「何を」に当たれば、`where` ではなく `which` / `that` を使う。`the directory you created` を `the directory where you created` にすると、`created` の「何を」が無くなる。**前の名詞が場所だというだけで `where` を選ばない。まず説明の中の欠けで、`which` / `that` か、`where` / `when`（前置詞 + `which`）かが決まる。`where` か `when` かは、前の名詞（場所・場合か、時か）で決まる。**
+前の名詞が場所でも、説明の中で主語か「何を」に当たれば、`where` ではなく `which` / `that` を使う。`the directory you created` を `the directory where you created` にすると、`created` の「何を」が無くなる。**使う語は、まず説明の中の欠けで決まる。** 欠けで決まるのは `which` / `that` か、`where` / `when`（前置詞 + `which`）かまでで、`where` か `when` かは前の名詞（場所・場合か、時か）で決まる。前の名詞が場所だというだけで `where` を選ばない。
 
 前置詞の相手が欠けている形（`the directory the logs are stored in`）は、11-3 で読む。
