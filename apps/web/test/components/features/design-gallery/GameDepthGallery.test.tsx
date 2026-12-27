@@ -33,12 +33,11 @@ describe("GameDepthGallery", () => {
       }
     })
 
-    it("押した状態の見本はボタンにせず、押せる見本だけをボタンにする", () => {
+    it("立体のボタンの見本は本物のボタンで並べ、押せない見本だけを押せなくする", () => {
       render(<GameDepthGallery />)
 
       const buttonSamples = within(screen.getByRole("group", { name: "立体のボタン" }))
-      expect(buttonSamples.getAllByRole("button").map(button => button.textContent)).toEqual(["始める", "答える", "文法ガイド"])
-      expect(buttonSamples.getByText("主を押した状態")).toBeTruthy()
+      expect(buttonSamples.getAllByRole("button").map(button => [button.textContent, button.hasAttribute("disabled")])).toEqual([["始める", false], ["答える", false], ["文法ガイド", false], ["答える", true]])
     })
 
     it("進みのバーは「1 マス進める」で 5 マスの 1 つずつ進み、右端に着いたら「最初から」で 0 に戻る", async () => {
