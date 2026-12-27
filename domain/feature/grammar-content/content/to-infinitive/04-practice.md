@@ -80,7 +80,7 @@ exercises:
 
 ## 手順：to の働きを決める
 
-1. to の直後を見る。動詞の原形なら to 不定詞。名詞や -ing なら前置詞の to（`Set the timeout to 60 seconds`：60 秒に。6-3 の `be used to working` の to も前置詞）。`Set the log level to warn` のような設定の値は、動詞と同じ形の語でも前置詞の to
+1. to の直後を見る。動詞の原形なら to 不定詞。名詞や -ing なら前置詞の to（`Set the timeout to 60 seconds`：60 秒に。6-3 の `be used to + -ing`（慣れている）の to も前置詞）。`Set the log level to warn` のような設定の値は、動詞と同じ形の語でも前置詞の to
 2. to の直前を見て、下の表で働きを決める
 3. 訳して、意味が通るかを確かめる
 
