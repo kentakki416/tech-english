@@ -66,7 +66,7 @@ exercises:
   - key: env-local
     type: fill_blank
     source: docs
-    context_ja: フレームワークの、環境変数のファイルの説明
+    context_ja: あるフレームワークの、環境変数のファイルの説明
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "Any setting ____ (define) in `.env.local` overrides the same setting in `.env`."
     accepted: ["defined"]
