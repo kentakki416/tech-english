@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 
 import { CharacterProposalGallery } from "@/components/features/design-gallery/CharacterProposalGallery"
 import { CharacterMotionProvider } from "@/components/ui/character-motion"
@@ -25,6 +25,24 @@ describe("CharacterProposalGallery", () => {
       expect(motionSources).toContain("/characters/lumi/lumi-idle-motion.svg")
       for (const id of PROPOSAL_IDS) {
         expect(motionSources).toContain(`/characters/proposals/${id}/${id}-celebrate-motion.svg`)
+      }
+    })
+
+    it("ルミと並べる札に、以前の案と育つ相棒の案の段階 1 を並べる", () => {
+      render(
+        <CharacterMotionProvider isStopped={false}>
+          <CharacterProposalGallery />
+        </CharacterMotionProvider>,
+      )
+
+      const lineup = screen.getByRole("heading", { level: 3, name: "ルミと並べる" }).parentElement as HTMLElement
+      const lineupSources = within(lineup).getAllByRole("presentation").map(image => image.getAttribute("src"))
+      for (const src of [
+        "/characters/lumi/lumi-idle-motion.svg",
+        ...PROPOSAL_IDS.map(id => `/characters/proposals/${id}/${id}-idle-motion.svg`),
+        ...["bit", "bash", "brace"].map(id => `/characters/proposals/${id}/${id}-s1-idle-motion.svg`),
+      ]) {
+        expect(lineupSources).toContain(src)
       }
     })
 
