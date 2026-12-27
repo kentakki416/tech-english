@@ -86,7 +86,7 @@ exercises:
       - ["Migrating", "the", "database", "takes", "several", "hours."]
     hint_ja: "主語は「データベースを移すこと」で、-ing のかたまりで作る。文の動詞は「かかる」で、図の文と同じ形になる。"
     explanation_ja: "Migrating the database（データベースを移すこと）が主語のかたまりで、文の動詞は takes（かかる）、several hours（数時間）がその後ろに続く。主語は 1 つのことなので、takes に -s が付いている。"
-    mistake_ja: "日本語の「〜するには」につられて、文の動詞を探してから主語を組もうとすると、takes の前に何を置くかで迷いやすい。英語では、-ing のかたまりがそのまま主語になる。"
+    mistake_ja: "Migrating だけを主語にして、Migrating takes the database several hours. と並べやすい（It takes me an hour. の「take + 人 + 時間」の形に引かれる）。データベースは「移す」の「何を」なので Migrating のすぐ後ろに置き、Migrating the database 全体を主語にする。"
 ---
 
 ## -ing のかたまりは「〜すること」
