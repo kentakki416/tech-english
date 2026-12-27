@@ -165,12 +165,17 @@ const LINK_LABEL_PATTERN = /^(?:[A-Za-z][\w'-]*\s*){1,3}:[\s,;.|·•–—-]*$/
 const SENTENCE_END_MARK_PATTERN = /[.!?]["'”’)\]]*$/
 
 /**
- * インラインのノードが、文字がインラインコードだけのリンク（`[`extends`](…)`）かを判定する
+ * インラインのノードが、インラインコードか、強調などで包んだインラインコードだけかを判定する
  */
-const isCodeLink = (node: PhrasingContent): boolean =>
-  (node.type === "link" || node.type === "linkReference") &&
-  node.children.length > 0 &&
-  node.children.every((child) => child.type === "inlineCode")
+const isInlineCodeOnly = (node: PhrasingContent): boolean =>
+  node.type === "inlineCode" || ("children" in node && node.children.length > 0 && node.children.every(isInlineCodeOnly))
+
+/**
+ * インラインのノードが、文字がインラインコードだけのリンク（`[`extends`](…)`）か、それを含む（強調で包んだものなど）かを判定する
+ */
+const hasCodeLink = (node: PhrasingContent): boolean =>
+  ((node.type === "link" || node.type === "linkReference") && isInlineCodeOnly(node)) ||
+  ("children" in node && node.children.some(hasCodeLink))
 
 /**
  * 段落がリンクだけか（リンクの文字と URL を除くと語が残らないか、ラベルと「:」だけが残る）を判定する。
@@ -184,7 +189,7 @@ const isLinkOnly = (nodes: PhrasingContent[]): boolean => {
   /**
    * 文字がインラインコードのリンク（設定・API の名前）は、移動のためのリンクでなく、名前の一覧の中身なので残す
    */
-  if (nodes.some(isCodeLink)) return false
+  if (nodes.some(hasCodeLink)) return false
   /**
    * 文をまるごとリンクにした項目（「[Consider using external Secret store providers](…).」）は、移動のためのリンクの一覧でなく本文の一部なので残す
    */
@@ -287,11 +292,13 @@ const SENTENCE_END_PATTERN = /[.!?:;,]["'”’)\]]*$/
 
 /**
  * 箇条書きの項目の子の先頭が、後ろに段落が続く短い段落（項目の見出し）なら、その見出しのテキストを返す。そうでなければ null。
- * `- **The Handbook**`・`- [Vitest](https://vitest.dev/)`・`1. Whitebox: Unit Testing` の後ろに空行と説明の段落が続く形
+ * `- **The Handbook**`・`- [Vitest](https://vitest.dev/)`・`1. Whitebox: Unit Testing` の後ろに空行と説明の段落が続く形。
+ * 先頭が本文に残さない段落（isDiscardedParagraph）なら null
  */
-const findListItemLabel = (children: RootContent[]): string | null => {
+const findListItemLabel = (children: RootContent[], shouldDropLinkOnly: boolean): string | null => {
   const [first, second] = children
   if (first?.type !== "paragraph" || second?.type !== "paragraph") return null
+  if (isDiscardedParagraph(first, shouldDropLinkOnly)) return null
   const text = convertPhrasingToText(first.children)
   const wordCount = text.split(" ").filter(Boolean).length
   return text && wordCount <= LIST_ITEM_LABEL_MAX_WORDS && !SENTENCE_END_PATTERN.test(text) ? text : null
@@ -336,21 +343,25 @@ const convertContainerChildren = (
 
 /**
  * 箇条書きの項目を list_item のブロックにする（入れ子の箇条書きは続く list_item に平坦化する）。
- * 先頭が項目の見出しなら、見出しのブロックに分けて後ろの段落の頭にくっつけない。shouldDropLinkOnly なら、リンクだけの段落を落とす
+ * 先頭が項目の見出しなら、見出しのブロックに分けて後ろの段落の頭にくっつけない。見出しの後ろの項目の中に本文が残らなければ、見出しは出さない。
+ * shouldDropLinkOnly なら、リンクだけの段落を落とす
  */
 const convertListItem = (node: ListItem, shouldDropLinkOnly: boolean): ConvertedBlock[] => {
-  const label = findListItemLabel(node.children)
+  const label = findListItemLabel(node.children, shouldDropLinkOnly)
   if (label === null) return convertContainerChildren(node.children, "list_item", shouldDropLinkOnly)
-  return [
-    { isListItemLabel: true, text: label, type: "heading" },
-    ...convertContainerChildren(node.children.slice(1), "list_item", shouldDropLinkOnly),
-  ]
+  const labelContentBlocks = convertContainerChildren(node.children.slice(1), "list_item", shouldDropLinkOnly)
+  /**
+   * 中身の無い見出しを残すと、一覧の外の段落がその見出しの中身とみなされるため
+   */
+  if (labelContentBlocks.every((block) => block.type === "omitted")) return labelContentBlocks
+  return [{ isListItemLabel: true, text: label, type: "heading" }, ...labelContentBlocks]
 }
 
 /**
- * 箇条書きの項目が、リンクだけの段落しか持たない（入れ子の箇条書きは見ない）かを判定する
+ * 箇条書きの項目が、リンクだけの段落しか持たない（入れ子の箇条書きは見ない。コード・引用などを持てば false）かを判定する
  */
 const isLinkOnlyListItem = (node: ListItem): boolean => {
+  if (node.children.some((child) => child.type !== "paragraph" && child.type !== "list")) return false
   const paragraphs = node.children.filter((child): child is Paragraph => child.type === "paragraph")
   return paragraphs.length > 0 && paragraphs.every(isLinkOnlyParagraph)
 }
