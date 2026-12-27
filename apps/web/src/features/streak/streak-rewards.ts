@@ -66,3 +66,8 @@ export const shouldCelebrateMilestone = (summary: StreakRewardSummary | null): s
  * 節目のお祝いの文（「N 日連続で学習しました」）を作る
  */
 export const describeMilestone = (milestone: number): string => `${milestone} 日連続で学習しました`
+
+/**
+ * 節目の日数が 3 桁以上かを返す
+ */
+export const hasLongMilestoneNumber = (milestone: number): boolean => String(milestone).length >= 3

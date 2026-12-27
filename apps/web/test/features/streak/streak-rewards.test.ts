@@ -3,6 +3,7 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 import {
   describeMilestone,
   describeStreakRewardLines,
+  hasLongMilestoneNumber,
   shouldCelebrateMilestone,
   summarizeStreakRewards,
 } from "@/features/streak/streak-rewards"
@@ -134,6 +135,20 @@ describe("describeMilestone", () => {
   describe("正常系", () => {
     it("数字と単位の間に半角スペース", () => {
       expect(describeMilestone(100)).toBe("100 日連続で学習しました")
+    })
+  })
+})
+
+describe("hasLongMilestoneNumber", () => {
+  describe("正常系", () => {
+    it("1・2 桁の節目（7・30 日）は false", () => {
+      expect(hasLongMilestoneNumber(7)).toBe(false)
+      expect(hasLongMilestoneNumber(30)).toBe(false)
+    })
+
+    it("3 桁の節目（100・365 日）は true", () => {
+      expect(hasLongMilestoneNumber(100)).toBe(true)
+      expect(hasLongMilestoneNumber(365)).toBe(true)
     })
   })
 })

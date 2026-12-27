@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react"
 
 import { LightBurst } from "@/components/features/path/LightBurst"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
+import { MilestoneBadgeReveal } from "@/components/features/streak/MilestoneBadgeReveal"
 import { DEEP_PRESSABLE_CLASS, FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSED_CLASS } from "@/components/ui/pressable-class-name"
 import { convertProgressToPercent } from "@/components/ui/progress-percent"
 import { defineClassNames } from "@/libs/class-names"
@@ -214,56 +215,13 @@ function ProgressSample() {
   )
 }
 
-const BADGE_EDGE_LAYER_COUNT = 8
-
 /**
- * コインの厚みの円の depth 枚目の置き方（奥へ depth px、下へ depth の 0.6 倍 px）を transform の値で返す
- */
-const buildBadgeEdgeTransform = (depth: number): string => `translate3d(0, ${depth * 0.6}px, ${-depth}px)`
-
-/**
- * コインの面。黄緑の面に白の光を重ね、縁の内側を濃い黄緑で囲んで浮き彫りに見せる
- */
-const BADGE_FACE_CLASS = defineClassNames(`absolute inset-0 grid place-items-center overflow-hidden rounded-full bg-primary ${FACE_LIGHT_CLASS.bright} text-on-primary shadow-[inset_0_0_0_5px_var(--color-primary-deep),inset_0_7px_0_rgb(255_255_255/0.35)] backface-hidden`)
-
-/**
- * 節目のバッジ（連続 7 日）が回りながら出て正面で止まり、光の粒が出て、名前と XP がせり上がる
+ * 節目のバッジ（連続 7 日）を本番のお祝いと同じ部品で回しながら出し、名前と XP をせり上げる
  */
 function BadgeRewardSample() {
   return (
     <div className="grid justify-items-center gap-3 pt-2 pb-1">
-      <div className="relative grid size-32 place-items-center">
-        <span aria-hidden className="absolute -bottom-1 h-3.5 w-24 rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] motion-safe:animate-badge-shadow" />
-        {/**
-          * 出てくるときの薄さはこの包みで付け、回る要素（transform-3d）の opacity は動かさない
-          */}
-        <div className="perspective-[700px] motion-safe:animate-badge-appear">
-          <div className="relative size-28 transform-3d motion-safe:animate-badge-spin">
-            {/**
-              * 厚み。濃い黄緑の円を 1px ずつ奥へ重ね、横を向いたときに側面が見えるようにする。奥ほど少し下にずらし、正面で止まったときもボタンの厚みのように下に側面を見せる
-              */}
-            {Array.from({ length: BADGE_EDGE_LAYER_COUNT }, (_, index) => (
-              <span key={index} aria-hidden className="absolute inset-0 rounded-full bg-primary-deep" style={{ transform: buildBadgeEdgeTransform(index + 1) }} />
-            ))}
-            <span aria-hidden className={BADGE_FACE_CLASS} style={{ transform: `${buildBadgeEdgeTransform(BADGE_EDGE_LAYER_COUNT + 1)} rotateY(180deg)` }}>
-              <PathTileIcon className="size-10" name="star" />
-            </span>
-            <span className={BADGE_FACE_CLASS}>
-              <span className="grid justify-items-center leading-none">
-                <span className="font-display text-[44px] font-extrabold">7</span>
-                <span className="mt-0.5 text-xs font-bold">日</span>
-              </span>
-              {/**
-                * 止まった後に面を 1 回だけ横切る光の帯
-                */}
-              <span aria-hidden className="absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-white/35 motion-safe:animate-badge-shine motion-reduce:hidden" />
-            </span>
-          </div>
-        </div>
-        <span className="absolute top-1/2 left-1/2">
-          <LightBurst delayMs={760} isPlaying scale={0.7} />
-        </span>
-      </div>
+      <MilestoneBadgeReveal milestone={7} />
       <div className="grid justify-items-center gap-1 text-center motion-safe:animate-completion-rise" style={{ animationDelay: "900ms" }}>
         <p className="font-display text-lg font-extrabold text-fg">連続 7 日のバッジ</p>
         <p className="text-sm font-bold text-select">+20 XP</p>
@@ -303,7 +261,7 @@ export const GAME_DEPTH_SAMPLES: readonly EffectSample[] = [
   },
   {
     id: "badge-reward",
-    description: "連続日数の節目のバッジ。厚みのあるコインが下から 2 回転して出て（裏の星と側面の厚みが見える）、少し行き過ぎて正面で止まり、光の帯が面を横切る。760ms で光の粒、900ms で名前と XP がせり上がる（1.8 秒以内）",
+    description: "連続日数の節目のバッジ。厚みのあるコインが下から 2 回転して出て（星の面と側面の厚みが見える）、少し行き過ぎて正面で止まり、表の数が浮かんで光の帯が面を横切る。680ms で光の粒、900ms で名前と XP がせり上がる（光の粒が消えるまで 1.76 秒）",
     reducedMotionAppearance: "回らずに正面の形で出し、光の帯と光の粒は出さない。名前と XP は最初から出ている",
     render: () => <BadgeRewardSample />,
     title: "報酬：節目のバッジ",
