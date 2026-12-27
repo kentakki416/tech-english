@@ -2094,6 +2094,7 @@ flowchart LR
 - **M9-G10：#396 でマージ済み（2026-12-27 10:44。条件つき合格。follow-up は M9-G10a。D262）**。第 10 章を `published` にした。375px で枠に収まらない 3 列の表が 4 つ残る（M9-G10a）。第 11 章以降の章の PR は、M9-G9b のマージまで 375px で表を測る
 - **M9-G11：#400 でマージ済み（2026-12-27 11:24。合格。follow-up なし。D266）**。第 11 章を `published` にした。表 4 つは初めから 2 列で 375px に収まる。第 12 章（#402）は `_book.yaml` の `modifiers` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 11 章の後ろで足す
 - **M9-G12：#402 でマージ済み（2026-12-27 11:41。合格。follow-up なし。D268）**。第 12 章を `published` にした。表 8 つは 2 列で 375px に収まる。第 13 章の PR は `_book.yaml` の `modifiers` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 12 章の後ろで足す
+- **M9-G13：#404 でマージ済み（2026-12-27 11:55。合格。follow-up なし。D271）**。第 13 章を `published` にした。表 7 つは 2 列で 375px に収まる。第 14 章の PR は `_book.yaml` の `modifiers` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 13 章の後ろで足す
 
 ### M9-G9a 第 1〜8 章を終えた Free の人のホームの札で、Pro の第 9 章を案内する（#395 の follow-up。web）
 
