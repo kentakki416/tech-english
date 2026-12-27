@@ -126,3 +126,11 @@ web（自分の DB）で 5 件を解いた。5 件とも 3 / 3 で、読みに�
 
 - 自分の DB の直す前の写し：`pg_dump` の 2 つ（レビューの直しの前・ブロックを抜く前）を作業のフォルダに置いた。PUT の前の詳細は問題ごとに JSON で残した
 - オーナーの DB に移した後に戻すときは、admin で公開をやめる（挑戦が付く前なら `import:passages` の replace で置き換えられる）
+
+## オーナーの DB への取り込み（統括、2026-12-27 11:13 JST）
+
+- 退避：`~/Library/Application Support/tech-english/backups/backup-tech-english_dev-before-m9-r1.sql.gz`
+- 作者の書き出し（7 ソース・49 件）をオーナーの DB（`postgres@localhost:5433/tech-english_dev`）に `import:passages` で入れた。計画を統括が流し直して `insert 0, replace 49, unchanged 0, skip 0` を確かめてから `--apply`。流した後の計画は `unchanged 49`
+- オーナーの DB の公開中：48 → **97 件**（Easy 37・Normal 59・Hard 1）。本文候補は 904 → 855
+- 読み上げの音声は作っていない（M0-5 と同じ。読み上げは「準備中」と出る）
+- 本番へは、デプロイの後に M0-5a の手順で、オーナーの DB から `export:passages --passage-ids=<上の 49 件>` で書き出し直して入れる（scratchpad の書き出しのファイルは消えることがあるため）
