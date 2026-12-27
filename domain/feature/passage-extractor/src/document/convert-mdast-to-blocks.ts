@@ -4,6 +4,7 @@ import type { PassageBlock } from "@repo/domain"
 
 import { LIST_ITEM_LABEL_MAX_WORDS, PROSE_COMPONENT_NAMES } from "./const"
 import type { MdxJsxFlowElement } from "./markdown-jsx"
+import { INLINE_CODE_PATTERN } from "./passage-rules"
 import { removeLeftoverBlocks } from "./remove-leftover-blocks"
 
 /**
@@ -45,6 +46,54 @@ const findShortcodeArgument = (args: string, name: string): string | null =>
 const replaceGlossaryTooltips = (text: string): string =>
   text.replace(GLOSSARY_TOOLTIP_PATTERN, (_match, args: string) =>
     findShortcodeArgument(args, "text") ?? findShortcodeArgument(args, "term_id") ?? "")
+
+/**
+ * ショートコードの閉じの印（`/`）と名前
+ */
+const HUGO_SHORTCODE_NAME_PATTERN = /^\{\{[<%]\s*(\/?)\s*([\w-]+)/
+
+/**
+ * 値を埋めずに、行の頭や段落の前後に置く Hugo のショートコード（囲み・注記・図・取り込みなど）の名前
+ */
+const HUGO_BLOCK_SHORTCODE_NAMES: ReadonlySet<string> = new Set([
+  "accordion",
+  "alert",
+  "caution",
+  "code_sample",
+  "codenew",
+  "details",
+  "feature-state",
+  "figure",
+  "glossary_definition",
+  "heading",
+  "include",
+  "mermaid",
+  "note",
+  "tab",
+  "tabs",
+  "thirdparty-content",
+  "warning",
+])
+
+const WORD_CHARACTER_PATTERN = /[A-Za-z0-9]/
+
+/**
+ * テキストの文の中に、値を埋める Hugo のショートコード（`v{{< skew latestVersion >}}`・`{{< param "version" >}}`）があるかを判定する。
+ * glossary_tooltip（語に置き換える）・囲みや注記のショートコード・同じテキストに閉じのあるショートコードは数えない。
+ * 前に語があり、後ろにも何か続くか、語に直接くっついているものを文の中とみなす
+ */
+const hasInlineValueShortcode = (rawText: string): boolean => {
+  const text = replaceGlossaryTooltips(rawText.replace(/\s+/g, " ")).replace(INLINE_CODE_PATTERN, " ")
+  return [...text.matchAll(HUGO_SHORTCODE_PATTERN)].some((match) => {
+    const [, closingSlash, name] = HUGO_SHORTCODE_NAME_PATTERN.exec(match[0]) ?? []
+    if (closingSlash || name === undefined || HUGO_BLOCK_SHORTCODE_NAMES.has(name)) return false
+    if (new RegExp(`\\{\\{[<%]\\s*/\\s*${name}\\b`).test(text)) return false
+    const before = text.slice(0, match.index).replace(HUGO_SHORTCODE_PATTERN, "")
+    const after = text.slice(match.index + match[0].length).replace(HUGO_SHORTCODE_PATTERN, "")
+    const isAttached = WORD_CHARACTER_PATTERN.test(before.slice(-1)) || WORD_CHARACTER_PATTERN.test(after.charAt(0))
+    return isAttached || (WORD_CHARACTER_PATTERN.test(before) && after.trim() !== "")
+  })
+}
 
 /**
  * GitHub の注記（`> [!NOTE]` / `> [!WARNING]` など）の先頭のマーカー
@@ -171,11 +220,18 @@ const hasImageContent = (node: Paragraph): boolean => node.children.some(isImage
 const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
 
 /**
+ * 段落を本文に残さないか（画像の無いリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する。
+ * ショートコードの値は分からないので、埋めずに段落ごと落とす
+ */
+const isDiscardedParagraph = (node: Paragraph): boolean =>
+  (!hasImageContent(node) && isLinkOnly(node.children)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
+
+/**
  * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。定義の一覧の段落は「term: definition」の list_item にする。
- * 画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く。画像の無いリンクだけの段落は捨てる
+ * 画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く。本文に残さない段落（isDiscardedParagraph）は捨てる
  */
 const convertParagraph = (node: Paragraph): ConvertedBlock[] => {
-  if (!hasImageContent(node) && isLinkOnly(node.children)) return []
+  if (isDiscardedParagraph(node)) return []
   const rawText = node.children.map(convertInlineToText).join("")
   const isDefinition = DEFINITION_LINE_PATTERN.test(rawText)
   const text = normalizeProseText(rawText.split(DEFINITION_LINE_PATTERN).join(": "))
@@ -214,7 +270,7 @@ const findListItemLabel = (children: RootContent[]): string | null => {
 /**
  * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除く）、
  * それ以外の子（入れ子の list / code など）は再帰で変換する。入れ子の list は list_item として続けて並ぶ（1 段に平坦化）。
- * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く。画像の無いリンクだけの段落は捨てる
+ * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く。本文に残さない段落（isDiscardedParagraph）は捨てる
  */
 const convertContainerChildren = (
   children: RootContent[],
@@ -233,7 +289,7 @@ const convertContainerChildren = (
   }
   for (const child of children) {
     if (child.type === "paragraph") {
-      if (!hasImageContent(child) && isLinkOnly(child.children)) continue
+      if (isDiscardedParagraph(child)) continue
       paragraphTexts.push(convertPhrasingToText(child.children))
       if (!hasImageContent(child)) continue
       flushParagraphs()

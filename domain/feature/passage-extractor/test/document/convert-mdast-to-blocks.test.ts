@@ -50,6 +50,30 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "The scheduler assigns Pods to nodes, and the kubelet runs them.", type: "paragraph" }])
     })
 
+    it.each([
+      ["語にくっついた値", "If you need the images for a release (such as v{{< skew latestVersion >}}, the newest release), visit the download page."],
+      ["文の途中の値", "The current version is {{< param \"version\" >}} for this page."],
+      ["文の終わりの値", "The current version is {{< param \"version\" >}}."],
+    ])("値を埋める Hugo のショートコードを文の中に持つ段落は、値が分からないので段落ごと落とす（%s）", (_, sentence) => {
+      const blocks = convertMarkdown(`{{< note >}}\n${sentence}\n{{< /note >}}\n\nThe next paragraph stays.\n`)
+
+      expect(blocks).toEqual([{ text: "The next paragraph stays.", type: "paragraph" }])
+    })
+
+    it("箇条書きの項目の中の、値を埋めるショートコードを持つ段落も落とす", () => {
+      const blocks = convertMarkdown("- The kubelet pulls the image.\n\n  The default is v{{< skew currentVersion >}} here.\n")
+
+      expect(blocks).toEqual([{ text: "The kubelet pulls the image.", type: "list_item" }])
+    })
+
+    it.each([
+      ["段落の頭の feature-state", "{{< feature-state for_k8s_version=\"v1.30\" state=\"beta\" >}}\nThe kubelet can pull images in parallel.", "The kubelet can pull images in parallel."],
+      ["文の中の glossary_tooltip", "Create a {{< glossary_tooltip text=\"Pod\" term_id=\"pod\" >}} first.", "Create a Pod first."],
+      ["同じ段落に閉じのある囲み", "The kubelet runs. {{< hint >}} Check the logs. {{< /hint >}}", "The kubelet runs. Check the logs."],
+    ])("%sは値を埋めるショートコードとみなさない", (_, source, expected) => {
+      expect(convertMarkdown(source)).toEqual([{ text: expected, type: "paragraph" }])
+    })
+
     it("GitHub の注記マーカー（[!NOTE]）を消して quote にする", () => {
       const blocks = convertMarkdown("> [!NOTE]\n> Use the **latest** version.\n")
 
