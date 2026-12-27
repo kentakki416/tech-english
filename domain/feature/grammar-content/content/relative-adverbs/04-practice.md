@@ -23,7 +23,7 @@ examples:
     source: docs
     context_ja: 鍵の管理の方針
     en: "Keys [[that were issued before the date on which the policy changed]] must be rotated."
-    ja: "方針が変わった日より前に発行された鍵は、入れ替える必要がある。"
+    ja: "方針が変わった日より前に発行された鍵は、更新（ローテーション）する必要がある。"
 exercises:
   - key: folder-you-created
     type: choice
