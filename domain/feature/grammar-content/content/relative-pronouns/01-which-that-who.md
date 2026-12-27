@@ -73,7 +73,7 @@ exercises:
     answers:
       - ["The", "function", "that", "loads", "the", "config", "file", "is", "called", "at", "startup."]
     hint_ja: "大文字の語から始め、説明される名詞のすぐ後ろに説明のかたまりを置く。図の `The script that generates the client runs ...` と同じ順に、説明の後ろへ本体の動詞を続ける。"
-    explanation_ja: "説明される The function を主語にし、すぐ後ろに that loads the config file（設定ファイルを読み込む）を置く。その後ろに文の本体の動詞 is called（呼ばれる）と、at startup（起動時に）を続ける。"
+    explanation_ja: "説明される The function を主語にし、すぐ後ろに that loads the config file（設定ファイルを読み込む）を置く。その後ろに文の本体の動詞 is called（呼ばれる）と、at startup（起動時に）を続ける。The config file that loads the function ... のように名詞を入れ替えても文の形にはなるが、「設定ファイルが関数を読み込む」という意味になり、問いの日本語と合わないので正解にしない。"
     mistake_ja: "日本語の「設定ファイルを読み込む → 関数」の順につられて、that loads the config file を The function の前に置きたくなる。英語の説明は名詞の後ろに置く。"
   - key: tests-that-check
     type: fill_blank
