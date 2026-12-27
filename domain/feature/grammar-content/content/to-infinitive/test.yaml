@@ -1,0 +1,108 @@
+key: to-infinitive.test
+title: 章末テスト：to 不定詞
+minutes: 10
+status: draft
+exercises:
+  - key: no-reason-to-clear
+    type: choice
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "There is no reason ____ the cache after every deploy."
+    choices: ["clearing", "to clear", "cleared", "clear"]
+    answer: 1
+    explanation_ja: "名詞 reason の中身を「キャッシュを消す（ための）」と後ろから説明するので、to clear。no reason to clear the cache は「キャッシュを消す理由は無い」。「clearing」は reason がキャッシュを消す側になり、「cleared」は reason が消された側になって、どちらも意味が通らない。「clear」は時制を持つ動詞の形で、文の動詞 is と並んで文にならない。"
+    mistake_ja: "「消す理由」の「消す」から、-ing の clearing を選びやすい。名詞の後ろの -ing は名詞が動作をする側で、理由はキャッシュを消さない。名詞の中身を説明するのは to + 動詞。"
+  - key: delay-to-prevent
+    type: choice
+    source: pull_request
+    context_ja: PR の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "We added a short delay to prevent duplicate emails."
+    choices:
+      - "短い待ち時間を入れたが、結局重複したメールを防げなかった"
+      - "重複したメールのせいで、短い待ち時間を入れることになった"
+      - "重複したメールを防ぐために、短い待ち時間を入れた"
+      - "重複したメールを防ぐには、短い待ち時間を入れる必要がある"
+    answer: 2
+    explanation_ja: "We added a short delay（短い待ち時間を入れた）で文ができあがり、後ろの to prevent duplicate emails が「重複したメールを防ぐために」と目的を添えている（「重複したメールを防ぐ短い待ち時間を入れた」と名詞の説明に読んでも、意味は同じ）。「結局防げなかった」は結果の読み方だが、結果なら only to が付く。「メールのせいで」は to を理由と読んだもの。「入れる必要がある」は added（入れた）を読み落としている。"
+    mistake_ja: "to prevent を「防げなかった」と結果に読むことがある。文の後ろの to + 動詞は、まず「〜するために」と読む。期待と違う結果は、カンマ + only to で書く。"
+  - key: typo-caused-crash
+    type: choice
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "A typo in the config file caused the server to crash on startup."
+    choices:
+      - "サーバーを落とすために、設定ファイルに打ち間違いを入れた"
+      - "サーバーが起動のときに落ちたせいで、設定ファイルに打ち間違いが入った"
+      - "設定ファイルの打ち間違いが、起動のときに落ちるサーバーを作った"
+      - "設定ファイルの打ち間違いのせいで、サーバーが起動のときに落ちた"
+    answer: 3
+    explanation_ja: "cause + 名詞 + to + 動詞 は「（名詞）が〜する原因になる」。主語は A typo in the config file（設定ファイルの打ち間違い）で、落ちた（crash）のは caused のすぐ後ろの the server。「サーバーを落とすために」は to を目的と読み、誰かがわざと打ち間違いを入れたことにしている。「落ちたせいで、打ち間違いが入った」は原因と結果が逆。「落ちるサーバーを作った」は to crash を the server の説明と読んだもので、cause の後ろの名詞は to の後ろの動作をする側。"
+    mistake_ja: "the server to crash を「落ちるためのサーバー」と名詞の説明に読みやすい。cause の後ろの名詞が、to の後ろの動作（落ちる）をする。"
+  - key: too-long-to-fit
+    type: choice
+    source: error_message
+    prompt_ja: "このエラーメッセージの意味として正しいものはどれですか。"
+    sentence: "The value is too long to fit in the column."
+    choices:
+      - "値が長すぎて、列に収まらない"
+      - "値がとても長いので、列に収める"
+      - "値も長いので、列に収める"
+      - "列に収めるために、値を長くしすぎた"
+    answer: 0
+    explanation_ja: "too + 形容詞 + to + 動詞 は「〜すぎて…できない」。too long to fit は「長すぎて収まらない」で、not が無くても否定の意味になる。「とても長いので、列に収める」は too を very と同じに読み、意味が逆になる。「値も長い」は too を文の終わりの「〜も」と読んだもの。「長くしすぎた」は、長くしたのが誰かも、収めるためにという目的も書かれていない。"
+    mistake_ja: "too を「とても」と読み、「長いので収める」と逆の意味に取りやすい。形容詞の前の too の後ろに to + 動詞が続いたら、「〜すぎて…できない」。"
+  - key: rolled-back-only-to
+    type: choice
+    source: issue
+    context_ja: 障害の報告
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "We rolled back the release, only to find that the bug was in the database."
+    choices:
+      - "バグがデータベースにあると確かめるためだけに、リリースを戻した"
+      - "バグがデータベースにあると分かったので、リリースを戻した"
+      - "リリースを戻したが、結局バグはデータベースにあると分かった"
+      - "リリースを戻すことでしか、バグがデータベースにあると分からなかった"
+    answer: 2
+    explanation_ja: "カンマ + only to + 動詞 は「〜したが、結局…した」。リリースを戻した（rolled back）後に、バグはデータベースにあると分かった（＝戻しても直らなかった）という、期待と違う結果を表す。「確かめるためだけに」は only to を目的と読んだもので、戻した理由になってしまう。「分かったので、戻した」は順と関係が逆。「戻すことでしか分からなかった」は only を「〜でしか」と読んだもの。"
+    mistake_ja: "only to find を「見つけるためだけに」と目的に読みやすい。カンマの後ろの only to は、前のことをした後の、期待と違う結果。"
+  - key: guests-to-download
+    type: reorder
+    source: docs
+    context_ja: 共有の設定の説明
+    prompt_ja: "「この設定で、ゲストがファイルをダウンロードできる。」という意味になるように並べ替えてください。"
+    tokens: ["download", "This", "guests", "allows", "files.", "to", "setting"]
+    answers:
+      - ["This", "setting", "allows", "guests", "to", "download", "files."]
+    explanation_ja: "主語は This setting（この設定）、文の動詞は allows。allow + 名詞 + to + 動詞 で「（名詞）が〜できるようにする」なので、ダウンロードする側の guests を allows のすぐ後ろに置き、to download files を続ける。"
+    mistake_ja: "日本語の「ゲストが」につられて guests を主語にしたくなるが、この語では This が大文字で文の頭になる。ダウンロードする側は、allows の後ろの名詞の位置に置く。"
+  - key: memory-to-speed
+    type: reorder
+    source: docs
+    context_ja: テストの設定の説明
+    prompt_ja: "「テストを速くするために、データベースをメモリに置く。」という意味になるように並べ替えてください。"
+    tokens: ["faster.", "Keep", "to", "the", "database", "in", "memory", "make", "the", "tests"]
+    answers:
+      - ["Keep", "the", "database", "in", "memory", "to", "make", "the", "tests", "faster."]
+    explanation_ja: "Keep the database in memory（データベースをメモリに置く）で文を作り、何のためにかを to make the tests faster（テストを速くするために）で後ろに付ける。make + 名詞 + 形容詞 は「（名詞）を〜にする」。"
+    mistake_ja: "the database と the tests を入れ替えて Keep the tests in memory to make the database faster としやすい。英語の形は成り立つが、「データベースを速くするために、テストをメモリに置く」という違う意味になる。"
+  - key: plan-to-release
+    type: fill_blank
+    source: changelog
+    context_ja: リリースノートの予告
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください。"
+    sentence: "We plan ____ (release) version 3.0 in March."
+    accepted: ["to release"]
+    explanation_ja: "plan to + 動詞 で「〜する予定だ」。to release version 3.0 が plan の中身（何をするつもりか）になる。文は「3 月にバージョン 3.0 を出す予定だ」。"
+    mistake_ja: "plan の後ろを -ing にして releasing としやすい。plan の後ろは to + 動詞の原形。"
+  - key: permission-to-merge
+    type: fill_blank
+    source: chat
+    context_ja: チャットでのやりとり
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください。"
+    sentence: "I don't have permission ____ (merge) this PR. Could someone else merge it?"
+    accepted: ["to merge"]
+    explanation_ja: "名詞 permission の中身を「この PR をマージする（ための）」と後ろから説明するので、to merge。permission to merge this PR は「この PR をマージする権限」。"
+    mistake_ja: "「マージの権限」から、permission for merge や permission of merging と書きやすい。名詞の後ろで「〜する（ための）」と中身を説明するときは、to + 動詞の原形。"

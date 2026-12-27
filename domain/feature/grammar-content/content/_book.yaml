@@ -11,3 +11,8 @@ parts:
     key: basics
     level: basic
     title: 基礎編：文の骨組みとドキュメントの決まった形
+  - chapters:
+      - to-infinitive
+    key: modifiers
+    level: intermediate
+    title: 修飾編：長い名詞句をほどく
