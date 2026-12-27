@@ -237,7 +237,7 @@ entries:
   - lemma: sanity check
     part_of_speech: 名詞
     meaning_ja: "（明らかにおかしくないかの）簡単な確認"
-    note_ja: "sanity は「正気」。細かい検証ではなく、大きな間違いが無いかをざっと見ること。"
+    note_ja: "sanity は「正気」。細かい検証ではなく、大きな間違いが無いかをざっと見ること。sanity を避けて quick check と書く文書も増えている。"
     difficulty: 2
     surface: sanity check
     sentence: "As a quick sanity check, run the tests locally before you push."
