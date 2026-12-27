@@ -52,8 +52,8 @@ exercises:
     sentence: "The new setting allows admins ____ inactive accounts automatically."
     choices: ["disable", "disabling", "disabled", "to disable"]
     answer: 3
-    hint_ja: "動詞 `allows` の後ろに名詞 `admins` があり、その名詞がすることが空所に入る。12-3 の「動詞 + 名詞 + to」の表の形にする。"
-    explanation_ja: "allow + 名詞 + to + 動詞 で「（名詞）が〜できるようにする」。使われていないアカウントを止める（disable）のは admins なので、to disable。文は「新しい設定で、管理者が使われていないアカウントを自動で止められる」。「disable」は to が無く、allow の後ろの形にならない。「disabling」は admins を「止めている管理者」と説明する形になり、allows の後ろに何を許すかが残らない。「disabled」は「止められた管理者」になる。"
+    hint_ja: "動詞 `allows` の後ろに名詞 `admins` があり、その名詞がすることが空所に入る。allow の後ろでどう続けるかを 12-3 で確かめる。"
+    explanation_ja: "allow + 名詞 + to + 動詞 で「（名詞）が〜できるようにする」。使われていないアカウントを無効にする（disable）のは admins なので、to disable。文は「新しい設定で、管理者が使われていないアカウントを自動で無効にできる」。「disable」は to が無く、allow の後ろの形にならない。「disabling」は admins を「無効にしている管理者」と説明する形になり、allows の後ろに何を許すかが残らない。「disabled」は「無効にされた管理者」になる。"
     mistake_ja: "名詞の後ろだからと -ing の disabling を選びやすい。allow の後ろの名詞がすることは、to + 動詞で続ける。"
   - key: level-to-warn
     type: reorder
