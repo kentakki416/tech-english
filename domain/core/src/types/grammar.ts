@@ -37,7 +37,8 @@ export type GrammarAnswer =
  * 採点の結果。matchedCandidateIndex は、正解のときに答えが合った正解の候補の位置（選択は 0）で、不正解なら null
  */
 export type GrammarGradeResult =
-  | { isCorrect: boolean; kind: "graded"; matchedCandidateIndex: number | null }
+  | { isCorrect: true; kind: "graded"; matchedCandidateIndex: number }
+  | { isCorrect: false; kind: "graded"; matchedCandidateIndex: null }
   | { kind: "invalid"; reason: "choice_out_of_range" | "empty_text" | "not_permutation" | "type_mismatch" }
 
 export type GrammarCorrectAnswers = {
