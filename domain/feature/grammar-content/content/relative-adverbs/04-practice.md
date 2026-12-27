@@ -66,11 +66,11 @@ exercises:
     type: fill_blank
     source: docs
     context_ja: パッケージのインストールの手引き
-    prompt_ja: "空所に入る 1 語を入れてください。"
+    prompt_ja: "「インターネットに接続できないマシンでは、ローカルのパッケージのミラーを使ってください。」という意味になるように、空所に 1 語を入れてください。"
     sentence: "Use a local package mirror on machines ____ there is no internet access."
     accepted: ["where"]
     hint_ja: "空所の後ろの `there is no internet access` に、主語か「何を」が欠けているかを見る。「手順のおさらい」の 2 で、欠けの有無から使う語を決める。"
-    explanation_ja: "there is no internet access（インターネットへの接続が無い）は、第 1 章の There is の形で、それだけで文になる。欠けているのは「どこに」で、前の machines（マシン）がそこに入るので where。「インターネットへの接続が無いマシンでは、ローカルのパッケージのミラーを使う」。on which も同じ意味になるが、空所は 1 語。"
+    explanation_ja: "there is no internet access（インターネットへの接続が無い）は、第 1 章の There is の形で、それだけで文になる。欠けているのは「どこに」で、前の machines（マシン）がそこに入るので where。「インターネットへの接続が無いマシンでは、ローカルのパッケージのミラーを使う」。on which も同じ意味になるが、空所は 1 語。when を入れると「インターネットに接続できないときは」になり、machines（どのマシンか）の説明にならない。"
     mistake_ja: "machines は物なので which / that を入れやすい。there is no internet access は主語も動詞もそろった欠けの無い文で、欠けているのは場所だけなので、which / that ではつながらない。"
   - key: channel-we-send-alerts-to
     type: reorder
