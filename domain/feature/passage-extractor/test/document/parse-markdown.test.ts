@@ -149,13 +149,10 @@ describe("parseMarkdown", () => {
     it.each([
       [".md", false],
       [".mdx", true],
-    ])("%s の自己終了のコンポーネントも捨てた内容に数え、手前の「:」で終わる段落を「.」にする", (_, isMdx) => {
-      const source = "Look at this:\n\n<Diagram name=\"copies\" />\n\nNext.\n"
+    ])("%s の自己終了のコンポーネントも捨てた内容に数え、後ろにコードが続いても手前の「:」で終わる段落を落とす", (_, isMdx) => {
+      const source = "Look at this:\n\n<Diagram name=\"copies\" />\n\n```js\nconst a = 1\n```\n"
 
-      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx }).root)).toEqual([
-        { text: "Look at this.", type: "paragraph" },
-        { text: "Next.", type: "paragraph" },
-      ])
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx }).root)).toEqual([{ lang: "js", text: "const a = 1", type: "code" }])
     })
 
     it("frontmatter の title が文字列でなければ最初の h1 をタイトルにする", () => {

@@ -127,7 +127,7 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "Press Enter to save now.", type: "paragraph" }])
     })
 
-    it("「:」で終わる段落の後ろの <Sandpack> を捨てたら、末尾の「:」を「.」にする", () => {
+    it("「:」で終わる 1 文の段落は、後ろの <Sandpack> を捨てたら段落ごと落とす", () => {
       const blocks = convertMarkdown([
         "Here is the result:",
         "",
@@ -142,10 +142,7 @@ describe("convertMdastToBlocks", () => {
         "Next paragraph.",
       ].join("\n"), true)
 
-      expect(blocks).toEqual([
-        { text: "Here is the result.", type: "paragraph" },
-        { text: "Next paragraph.", type: "paragraph" },
-      ])
+      expect(blocks).toEqual([{ text: "Next paragraph.", type: "paragraph" }])
     })
 
     it.each([
@@ -153,17 +150,31 @@ describe("convertMdastToBlocks", () => {
       ["画像だけの段落", "![diagram](/diagram.png)"],
       ["HTML", "<div>Banner</div>"],
       ["リンクで包んだ画像の段落", "[![diagram](/diagram.png)](/diagram.png)"],
-    ])("「:」で終わる段落の後ろの%sを捨てたら「.」にする", (_, dropped) => {
-      const blocks = convertMarkdown(`For example:\n\n${dropped}\n\nNext.\n`)
+    ])("「:」で終わる段落の後ろの%sを捨てたら、その後ろにコードが続いても段落を落とす", (_, dropped) => {
+      const blocks = convertMarkdown(`For example:\n\n${dropped}\n\n\`\`\`sh\nnpm test\n\`\`\`\n`)
 
-      expect(blocks).toEqual([
-        { text: "For example.", type: "paragraph" },
-        { text: "Next.", type: "paragraph" },
-      ])
+      expect(blocks).toEqual([{ lang: "sh", text: "npm test", type: "code" }])
     })
 
-    it("文書の最後の「:」で終わる段落は「.」にする", () => {
-      expect(convertMarkdown("Run this command:\n")).toEqual([{ text: "Run this command.", type: "paragraph" }])
+    it.each([
+      ["段落", "Next."],
+      ["見出し", "## Next"],
+      ["取り込みの記法（消した後に何も残らない）", "{* ../../src/app.py hl[3] *}"],
+    ])("「:」で終わる段落の後ろが%sなら、その段落を落とす", (_, next) => {
+      const blocks = convertMarkdown(`Create a file named \`app.py\`:\n\n${next}\n\nThe server starts quickly.\n`)
+
+      expect(blocks.map(({ text }) => text)).not.toContain("Create a file named `app.py`:")
+      expect(blocks.at(-1)).toEqual({ text: "The server starts quickly.", type: "paragraph" })
+    })
+
+    it("「:」で終わる段落が複数の文なら、最後の文だけを落とす", () => {
+      const blocks = convertMarkdown("The tool reads the config first. Then it prints the result:\n\n![output](/output.png)\n")
+
+      expect(blocks).toEqual([{ text: "The tool reads the config first.", type: "paragraph" }])
+    })
+
+    it("文書の最後の「:」で終わる段落は落とす", () => {
+      expect(convertMarkdown("Keep this sentence.\n\nRun this command:\n")).toEqual([{ text: "Keep this sentence.", type: "paragraph" }])
     })
 
     it("末尾の絵文字のショートコードの「:」は変えない", () => {
@@ -174,8 +185,6 @@ describe("convertMdastToBlocks", () => {
       ["コード", "```sh\nnpm install\n```"],
       ["箇条書き", "* one"],
       ["引用", "> quoted"],
-      ["段落", "Second paragraph."],
-      ["見出し", "## Next step"],
       ["ショートコードだけの段落とコード", "{{< tabs >}}\n\n```yaml\nkind: Pod\n```"],
       ["区切り線とコード", "---\n\n```yaml\nkind: Pod\n```"],
       ["HTML のコメントとコード", "<!-- generated -->\n\n```yaml\nkind: Pod\n```"],
@@ -186,9 +195,11 @@ describe("convertMdastToBlocks", () => {
       expect(blocks[0]).toEqual({ text: "Apply the manifest:", type: "paragraph" })
     })
 
-    it("<Note> の中の「:」で終わる段落も、後ろの <Sandpack> を捨てたら「.」にする", () => {
+    it("<Note> の中の「:」で終わる段落も、後ろの <Sandpack> を捨てたら落とす", () => {
       const blocks = convertMarkdown([
         "<Note>",
+        "",
+        "Keep this sentence.",
         "",
         "Try this:",
         "",
@@ -203,12 +214,12 @@ describe("convertMdastToBlocks", () => {
         "</Note>",
       ].join("\n"), true)
 
-      expect(blocks).toEqual([{ text: "Try this.", type: "paragraph" }])
+      expect(blocks).toEqual([{ text: "Keep this sentence.", type: "paragraph" }])
     })
 
-    it("箇条書きの項目の末尾の「:」と、末尾が「:」でない段落は、後ろの <Sandpack> を捨てても変えない", () => {
+    it("箇条書きの項目の末尾の「:」は、後ろに続くブロックが無ければ項目を残して「.」にし、末尾が「:」でない段落は変えない", () => {
       const blocks = convertMarkdown([
-        "* Try this:",
+        "* Document it in the schema:",
         "",
         "<Sandpack>",
         "",
@@ -230,9 +241,15 @@ describe("convertMdastToBlocks", () => {
       ].join("\n"), true)
 
       expect(blocks).toEqual([
-        { text: "Try this:", type: "list_item" },
+        { text: "Document it in the schema.", type: "list_item" },
         { text: "Here is the result.", type: "paragraph" },
       ])
+    })
+
+    it("箇条書きの項目の末尾の「:」は、入れ子の項目が続けば「:」のまま", () => {
+      const blocks = convertMarkdown("* The map holds:\n  * a name\n  * a price\n")
+
+      expect(blocks[0]).toEqual({ text: "The map holds:", type: "list_item" })
     })
   })
 
