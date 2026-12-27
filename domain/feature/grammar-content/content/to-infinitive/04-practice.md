@@ -90,7 +90,7 @@ exercises:
 | need / try / fail などの動詞（`fails to sync files`） | 動詞の中身（12-3）：ファイルを同期できない |
 | allow / require などの動詞 + 名詞（`allows the tool to sync files`） | 名詞が〜するのを（12-3）：ツールがファイルを同期できるようにする |
 | できあがった文（`Run it to sync files.`） | 目的（12-2）：ファイルを同期するには、それを実行する |
-| 形容詞（`easy to set up`・`ready to merge`） | 形容詞の範囲：「〜するのに（やさしい）」「〜できる（状態だ）」。12-2 の `too large to show` と 12-3 の `unable to` も、この形 |
+| 形容詞（`easy to set up`・`ready to merge`） | 形容詞の中身（何について easy / ready か）：「〜するのに（やさしい）」「〜できる（状態だ）」。12-2 の `too large to show` と 12-3 の `unable to` も、この形 |
 
 名詞の後ろの to が、名詞の説明とも目的とも読めるときは、どちらで訳しても意味はほとんど変わらない（12-2）。
 
