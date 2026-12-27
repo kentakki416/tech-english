@@ -67,7 +67,7 @@ exercises:
     tokens: ["created", "commit", "Do", "by", "files", "not", "this", "command."]
     answers:
       - ["Do", "not", "commit", "files", "created", "by", "this", "command."]
-    explanation_ja: "命令の Do not commit（コミットしない）で始め、何をかを files created by this command（このコマンドで作られたファイル）にする。created は by this command を連れているので files の後ろに置く。"
+    explanation_ja: "命令の Do not commit（コミットしない）で始め、目的語を files created by this command（このコマンドで作られたファイル）にする。created は by this command を連れているので files の後ろに置く。"
     mistake_ja: "日本語の「このコマンドで作った → ファイル」の順につられて、created by this command を files の前に置きやすい。ほかの語を連れた過去分詞は、名詞の後ろ。"
   - key: error-requests
     type: reorder
