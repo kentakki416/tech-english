@@ -1,7 +1,7 @@
 key: relative-adverbs.test
 title: 章末テスト：関係副詞と前置詞 + 関係代名詞
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: file-which-contains
     type: choice

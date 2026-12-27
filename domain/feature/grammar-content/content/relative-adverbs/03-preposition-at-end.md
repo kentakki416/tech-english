@@ -4,7 +4,7 @@ title: 後ろに残る前置詞 ── the server you connect to
 summary: the server you connect to（接続するサーバー）のように、前置詞が説明の最後に残ることがある。to の相手は前の名詞（connect to the server）。説明は前置詞で終わり、その後ろに本体の動詞が来ることもある。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: server-you-connect-to
     source: docs

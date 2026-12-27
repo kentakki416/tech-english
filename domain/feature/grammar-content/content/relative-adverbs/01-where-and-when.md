@@ -4,7 +4,7 @@ title: 名詞の後ろの where / when ── 場所・場合と時を説明す�
 summary: the directory where the logs are stored（ログを保存するディレクトリ）のように、名詞の後ろの where は「〜する場所・場合」、when は「〜する時」の説明を始める。where / when の後ろには、主語も「何を」も欠けていない文が続く。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: directory-where-logs
     source: docs

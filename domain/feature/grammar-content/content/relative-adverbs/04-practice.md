@@ -4,7 +4,7 @@ title: 練習：説明の中の欠けで、which / where / 前置詞を決める
 summary: 名詞の後ろの説明の中に何が欠けているかで、使う語を選ぶ。主語か「何を」が欠けていれば which / that、何も欠けていなければ where / when か前置詞 + which、前置詞の相手が欠けていれば前置詞が後ろに残る。この章のまとめとして、長い文を読む練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: region-you-selected
     source: docs

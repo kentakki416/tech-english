@@ -4,7 +4,7 @@ title: 前置詞 + which と why / how ── 前置詞と名詞を説明の最�
 summary: the directory in which the logs are stored は、the directory where the logs are stored と同じ意味。前置詞 + which は、which に前の名詞を入れ、前置詞ごと説明の最後に戻して読む（the logs are stored in the directory）。the reason why（〜する理由）も、後ろに欠けの無い文が続く。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: directory-in-which
     source: docs
