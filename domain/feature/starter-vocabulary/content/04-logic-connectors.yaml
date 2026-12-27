@@ -6,7 +6,7 @@ entries:
   - lemma: otherwise
     part_of_speech: 副詞
     meaning_ja: "そうでなければ、そうしないと"
-    note_ja: "「別のやり方で」の意味もある。前の文の後に「; otherwise,」の形で続けると「そうしないと」の意味になる。"
+    note_ja: "「別のやり方で」の意味もある。文頭の Otherwise, や「; otherwise,」の形で前の文を受けると「そうしないと」の意味になる。"
     difficulty: 1
     surface: otherwise
     sentence: "Run the command from the project root; otherwise, it cannot find the config file."
