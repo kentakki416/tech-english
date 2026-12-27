@@ -95,7 +95,7 @@ exercises:
 
 ::example{#server-you-connect-to}
 
-`you connect to` の `to` の後ろには、名詞が無い。`to` の相手は前の `The server` で、`connect to the server`（そのサーバーに接続する）を名詞につなぐと、「接続するサーバー」になる。`The server` と `you` の間には `that` が省かれている（`The server that you connect to`）。10-2 で読んだとおり、名詞のすぐ後ろに主語 + 動詞が続いたら、間に `that` を補って読む。
+`you connect to` の `to` の後ろには、名詞が無い。`to` の相手は前の `The server` で、`connect to the server`（そのサーバーに接続する）を名詞につなぐと、「接続するサーバー」になる。`The server` と `you` の間には `that` が省かれている（`The server that you connect to`）。名詞のすぐ後ろに主語 + 動詞が続いたら、まず説明の中の欠けを確かめる。「何を」や前置詞の相手が欠けていれば `that` を補い（10-2）、何も欠けていなければ `when` / `why` などが省かれていると読む（`the reason this check is needed`。11-2）。
 
 ::figure{#at-end-structure}
 

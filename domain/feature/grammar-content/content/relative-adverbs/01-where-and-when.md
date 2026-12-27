@@ -114,7 +114,7 @@ exercises:
 
 ::example{#time-when-traffic}
 
-`when traffic is low`（通信量が少ない）が、前の `a time` を説明している。`when` の前には、時・日・期間を表す名詞（`time`・`day`・`period`）が来る。後ろの `traffic is low` も、欠けの無い文。
+`when traffic is low`（通信量が少ない）が、前の `a time` を説明している。`when` の前には、時・日・期間を表す名詞（`time`・`day`・`period`）が来る。後ろの `traffic is low` も、欠けの無い文。`when` は省かれることもある（`the day the server crashed`：サーバーが落ちた日）。
 
 ::example{#callback-runs-when}
 
