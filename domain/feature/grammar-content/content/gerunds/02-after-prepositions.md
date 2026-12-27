@@ -104,7 +104,7 @@ exercises:
 
 前置詞の後ろに、動詞の原形（`before run`）や to + 動詞（`before to run`）は置けない。
 
-before と after は、後ろに主語 + 動詞を続けてもよい（`before you run the migration`）。意味は同じで、-ing の形は主語を書かない分だけ短い。-ing の動作をするのは文の主語で、命令の文なら読む人。
+before と after は、後ろに主語 + 動詞を続けてもよい（`before you run the migration`）。意味は同じで、-ing の形は主語を書かない分だけ短い。-ing の動作をするのは、ふつうは文の主語で、命令の文なら読む人。受動態の文（下の `The leak was fixed by closing the connection.`）では、文に書かれていない「する人」（ここでは直した人）。
 
 ## よく出る前置詞 + -ing
 
