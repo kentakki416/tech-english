@@ -59,7 +59,7 @@ M0-5 で公開した 48 件の本文を、M9-R1 の種類 1 の探し方で調�
 
 ## 書き出し（統括が取り込む）
 
-- ファイル：`/private/tmp/claude-501/s/636899376328/scratchpad/eng-79/export/m9-r1a-published-fix.json`（5 ソース・12 件）
+- ファイル：同じフォルダの `m9-r1a-published-fix.json`（scratchpad の書き出しを #410 のマージの後に統括が写した）（5 ソース・12 件）
 - 書き出し：`DATABASE_URL=…/tech-english_dev_e79 pnpm export:passages --out=<ファイル> --passage-ids=117,119,121,183,186,513,983,984,1103,1127,1632,2013`
 - 計画（`--apply` なし）：自分の DB `tech-english_dev_e79_plan`（直す前の e79 を戻したもの。オーナーの DB の写し）に流して、**replace 11、skip 1（119。挑戦あり）、insert 0**、ソースはすべて unchanged、新しいタグなし。ハッシュ（`content_hash` カラム）は変えていないので、移す先の同じ問題に当たる。オーナーの DB で 12 件の挑戦を読むと、119 の 3 件のほかは 0 件
 - 本番へは、デプロイの後に M0-5a の手順でオーナーの DB から書き出し直して入れる（scratchpad のファイルは消えることがあるため）
