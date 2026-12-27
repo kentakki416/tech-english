@@ -20,7 +20,7 @@ exercises:
     sentence: "Error: Attachments have a ____ size limit."
     choices: ["10 MBs", "10-MBs", "10 MB's", "10 MB"]
     answer: 3
-    explanation_ja: "記号の単位 MB は、名詞の前でも数と空白で区切ったまま置き、複数の -s を付けない。a 10 MB size limit で「10 MB のサイズの上限」。「10 MBs」「10-MBs」は記号に -s を付けている。「10 MB's」は持ち主を表す 's の形で、量の説明にはならない。"
+    explanation_ja: "記号の単位 MB は、名詞の前でも数と空白で区切ったまま置き、複数の -s を付けない。a 10 MB size limit で「10 MB のサイズの上限」。「10 MBs」は記号に -s を付けている。「10-MBs」は -s を付けたうえ、記号の単位をハイフンでつないでいる。「10 MB's」は持ち主を表す 's の形で、量の説明にはならない。"
     mistake_ja: "10 は複数なので MBs としたくなる。記号の単位には、量が複数でも -s を付けない。"
   - key: third-party-scripts
     type: choice
