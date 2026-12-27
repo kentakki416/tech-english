@@ -47,6 +47,7 @@
 | grammar | 設計中 | relaunch の M3（M3-1〜M3-8 と、この設計で足す M3-9 中身の API・M3-10 章末テストの API・M3-11 4 択の部品を読解に、教材の M3-C0・M3-C1〜C8）。文法の教材を新しい package `@repo/grammar-content`（Markdown + YAML、build で検査してカタログの JSON にする）に置き、api が中身を公開の API で返して（正解は返さない）、確認問題を採点する（`grammar_activities` テーブル・`grammar_section_progress` テーブル）。web は HTB Academy 風の解説書（`/grammar` 以下。左の目次・紙の頁・例文と出どころの札・構文図・節の末尾の確認問題・間違えた問題の解き直し・完了して次へ・章末テスト）をログインなしでも読めるように作り、中身はキャッシュしてレート制限を使わない。学習パスのユニットはカタログの章から組む（1 章 = 1 ユニット。節の順 + 章末テスト。M3-7a）、節の完了と章末テストの採点で現在地のマスを埋める（M3-7b）。教材は Claude の下書きをオーナーが確かめて章ごとに公開する。step のファイル名の番号はロードマップの M3-N にそろえる | [./grammar/README.md](./grammar/README.md) |
 | billing | 実装中 | relaunch の M8（Stripe の決済）。申し込みは Stripe Checkout、解約とカードの変更は Customer Portal、状態の反映は webhook。step1（M8-1）は api（#319）、step2（M8-2）は最終確認画面・完了画面・プランの画面の申し込みと支払いの管理 | [./billing/README.md](./billing/README.md) |
 | weekly-mission | 設計中 | relaunch の M6-0。予定（曜日と 1 日の分数）から今週の課題を読解・単語・文法の 3 つ（週の分数で 1〜4 段）で出し、3 つとも終えた週に連続日数の救済を 1 つ渡す（上限 2 は 7 日ごとの分と共通）。課題は週の最初の活動のときの予定で `weekly_missions` テーブルに決め、達成は活動のトランザクションで判定する。救済の行に理由（`reason` カラム）を足す。ホームの今日の記録と完了の画面に出す（web だけ） | [./weekly-mission/README.md](./weekly-mission/README.md) |
+| game-progression | 実装中 | relaunch の M10 のうち業務の決まりと API の契約を持つ step（M10-10 レベル。M10-9 取った節目・M10-C1 育ちの段階は後で足す）。累計 XP からレベルを決める（Lv 2 は 25 XP、300 XP は Lv 7・1,500 XP は Lv 13、表の先は 1 つ上がるのに要る XP を 40 ずつ増やして上限なし）。stats の `xp.level` と、報酬の「この活動で上がった先のレベル」（この活動の時刻までの累計 XP で決めるので何度読んでも同じ）。テーブルは足さない | [./game-progression/README.md](./game-progression/README.md) |
 
 ## ステータスの定義
 
