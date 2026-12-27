@@ -1,14 +1,14 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-import { buildCharacterSvg, COLOR, drawCelebrateEffects, drawThinkBubble } from "./character-proposal-svg-parts"
+import { buildCharacterSvg, COLOR, drawCelebrateEffects, drawSparkle, drawThinkBubble } from "./character-proposal-svg-parts"
 
 /**
- * 学びに合わせて育つキャラクターの案（デジタルの相棒）の SVG を書き出す。案ごとに最初の段階の 3 ポーズを、
- * 推奨の案だけ成長の段階 2・3 の待機も、静止画と動く版の組で作る。`apps/web` で `pnpm character:evolution` を手で流す
+ * 学びに合わせて育つキャラクターの案（デジタルの相棒）の SVG を書き出す。案ごとに最初の段階の 4 ポーズを、
+ * 段階の絵を描いた案は成長の段階 2・3 の待機も、静止画と動く版の組で作る。`apps/web` で `pnpm character:evolution` を手で流す
  */
 
-type EvolutionPose = "celebrate" | "idle" | "think"
+type EvolutionPose = "celebrate" | "encourage" | "idle" | "think"
 
 type EvolutionStage = 1 | 2 | 3
 
@@ -18,7 +18,7 @@ type EvolutionProposal = {
   defs: string
   drawBody: (stage: EvolutionStage, pose: EvolutionPose) => string
   /**
-   * 待機の絵を書き出す段階。1 は 3 ポーズとも書き出す
+   * 待機の絵を書き出す段階。1 は 4 ポーズとも書き出す
    */
   exportedStages: readonly EvolutionStage[]
   label: string
@@ -26,16 +26,22 @@ type EvolutionProposal = {
 
 const PROPOSAL_DIR = resolve(import.meta.dirname, "../public/characters/proposals")
 
-const POSES: readonly EvolutionPose[] = ["idle", "celebrate", "think"]
+const POSES: readonly EvolutionPose[] = ["idle", "celebrate", "encourage", "think"]
 
 const POSE_LABELS: Record<EvolutionPose, string> = {
   celebrate: "喜ぶ",
+  encourage: "励ます",
   idle: "待機",
   think: "考え中",
 }
 
 const INK = "#1d1a45"
 const CHEEK = "#ff8fb0"
+
+/**
+ * 座標を小数 1 桁に丸める。大きさから割り出した座標が、SVG の中で長い小数にならないようにする
+ */
+const roundTo1 = (value: number): number => Math.round(value * 10) / 10
 
 /**
  * 案の id ごとに、ぼかし（陰・照り返し）と光のにじみのフィルタを作る
@@ -199,18 +205,24 @@ const drawBashBody = (stage: EvolutionStage, pose: EvolutionPose): string => {
    */
   const drawStalk = (baseX: number, eyeX: number) => `<path d="M${baseX} ${shape.stalkBaseY}Q${(baseX + eyeX) / 2} ${shape.eye.cy + 18} ${eyeX} ${shape.eye.cy + 4}" fill="none" stroke="url(#bash-stalk)" stroke-width="6.5" stroke-linecap="round"/>`
   /**
-   * 柄の先の目を eyeX に描く。喜ぶは笑って閉じた目、考え中は黒目を右上に向ける
+   * 柄の先の目を eyeX に描く。喜ぶは笑って閉じた目、考え中は黒目を右上に向ける。段階 3 は目の上に眉を描き、柄と一緒に揺らす
    */
   const drawEye = (eyeX: number) => {
     if (pose === "celebrate") return `<ellipse cx="${eyeX}" cy="${shape.eye.cy}" rx="${shape.eye.rx}" ry="${shape.eye.ry}" fill="url(#bash-body)"/>${drawHappyEye(eyeX, shape.eye.cy, shape.eye.rx * 1.4, INK)}`
     const look = pose === "think" ? { dx: 3, dy: -5 } : { dx: 0, dy: 0 }
-    return drawRoundEye({ cx: eyeX, cy: shape.eye.cy, pupil: INK, rx: shape.eye.rx, ry: shape.eye.ry, white: "bash-eye", ...look })
+    const outward = eyeX < cx ? -1 : 1
+    const browPath = `M${eyeX + outward * 10} ${shape.eye.cy - 21}L${eyeX - outward * 8} ${shape.eye.cy - 18}`
+    /**
+     * 暗いサーバーの前でも眉と読めるように、暗い縁の上に体の明るい色の線を重ねる
+     */
+    const brow = stage === 3
+      ? `<path d="${browPath}" stroke="${BASH_COLOR.darkest}" stroke-width="7" stroke-linecap="round"/><path d="${browPath}" stroke="${BASH_COLOR.light}" stroke-width="3.6" stroke-linecap="round"/>`
+      : ""
+    return drawRoundEye({ cx: eyeX, cy: shape.eye.cy, pupil: INK, rx: shape.eye.rx, ry: shape.eye.ry, white: "bash-eye", ...look }) + brow
   }
-  const brows = stage === 3 && pose !== "celebrate"
-    ? `<g stroke="${BASH_COLOR.darkest}" stroke-width="4" stroke-linecap="round"><path d="M${eyeLeftX - 10} ${shape.eye.cy - 21}L${eyeLeftX + 8} ${shape.eye.cy - 18}"/><path d="M${eyeRightX + 10} ${shape.eye.cy - 21}L${eyeRightX - 8} ${shape.eye.cy - 18}"/></g>`
-    : ""
   const mouth = {
     celebrate: drawOpenMouth(cx, cy + 6, 18, INK),
+    encourage: `<path d="M${cx - 11} ${cy + 6}Q${cx} ${cy + 17} ${cx + 11} ${cy + 6}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
     idle: `<path d="M${cx - 8} ${cy + 8}Q${cx} ${cy + 14} ${cx + 8} ${cy + 8}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
     think: `<path d="M${cx - 3} ${cy + 11}L${cx + 8} ${cy + 9}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
   }[pose]
@@ -221,6 +233,8 @@ const drawBashBody = (stage: EvolutionStage, pose: EvolutionPose): string => {
   const claws = {
     celebrate: drawBashClaw({ angle: -70, cls: "bash-claw-l", cx: cx - rx - clawRadius * 0.6, cy: cy - ry - clawRadius * 1.6, isArmored, r: clawRadius, side: "left", ...leftShoulder })
       + drawBashClaw({ angle: -70, cls: "bash-claw-r", cx: cx + rx + clawRadius * 0.6, cy: cy - ry - clawRadius * 1.6, isArmored, r: clawRadius, side: "right", ...rightShoulder }),
+    encourage: drawBashClaw({ angle: -12, cls: "bash-claw-l", cx: cx - rx - clawRadius * 0.35, cy: cy + 8, isArmored, r: clawRadius, side: "left", ...leftShoulder })
+      + drawBashClaw({ angle: -80, cls: "bash-claw-r", cx: cx + rx + clawRadius * 0.4, cy: cy - ry - clawRadius * 1.3, isArmored, r: clawRadius, side: "right", ...rightShoulder }),
     idle: drawBashClaw({ angle: -12, cls: "bash-claw-l", cx: cx - rx - clawRadius * 0.35, cy: cy + 8, isArmored, r: clawRadius, side: "left", ...leftShoulder })
       + drawBashClaw({ angle: -12, cls: "bash-claw-r", cx: cx + rx + clawRadius * 0.35, cy: cy + 8, isArmored, r: clawRadius, side: "right", ...rightShoulder }),
     think: drawBashClaw({ angle: -12, cls: "bash-claw-l", cx: cx - rx - clawRadius * 0.35, cy: cy + 8, isArmored, r: clawRadius, side: "left", ...leftShoulder })
@@ -232,6 +246,7 @@ const drawBashBody = (stage: EvolutionStage, pose: EvolutionPose): string => {
   }).join("")).join("")
   const effects = {
     celebrate: drawCelebrateEffects(),
+    encourage: `<g>${drawSparkle(cx + rx + clawRadius * 1.6, cy - ry - clawRadius * 2.4, 7)}${drawSparkle(cx + rx + clawRadius * 2.2, cy - ry - clawRadius * 1.2, 5)}</g>`,
     idle: "",
     think: drawThinkBubble(170, 10),
   }[pose]
@@ -248,7 +263,6 @@ ${drawCheeks(cx - rx * 0.55, cx + rx * 0.55, cy + 6, 6.5)}
 ${mouth}
 <g class="bash-stalk-l" style="transform-origin:${cx - 8}px ${shape.stalkBaseY}px">${drawStalk(cx - 8, eyeLeftX)}${drawEye(eyeLeftX)}</g>
 <g class="bash-stalk-r" style="transform-origin:${cx + 8}px ${shape.stalkBaseY}px">${drawStalk(cx + 8, eyeRightX)}${drawEye(eyeRightX)}</g>
-${brows}
 ${claws}
 </g>
 ${effects}`
@@ -268,7 +282,10 @@ const BASH: EvolutionProposal = {
 .bash-led{animation:bash-led 2.3s steps(1) infinite}
 @keyframes bash-led{0%,62%{opacity:1}64%,72%{opacity:.25}74%,100%{opacity:1}}
 .cp--celebrate .bash-claw-l,.cp--celebrate .bash-claw-r{animation:bash-cheer .8s ease-in-out infinite}
+.cp--celebrate .bash-claw-r{animation-name:bash-cheer-r}
 @keyframes bash-cheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes bash-cheer-r{0%,100%{transform:rotate(0)}50%{transform:rotate(10deg)}}
+.cp--encourage .bash-claw-r{animation:cp-pump 1.1s ease-in-out infinite}
 .cp--celebrate .bash-cursor{animation-duration:.4s}
 .cp--think .bash-claw-r{animation:none}
 .cp--think .bash-stalk-l,.cp--think .bash-stalk-r{animation-duration:5s}
@@ -299,15 +316,29 @@ const BRACE_COLOR = {
 } as const
 
 /**
- * 波かっこの角を、真ん中の尖りが outward（左は -1、右は 1）を向くように、(x, top) から描く。暗い色を右下へずらして重ね、角の厚みを出す
+ * 波かっこの角を、真ん中の尖りが outward（左は -1、右は 1）を向くように、(x, top) から描く。暗い色を右下へずらして重ねて角の厚みを出し、
+ * 暗い縁で黄緑の地の上でも輪郭を保つ
  */
 const drawBraceHorn = (x: number, top: number, outward: -1 | 1): string => {
   const d = `M${x} ${top}C${x + outward * 10} ${top} ${x + outward * 10} ${top + 6} ${x + outward * 10} ${top + 12}V${top + 15}C${x + outward * 10} ${top + 19} ${x + outward * 14} ${top + 21} ${x + outward * 18} ${top + 21}C${x + outward * 14} ${top + 21} ${x + outward * 10} ${top + 23} ${x + outward * 10} ${top + 27}V${top + 32}C${x + outward * 10} ${top + 38} ${x + outward * 10} ${top + 44} ${x} ${top + 44}`
-  return `<path d="${d}" transform="translate(2.5 2.5)" fill="none" stroke="${COLOR.shade}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="url(#brace-horn)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" transform="translate(-1.2 -1.2)" fill="none" stroke="#f4ffc4" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`
+  return `<path d="${d}" transform="translate(2.5 2.5)" fill="none" stroke="${COLOR.shade}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${COLOR.shade}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="url(#brace-horn)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" transform="translate(-1.2 -1.2)" fill="none" stroke="#f4ffc4" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>`
 }
 
 /**
- * 波かっこの角の子竜。コンパイラの本の表紙の竜から。しっぽの先はセミコロンで、小さな翼がはためく
+ * 肩から体の外へ広げた小さな翼を、tip（翼の先）まで描く。side が right なら左の翼を x = 120 で裏返す。黄緑の地の上でも見えるように暗い縁を付ける
+ */
+const drawBraceWing = (side: "left" | "right", tip: { x: number, y: number }): string => {
+  /**
+   * 左の翼の x 座標を、描く側の x 座標にする（右なら x = 120 で裏返す）
+   */
+  const mirrorX = (x: number) => side === "left" ? x : 240 - x
+  const d = `M${mirrorX(96)} 160C${mirrorX(80)} 150 ${mirrorX(tip.x + 12)} ${tip.y + 4} ${mirrorX(tip.x)} ${tip.y}C${mirrorX(tip.x + 4)} ${tip.y + 14} ${mirrorX(tip.x + 6)} ${tip.y + 22} ${mirrorX(tip.x + 14)} ${tip.y + 26}C${mirrorX(tip.x + 14)} ${tip.y + 34} ${mirrorX(tip.x + 22)} ${tip.y + 38} ${mirrorX(tip.x + 30)} ${tip.y + 37}C${mirrorX(tip.x + 34)} ${tip.y + 44} ${mirrorX(92)} 180 ${mirrorX(100)} 176Z`
+  const veins = [[tip.x + 14, tip.y + 26], [tip.x + 30, tip.y + 37]].map(([veinX, veinY]) => `<path d="M${mirrorX(96)} 164L${mirrorX(veinX)} ${veinY}" stroke="${COLOR.deep}" stroke-width="1.6" stroke-linecap="round"/>`).join("")
+  return `<path d="${d}" fill="url(#brace-wing)" stroke="${COLOR.shade}" stroke-width="1.8" stroke-linejoin="round"/>${veins}`
+}
+
+/**
+ * 波かっこの角の子竜。コンパイラの本の表紙の竜から。しっぽの先はセミコロンで、肩の小さな翼がはためく
  */
 const drawBraceBody = (_stage: EvolutionStage, pose: EvolutionPose): string => {
   const eyes = pose === "celebrate"
@@ -315,26 +346,29 @@ const drawBraceBody = (_stage: EvolutionStage, pose: EvolutionPose): string => {
     : [96, 144].map(eyeX => drawRoundEye({ cx: eyeX, cy: 102, pupil: BRACE_COLOR.darkest, rx: 14, ry: 16, white: "brace-eye", ...(pose === "think" ? { dx: 3.5, dy: -5 } : {}) })).join("")
   const mouth = {
     celebrate: drawOpenMouth(120, 134, 22, BRACE_COLOR.darkest),
+    encourage: `<path d="M106 134Q120 147 134 134" fill="none" stroke="${BRACE_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/><path d="M126 139.5L128.5 145L131 138.5Z" fill="${COLOR.white}"/>`,
     idle: `<path d="M108 136Q120 144 132 136" fill="none" stroke="${BRACE_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/><path d="M125 139.5L127.5 145L130 138.5Z" fill="${COLOR.white}"/>`,
     think: `<path d="M114 140L128 138" fill="none" stroke="${BRACE_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/>`,
   }[pose]
   const arms = {
     celebrate: "<ellipse cx=\"80\" cy=\"152\" rx=\"8\" ry=\"13\" fill=\"url(#brace-body)\" transform=\"rotate(35 80 152)\"/><ellipse cx=\"160\" cy=\"152\" rx=\"8\" ry=\"13\" fill=\"url(#brace-body)\" transform=\"rotate(-35 160 152)\"/>",
+    encourage: "<ellipse cx=\"88\" cy=\"182\" rx=\"8\" ry=\"12\" fill=\"url(#brace-body)\" transform=\"rotate(20 88 182)\"/><g class=\"cp-pump\" style=\"transform-origin:150px 170px\"><ellipse cx=\"160\" cy=\"152\" rx=\"8\" ry=\"13\" fill=\"url(#brace-body)\" transform=\"rotate(-35 160 152)\"/></g>",
     idle: "<ellipse cx=\"88\" cy=\"182\" rx=\"8\" ry=\"12\" fill=\"url(#brace-body)\" transform=\"rotate(20 88 182)\"/><ellipse cx=\"152\" cy=\"182\" rx=\"8\" ry=\"12\" fill=\"url(#brace-body)\" transform=\"rotate(-20 152 182)\"/>",
     think: "<ellipse cx=\"88\" cy=\"182\" rx=\"8\" ry=\"12\" fill=\"url(#brace-body)\" transform=\"rotate(20 88 182)\"/><ellipse cx=\"142\" cy=\"150\" rx=\"8\" ry=\"12\" fill=\"url(#brace-body)\" transform=\"rotate(-60 142 150)\"/>",
   }[pose]
-  const wingSpread = pose === "celebrate" ? 14 : 0
+  const wingTip = pose === "celebrate" ? { x: 42, y: 118 } : { x: 48, y: 130 }
   const effects = {
     celebrate: drawCelebrateEffects(),
+    encourage: `<g>${drawSparkle(186, 128, 7)}${drawSparkle(178, 108, 5)}</g>`,
     idle: "",
     think: drawThinkBubble(166, 8),
   }[pose]
 
   return `${drawSoftShadow("brace", 50)}
 <g class="cp-body">
-<g class="brace-tail"><path d="M140 196C170 204 194 196 198 176C199 170 194 168 191 173C186 188 168 192 144 186Z" fill="url(#brace-body)"/><path d="M196 172L206 152L190 166Z" fill="${COLOR.primary}"/><circle cx="208" cy="140" r="4.5" fill="${COLOR.primary}"/></g>
-<g class="brace-wing-l"><path d="M92 160C${74 - wingSpread} ${150 - wingSpread} ${64 - wingSpread} ${132 - wingSpread} ${72 - wingSpread} ${122 - wingSpread}C78 136 88 140 100 146Z" fill="url(#brace-wing)"/><path d="M95 152L${78 - wingSpread} ${134 - wingSpread}" stroke="${COLOR.deep}" stroke-width="1.6" stroke-linecap="round"/></g>
-<g class="brace-wing-r"><path d="M148 160C${166 + wingSpread} ${150 - wingSpread} ${176 + wingSpread} ${132 - wingSpread} ${168 + wingSpread} ${122 - wingSpread}C162 136 152 140 140 146Z" fill="url(#brace-wing)"/><path d="M145 152L${162 + wingSpread} ${134 - wingSpread}" stroke="${COLOR.deep}" stroke-width="1.6" stroke-linecap="round"/></g>
+<g class="brace-tail"><path d="M140 196C170 204 194 196 198 176C199 170 194 168 191 173C186 188 168 192 144 186Z" fill="url(#brace-body)"/><g fill="${COLOR.primary}" stroke="${COLOR.shade}" stroke-width="1.6" stroke-linejoin="round"><path d="M201 150a7 7 0 0 1 7 7c0 8-5 15-13 18c3-4 5-8 5-11a7 7 0 0 1 1-14Z"/><circle cx="202" cy="136" r="6"/></g></g>
+<g class="brace-wing-l" style="transform-origin:96px 164px">${drawBraceWing("left", wingTip)}</g>
+<g class="brace-wing-r" style="transform-origin:144px 164px">${drawBraceWing("right", wingTip)}</g>
 <g fill="${BRACE_COLOR.deep}"><ellipse cx="104" cy="205" rx="13" ry="7"/><ellipse cx="136" cy="205" rx="13" ry="7"/></g>
 <g fill="${BRACE_COLOR.light}"><circle cx="98" cy="207" r="2"/><circle cx="104" cy="208" r="2"/><circle cx="110" cy="207" r="2"/><circle cx="130" cy="207" r="2"/><circle cx="136" cy="208" r="2"/><circle cx="142" cy="207" r="2"/></g>
 <ellipse cx="120" cy="178" rx="36" ry="30" fill="url(#brace-body)"/>
@@ -361,12 +395,11 @@ const BRACE: EvolutionProposal = {
   css: `
 .brace-tail{transform-box:view-box;transform-origin:142px 192px;animation:brace-tail 2.7s ease-in-out infinite}
 @keyframes brace-tail{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
-.brace-wing-l,.brace-wing-r{transform-box:fill-box;animation:brace-flap 1.9s ease-in-out infinite}
-.brace-wing-l{transform-origin:100% 100%}
-.brace-wing-r{transform-origin:0 100%;animation-delay:-.2s}
-@keyframes brace-flap{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+.brace-wing-l,.brace-wing-r{transform-box:view-box;animation:brace-flap 1.9s ease-in-out infinite}
+.brace-wing-r{animation-delay:-.2s}
+@keyframes brace-flap{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}}
 .brace-wing-r{animation-name:brace-flap-r}
-@keyframes brace-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes brace-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
 .cp--celebrate .brace-tail{animation-duration:.5s}
 .cp--celebrate .brace-wing-l,.cp--celebrate .brace-wing-r{animation-duration:.3s}
 `,
@@ -391,55 +424,120 @@ const BIT_COLOR = {
   shade: "#3896c9",
 } as const
 
+type BitStageShape = {
+  depth: number
+  eye: { cy: number, rx: number, ry: number, spread: number }
+  ledSize: number
+  radius: number
+  size: number
+  x: number
+  y: number
+}
+
+/**
+ * 段階ごとの立方体の体の大きさ。正面の左上 (x, y) と一辺 size で、どの段階も x = 120 を真ん中に、下の辺を y = 194 にそろえる
+ */
+const BIT_STAGE_SHAPES: Record<EvolutionStage, BitStageShape> = {
+  1: { depth: 16, eye: { cy: 146, rx: 11, ry: 13, spread: 16 }, ledSize: 13, radius: 22, size: 86, x: 77, y: 108 },
+  2: { depth: 22, eye: { cy: 126, rx: 12, ry: 14, spread: 19 }, ledSize: 14, radius: 20, size: 104, x: 68, y: 90 },
+  3: { depth: 26, eye: { cy: 120, rx: 13, ry: 15, spread: 22 }, ledSize: 16, radius: 22, size: 116, x: 62, y: 78 },
+}
+
 /**
  * 角の丸い立方体を、正面の左上 (x, y) から一辺 size・角の丸み radius・奥行き depth で描く。
- * 正面の面を奥へ少しずつずらして重ね、上と右の厚みの面を作る
+ * 正面の面を奥へ少しずつずらして重ね、上と右の厚みの面を作る。outline を渡すと、外形と正面に細い縁を付ける
  */
-const drawRoundedCube = ({ depth, id, radius, size, x, y }: { depth: number, id: string, radius: number, size: number, x: number, y: number }): string => {
-  const layerCount = Math.max(4, Math.round(depth / 2))
+const drawRoundedCube = ({ depth, id, outline, radius, size, x, y }: { depth: number, id: string, outline?: string, radius: number, size: number, x: number, y: number }): string => {
+  const layerCount = Math.max(4, Math.round(depth / 1.5))
+  const outlineAttributes = outline ? ` stroke="${outline}" stroke-width="1.6"` : ""
   const layers = Array.from({ length: layerCount }, (_, index) => {
     const offset = depth * (1 - index / layerCount)
-    return `<rect x="${x + offset}" y="${y - offset}" width="${size}" height="${size}" rx="${radius}" fill="url(#${id}-side)"/>`
+    return `<rect x="${x + offset}" y="${y - offset}" width="${size}" height="${size}" rx="${radius}" fill="url(#${id}-side)"${index === 0 ? outlineAttributes : ""}/>`
   }).join("")
-  return `${layers}<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" fill="url(#${id}-front)"/>`
+  return `${layers}<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" fill="url(#${id}-front)"${outlineAttributes}/>`
     + `<path d="M${x + radius} ${y + 1.5}H${x + size - radius}" stroke="${COLOR.white}" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>`
 }
 
 /**
- * データの 1 ビットの粒の子。角の丸い立方体の体に、0 と 1 で点滅するアンテナの粒を立てる
+ * 立方体の体を 2×2×2 に分ける溝を、正面と上と右の厚みの面に描き、8 粒が集まった体（バイト）に見せる
  */
-const drawBitBody = (_stage: EvolutionStage, pose: EvolutionPose): string => {
+const drawByteGrooves = ({ depth, radius, size, x, y }: BitStageShape): string => {
+  const inset = radius * 0.5
+  const half = size / 2
+  const halfDepth = depth / 2
+  const paths = `M${x + half} ${y + 2}V${y + size - 2}M${x + 2} ${y + half}H${x + size - 2}`
+    + `M${x + half} ${y}l${depth} ${-depth}M${x + inset + halfDepth} ${y - halfDepth}H${x + size + halfDepth - 1}`
+    + `M${x + size + halfDepth} ${y - halfDepth + 1}V${y + size - halfDepth - inset}M${x + size} ${y + half}l${depth} ${-depth}`
+  return `<path d="${paths}" fill="none" stroke="${BIT_COLOR.darkest}" stroke-opacity=".4" stroke-width="2.4" stroke-linecap="round"/>`
+    + `<path d="${paths}" transform="translate(1 1)" fill="none" stroke="${COLOR.white}" stroke-opacity=".35" stroke-width="1"/>`
+}
+
+/**
+ * 段階 3 の体の周りを回るデータの輪の、half（奥の半分か手前の半分）を描く。奥の半分は薄くし、輪の上を黄緑の粒が流れる
+ */
+const drawBitRing = (half: "back" | "front"): string => {
+  const d = half === "back" ? "M226 158A106 20 0 0 0 14 158" : "M14 158A106 20 0 0 0 226 158"
+  return `<g transform="rotate(-6 120 158)" opacity="${half === "back" ? 0.7 : 1}"><path d="${d}" fill="none" stroke="${BIT_COLOR.deep}" stroke-width="8" stroke-linecap="round"/>`
+    + `<path class="bit-ring" d="${d}" fill="none" stroke="${COLOR.primary}" stroke-width="4.6" stroke-dasharray="5 7"/></g>`
+}
+
+/**
+ * データの 1 ビットの粒の子。角の丸い立方体の体に、0 と 1 で点滅するアンテナの粒を立てる。
+ * 段階 2 は 8 粒が集まった 2×2×2 の体（バイト）、段階 3 は大きな体と周りを回るデータの輪（ギガ）になる
+ */
+const drawBitBody = (stage: EvolutionStage, pose: EvolutionPose): string => {
+  const shape = BIT_STAGE_SHAPES[stage]
+  const { depth, eye, size, x, y } = shape
+  const eyeLeftX = 120 - eye.spread
+  const eyeRightX = 120 + eye.spread
+  const mouthY = roundTo1(y + size * 0.69)
   const eyes = pose === "celebrate"
-    ? drawHappyEye(104, 146, 20, BIT_COLOR.darkest) + drawHappyEye(136, 146, 20, BIT_COLOR.darkest)
-    : [104, 136].map(eyeX => drawRoundEye({ cx: eyeX, cy: 146, pupil: BIT_COLOR.darkest, rx: 11, ry: 13, white: "bit-eye", ...(pose === "think" ? { dx: 3, dy: -4 } : {}) })).join("")
+    ? drawHappyEye(eyeLeftX, eye.cy, eye.rx * 1.8, BIT_COLOR.darkest) + drawHappyEye(eyeRightX, eye.cy, eye.rx * 1.8, BIT_COLOR.darkest)
+    : [eyeLeftX, eyeRightX].map(eyeX => drawRoundEye({ cx: eyeX, cy: eye.cy, pupil: BIT_COLOR.darkest, rx: eye.rx, ry: eye.ry, white: "bit-eye", ...(pose === "think" ? { dx: 3, dy: -4 } : {}) })).join("")
   const mouth = {
-    celebrate: drawOpenMouth(120, 166, 18, BIT_COLOR.darkest),
-    idle: `<path d="M112 168Q120 174 128 168" fill="none" stroke="${BIT_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/>`,
-    think: `<path d="M116 171L127 169" fill="none" stroke="${BIT_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/>`,
+    celebrate: drawOpenMouth(120, mouthY - 2, 18, BIT_COLOR.darkest),
+    encourage: `<path d="M110 ${mouthY - 1}Q120 ${mouthY + 9} 130 ${mouthY - 1}" fill="none" stroke="${BIT_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/>`,
+    idle: `<path d="M112 ${mouthY}Q120 ${mouthY + 6} 128 ${mouthY}" fill="none" stroke="${BIT_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/>`,
+    think: `<path d="M116 ${mouthY + 3}L127 ${mouthY + 1}" fill="none" stroke="${BIT_COLOR.darkest}" stroke-width="3" stroke-linecap="round"/>`,
   }[pose]
+  const armHeight = roundTo1(22 + (size - 86) * 0.2)
+  const leftArm = `<rect x="${x - 11}" y="${roundTo1(y + size * 0.49)}" width="13" height="${armHeight}" rx="6.5" fill="url(#bit-front)"/>`
+  const rightArmX = roundTo1(x + size + depth * 0.8)
+  const rightArmY = roundTo1(y + size * 0.49 - depth * 0.6)
+  const raisedArmX = roundTo1(x + size + depth * 0.56)
+  const raisedRightArm = `<rect x="${raisedArmX}" y="${y - 4}" width="13" height="${armHeight + 2}" rx="6.5" fill="url(#bit-side)" transform="rotate(25 ${raisedArmX + 6} ${y + 8})"/>`
+  const chinArmX = roundTo1(x + size * 0.64)
+  const chinArmY = roundTo1(y + size * 0.65)
   const arms = {
-    celebrate: "<rect x=\"62\" y=\"114\" width=\"13\" height=\"24\" rx=\"6.5\" fill=\"url(#bit-front)\" transform=\"rotate(-25 68 126)\"/><rect x=\"172\" y=\"104\" width=\"13\" height=\"24\" rx=\"6.5\" fill=\"url(#bit-side)\" transform=\"rotate(25 178 116)\"/>",
-    idle: "<rect x=\"66\" y=\"150\" width=\"13\" height=\"22\" rx=\"6.5\" fill=\"url(#bit-front)\"/><rect x=\"176\" y=\"140\" width=\"13\" height=\"22\" rx=\"6.5\" fill=\"url(#bit-side)\"/>",
-    think: "<rect x=\"66\" y=\"150\" width=\"13\" height=\"22\" rx=\"6.5\" fill=\"url(#bit-front)\"/><rect x=\"132\" y=\"164\" width=\"13\" height=\"22\" rx=\"6.5\" fill=\"url(#bit-front)\" transform=\"rotate(-55 138 175)\"/>",
+    celebrate: `<rect x="${x - 15}" y="${y + 6}" width="13" height="${armHeight + 2}" rx="6.5" fill="url(#bit-front)" transform="rotate(-25 ${x - 9} ${y + 18})"/>${raisedRightArm}`,
+    encourage: `${leftArm}<g class="cp-pump" style="transform-origin:${rightArmX + 6}px ${rightArmY + armHeight}px">${raisedRightArm}</g>`,
+    idle: `${leftArm}<rect x="${rightArmX}" y="${rightArmY}" width="13" height="${armHeight}" rx="6.5" fill="url(#bit-side)"/>`,
+    think: `${leftArm}<rect x="${chinArmX}" y="${chinArmY}" width="13" height="${armHeight}" rx="6.5" fill="url(#bit-front)" transform="rotate(-55 ${chinArmX + 6} ${chinArmY + 11})"/>`,
   }[pose]
   const effects = {
     celebrate: drawCelebrateEffects(),
+    encourage: `<g>${drawSparkle(x + size + depth + 16, y + 6, 7)}${drawSparkle(x + size + depth + 4, y - 12, 5)}</g>`,
     idle: "",
     think: drawThinkBubble(166, 10),
   }[pose]
+  const stickX = roundTo1(x + size * 0.62)
+  const stickY = roundTo1(y - depth * 0.62)
 
-  return `${drawSoftShadow("bit", 50)}
+  return `${drawSoftShadow("bit", roundTo1(50 + (size - 86) * 0.6))}
 <g class="cp-body">
 <g fill="${BIT_COLOR.deep}"><rect x="94" y="192" width="20" height="16" rx="7"/><rect x="128" y="192" width="20" height="16" rx="7"/></g>
 <g class="bit-float">
-<path d="M130 98L134 74" stroke="${BIT_COLOR.deep}" stroke-width="3.5" stroke-linecap="round"/>
-<g class="bit-led" filter="url(#bit-glow)">${drawRoundedCube({ depth: 5, id: "bit-led", radius: 3, size: 13, x: 128, y: 62 })}</g>
-${drawRoundedCube({ depth: 16, id: "bit", radius: 22, size: 86, x: 77, y: 108 })}
-${drawSpecular("bit", 96, 124, 12, 6)}
-${drawRimLight("bit", 120, 151, 43, 43)}
-${drawCheeks(92, 148, 164, 7)}
+${stage === 3 ? drawBitRing("back") : ""}
+<path d="M${stickX} ${stickY}L${stickX + 4} ${stickY - 24}" stroke="${BIT_COLOR.deep}" stroke-width="3.5" stroke-linecap="round"/>
+<g class="bit-led" filter="url(#bit-glow)">${drawRoundedCube({ depth: 5, id: "bit-led", outline: COLOR.shade, radius: 3, size: shape.ledSize, x: stickX + 4 - shape.ledSize / 2, y: stickY - 24 - shape.ledSize + 2 })}</g>
+${drawRoundedCube({ depth, id: "bit", radius: shape.radius, size, x, y })}
+${stage === 2 ? drawByteGrooves(shape) : ""}
+${drawSpecular("bit", x + 19, y + 16, roundTo1(size * 0.14), roundTo1(size * 0.07))}
+${drawRimLight("bit", 120, y + size / 2, size / 2, size / 2)}
+${drawCheeks(roundTo1(120 - size * 0.33), roundTo1(120 + size * 0.33), roundTo1(y + size * 0.65), 7)}
 ${eyes}
 ${mouth}
+${stage === 3 ? drawBitRing("front") : ""}
 ${arms}
 </g>
 </g>
@@ -453,6 +551,8 @@ const BIT: EvolutionProposal = {
 @keyframes bit-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .bit-led{animation:bit-led 1.8s steps(1) infinite}
 @keyframes bit-led{0%,48%{opacity:1}50%,64%{opacity:.3}66%,100%{opacity:1}}
+.bit-ring{animation:bit-ring 1.6s linear infinite}
+@keyframes bit-ring{to{stroke-dashoffset:-24}}
 .cp--celebrate .bit-led{animation-duration:.45s}
 .cp--think .bit-led{animation-duration:.7s}
 `,
@@ -463,7 +563,7 @@ const BIT: EvolutionProposal = {
 <linearGradient id="bit-led-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${COLOR.primary}"/><stop offset="1" stop-color="${COLOR.shade}"/></linearGradient>
 <radialGradient id="bit-led-front" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fbffe6"/><stop offset=".5" stop-color="${COLOR.bright}"/><stop offset="1" stop-color="${COLOR.primary}"/></radialGradient>`,
   drawBody: drawBitBody,
-  exportedStages: [1],
+  exportedStages: [1, 2, 3],
   label: "ビット",
 }
 

@@ -37,11 +37,11 @@ const renderDesignGallery = () => render(
 
 describe("DesignGalleryToc", () => {
   describe("正常系", () => {
-    it("区画と、ルミのポーズ・演出の部品の見本 1 つずつへのリンクを並べる", () => {
+    it("区画と育つ相棒の案の組と、ルミのポーズ・演出の部品の見本 1 つずつへのリンクを並べる", () => {
       renderDesignGallery()
 
       const toc = within(screen.getByRole("navigation", { name: "目次" }))
-      for (const title of ["ルミのポーズ", "キャラクターの案", "演出の部品"]) {
+      for (const title of ["ルミのポーズ", "キャラクターの案", "育つ相棒の案", "演出の部品"]) {
         expect(toc.getByRole("link", { name: title })).toBeTruthy()
       }
       for (const pose of LUMI_POSES) {

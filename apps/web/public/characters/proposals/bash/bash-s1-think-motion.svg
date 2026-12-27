@@ -42,7 +42,10 @@
 .bash-led{animation:bash-led 2.3s steps(1) infinite}
 @keyframes bash-led{0%,62%{opacity:1}64%,72%{opacity:.25}74%,100%{opacity:1}}
 .cp--celebrate .bash-claw-l,.cp--celebrate .bash-claw-r{animation:bash-cheer .8s ease-in-out infinite}
+.cp--celebrate .bash-claw-r{animation-name:bash-cheer-r}
 @keyframes bash-cheer{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes bash-cheer-r{0%,100%{transform:rotate(0)}50%{transform:rotate(10deg)}}
+.cp--encourage .bash-claw-r{animation:cp-pump 1.1s ease-in-out infinite}
 .cp--celebrate .bash-cursor{animation-duration:.4s}
 .cp--think .bash-claw-r{animation:none}
 .cp--think .bash-stalk-l,.cp--think .bash-stalk-r{animation-duration:5s}
@@ -75,7 +78,6 @@
 <path d="M117 189L128 187" fill="none" stroke="#1d1a45" stroke-width="3" stroke-linecap="round"/>
 <g class="bash-stalk-l" style="transform-origin:112px 160px"><path d="M112 160Q107.5 146 103 132" fill="none" stroke="url(#bash-stalk)" stroke-width="6.5" stroke-linecap="round"/><g class="cp-eye"><ellipse cx="103" cy="130.5" rx="13" ry="15" fill="#1d1a45" opacity=".35"/><ellipse cx="103" cy="128" rx="13" ry="15" fill="url(#bash-eye)"/><g class="cp-pupil"><ellipse cx="106" cy="124.8" rx="6.76" ry="9" fill="#1d1a45"/><circle cx="103.14" cy="120.3" r="3.12" fill="#ffffff"/><circle cx="108.6" cy="127.8" r="1.3" fill="#ffffff" opacity=".85"/></g></g></g>
 <g class="bash-stalk-r" style="transform-origin:128px 160px"><path d="M128 160Q132.5 146 137 132" fill="none" stroke="url(#bash-stalk)" stroke-width="6.5" stroke-linecap="round"/><g class="cp-eye"><ellipse cx="137" cy="130.5" rx="13" ry="15" fill="#1d1a45" opacity=".35"/><ellipse cx="137" cy="128" rx="13" ry="15" fill="url(#bash-eye)"/><g class="cp-pupil"><ellipse cx="140" cy="124.8" rx="6.76" ry="9" fill="#1d1a45"/><circle cx="137.14" cy="120.3" r="3.12" fill="#ffffff"/><circle cx="142.6" cy="127.8" r="1.3" fill="#ffffff" opacity=".85"/></g></g></g>
-
 <g class="bash-claw-l" style="transform-origin:88px 182px"><path d="M88 182Q81.55 190 75.1 186" fill="none" stroke="#5b5cb7" stroke-width="7.700000000000001" stroke-linecap="round"/><g transform="rotate(12 75.1 186)"><ellipse cx="75.1" cy="186" rx="14" ry="11.76" fill="url(#bash-body)"/><path d="M73.41999999999999 185.72L60.25999999999999 179Q59.419999999999995 184.32 60.53999999999999 188.24Z" fill="#34357e"/><ellipse cx="79.3" cy="180.4" rx="4.48" ry="2.8000000000000003" fill="#ffffff" opacity=".55" filter="url(#bash-blur)"/></g></g><g class="bash-claw-r" style="transform-origin:152px 182px"><path d="M152 182Q157 186 162 150" fill="none" stroke="#5b5cb7" stroke-width="6.930000000000001" stroke-linecap="round"/><g transform="rotate(-115 162 150)"><ellipse cx="162" cy="150" rx="12.6" ry="10.584" fill="url(#bash-body)"/><path d="M163.512 149.748L175.356 143.7Q176.112 148.488 175.10399999999998 152.016Z" fill="#34357e"/><ellipse cx="158.22" cy="144.96" rx="4.032" ry="2.52" fill="#ffffff" opacity=".55" filter="url(#bash-blur)"/></g></g>
 </g>
 <g><ellipse cx="160" cy="44" rx="3.5" ry="3.5" fill="#191a2a" stroke="#cbe954" stroke-width="1.5"/>

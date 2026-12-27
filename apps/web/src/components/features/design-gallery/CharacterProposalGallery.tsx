@@ -6,7 +6,7 @@ import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 
-import { CharacterEvolutionGallery } from "./CharacterEvolutionGallery"
+import { buildEvolutionSrcBase, CharacterEvolutionGallery, EVOLUTION_PROPOSALS } from "./CharacterEvolutionGallery"
 import { CharacterSampleImage } from "./CharacterSampleImage"
 
 const SIZE_OPTIONS = [
@@ -68,7 +68,7 @@ function ProposalImage({ id, isAnimated = true, pose, size }: { id: ProposalId, 
 }
 
 /**
- * ルミのほかのキャラクターの案を、案ごとの説明・感情ごとの動く版と静止画・ルミとの並びで出す。後ろに、学びに合わせて育つ相棒の案を続ける
+ * ルミのほかのキャラクターの案を、ルミと全部の案の並び・案ごとの説明・感情ごとの動く版と静止画で出す。後ろに、学びに合わせて育つ相棒の案を続ける
  */
 export function CharacterProposalGallery() {
   const [sizeOption, setSizeOption] = useState<ProposalSizeOption>("120")
@@ -86,7 +86,8 @@ export function CharacterProposalGallery() {
 
       <Panel as="div" className="mt-5">
         <h3 className="text-sm font-semibold text-fg">ルミと並べる</h3>
-        <div className="mt-3 flex flex-wrap items-end gap-6">
+        <p className="mt-1 text-xs text-fg-muted">左から、ルミ・以前の 3 案・育つ相棒の 3 案（段階 1）です。</p>
+        <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-6">
           <figure className="flex flex-col items-center gap-2">
             <MotionSettingLumi pose="idle" size={size} />
             <figcaption className="text-xs text-fg-muted">ルミ</figcaption>
@@ -97,11 +98,20 @@ export function CharacterProposalGallery() {
               <figcaption className="text-xs text-fg-muted">{proposal.name}</figcaption>
             </figure>
           ))}
+          {EVOLUTION_PROPOSALS.map(proposal => (
+            <figure className="flex flex-col items-center gap-2" key={proposal.id}>
+              <CharacterSampleImage size={size} srcBase={buildEvolutionSrcBase(proposal.id, 1, "idle")} />
+              <figcaption className="text-xs text-fg-muted">{proposal.isRecommended ? `${proposal.name}・推奨` : proposal.name}</figcaption>
+            </figure>
+          ))}
         </div>
-        <div className="mt-4 flex flex-wrap items-end gap-6 rounded-lg bg-primary p-4">
+        <div className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-6 rounded-lg bg-primary p-4">
           <MotionSettingLumi isAnimated={false} pose="idle" size={size} />
           {CHARACTER_PROPOSALS.map(proposal => (
             <ProposalImage id={proposal.id} isAnimated={false} key={proposal.id} pose="idle" size={size} />
+          ))}
+          {EVOLUTION_PROPOSALS.map(proposal => (
+            <CharacterSampleImage isAnimated={false} key={proposal.id} size={size} srcBase={buildEvolutionSrcBase(proposal.id, 1, "idle")} />
           ))}
         </div>
         <p className="mt-2 text-xs text-fg-muted">下の段は、ボードの完了のマスの黄緑の上に置いたときの見え方（静止画）です。</p>

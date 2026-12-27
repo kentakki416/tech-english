@@ -5,7 +5,7 @@ import { LUMI_POSES } from "@/components/ui/lumi-poses"
 import { Panel } from "@/components/ui/Panel"
 import { defineClassNames } from "@/libs/class-names"
 
-import { buildEvolutionProposalAnchorId, EVOLUTION_PROPOSALS } from "./CharacterEvolutionGallery"
+import { buildEvolutionProposalAnchorId, CHARACTER_EVOLUTION_GALLERY_ID, EVOLUTION_PROPOSALS } from "./CharacterEvolutionGallery"
 import { buildCharacterProposalAnchorId, CHARACTER_PROPOSAL_GALLERY_ID, CHARACTER_PROPOSALS } from "./CharacterProposalGallery"
 import { EFFECT_SAMPLES } from "./effect-samples"
 import { buildEffectAnchorId, EFFECT_GALLERY_ID } from "./EffectGallery"
@@ -25,7 +25,8 @@ const TOC_SECTIONS = [
     isCodeLabel: false,
     items: [
       ...CHARACTER_PROPOSALS.map(proposal => ({ anchorId: buildCharacterProposalAnchorId(proposal.id), label: proposal.name })),
-      ...EVOLUTION_PROPOSALS.map(proposal => ({ anchorId: buildEvolutionProposalAnchorId(proposal.id), label: proposal.name })),
+      { anchorId: CHARACTER_EVOLUTION_GALLERY_ID, label: "育つ相棒の案" },
+      ...EVOLUTION_PROPOSALS.map(proposal => ({ anchorId: buildEvolutionProposalAnchorId(proposal.id), label: proposal.isRecommended ? `${proposal.name}・推奨` : proposal.name })),
     ],
     title: "キャラクターの案",
   },

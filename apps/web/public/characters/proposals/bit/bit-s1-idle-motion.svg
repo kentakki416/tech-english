@@ -35,6 +35,8 @@
 @keyframes bit-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .bit-led{animation:bit-led 1.8s steps(1) infinite}
 @keyframes bit-led{0%,48%{opacity:1}50%,64%{opacity:.3}66%,100%{opacity:1}}
+.bit-ring{animation:bit-ring 1.6s linear infinite}
+@keyframes bit-ring{to{stroke-dashoffset:-24}}
 .cp--celebrate .bit-led{animation-duration:.45s}
 .cp--think .bit-led{animation-duration:.7s}
 </style>
@@ -50,15 +52,18 @@
 <g class="cp-body">
 <g fill="#1f6f9c"><rect x="94" y="192" width="20" height="16" rx="7"/><rect x="128" y="192" width="20" height="16" rx="7"/></g>
 <g class="bit-float">
-<path d="M130 98L134 74" stroke="#1f6f9c" stroke-width="3.5" stroke-linecap="round"/>
-<g class="bit-led" filter="url(#bit-glow)"><rect x="133" y="57" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="131.75" y="58.25" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="130.5" y="59.5" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="129.25" y="60.75" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="128" y="62" width="13" height="13" rx="3" fill="url(#bit-led-front)"/><path d="M131 63.5H138" stroke="#ffffff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></g>
-<rect x="93" y="92" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="91" y="94" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="89" y="96" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="87" y="98" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="85" y="100" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="83" y="102" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="81" y="104" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="79" y="106" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="77" y="108" width="86" height="86" rx="22" fill="url(#bit-front)"/><path d="M99 109.5H141" stroke="#ffffff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+
+<path d="M130.3 98.1L134.3 74.1" stroke="#1f6f9c" stroke-width="3.5" stroke-linecap="round"/>
+<g class="bit-led" filter="url(#bit-glow)"><rect x="132.8" y="58.099999999999994" width="13" height="13" rx="3" fill="url(#bit-led-side)" stroke="#516f05" stroke-width="1.6"/><rect x="131.55" y="59.349999999999994" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="130.3" y="60.599999999999994" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="129.05" y="61.849999999999994" width="13" height="13" rx="3" fill="url(#bit-led-side)"/><rect x="127.80000000000001" y="63.099999999999994" width="13" height="13" rx="3" fill="url(#bit-led-front)" stroke="#516f05" stroke-width="1.6"/><path d="M130.8 64.6H137.8" stroke="#ffffff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></g>
+<rect x="93" y="92" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="91.54545454545455" y="93.45454545454545" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="90.0909090909091" y="94.9090909090909" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="88.63636363636364" y="96.36363636363636" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="87.18181818181819" y="97.81818181818181" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="85.72727272727272" y="99.27272727272728" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="84.27272727272728" y="100.72727272727272" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="82.81818181818181" y="102.18181818181819" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="81.36363636363636" y="103.63636363636364" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="79.9090909090909" y="105.0909090909091" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="78.45454545454545" y="106.54545454545455" width="86" height="86" rx="22" fill="url(#bit-side)"/><rect x="77" y="108" width="86" height="86" rx="22" fill="url(#bit-front)"/><path d="M99 109.5H141" stroke="#ffffff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+
 <ellipse cx="96" cy="124" rx="12" ry="6" fill="#ffffff" opacity=".6" filter="url(#bit-blur)"/>
 <path d="M128.6 192.71Q159.56 184.54 161.71 153.15" fill="none" stroke="#e3f887" stroke-width="3.2" stroke-linecap="round" opacity=".6" filter="url(#bit-blur)"/>
-<g fill="#ff8fb0" opacity=".45"><ellipse cx="92" cy="164" rx="7" ry="3.8500000000000005"/><ellipse cx="148" cy="164" rx="7" ry="3.8500000000000005"/></g>
+<g fill="#ff8fb0" opacity=".45"><ellipse cx="91.6" cy="163.9" rx="7" ry="3.8500000000000005"/><ellipse cx="148.4" cy="163.9" rx="7" ry="3.8500000000000005"/></g>
 <g class="cp-eye"><ellipse cx="104" cy="148.5" rx="11" ry="13" fill="#1d1a45" opacity=".35"/><ellipse cx="104" cy="146" rx="11" ry="13" fill="url(#bit-eye)"/><g class="cp-pupil"><ellipse cx="104" cy="147.56" rx="5.720000000000001" ry="7.8" fill="#0d2a44"/><circle cx="101.58" cy="143.66" r="2.6399999999999997" fill="#ffffff"/><circle cx="106.2" cy="150.16" r="1.1" fill="#ffffff" opacity=".85"/></g></g><g class="cp-eye"><ellipse cx="136" cy="148.5" rx="11" ry="13" fill="#1d1a45" opacity=".35"/><ellipse cx="136" cy="146" rx="11" ry="13" fill="url(#bit-eye)"/><g class="cp-pupil"><ellipse cx="136" cy="147.56" rx="5.720000000000001" ry="7.8" fill="#0d2a44"/><circle cx="133.58" cy="143.66" r="2.6399999999999997" fill="#ffffff"/><circle cx="138.2" cy="150.16" r="1.1" fill="#ffffff" opacity=".85"/></g></g>
-<path d="M112 168Q120 174 128 168" fill="none" stroke="#0d2a44" stroke-width="3" stroke-linecap="round"/>
-<rect x="66" y="150" width="13" height="22" rx="6.5" fill="url(#bit-front)"/><rect x="176" y="140" width="13" height="22" rx="6.5" fill="url(#bit-side)"/>
+<path d="M112 167.3Q120 173.3 128 167.3" fill="none" stroke="#0d2a44" stroke-width="3" stroke-linecap="round"/>
+
+<rect x="66" y="150.1" width="13" height="22" rx="6.5" fill="url(#bit-front)"/><rect x="175.8" y="140.5" width="13" height="22" rx="6.5" fill="url(#bit-side)"/>
 </g>
 </g>
 
