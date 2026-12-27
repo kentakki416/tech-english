@@ -1,6 +1,6 @@
 key: participle-modifiers
 title: 後ろから説明する分詞
-description: "`the value returned by the function` / `a file named config.json`。名詞の後ろの -ed / -ing を「〜された / 〜している」でつなぐ"
+description: "`the value returned by the function` / `a file named config.json`。名詞の後ろの -ed / -ing を「〜された / 〜する・〜している」でつなぐ"
 required_plan: pro
 goals_ja:
   - 名詞の後ろの過去分詞のかたまり（the value returned by the function）を、「〜された（名詞）」と前の名詞につないで読める
