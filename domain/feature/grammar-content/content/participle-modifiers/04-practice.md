@@ -4,7 +4,7 @@ title: 練習：分詞のかたまりをくくって、長い主語をほどく
 summary: 名詞の後ろの -ed / -ing のかたまりをかっこでくくり、くくった外から文の動詞を探す。1 つの名詞句に -ed と -ing が重なる形も含めて、この章のまとめの練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: errors-thrown
     source: api_reference

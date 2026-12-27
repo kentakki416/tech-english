@@ -17,6 +17,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "passive-voice", tileKeys: ["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases", "passive-voice.practice", "passive-voice.test"] },
   { chapterKey: "prepositions", tileKeys: ["prepositions.in-on-at", "prepositions.by-with-for", "prepositions.of-and-collocations", "prepositions.practice", "prepositions.test"] },
   { chapterKey: "phrasal-verbs", tileKeys: ["phrasal-verbs.basics", "phrasal-verbs.object-position", "phrasal-verbs.particles", "phrasal-verbs.practice", "phrasal-verbs.test"] },
+  { chapterKey: "participle-modifiers", tileKeys: ["participle-modifiers.past-participle", "participle-modifiers.present-participle", "participle-modifiers.find-the-verb", "participle-modifiers.practice", "participle-modifiers.test"] },
 ]
 
 /**

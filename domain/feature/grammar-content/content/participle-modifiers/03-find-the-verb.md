@@ -4,7 +4,7 @@ title: 文の動詞と、名詞を説明する過去分詞を見分ける
 summary: The files deleted last week are still in the trash. の deleted のように、過去形と過去分詞が同じ形の動詞は、文の動詞と読み違えやすい。後ろにもう 1 つ動詞があるか、後ろに「何を」があるかで見分ける。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: files-deleted
     source: docs

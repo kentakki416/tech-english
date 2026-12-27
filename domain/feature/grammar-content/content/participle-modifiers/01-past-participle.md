@@ -4,7 +4,7 @@ title: 名詞 + 過去分詞 ── 「〜された」で後ろから説明す�
 summary: the value returned by this function のように、名詞のすぐ後ろの過去分詞のかたまりは、前の名詞を「〜された」と説明する。過去分詞が 1 語なら the uploaded file のように名詞の前に、ほかの語を連れていれば名詞の後ろに置く。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: value-returned
     source: api_reference

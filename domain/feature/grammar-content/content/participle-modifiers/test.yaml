@@ -1,7 +1,7 @@
 key: participle-modifiers.test
 title: 章末テスト：後ろから説明する分詞
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: bot-messages
     type: choice

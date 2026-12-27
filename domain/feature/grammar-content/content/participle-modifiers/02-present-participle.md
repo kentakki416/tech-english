@@ -4,7 +4,7 @@ title: 名詞 + -ing ── 「〜する・〜している」で後ろから説�
 summary: requests containing invalid JSON のように、名詞のすぐ後ろの -ing のかたまりは、前の名詞を「〜する」「〜している」と説明する。名詞が動作をする側なら -ing、受ける側なら過去分詞にする。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: requests-containing
     source: api_reference
