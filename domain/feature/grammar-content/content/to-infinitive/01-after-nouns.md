@@ -69,8 +69,8 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください。"
     sentence: "Pick a time ____ (run) the backup when traffic is low."
     accepted: ["to run"]
-    hint_ja: "時刻（time）がバックアップを「動かす」側か「動かされる」側かを考える。どちらでもなければ、「名詞と to の後ろの動詞の関係」の表を見る。"
-    explanation_ja: "a time to run the backup は「バックアップを動かすための時刻」。時刻はバックアップを動かす側でも、動かされる側でもなく、「いつ動かすか」という名詞の中身を to のかたまりが説明している。これから動かす時刻を選ぶ文なので、to run。"
+    hint_ja: "時刻が、これからバックアップを動かすときのことか、もう動かしたときのことかを考え、「-ed・-ing・to を見分ける」の表で形を選ぶ。"
+    explanation_ja: "a time to run the backup は「バックアップを動かすための時刻」。これから動かす時刻を選ぶ文なので、to run。時刻がいつのことか（いつ動かすか）という名詞の中身を、to のかたまりが説明している（「名詞と to の後ろの動詞の関係」の表の 2 行目）。"
     mistake_ja: "名詞の後ろだからと、第 9 章の -ing にして running としやすい。a time running the backup は「バックアップを動かしている時刻」になり、時刻が動かす側になってしまう。"
   - key: commands-after-clone
     type: choice
