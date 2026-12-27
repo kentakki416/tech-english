@@ -1,6 +1,13 @@
-import { calculateQuestionCount, type PassageBlock } from "@repo/domain"
+import { calculateQuestionCount, findSurfaceRange, type PassageBlock } from "@repo/domain"
 
-import { type GenerateQuestionsOutput, generateQuestionsOutputSchema } from "../../prompt"
+import {
+  type GeneratedQuestion,
+  type GenerateQuestionsOutput,
+  generateQuestionsOutputSchema,
+  MAX_SHARED_WORDS_IN_DETAIL_ANSWER,
+} from "../../prompt"
+
+import { findLongestSharedWordRun } from "./find-longest-shared-word-run"
 
 export type ValidateGeneratedOutputResult =
   | { ok: true; output: GenerateQuestionsOutput }
@@ -31,6 +38,28 @@ const checkProseBlockIndex = (path: string, blockIndex: number, blocks: PassageB
 }
 
 /**
+ * 詳細の設問の正解が、本文と同じ単語の並びを MAX_SHARED_WORDS_IN_DETAIL_ANSWER 語より長く含んでいないかを検査し、不合格の理由を返す（合格なら null）
+ */
+const checkDetailAnswerParaphrased = (path: string, question: GeneratedQuestion, blocks: PassageBlock[]): string | null => {
+  const run = findLongestSharedWordRun(question.choices[question.correctChoiceIndex], blocks)
+  if (!run || run.words.length <= MAX_SHARED_WORDS_IN_DETAIL_ANSWER) return null
+  return `${path}: the correct choice repeats ${run.words.length} consecutive words of block ${run.blockIndex} ("${run.words.join(" ")}"); restate the fact in different words`
+}
+
+/**
+ * 語義の設問の根拠が、対象の語句と同じブロックを指し、引用が対象の語句を含むかを検査し、不合格の理由を返す（合格なら null）
+ */
+const checkVocabularyEvidence = (path: string, question: GeneratedQuestion, target: { blockIndex: number; surface: string }): string | null => {
+  if (question.evidence.blockIndex !== target.blockIndex) {
+    return `${path}.blockIndex: block ${question.evidence.blockIndex} is not the block of vocabularyTarget (block ${target.blockIndex}); quote the sentence that contains the target`
+  }
+  if (findSurfaceRange(question.evidence.quote, target.surface) === null) {
+    return `${path}.quote: the quote does not contain vocabularyTarget "${target.surface}"; quote the sentence that contains the target`
+  }
+  return null
+}
+
+/**
  * LLM の出力が保存できる形かを検査し、合格なら出力を、不合格なら英語の理由を返す。
  *
  * - Zod（`generateQuestionsOutputSchema`）に合う
@@ -38,6 +67,8 @@ const checkProseBlockIndex = (path: string, blockIndex: number, blocks: PassageB
  * - 設問数が `calculateQuestionCount(wordCount)` と一致する
  * - 各設問の選択肢が、前後の空白を除いて小文字にしても重複しない
  * - 根拠と `vocabularyTarget` の blockIndex が範囲内で、code ブロックでない
+ * - 詳細の設問の正解が、本文と同じ単語の並びを MAX_SHARED_WORDS_IN_DETAIL_ANSWER 語より長く含まない
+ * - 語義の設問の根拠が対象の語句と同じブロックを指し、引用が対象の語句を含む（対象のブロックが正しいときだけ見る）
  *
  * 根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にしない
  */
@@ -65,13 +96,21 @@ export const validateGeneratedOutput = (
       passage.blocks,
     )
     if (evidenceError) errors.push(evidenceError)
+    if (question.type === "detail") {
+      const paraphraseError = checkDetailAnswerParaphrased(`questions.${index}.choices`, question, passage.blocks)
+      if (paraphraseError) errors.push(paraphraseError)
+    }
     if (question.vocabularyTarget) {
       const targetError = checkProseBlockIndex(
         `questions.${index}.vocabularyTarget.blockIndex`,
         question.vocabularyTarget.blockIndex,
         passage.blocks,
       )
+      const evidenceTargetError = targetError
+        ? null
+        : checkVocabularyEvidence(`questions.${index}.evidence`, question, question.vocabularyTarget)
       if (targetError) errors.push(targetError)
+      if (evidenceTargetError) errors.push(evidenceTargetError)
     }
   })
   return errors.length === 0 ? { ok: true, output } : { errors, ok: false }

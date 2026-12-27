@@ -4,6 +4,7 @@ import {
   buildGenerateQuestionsUserContent,
   GENERATE_QUESTIONS_OUTPUT_JSON_SCHEMA,
   GENERATE_QUESTIONS_SYSTEM_PROMPT,
+  MAX_SHARED_WORDS_IN_DETAIL_ANSWER,
   PROMPT_VERSION,
 } from "../../src/prompt"
 
@@ -24,7 +25,7 @@ const buildInput = (retryErrors: string[] = []) => ({
 
 describe("buildGenerateQuestionsUserContent", () => {
   describe("正常系", () => {
-    it("fixture の本文を、ブロック番号と段落番号を振ったブロックにして設問数の指示を付ける", () => {
+    it("fixture の本文を、ブロック番号と段落番号を振ったブロックにして、文の平均の長さと設問数の指示を付ける", () => {
       const { blocks } = fixture
 
       const content = buildGenerateQuestionsUserContent(buildInput())
@@ -42,6 +43,8 @@ describe("buildGenerateQuestionsUserContent", () => {
         "if (response.status < 500) return response</block>",
         `<block index="6" type="quote" paragraph="5">${blocks[6].text}</block>`,
         "</passage>",
+        "",
+        "The average sentence length of this passage is 16.7 words.",
         "",
         "Create exactly 3 questions for this passage.",
       ].join("\n"))
@@ -146,6 +149,8 @@ describe("GENERATE_QUESTIONS_SYSTEM_PROMPT", () => {
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("- 1 (Easy: ")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("- 2 (Normal: ")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("- 3 (Hard: ")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Judge how hard the English is for the learner, not how advanced the topic is")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("The request gives the average sentence length of the passage")
     })
 
     it("設問・和訳・用語集の主なルールを含む", () => {
@@ -153,6 +158,11 @@ describe("GENERATE_QUESTIONS_SYSTEM_PROMPT", () => {
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Use at least two different types")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Never use \"All of the above\", \"None of the above\"")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("copied verbatim from that block's text")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("For detail questions, write the correct choice as a paraphrase")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT)
+        .toContain(`Never copy more than ${MAX_SHARED_WORDS_IN_DETAIL_ANSWER} consecutive words of the passage into the correct choice`)
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Refer to a paragraph as 「段落 N」, never \"paragraph N\"")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("use the vocabularyTarget's blockIndex and a quote that includes the target surface")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("use this number, never the block index")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Always add the same word or phrase to the glossary")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Translate every block except code blocks")
