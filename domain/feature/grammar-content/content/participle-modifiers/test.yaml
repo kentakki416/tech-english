@@ -28,8 +28,8 @@ exercises:
     mistake_ja: "listed を「挙げた」と文の動詞に読みやすい。後ろに require があるので、listed in this section は commands の説明。"
   - key: tonight-jobs
     type: choice
-    source: cli
-    context_ja: ジョブの一覧のコマンドの出力
+    source: chat
+    context_ja: 今夜の定期実行についてのチャット
     prompt_ja: "次の文の動詞（文の本体の、時制を持つ動詞）はどれですか。"
     sentence: "The jobs scheduled for tonight include a task cleaning old logs."
     choices: ["include", "scheduled", "cleaning", "tonight"]
