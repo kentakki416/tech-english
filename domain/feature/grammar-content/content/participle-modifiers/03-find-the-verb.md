@@ -52,7 +52,7 @@ exercises:
     choices: ["resized", "looked", "blurry", "large"]
     answer: 1
     hint_ja: "-ed の語が 2 つある。「見分け方」の表で、それぞれの後ろに「何を」があるか、後ろにもう 1 つ動詞があるかを確かめる。"
-    explanation_ja: "The images resized by the worker（ワーカーが縮めた画像）が主語のかたまり。resized の後ろには「何を」が無く、by the worker（する側）が続き、さらに後ろに looked がある。だから resized は images の説明で、文の動詞は looked（〜に見えた）。blurry（ぼやけた）は looked の後ろの「どんなふうに」、large は screens を説明する語で、どちらも動詞ではない。"
+    explanation_ja: "The images resized by the worker（ワーカーがサイズを変えた画像）が主語のかたまり。resized の後ろには「何を」が無く、by the worker（する側）が続き、さらに後ろに looked がある。だから resized は images の説明で、文の動詞は looked（〜に見えた）。blurry（ぼやけた）は looked の後ろの「どんなふうに」、large は screens を説明する語で、どちらも動詞ではない。"
     mistake_ja: "最初に出てくる -ed の resized を文の動詞だと思いやすい。名詞の後ろの過去分詞は名詞の説明で、文の動詞はその説明が終わった後ろにある。"
   - key: duplicate-ids
     type: choice
