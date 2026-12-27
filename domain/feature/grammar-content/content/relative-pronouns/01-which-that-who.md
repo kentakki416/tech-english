@@ -97,10 +97,10 @@ exercises:
 
 ## 説明される名詞で、使う語が変わる
 
-| 説明される名詞 | 使う語 | 例 |
-| --- | --- | --- |
-| 人（ユーザー・開発者・管理者） | `who`（`that` も使える） | `users who have not verified their email` |
-| 物・こと（関数・ファイル・リクエスト） | `which` / `that` | `a function that returns the initial value` |
+| 説明される名詞 | 使う語と例 |
+| --- | --- |
+| 人（ユーザー・開発者・管理者） | `who`（`that` も使える）：`users who have not verified their email` |
+| 物・こと（関数・ファイル・リクエスト） | `which` / `that`：`a function that returns the initial value` |
 
 ::example{#users-who-have-not-verified}
 
