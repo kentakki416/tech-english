@@ -1,4 +1,4 @@
-import { QUESTION_TYPES } from "../const/question"
+import { CORRECT_CHOICE_LENGTH_MARGIN_PERCENT, QUESTION_TYPES } from "../const/question"
 import type { Question, QuestionType } from "../types/question"
 
 /**
@@ -19,6 +19,25 @@ const UINT32_RANGE = 2 ** 32
  */
 export const isQuestionType = (value: string): value is QuestionType =>
   (QUESTION_TYPES as readonly string[]).includes(value)
+
+/**
+ * 読まずに長さで正解が分かる設問か（正解の選択肢が、前後の空白を除いた文字数で、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長いか）を判定する。
+ * 語義の設問と、正解の番号が選択肢を指さない設問は false
+ */
+export const isCorrectChoiceConspicuouslyLong = (question: Pick<Question, "choices" | "correctChoiceIndex" | "type">): boolean => {
+  /**
+   * 語義の設問の選択肢は対象の語句と同じ形の短い語句で、形をそろえる決まりが別にあるので見ない
+   */
+  if (question.type === "vocabulary") return false
+  const correctChoice: string | undefined = question.choices[question.correctChoiceIndex]
+  if (correctChoice === undefined) return false
+  const correctLength = correctChoice.trim().length
+  /**
+   * 割合を小数で掛けると境目で誤差が出る（100 × 1.1 は 110.00000000000001）ので、両辺を 100 倍した整数で比べる
+   */
+  return question.choices.every((choice, index) =>
+    index === question.correctChoiceIndex || correctLength * 100 >= choice.trim().length * (100 + CORRECT_CHOICE_LENGTH_MARGIN_PERCENT))
+}
 
 /**
  * 文字列を FNV-1a（32 bit）でハッシュし、符号なし 32 bit の整数を返す

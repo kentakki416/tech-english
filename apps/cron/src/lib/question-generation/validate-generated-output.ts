@@ -1,4 +1,10 @@
-import { calculateQuestionCount, findSurfaceRange, type PassageBlock } from "@repo/domain"
+import {
+  calculateQuestionCount,
+  CORRECT_CHOICE_LENGTH_MARGIN_PERCENT,
+  findSurfaceRange,
+  isCorrectChoiceConspicuouslyLong,
+  type PassageBlock,
+} from "@repo/domain"
 
 import {
   type GeneratedQuestion,
@@ -47,6 +53,18 @@ const checkDetailAnswerParaphrased = (path: string, question: GeneratedQuestion,
 }
 
 /**
+ * 語義以外の設問の正解が、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長くないかを検査し、不合格の理由を返す（合格なら null）
+ */
+const checkCorrectChoiceNotConspicuouslyLong = (path: string, question: GeneratedQuestion): string | null => {
+  if (!isCorrectChoiceConspicuouslyLong(question)) return null
+  const correctLength = question.choices[question.correctChoiceIndex].trim().length
+  const longestWrongLength = Math.max(
+    ...question.choices.filter((_, index) => index !== question.correctChoiceIndex).map((choice) => choice.trim().length),
+  )
+  return `${path}: the correct choice (${correctLength} characters) is at least ${CORRECT_CHOICE_LENGTH_MARGIN_PERCENT}% longer than every wrong choice (the longest has ${longestWrongLength}), so its length gives the answer away; give the wrong choices as many conditions and details as the correct one`
+}
+
+/**
  * 語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含むかを、この順に検査する。
  * 最初に見つかった不合格の理由を、questionPath（questions.N）に欄の名前を続けて返す（合格なら null）
  */
@@ -77,6 +95,7 @@ const checkVocabularyTargetAndEvidence = (
  * - 各設問の選択肢が、前後の空白を除いて小文字にしても重複しない
  * - 根拠と `vocabularyTarget` の blockIndex が範囲内で、code ブロックでない
  * - 詳細の設問の正解が、本文と同じ単語の並びを MAX_SHARED_WORDS_IN_DETAIL_ANSWER 語より長く含まない
+ * - 語義以外の設問の正解が、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長くない
  * - 語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含む（対象のブロックが正しいときだけ見る）
  *
  * 根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にしない
@@ -109,6 +128,8 @@ export const validateGeneratedOutput = (
       const paraphraseError = checkDetailAnswerParaphrased(`questions.${index}.choices`, question, passage.blocks)
       if (paraphraseError) errors.push(paraphraseError)
     }
+    const choiceLengthError = checkCorrectChoiceNotConspicuouslyLong(`questions.${index}.choices`, question)
+    if (choiceLengthError) errors.push(choiceLengthError)
     if (question.vocabularyTarget) {
       const targetError = checkProseBlockIndex(
         `questions.${index}.vocabularyTarget.blockIndex`,

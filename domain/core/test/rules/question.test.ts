@@ -1,5 +1,5 @@
 import { QUESTION_CHOICE_COUNT, QUESTION_TYPES } from "../../src/const/question"
-import { isQuestionType, shuffleQuestionChoices } from "../../src/rules/question"
+import { isCorrectChoiceConspicuouslyLong, isQuestionType, shuffleQuestionChoices } from "../../src/rules/question"
 
 const CHOICES = ["alpha", "bravo", "charlie", "delta"]
 
@@ -34,6 +34,57 @@ describe("isQuestionType", () => {
   describe("異常系", () => {
     it.each(["", "summary", "Detail", "main-idea"])("%j は設問の種類の値ではない", (value) => {
       expect(isQuestionType(value)).toBe(false)
+    })
+  })
+})
+
+describe("isCorrectChoiceConspicuouslyLong", () => {
+  describe("正常系", () => {
+    it.each(["main_idea", "detail", "inference", "purpose"] as const)("%s の設問で、正解がほかのどの選択肢よりも 2 割以上長ければ true", (type) => {
+      const question = { choices: ["a".repeat(10), "b".repeat(12), "c".repeat(9), "d".repeat(8)], correctChoiceIndex: 1, type }
+
+      expect(isCorrectChoiceConspicuouslyLong(question)).toBe(true)
+    })
+
+    it("正解がちょうど 2 割長い（60 文字と 50 文字）なら true、1 文字短い（59 文字）なら false", () => {
+      const others = ["b".repeat(50), "c".repeat(40), "d".repeat(30)]
+
+      expect(isCorrectChoiceConspicuouslyLong({ choices: ["a".repeat(60), ...others], correctChoiceIndex: 0, type: "detail" })).toBe(true)
+      expect(isCorrectChoiceConspicuouslyLong({ choices: ["a".repeat(59), ...others], correctChoiceIndex: 0, type: "detail" })).toBe(false)
+    })
+
+    it("正解がいちばん長くても、2 割未満の差の選択肢が 1 つでもあれば false", () => {
+      const question = { choices: ["a".repeat(30), "b".repeat(30), "c".repeat(100), "d".repeat(90)], correctChoiceIndex: 2, type: "inference" as const }
+
+      expect(isCorrectChoiceConspicuouslyLong(question)).toBe(false)
+    })
+
+    it("正解がいちばん長くなければ false", () => {
+      const question = { choices: ["a".repeat(100), "b".repeat(10), "c".repeat(10), "d".repeat(10)], correctChoiceIndex: 1, type: "main_idea" as const }
+
+      expect(isCorrectChoiceConspicuouslyLong(question)).toBe(false)
+    })
+
+    it("長さは前後の空白を除いて数える", () => {
+      const paddedCorrect = { choices: [`   ${"a".repeat(11)}   `, "b".repeat(10), "c".repeat(10), "d".repeat(10)], correctChoiceIndex: 0, type: "purpose" as const }
+      const paddedWrong = { choices: ["a".repeat(12), `   ${"b".repeat(10)}   `, "c".repeat(10), "d".repeat(10)], correctChoiceIndex: 0, type: "purpose" as const }
+
+      expect(isCorrectChoiceConspicuouslyLong(paddedCorrect)).toBe(false)
+      expect(isCorrectChoiceConspicuouslyLong(paddedWrong)).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("語義の設問は、正解がどれだけ長くても false", () => {
+      const question = { choices: ["a".repeat(100), "b", "c", "d"], correctChoiceIndex: 0, type: "vocabulary" as const }
+
+      expect(isCorrectChoiceConspicuouslyLong(question)).toBe(false)
+    })
+
+    it.each([-1, 4])("正解の番号（%i）が選択肢を指さなければ false", (correctChoiceIndex) => {
+      const question = { choices: ["a".repeat(100), "b", "c", "d"], correctChoiceIndex, type: "detail" as const }
+
+      expect(isCorrectChoiceConspicuouslyLong(question)).toBe(false)
     })
   })
 })

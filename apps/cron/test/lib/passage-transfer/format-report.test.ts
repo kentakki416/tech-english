@@ -47,6 +47,8 @@ describe("formatImportPlan", () => {
       "  insert     Frontend (blue)",
       "passages:",
       "  insert     [difficulty 1] Getting Started — 2 questions, 1 glossary entries (Example Docs)",
+      "warnings: correct choice at least 20% longer than every wrong choice (not blocked; fix the choices before deploying):",
+      "  (none)",
       "summary: insert 1, replace 0, unchanged 0, skip 0",
       "dry run: nothing was written. To write, run again with --apply --target=db.example.com:5432/app",
     ])
@@ -62,6 +64,34 @@ describe("formatImportPlan", () => {
     expect(lines).toContain("  (no new tags)")
     expect(lines).toContain("  skip       #200 [difficulty 1] Renamed — 2 questions, 1 glossary entries (Example Docs) — has attempts, so not replaced; fix it in admin")
     expect(lines[lines.length - 1]).toBe("applied to db.example.com:5432/app")
+  })
+
+  it("正解の選択肢がほかのどれよりも 2 割以上長い語義以外の設問を、問題ごとに設問の番号で警告に並べ、件数と操作は変えない", () => {
+    const [detailQuestion, vocabularyQuestion] = buildTransferPassage().questions
+    const longCorrectChoice = "It reads the config file a single time and then reuses the cached result."
+    const conspicuousDetail = { ...detailQuestion, choices: detailQuestion.choices.map((choice, index) => (index === 1 ? longCorrectChoice : choice)) }
+    const conspicuousVocabulary = { ...vocabularyQuestion, choices: ["設定ファイルに書かれた値の全体", "記録", "画面", "命令"] }
+    const plan = planPassageImport(
+      buildTransferFile({
+        sources: [{
+          ...buildTransferSource(),
+          passages: [
+            buildTransferPassage({ questions: [conspicuousDetail, vocabularyQuestion] }),
+            buildTransferPassage({
+              contentHash: "hash-2",
+              questions: [{ ...detailQuestion, orderIndex: 1 }, { ...conspicuousDetail, orderIndex: 2 }, { ...conspicuousVocabulary, orderIndex: 0 }],
+              title: "Caching",
+            }),
+          ],
+        }],
+      }),
+      { passages: [buildExistingPassage({ hasAttempts: true })], sources: [buildStoredSource({ id: 20 })], tagNames: ["Frontend"] },
+    )
+    const lines = formatImportPlan(plan, { ...context, apply: false })
+    const warningsStart = lines.indexOf("warnings: correct choice at least 20% longer than every wrong choice (not blocked; fix the choices before deploying):")
+
+    expect(lines.slice(warningsStart + 1, warningsStart + 3)).toEqual(["  #200 Getting Started: Q1", "  Caching: Q3"])
+    expect(lines[warningsStart + 3]).toBe("summary: insert 1, replace 0, unchanged 0, skip 1")
   })
 
   it("書かないソースには違う項目を、置き換える・飛ばす問題には理由を付ける", () => {
