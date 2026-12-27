@@ -95,7 +95,7 @@ exercises:
 
 ::example{#using-a-cache}
 
-第 9 章の最後で送った形。`Using a cache` は「キャッシュを使うこと」で、文の主語になっている。文の動詞は `is`。
+9-2 の注意書きで送った形。`Using a cache` は「キャッシュを使うこと」で、文の主語になっている。文の動詞は `is`。
 
 ::figure{#gerund-subject-structure}
 
