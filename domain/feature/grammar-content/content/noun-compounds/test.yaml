@@ -36,15 +36,15 @@ exercises:
     answer: 0
     explanation_ja: "third-party は「第三者の、外部の」という 1 つの説明で、scripts の前に置かれている。サイトの持ち主でも利用者でもない、外部が作ったスクリプトのこと。文の動詞は are blocked（止められる）。「3 回目に読み込む」と「3 つのグループの」は、third と party を別々に訳したもの。「スクリプトが、支払いのページを止める」は are blocked を「止める」と読んでいて、止められるのはスクリプトの方。"
     mistake_ja: "third と party を 1 語ずつ別々に訳すと、意味がばらける。ハイフンでつないだ語は、1 つの説明として読む。"
-  - key: build-cache-doubles
+  - key: upload-limit-doubles
     type: choice
     source: changelog
     prompt_ja: "この文の動詞（文の本体の、時制を持つ動詞）はどれですか。"
-    sentence: "The build cache size limit doubles when you upgrade your plan."
-    choices: ["limit", "doubles", "cache", "build"]
+    sentence: "The image upload size limit doubles when you upgrade your plan."
+    choices: ["limit", "doubles", "upload", "size"]
     answer: 1
-    explanation_ja: "The build cache size limit（ビルドのキャッシュのサイズの上限）が主語の名詞の重なりで、中心は limit。文の動詞は doubles（2 倍になる。主語が 1 つなので -s が付く）。「build」「cache」「limit」はどれも動詞にもなるが、ここで動詞と読むと主語の数と形が合わない（「limit」なら主語は The build cache size で、limits になるはず）うえ、doubles の居場所が無い。"
-    mistake_ja: "limit は「制限する」という動詞にもなるので、The build cache size が主語で limit が動詞だと読みやすい。-s の無い limit は 1 つの主語に合わず、後ろの doubles が文の動詞。"
+    explanation_ja: "The image upload size limit（画像のアップロードのサイズの上限）が主語の名詞の重なりで、中心は limit。文の動詞は doubles（2 倍になる。主語が 1 つなので -s が付く）。「upload」「size」「limit」はどれも動詞にもなるが、ここで動詞と読むと主語の数と形が合わない（「limit」なら主語は The image upload size で、limits になるはず）うえ、doubles の居場所が無い。"
+    mistake_ja: "limit は「制限する」という動詞にもなるので、The image upload size が主語で limit が動詞だと読みやすい。-s の無い limit は 1 つの主語に合わず、後ろの doubles が文の動詞。"
   - key: requests-that-time-out
     type: choice
     source: docs
