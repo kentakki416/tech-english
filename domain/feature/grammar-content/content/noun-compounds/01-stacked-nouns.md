@@ -133,7 +133,7 @@ exercises:
 - `a user ID list`（ユーザー ID の一覧）：ユーザーが何人いても `user` は単数。一覧が複数あるときも、-s が付くのは中心の名詞だけ（`user ID lists`）
 - `a file size limit`（ファイルのサイズの上限）：ファイルが何個あっても `file` は単数
 
-ただし、`settings`（設定）・`analytics`（分析）のように、いつも -s の付いた形で使う語は、前に置いても -s のまま（`the settings page`・`an analytics dashboard`）。`a sales report`（営業の報告）のように、複数形のまま前に置く言い方が決まっている組もある。読むときは、前の名詞に -s があってもなくても、中心は最後の名詞と読めばよい。
+ただし、`analytics`（分析）のように、いつも -s の付いた形で使う語は、前に置いても -s のまま（`an analytics dashboard`）。`the settings page`（設定の画面）・`a sales report`（営業の報告）のように、複数形のまま前に置く言い方が決まっている組もある。読むときは、前の名詞に -s があってもなくても、中心は最後の名詞と読めばよい。
 
 ::example{#user-id-list}
 
