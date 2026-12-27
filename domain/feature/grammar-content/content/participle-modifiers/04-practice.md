@@ -114,5 +114,5 @@ exercises:
 `a test covering the case reported in #812` は、`test` を `covering the case ...`（そのケースを確かめる）が説明し、その中の `case` を `reported in #812`（`#812` で報告された）がさらに説明している。後ろから組み立てて、「`#812` で報告されたケース」→「それを確かめるテスト」と訳す。
 
 :::note{tone="tip"}
-名詞の後ろの分詞のかたまりは、`that` で始まるかたまりに言い換えても同じ意味になる。過去分詞なら `that` + be 動詞を補い（`Errors that are thrown inside the callback ...`）、-ing なら `that` + 動詞にする（`a function that returns a promise`）。名詞の後ろの that / which のかたまりは、くわしくは次の章で読む。
+名詞の後ろの分詞のかたまりは、`that` で始まるかたまりに言い換えても同じ意味になる。過去分詞なら `that` + be 動詞を補い（`Errors that are thrown inside the callback ...`）、-ing なら `that` + 動詞にする（`a function that returns a promise`。今のことなら `that is` + -ing で、`the job that is running in the background`）。名詞の後ろの that / which のかたまりは、くわしくは次の章で読む。
 :::
