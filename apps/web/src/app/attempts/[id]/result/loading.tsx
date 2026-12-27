@@ -13,8 +13,8 @@ export default function ResultLoading() {
         <Skeleton className="ml-2 h-5 w-20" />
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <Skeleton className="h-[34px] w-20" radius="control" />
-          <Skeleton className="mb-[3px] h-[34px] w-28" radius="control" />
-          <Skeleton className="mb-[3px] h-[34px] w-32" radius="control" />
+          <Skeleton className="mb-1 h-[34px] w-28" radius="control" />
+          <Skeleton className="mb-1 h-[34px] w-32" radius="control" />
         </div>
       </div>
       {/**
@@ -92,8 +92,8 @@ export default function ResultLoading() {
         </div>
       </div>
       <div className="sticky bottom-0 z-10 flex gap-2 border-t border-transparent bg-canvas/95 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
-        <Skeleton className="mb-1 h-11 flex-1" radius="control" />
-        <Skeleton className="mb-1 h-11 flex-1" radius="control" />
+        <Skeleton className="mb-[5px] h-11 flex-1" radius="control" />
+        <Skeleton className="mb-[5px] h-11 flex-1" radius="control" />
       </div>
     </div>
   )

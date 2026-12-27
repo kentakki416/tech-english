@@ -68,7 +68,7 @@ export default function GrammarChaptersLoading() {
           <SkeletonLine boxClassName="mt-1 h-[23px]" className="h-4 w-56 max-w-full" />
           <SkeletonLine boxClassName="mt-1.5 h-5" className="h-3.5 w-32" />
         </div>
-        <Skeleton className="mb-1 h-11 w-full sm:w-[132px]" radius="control" />
+        <Skeleton className="mb-[5px] h-11 w-full sm:w-[132px]" radius="control" />
       </div>
       <div className="mt-6 flex items-center gap-4 sm:mt-8">
         <Skeleton className="h-10 w-[272px] max-w-full" radius="control" />

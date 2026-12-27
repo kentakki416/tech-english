@@ -12,9 +12,10 @@ import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { listPassageCodeLabels } from "@/features/passage/passage-code-label"
 import { defineClassNames } from "@/libs/class-names"
+import { splitInlineCode } from "@/libs/inline-code"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
-import { splitDictionarySenses, splitInlineCode } from "./passage-text"
+import { splitDictionarySenses } from "./passage-text"
 import type { LookupDictionary } from "./use-dictionary-lookup"
 
 export type ReaderFontSize = "lg" | "md" | "sm"

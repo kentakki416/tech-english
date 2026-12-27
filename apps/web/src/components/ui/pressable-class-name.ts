@@ -1,21 +1,45 @@
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * transition は行き先の状態の値が使われるので、沈む時間（80ms）を `active:` に、戻りの時間（180ms）を地の状態に書く。
+ * transition は行き先の状態の値が使われるので、沈む時間（80ms）をここの `active:` に書き、戻りの時間（180ms）と動かす性質（transition-property）は地の状態に書く。
+ * 地の色も移すかと戻りの行き過ぎが、押せる物ごとに違うため
+ */
+const PRESS_MOTION_CLASS = "cursor-pointer active:translate-y-(--depth) active:shadow-pressable-pressed active:duration-[80ms] active:ease-out"
+
+/**
+ * 押せる物（厚み 4〜6px）の厚みと影を 180ms、地の色を 80ms で移す。曲線は使う側で付ける。
+ * 動きを減らす設定では、厚みと影を動かさずに切り替え、地の色だけを 80ms の ease-out で移す
+ */
+const PRESSABLE_TRANSITION_TIMING_CLASS = "transition-[translate,box-shadow,background-color] duration-[180ms,180ms,80ms] motion-reduce:transition-[background-color] motion-reduce:duration-[80ms] motion-reduce:ease-out"
+
+/**
+ * 押せる物（厚み 4〜6px）が地の状態へ戻る動き。厚みと影は 180ms で少し行き過ぎてから止め、ホバーなどで替える地の色は 80ms で行き過ぎずに移す。
+ * 動きを減らす設定では、厚みと影を動かさずに切り替え、地の色の移りだけを残す
+ */
+export const PRESSABLE_TRANSITION_CLASS = defineClassNames(`${PRESSABLE_TRANSITION_TIMING_CLASS} ease-[var(--ease-spring),var(--ease-spring),var(--ease-out)]`)
+
+/**
+ * 押せる物が押せない状態（無効）へ移る動き。PRESSABLE_TRANSITION_CLASS と同じ性質と時間で、厚み・影・地の色のどれも行き過ぎずに止める
+ */
+export const PRESSABLE_DISABLED_TRANSITION_CLASS = defineClassNames(`${PRESSABLE_TRANSITION_TIMING_CLASS} ease-out`)
+
+/**
+ * 押せる物（厚み 4〜6px）の立体と戻りの動きだけで、押す動きは付けない（送信中のボタンなど、立体のまま押せない状態）。
+ * 厚みの量 --depth・色 --wall は部品の要素に置き、面の光と縁の光は FACE_LIGHT_CLASS で付ける。押して沈んでも周りを動かさないよう、厚みの分だけ下に余白を取る
+ */
+export const PRESSABLE_RESTING_CLASS = defineClassNames(`mb-(--depth) shadow-pressable ${PRESSABLE_TRANSITION_CLASS}`)
+
+/**
+ * 押せる物（ボタン・選択肢・ナビの札など、厚み 4〜6px）の立体と押す動き。押すと厚み（--depth）の分だけ沈み、離すと PRESSABLE_TRANSITION_CLASS の動きで戻る。
+ * 押している間は、透明な広がり（after）で押せる範囲を上へ厚みの分だけ足す。沈んだ面の上の帯で押した指を離しても、click が届くようにするため
+ */
+export const PRESSABLE_CLASS = defineClassNames(`${PRESSABLE_RESTING_CLASS} ${PRESS_MOTION_CLASS} active:after:absolute active:after:inset-x-0 active:after:bottom-0 active:after:-top-(--depth)`)
+
+/**
+ * 厚みが 10px を超える押せる物（ボードのマス）の立体と押す動き。PRESSABLE_CLASS と同じ立体と押す動きで、戻りの行き過ぎを小さくし（厚みが大きいほど行き過ぎの px が増えるため）、地の色は移さない。
  * 動きを減らす設定では、沈むのを動きにせず押した瞬間に切り替える
  */
-const PRESS_MOTION_CLASS = "cursor-pointer shadow-pressable transition-[translate,box-shadow] duration-[180ms] active:translate-y-(--depth) active:shadow-pressable-pressed active:duration-[80ms] active:ease-out motion-reduce:transition-none"
-
-/**
- * 押せる物（ボタン・選択肢・ナビの札など、厚み 4〜6px）の立体と押す動き。押すと厚み（--depth）の分だけ沈み、離すと少し行き過ぎて戻る。
- * 厚みの量 --depth・色 --wall は部品の要素に置き、面の光と縁の光は FACE_LIGHT_CLASS で付ける。沈んでも周りを動かさないよう、厚みの分だけ下に余白を取る
- */
-export const PRESSABLE_CLASS = defineClassNames(`${PRESS_MOTION_CLASS} mb-(--depth) ease-spring`)
-
-/**
- * 厚みが 10px を超える押せる物（ボードのマス）の立体と押す動き。PRESSABLE_CLASS と同じで、戻りの行き過ぎだけを小さくする（厚みが大きいほど行き過ぎの px が増えるため）
- */
-export const DEEP_PRESSABLE_CLASS = defineClassNames(`${PRESS_MOTION_CLASS} mb-(--depth) ease-back`)
+export const DEEP_PRESSABLE_CLASS = defineClassNames(`${PRESS_MOTION_CLASS} mb-(--depth) shadow-pressable duration-[180ms] ease-back transition-[translate,box-shadow] motion-reduce:transition-none`)
 
 /**
  * 押している間の形を、押していなくても出す（見本・選んだまま沈めておく選択肢）

@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib"
 import { render } from "@testing-library/react"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
+import { FireflyCage, FireflyCageMark, FireflyCageMarkSymbol, type FireflyCageState } from "@/components/features/path/FireflyCage"
 
 const MAX_GZIP_BYTES = 6144
 
@@ -88,6 +88,39 @@ describe("FireflyCage", () => {
 
     it("描いた svg は gzip 後 6KB 以下", () => {
       expect(gzipSync(renderToStaticMarkup(<FireflyCage state="closed" />)).length).toBeLessThanOrEqual(MAX_GZIP_BYTES)
+    })
+  })
+})
+
+describe("FireflyCageMark", () => {
+  describe("正常系", () => {
+    it("印は symbol の絵を use で指すだけで、symbol の中の参照はすべて同じ svg の id を指す", () => {
+      const { container } = render(
+        <>
+          <FireflyCageMarkSymbol />
+          <FireflyCageMark />
+          <FireflyCageMark />
+        </>,
+      )
+
+      const [symbolSvg, ...markSvgs] = [...container.querySelectorAll("svg")]
+      const symbolId = symbolSvg.querySelector("symbol")?.id
+      expect(markSvgs.map(svg => svg.querySelector("use")?.getAttribute("href"))).toEqual([`#${symbolId}`, `#${symbolId}`])
+      expect(markSvgs.map(svg => svg.querySelectorAll("*").length)).toEqual([1, 1])
+      expect(listReferences(symbolSvg).filter(reference => !listIds(symbolSvg).includes(reference))).toEqual([])
+    })
+
+    it("印と symbol の svg は、色の --cage-* を読む firefly-cage のクラスを持ち、読み上げから外れる", () => {
+      const { container } = render(
+        <>
+          <FireflyCageMarkSymbol />
+          <FireflyCageMark />
+        </>,
+      )
+
+      const svgs = [...container.querySelectorAll("svg")]
+      expect(svgs.map(svg => svg.classList.contains("firefly-cage"))).toEqual([true, true])
+      expect(svgs.map(svg => svg.getAttribute("aria-hidden"))).toEqual(["true", "true"])
     })
   })
 })
