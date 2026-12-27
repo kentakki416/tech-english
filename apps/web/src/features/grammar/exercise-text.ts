@@ -7,6 +7,7 @@ import {
 } from "@repo/api-schema"
 
 import { formatChoiceLetter } from "@/libs/format"
+import { splitInlineCode } from "@/libs/inline-code"
 
 import type { ExerciseFeedback } from "./exercise-flow"
 
@@ -249,7 +250,13 @@ export const describeOtherGrammarAnswers = (input: Parameters<typeof listOtherGr
 }
 
 /**
- * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける
+ * 教材の文から、インラインコードを囲むバッククォートを外した文字を返す
+ */
+const removeInlineCodeMarks = (text: string): string => splitInlineCode(text).map(part => part.text).join("")
+
+/**
+ * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける。
+ * 正しい答えとほかの答え方からは、インラインコードを囲むバッククォートを外す
  */
 export const describeAnswerResultAnnouncement = ({
   choiceOrder,
@@ -260,8 +267,12 @@ export const describeAnswerResultAnnouncement = ({
   exercise: GrammarPublicExercise
   result: GrammarAnswerResultResponse
 }): string => {
-  const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise })} です`
-  const otherAnswerTexts = listOtherGrammarAnswerTexts({ choiceOrder, exercise, otherAnswers: result.other_answers })
+  /**
+   * 画面では GrammarInlineText がバッククォートをコードの見た目にするが、読み上げの文に残ると記号の名前として読まれうるので外す
+   */
+  const correctAnswerText = removeInlineCodeMarks(describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise }))
+  const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${correctAnswerText} です`
+  const otherAnswerTexts = listOtherGrammarAnswerTexts({ choiceOrder, exercise, otherAnswers: result.other_answers }).map(removeInlineCodeMarks)
   if (otherAnswerTexts.length === 0) return resultSentence
   /**
    * 画面の区切りの「／」は読み上げで記号の名前として読まれうるので、読み上げは「・」でつなぐ

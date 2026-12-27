@@ -1,6 +1,6 @@
 import { GrammarInlineText } from "@/components/features/grammar/GrammarInlineText"
+import { PathUnitProgressBar } from "@/components/features/path/PathUnitProgressBar"
 import { ButtonLink } from "@/components/ui/Button"
-import { ProgressBar } from "@/components/ui/ProgressBar"
 import { buildGrammarChapterHref } from "@/features/grammar/grammar-toc"
 import type { LearningPathUnit } from "@/features/path/path-labels"
 import { defineClassNames } from "@/libs/class-names"
@@ -34,7 +34,7 @@ export function PathUnitHeader({
    */
   completedTileCount: number
   /**
-   * ユニットを終えた演出の間、縁を光らせる
+   * ユニットを終えた演出の間、縁を光らせ、進みのバーの受け皿から光の粒を散らす
    */
   isCelebrating: boolean
   /**
@@ -54,7 +54,7 @@ export function PathUnitHeader({
       <h3 className="text-[17px] leading-snug font-bold text-fg">{unit.title}</h3>
       <p className="text-sm leading-relaxed text-fg-muted"><GrammarInlineText text={unit.description} /></p>
       <div className="flex items-center gap-2.5 text-xs text-fg-muted">
-        <ProgressBar className="flex-1" label={`ユニット ${unit.order} の進み具合`} size="sm" value={completedTileCount / Math.max(tileCount, 1)} />
+        <PathUnitProgressBar className="flex-1" completedTileCount={completedTileCount} isCelebrating={isCelebrating} unit={unit} />
         <span className="tabular-nums">{completedTileCount} / {tileCount}</span>
         <ButtonLink aria-label={`${unit.title}の文法ガイド`} className="ml-1" href={buildGrammarChapterHref(unit.chapter_key)} size="sm" variant="secondary">文法ガイド</ButtonLink>
       </div>
