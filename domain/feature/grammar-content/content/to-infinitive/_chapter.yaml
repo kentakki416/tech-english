@@ -1,0 +1,15 @@
+key: to-infinitive
+title: to 不定詞
+description: "「〜するための」の `a way to ...`、目的の `to + 動詞`、`allow X to ...`。to の直前と直後を見て、働きを読み分ける"
+required_plan: pro
+goals_ja:
+  - 名詞の後ろの to + 動詞（a way to configure the proxy・the first step to take）を、「〜するための・〜すべき（名詞）」と前の名詞につないで読める
+  - 名詞の後ろの to（これからする）・-ing（〜している）・過去分詞（〜された）を、意味の違いで見分けられる
+  - 文の後ろに付く to + 動詞を「〜するために」（目的）と読み、only to（〜したが、結局…）と too ... to（〜すぎて…できない）を読み違えない
+  - need to / try to / fail to の「〜することを」と、allow / require + 名詞 + to の「（名詞）が〜するのを」を読み分け、to の後ろの動作をするのが誰かを取り違えない
+  - to の直後（動詞の原形か名詞か）と直前（名詞・動詞・文の区切り）を見て、to の働きを決められる
+sections:
+  - to-infinitive.after-nouns
+  - to-infinitive.purpose-and-result
+  - to-infinitive.after-verbs
+  - to-infinitive.practice

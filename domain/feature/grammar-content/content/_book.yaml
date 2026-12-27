@@ -15,6 +15,7 @@ parts:
       - participle-modifiers
       - relative-pronouns
       - relative-adverbs
+      - to-infinitive
       - noun-compounds
     key: modifiers
     level: intermediate
