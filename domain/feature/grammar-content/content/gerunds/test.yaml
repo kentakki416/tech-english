@@ -77,10 +77,11 @@ exercises:
     source: code_review
     context_ja: PR のレビューのコメント
     prompt_ja: "「エラーを無視する代わりに、ログに残してください。」という意味になるように並べ替えてください。"
-    tokens: ["ignoring", "Log", "of", "error", "the", "instead", "it."]
+    tokens: ["ignoring", "Log", "of", "error", "the", "instead", "it"]
     answers:
-      - ["Log", "the", "error", "instead", "of", "ignoring", "it."]
-    explanation_ja: "Log the error（エラーをログに残す）で文を作り、instead of ignoring it（それを無視する代わりに）を後ろに付ける。instead of は前置詞なので、後ろの動詞は -ing の ignoring。it は the error を指す。"
+      - ["Log", "the", "error", "instead", "of", "ignoring", "it"]
+      - ["Log", "it", "instead", "of", "ignoring", "the", "error"]
+    explanation_ja: "Log the error（エラーをログに残す）で文を作り、instead of ignoring it（それを無視する代わりに）を後ろに付ける。instead of は前置詞なので、後ろの動詞は -ing の ignoring。it は the error を指す。it を先に置いた Log it instead of ignoring the error も、同じ意味で正解。"
     mistake_ja: "日本語の「無視する代わりに → ログに残す」の順につられて、instead of のかたまりを先に置きやすい。文の頭に置くなら Instead of ..., と大文字とカンマが要る。この問では、やることを先に書く。"
   - key: production-database
     type: reorder
