@@ -1,12 +1,11 @@
-import { splitIntoWords } from "./find-longest-shared-word-run"
-
 /**
  * 和訳の中で英語のまま書いてよい部分：インラインコードと、引用符（「」『』""“”）で囲んだ語句
  */
 const EXEMPT_SPAN_PATTERN = /`[^`]*`|「[^」]*」|『[^』]*』|"[^"]*"|“[^”]*”/g
 
 /**
- * 英語の 1 語（英数字の並び。Node.js・don't・opt-in のように間の記号でつながったものは 1 語）
+ * 和訳の中の英語の 1 語（英数字の並び。Node.js・don't・opt-in のように間の記号でつながったものは 1 語）。
+ * opt-in の in のような、つながった語の一部を機能語とみなさないよう、文の長さの数え方（splitIntoEnglishWords）よりも長くつなぐ
  */
 const ENGLISH_WORD_SOURCE = String.raw`[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*`
 
@@ -36,6 +35,17 @@ const PASSAGE_REFERENCE_WORDS: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * 元の英文と比べる単語（小文字の英数字の並び。don't のように間のアポストロフィは含める）。
+ * 和訳にバッククォート無しで書いたコードの名前も本文と照らせるよう、splitIntoEnglishWords と違ってインラインコードを 1 語にまとめない
+ */
+const SOURCE_WORD_PATTERN = /[a-z0-9]+(?:['’][a-z0-9]+)*/g
+
+/**
+ * 英文を、元の英文と比べるための小文字の単語の並びにする。バッククォートと記号は区切りになる
+ */
+const splitIntoSourceWords = (text: string): string[] => text.toLowerCase().match(SOURCE_WORD_PATTERN) ?? []
+
+/**
  * 語が略語（2 文字以上の大文字と数字だけ。API・IT・OR）かを判定する
  */
 const isAcronym = (word: string): boolean => word.length >= 2 && /^[A-Z0-9]+$/.test(word)
@@ -45,7 +55,7 @@ const isAcronym = (word: string): boolean => word.length >= 2 && /^[A-Z0-9]+$/.t
  * 各英文を小文字の単語を空白 1 つでつないだ形にし、前後に空白を付けて改行で区切る（英文をまたいだ並びには当たらない）
  */
 export const joinSourceWords = (texts: string[]): string =>
-  texts.map((text) => ` ${splitIntoWords(text).join(" ")} `).join("\n")
+  texts.map((text) => ` ${splitIntoSourceWords(text).join(" ")} `).join("\n")
 
 /**
  * 英語の並びが訳し忘れかを判定する。文章の部分を指す語（paragraph など）を含むか、
@@ -55,7 +65,7 @@ const isUntranslatedRun = (run: string, sourceWords: string): boolean => {
   const words = run.match(ENGLISH_WORD_PATTERN) ?? []
   if (words.some((word) => PASSAGE_REFERENCE_WORDS.has(word.toLowerCase()))) return true
   if (!words.some((word) => !isAcronym(word) && ENGLISH_FUNCTION_WORDS.has(word.toLowerCase()))) return false
-  return !sourceWords.includes(` ${splitIntoWords(run).join(" ")} `)
+  return !sourceWords.includes(` ${splitIntoSourceWords(run).join(" ")} `)
 }
 
 /**

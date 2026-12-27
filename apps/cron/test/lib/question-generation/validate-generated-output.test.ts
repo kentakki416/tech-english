@@ -144,6 +144,20 @@ describe("validateGeneratedOutput", () => {
       })
     })
 
+    it("詳細の設問の正解が本文と同じ単語の並びをちょうど 5 語含めば不合格", () => {
+      const output = buildGeneratedOutput()
+      output.questions[2].choices[2] = "Such errors are returned right away."
+
+      const result = validateGeneratedOutput(output, PASSAGE_INPUT)
+
+      expect(result).toEqual({
+        errors: [
+          "questions.2.choices: the correct choice repeats 5 consecutive words of block 6 (\"errors are returned right away\"); restate the fact in different words",
+        ],
+        ok: false,
+      })
+    })
+
     it("詳細の設問の正解が本文と同じ単語の並びを 5 語以上含めば、写した語を示して言い換えを求める理由で不合格", () => {
       const output = buildGeneratedOutput()
       output.questions[2].choices[2] = "4xx errors are returned right away."
@@ -153,6 +167,20 @@ describe("validateGeneratedOutput", () => {
       expect(result).toEqual({
         errors: [
           "questions.2.choices: the correct choice repeats 6 consecutive words of block 6 (\"4xx errors are returned right away\"); restate the fact in different words",
+        ],
+        ok: false,
+      })
+    })
+
+    it("語義設問の対象の語句が対象のブロックに無ければ、根拠より先に、対象の語句を本文のとおりに写す理由で不合格", () => {
+      const output = buildGeneratedOutput()
+      output.questions[1].vocabularyTarget = { blockIndex: 2, surface: "Idempotent" }
+
+      const result = validateGeneratedOutput(output, PASSAGE_INPUT)
+
+      expect(result).toEqual({
+        errors: [
+          "questions.1.vocabularyTarget.surface: \"Idempotent\" is not in block 2; copy the target exactly as written in the block",
         ],
         ok: false,
       })

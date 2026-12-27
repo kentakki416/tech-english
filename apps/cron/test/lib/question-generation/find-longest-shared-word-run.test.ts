@@ -1,20 +1,8 @@
 import type { PassageBlock } from "@repo/domain"
 
-import { findLongestSharedWordRun, splitIntoWords } from "../../../src/lib/question-generation"
+import { findLongestSharedWordRun } from "../../../src/lib/question-generation"
 
 import { PASSAGE } from "./helpers"
-
-describe("splitIntoWords", () => {
-  describe("正常系", () => {
-    it("小文字にした英単語の並びにする。記号・バッククォートは区切りで、単語の間のアポストロフィは残す", () => {
-      expect(splitIntoWords("Don't call `retry()` on 4xx errors, OK?")).toEqual(["don't", "call", "retry", "on", "4xx", "errors", "ok"])
-    })
-
-    it("英単語が無ければ []", () => {
-      expect(splitIntoWords("リトライする。")).toEqual([])
-    })
-  })
-})
 
 describe("findLongestSharedWordRun", () => {
   describe("正常系", () => {

@@ -6,8 +6,8 @@ const SOURCE_WORDS = joinSourceWords(PASSAGE.blocks.map((block) => block.text))
 
 describe("joinSourceWords", () => {
   describe("正常系", () => {
-    it("英文ごとに小文字の単語を空白 1 つでつなぎ、前後に空白を付けて改行で区切る", () => {
-      expect(joinSourceWords(["Retries are safe.", "`GET` is idempotent"])).toBe(" retries are safe \n get is idempotent ")
+    it("英文ごとに小文字の単語を空白 1 つでつなぎ、前後に空白を付けて改行で区切る。単語の間のアポストロフィは残し、インラインコードの中の語も 1 語ずつ並べる", () => {
+      expect(joinSourceWords(["Don't retry 4XX errors.", "`client.get()` is idempotent"])).toBe(" don't retry 4xx errors \n client get is idempotent ")
     })
   })
 })

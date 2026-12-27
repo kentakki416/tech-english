@@ -1,14 +1,4 @@
-import type { PassageBlock } from "@repo/domain"
-
-/**
- * 英単語（英数字の並び。don't のように間のアポストロフィは含める）。バッククォートや記号は区切りになる
- */
-const WORD_PATTERN = /[a-z0-9]+(?:['’][a-z0-9]+)*/g
-
-/**
- * インラインコード（改行を含まない、対になったバッククォート）か英単語。小文字にした文に当てる
- */
-const INLINE_CODE_OR_WORD_PATTERN = new RegExp(`\`[^\`\\n]+\`|${WORD_PATTERN.source}`, "g")
+import { type PassageBlock, splitIntoEnglishWords } from "@repo/domain"
 
 export type SharedWordRun = {
   blockIndex: number
@@ -19,14 +9,9 @@ export type SharedWordRun = {
 }
 
 /**
- * 文を、小文字にした英単語の並びにする
+ * 本文と比べるために、文を小文字の語の並び（splitIntoEnglishWords。インラインコードは 1 語）にする
  */
-export const splitIntoWords = (text: string): string[] => text.toLowerCase().match(WORD_PATTERN) ?? []
-
-/**
- * 本文と比べるために、文を小文字の語の並びにする。インラインコードは中身によらずバッククォートを含めて 1 語にする
- */
-const splitIntoComparableWords = (text: string): string[] => text.toLowerCase().match(INLINE_CODE_OR_WORD_PATTERN) ?? []
+const splitIntoComparableWords = (text: string): string[] => splitIntoEnglishWords(text.toLowerCase())
 
 /**
  * 2 つの単語の並びに共通する、連続した単語の並びのうち最も長いものを返す（共通の単語が無ければ []）

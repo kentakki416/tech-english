@@ -13,7 +13,7 @@ import { buildPassagePrompt } from "./passage"
  * プロンプト（system prompt・user message の形・出力のスキーマ）を変えたら必ず上げる。
  * 生成した問題の passages.generation_prompt_version に入り、プロンプトの改善の前後で品質を比べるのに使う
  */
-export const PROMPT_VERSION = "2026-12-27"
+export const PROMPT_VERSION = "2026-12-27.2"
 
 /**
  * 詳細の設問の正解に、本文から続けて写してよい単語の数の上限
@@ -29,9 +29,9 @@ const QUESTION_TYPE_GUIDES: Record<QuestionType, string> = {
 }
 
 const DIFFICULTY_GUIDES: Record<PassageDifficulty, string> = {
-  1: "Easy: the average sentence is about 16 words or shorter, most sentences have at most one subordinate clause, and the general words are common (around CEFR A2-B1); the content is concrete, such as what something does, steps to follow, or a simple example or comparison",
-  2: "Normal: the average sentence is about 16 to 22 words, or many sentences have several clauses, passive voice or long noun phrases, or following the point needs less common general words (mitigate, granular, implicitly, trade-off); the content explains how or why something works",
-  3: "Hard: the average sentence is over 22 words or densely nested, formal or abstract general words appear throughout, or the content needs reasoning about design trade-offs, edge cases or a precise specification",
+  1: "Easy: the average sentence is about 15 words or shorter, most sentences have at most one subordinate clause, and the general words are common (around CEFR A2-B1); the content is concrete, such as what something does, steps to follow, or a simple example or comparison",
+  2: "Normal: the average sentence is about 15 to 21 words, or many sentences have several clauses, passive voice or long noun phrases, or following the point needs less common general words (mitigate, granular, implicitly, trade-off); the content explains how or why something works",
+  3: "Hard: the average sentence is over 21 words or densely nested, formal or abstract general words appear throughout, or the content needs reasoning about design trade-offs, edge cases or a precise specification",
 }
 
 const QUESTION_TYPE_LINES = QUESTION_TYPES.map((type) => `  - ${type}: ${QUESTION_TYPE_GUIDES[type]}`).join("\n")
@@ -83,7 +83,7 @@ ${QUESTION_TYPE_LINES}
 - Give exactly four choices with exactly one correct answer, and set correctChoiceIndex to its 0-based position. The choices are shuffled afterwards, so the position does not matter.
 - Make every wrong choice plausible: a reader who skims or relies on general knowledge should find it believable, but a careful reader can rule it out from the passage. Do not make two choices mean the same thing, and keep the choices similar in length and style so the answer does not stand out.
 - Never use "All of the above", "None of the above" or any choice that refers to other choices.
-- For detail questions, write the correct choice as a paraphrase: restate the fact with other words or another sentence structure, so that a reader who only matches words with the passage cannot find it. Never copy more than ${MAX_SHARED_WORDS_IN_DETAIL_ANSWER} consecutive words of the passage into the correct choice (technical terms, product names and inline code may stay as they are). Wrong choices may reuse words from the passage.
+- For detail questions, write the correct choice as a paraphrase: restate the fact with other words or another sentence structure, so that a reader who only matches words with the passage cannot find it. Never copy more than ${MAX_SHARED_WORDS_IN_DETAIL_ANSWER} consecutive words of the passage into the correct choice. Technical terms and product names may stay as they are, but every word of them counts toward this limit: a multi-word name such as "the Horizontal Pod Autoscaler" is four words. Inline code counts as one word. Wrong choices may reuse words from the passage.
 - Every question must be answerable from the passage alone. Ask about the prose, not about the details of code blocks.
 - explanationJa: explain why the correct choice is right and why the main wrong choices are wrong, pointing to what the passage says. Because the choices are shuffled, do not refer to them by letter or position (A, B, 1つ目 and so on); quote or paraphrase them instead.
 - promptJa and choicesJa: Japanese translations for learners who cannot follow the English question. Write them the same way as the block translations (see "4. Translations"). choicesJa[i] is the translation of choices[i]. Translate each choice faithfully: do not add, drop or soften anything, so that no choice becomes more or less convincing in Japanese than in English.

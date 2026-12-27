@@ -47,14 +47,23 @@ const checkDetailAnswerParaphrased = (path: string, question: GeneratedQuestion,
 }
 
 /**
- * 語義の設問の根拠が、対象の語句と同じブロックを指し、引用が対象の語句を含むかを検査し、不合格の理由を返す（合格なら null）
+ * 語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含むかを、この順に検査する。
+ * 最初に見つかった不合格の理由を、questionPath（questions.N）に欄の名前を続けて返す（合格なら null）
  */
-const checkVocabularyEvidence = (path: string, question: GeneratedQuestion, target: { blockIndex: number; surface: string }): string | null => {
+const checkVocabularyTargetAndEvidence = (
+  questionPath: string,
+  question: GeneratedQuestion,
+  target: NonNullable<GeneratedQuestion["vocabularyTarget"]>,
+  blocks: PassageBlock[],
+): string | null => {
+  if (findSurfaceRange(blocks[target.blockIndex].text, target.surface) === null) {
+    return `${questionPath}.vocabularyTarget.surface: "${target.surface}" is not in block ${target.blockIndex}; copy the target exactly as written in the block`
+  }
   if (question.evidence.blockIndex !== target.blockIndex) {
-    return `${path}.blockIndex: block ${question.evidence.blockIndex} is not the block of vocabularyTarget (block ${target.blockIndex}); quote the sentence that contains the target`
+    return `${questionPath}.evidence.blockIndex: block ${question.evidence.blockIndex} is not the block of vocabularyTarget (block ${target.blockIndex}); quote the sentence that contains the target`
   }
   if (findSurfaceRange(question.evidence.quote, target.surface) === null) {
-    return `${path}.quote: the quote does not contain vocabularyTarget "${target.surface}"; quote the sentence that contains the target`
+    return `${questionPath}.evidence.quote: the quote does not contain vocabularyTarget "${target.surface}"; quote the sentence that contains the target`
   }
   return null
 }
@@ -68,7 +77,7 @@ const checkVocabularyEvidence = (path: string, question: GeneratedQuestion, targ
  * - 各設問の選択肢が、前後の空白を除いて小文字にしても重複しない
  * - 根拠と `vocabularyTarget` の blockIndex が範囲内で、code ブロックでない
  * - 詳細の設問の正解が、本文と同じ単語の並びを MAX_SHARED_WORDS_IN_DETAIL_ANSWER 語より長く含まない
- * - 語義の設問の根拠が対象の語句と同じブロックを指し、引用が対象の語句を含む（対象のブロックが正しいときだけ見る）
+ * - 語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含む（対象のブロックが正しいときだけ見る）
  *
  * 根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にしない
  */
@@ -106,11 +115,11 @@ export const validateGeneratedOutput = (
         question.vocabularyTarget.blockIndex,
         passage.blocks,
       )
-      const evidenceTargetError = targetError
+      const vocabularyError = targetError
         ? null
-        : checkVocabularyEvidence(`questions.${index}.evidence`, question, question.vocabularyTarget)
+        : checkVocabularyTargetAndEvidence(`questions.${index}`, question, question.vocabularyTarget, passage.blocks)
       if (targetError) errors.push(targetError)
-      if (evidenceTargetError) errors.push(evidenceTargetError)
+      if (vocabularyError) errors.push(vocabularyError)
     }
   })
   return errors.length === 0 ? { ok: true, output } : { errors, ok: false }
