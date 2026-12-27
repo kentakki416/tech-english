@@ -35,7 +35,7 @@ export default function HomeLoading() {
         * 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる
         */}
       <LoadingWait className="lg:hidden" placement="card" position="upper" variant="lumi" />
-      <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1">
+      <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1" variant="slab">
         <Skeleton className="h-[26px] w-28" />
         <div className="mt-3">
           {[0, 1].map(row => (

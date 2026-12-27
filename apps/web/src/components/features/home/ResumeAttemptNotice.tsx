@@ -10,7 +10,7 @@ import { useIsClient } from "@/libs/use-is-client"
 export type ResumeAttemptNoticeVariant = "card-footer" | "panel"
 
 const VARIANT_CLASS: Record<ResumeAttemptNoticeVariant, string> = defineClassNames({
-  "card-footer": "rounded-b-card border-t border-line-strong bg-canvas/35 px-3.5 py-3",
+  "card-footer": "rounded-b-card border-t border-line-strong bg-canvas/35 px-5 py-3",
   "panel": "flex items-start gap-3 rounded-[14px] border border-line-strong px-3 py-3",
 })
 

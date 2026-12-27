@@ -6,15 +6,10 @@ import { TILE_PRESSABLE_CLASS, TILE_STATE_CLASS } from "@/components/features/pa
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import { MilestoneBadgeReveal } from "@/components/features/streak/MilestoneBadgeReveal"
 import { Button } from "@/components/ui/Button"
+import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
-import { defineClassNames } from "@/libs/class-names"
 
 import type { EffectSample } from "./effect-samples"
-
-/**
- * 押せない札。面は平らにし、枠と同じ色の厚みと遠くへ落ちる影で、地から浮いた板に見せる
- */
-const SLAB_CLASS = defineClassNames("rounded-card border border-line bg-surface p-5 shadow-slab")
 
 /**
  * 見本の名前（label）を、見本の部品（children）の下に小さく添えて出す。isSpaced なら、足元の影の分だけ名前を離す
@@ -55,14 +50,14 @@ function PressableButtonSamples() {
 function SlabCardSample() {
   return (
     <CanvasStage>
-      <div className={`${SLAB_CLASS} mx-auto max-w-sm`}>
+      <Panel as="div" className="mx-auto max-w-sm" variant="slab">
         <p className="text-xs font-bold tracking-[0.08em] text-select">1 / 5 マス目</p>
         <p className="mt-1 text-base font-bold text-fg">最初のマスから始めましょう</p>
         <p className="mt-1 text-sm text-fg-muted">主語と動詞を先に探す（約 9 分）</p>
         <div className="mt-4">
           <Button isBlock size="lg">始める</Button>
         </div>
-      </div>
+      </Panel>
     </CanvasStage>
   )
 }
