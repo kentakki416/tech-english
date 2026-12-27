@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="brace-s1-think-title" class="cp cp--think">
+<title id="brace-s1-think-title">ブレイス・段階 1（考え中）</title>
+<style>
+.cp-body{transform-box:view-box;transform-origin:120px 208px;animation:cp-sway 3.8s ease-in-out infinite}
+@keyframes cp-sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+.cp-eye{transform-box:fill-box;transform-origin:50% 50%;animation:cp-blink 5.3s linear infinite}
+@keyframes cp-blink{0%,40%{transform:scaleY(1)}41.5%{transform:scaleY(.1)}43%,84%{transform:scaleY(1)}85.2%{transform:scaleY(.1)}86.4%{transform:scaleY(1)}87.6%{transform:scaleY(.1)}88.8%,100%{transform:scaleY(1)}}
+.cp-pupil{animation:cp-glance 8.2s ease-in-out infinite}
+@keyframes cp-glance{0%,20%{transform:translate(0,0)}23%,34%{transform:translate(3px,0)}37%,64%{transform:translate(0,0)}67%,76%{transform:translate(-3px,0)}79%,100%{transform:translate(0,0)}}
+.cp-twinkle{transform-box:fill-box;transform-origin:50% 50%;animation:cp-twinkle .9s ease-in-out infinite}
+.cp-twinkle:nth-of-type(even){animation-delay:-.45s}
+@keyframes cp-twinkle{0%,100%{opacity:.35;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(20deg)}}
+.cp-bit{animation:cp-bit 1.6s ease-out infinite}
+.cp-bit:nth-of-type(2){animation-delay:-.55s}
+.cp-bit:nth-of-type(3){animation-delay:-1.1s}
+@keyframes cp-bit{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+.cp-dot{animation:cp-dot 1.2s ease-in-out infinite}
+.cp-dot:nth-of-type(2){animation-delay:.2s}
+.cp-dot:nth-of-type(3){animation-delay:.4s}
+@keyframes cp-dot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.cp-pump{transform-box:view-box;animation:cp-pump 1.1s ease-in-out infinite}
+@keyframes cp-pump{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+.cp--celebrate .cp-body{animation:cp-hop .8s cubic-bezier(.3,0,.4,1) infinite}
+@keyframes cp-hop{0%,100%{transform:translateY(0) scale(1.04,.96)}40%{transform:translateY(-14px) scale(.97,1.04)}70%{transform:translateY(0) scale(1,1)}}
+.cp--celebrate .cp-shadow{transform-box:fill-box;transform-origin:50% 50%;animation:cp-shadow .8s cubic-bezier(.3,0,.4,1) infinite}
+@keyframes cp-shadow{0%,70%,100%{transform:scale(1)}40%{transform:scale(.75);opacity:.15}}
+.cp--encourage .cp-body{animation:cp-nod 1.1s ease-in-out infinite}
+@keyframes cp-nod{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(2px) rotate(-1.5deg)}}
+.cp--think .cp-body{animation:cp-ponder 4s ease-in-out infinite}
+@keyframes cp-ponder{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+.cp--think .cp-pupil{animation:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.brace-tail{transform-box:view-box;transform-origin:142px 192px;animation:brace-tail 2.7s ease-in-out infinite}
+@keyframes brace-tail{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.brace-wing-l,.brace-wing-r{transform-box:view-box;animation:brace-flap 1.9s ease-in-out infinite}
+.brace-wing-r{animation-delay:-.2s}
+@keyframes brace-flap{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}}
+.brace-wing-r{animation-name:brace-flap-r}
+@keyframes brace-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+.cp--celebrate .brace-tail{animation-duration:.5s}
+.cp--celebrate .brace-wing-l,.cp--celebrate .brace-wing-r{animation-duration:.3s}
+</style>
+<defs><filter id="brace-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="brace-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter>
+<filter id="brace-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="brace-body" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#e6fffa"/><stop offset=".35" stop-color="#a8f0e2"/><stop offset=".7" stop-color="#5addc7"/><stop offset="1" stop-color="#148d7f"/></radialGradient>
+<radialGradient id="brace-belly" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#effff9"/><stop offset="1" stop-color="#bdeee3"/></radialGradient>
+<radialGradient id="brace-muzzle" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6fffa"/><stop offset="1" stop-color="#a8f0e2"/></radialGradient>
+<radialGradient id="brace-eye" cx=".4" cy=".32" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#ffffff"/><stop offset="1" stop-color="#cfeee8"/></radialGradient>
+<linearGradient id="brace-horn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f887"/><stop offset="1" stop-color="#cbe954"/></linearGradient>
+<linearGradient id="brace-wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3f887"/><stop offset="1" stop-color="#7d9d28"/></linearGradient></defs>
+<ellipse class="cp-shadow" cx="120" cy="210" rx="50" ry="7" fill="#000" opacity=".42" filter="url(#brace-soft)"/>
+<g class="cp-body">
+<g class="brace-tail"><path d="M140 196C170 204 194 196 198 176C199 170 194 168 191 173C186 188 168 192 144 186Z" fill="url(#brace-body)"/><g fill="#cbe954" stroke="#516f05" stroke-width="1.6" stroke-linejoin="round"><path d="M201 150a7 7 0 0 1 7 7c0 8-5 15-13 18c3-4 5-8 5-11a7 7 0 0 1 1-14Z"/><circle cx="202" cy="136" r="6"/></g></g>
+<g class="brace-wing-l" style="transform-origin:96px 164px"><path d="M96 160C80 150 60 134 48 130C52 144 54 152 62 156C62 164 70 168 78 167C82 174 92 180 100 176Z" fill="url(#brace-wing)" stroke="#516f05" stroke-width="1.8" stroke-linejoin="round"/><path d="M96 164L62 156" stroke="#7d9d28" stroke-width="1.6" stroke-linecap="round"/><path d="M96 164L78 167" stroke="#7d9d28" stroke-width="1.6" stroke-linecap="round"/></g>
+<g class="brace-wing-r" style="transform-origin:144px 164px"><path d="M144 160C160 150 180 134 192 130C188 144 186 152 178 156C178 164 170 168 162 167C158 174 148 180 140 176Z" fill="url(#brace-wing)" stroke="#516f05" stroke-width="1.8" stroke-linejoin="round"/><path d="M144 164L178 156" stroke="#7d9d28" stroke-width="1.6" stroke-linecap="round"/><path d="M144 164L162 167" stroke="#7d9d28" stroke-width="1.6" stroke-linecap="round"/></g>
+<g fill="#148d7f"><ellipse cx="104" cy="205" rx="13" ry="7"/><ellipse cx="136" cy="205" rx="13" ry="7"/></g>
+<g fill="#a8f0e2"><circle cx="98" cy="207" r="2"/><circle cx="104" cy="208" r="2"/><circle cx="110" cy="207" r="2"/><circle cx="130" cy="207" r="2"/><circle cx="136" cy="208" r="2"/><circle cx="142" cy="207" r="2"/></g>
+<ellipse cx="120" cy="178" rx="36" ry="30" fill="url(#brace-body)"/>
+<ellipse cx="120" cy="184" rx="23" ry="20" fill="url(#brace-belly)"/>
+<g fill="none" stroke="#bdeee3" stroke-width="1.8" stroke-linecap="round"><path d="M104 178Q120 182 136 178"/><path d="M103 188Q120 192 137 188"/><path d="M107 197Q120 200 133 197"/></g>
+<path d="M127.2 207.1Q153.12 201.4 154.92000000000002 179.5" fill="none" stroke="#e3f887" stroke-width="3.2" stroke-linecap="round" opacity=".6" filter="url(#brace-blur)"/>
+<path d="M84 36C74 36 74 42 74 48V51C74 55 70 57 66 57C70 57 74 59 74 63V68C74 74 74 80 84 80" transform="translate(2.5 2.5)" fill="none" stroke="#516f05" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 36C74 36 74 42 74 48V51C74 55 70 57 66 57C70 57 74 59 74 63V68C74 74 74 80 84 80" fill="none" stroke="#516f05" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 36C74 36 74 42 74 48V51C74 55 70 57 66 57C70 57 74 59 74 63V68C74 74 74 80 84 80" fill="none" stroke="url(#brace-horn)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 36C74 36 74 42 74 48V51C74 55 70 57 66 57C70 57 74 59 74 63V68C74 74 74 80 84 80" transform="translate(-1.2 -1.2)" fill="none" stroke="#f4ffc4" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><path d="M156 36C166 36 166 42 166 48V51C166 55 170 57 174 57C170 57 166 59 166 63V68C166 74 166 80 156 80" transform="translate(2.5 2.5)" fill="none" stroke="#516f05" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M156 36C166 36 166 42 166 48V51C166 55 170 57 174 57C170 57 166 59 166 63V68C166 74 166 80 156 80" fill="none" stroke="#516f05" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M156 36C166 36 166 42 166 48V51C166 55 170 57 174 57C170 57 166 59 166 63V68C166 74 166 80 156 80" fill="none" stroke="url(#brace-horn)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M156 36C166 36 166 42 166 48V51C166 55 170 57 174 57C170 57 166 59 166 63V68C166 74 166 80 156 80" transform="translate(-1.2 -1.2)" fill="none" stroke="#f4ffc4" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="120" cy="150" rx="40" ry="8" fill="#0b4f48" opacity=".5" filter="url(#brace-soft)"/>
+<ellipse cx="120" cy="108" rx="58" ry="50" fill="url(#brace-body)"/>
+<path d="M131.6 156.5Q173.36 147 176.26 110.5" fill="none" stroke="#e3f887" stroke-width="3.2" stroke-linecap="round" opacity=".6" filter="url(#brace-blur)"/>
+<ellipse cx="94" cy="74" rx="18" ry="9" fill="#ffffff" opacity=".6" filter="url(#brace-blur)"/>
+<ellipse cx="120" cy="129" rx="30" ry="18" fill="url(#brace-muzzle)"/>
+<g fill="#0b4f48"><ellipse cx="112" cy="124" rx="2.6" ry="2"/><ellipse cx="128" cy="124" rx="2.6" ry="2"/></g>
+<g fill="#ff8fb0" opacity=".45"><ellipse cx="78" cy="124" rx="8" ry="4.4"/><ellipse cx="162" cy="124" rx="8" ry="4.4"/></g>
+<g class="cp-eye"><ellipse cx="96" cy="104.5" rx="14" ry="16" fill="#1d1a45" opacity=".35"/><ellipse cx="96" cy="102" rx="14" ry="16" fill="url(#brace-eye)"/><g class="cp-pupil"><ellipse cx="99.5" cy="98.92" rx="7.28" ry="9.6" fill="#0b4f48"/><circle cx="96.42" cy="94.12" r="3.36" fill="#ffffff"/><circle cx="102.3" cy="102.12" r="1.4000000000000001" fill="#ffffff" opacity=".85"/></g></g><g class="cp-eye"><ellipse cx="144" cy="104.5" rx="14" ry="16" fill="#1d1a45" opacity=".35"/><ellipse cx="144" cy="102" rx="14" ry="16" fill="url(#brace-eye)"/><g class="cp-pupil"><ellipse cx="147.5" cy="98.92" rx="7.28" ry="9.6" fill="#0b4f48"/><circle cx="144.42" cy="94.12" r="3.36" fill="#ffffff"/><circle cx="150.3" cy="102.12" r="1.4000000000000001" fill="#ffffff" opacity=".85"/></g></g>
+<path d="M114 140L128 138" fill="none" stroke="#0b4f48" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="88" cy="182" rx="8" ry="12" fill="url(#brace-body)" transform="rotate(20 88 182)"/><ellipse cx="142" cy="150" rx="8" ry="12" fill="url(#brace-body)" transform="rotate(-60 142 150)"/>
+</g>
+<g><ellipse cx="156" cy="42" rx="3.5" ry="3.5" fill="#191a2a" stroke="#cbe954" stroke-width="1.5"/>
+<rect x="166" y="8" width="56" height="26" rx="10" fill="#191a2a" stroke="#cbe954" stroke-width="2"/>
+<circle class="cp-dot" cx="182" cy="21" r="4" fill="#cbe954"/><circle class="cp-dot" cx="194" cy="21" r="4" fill="#cbe954"/><circle class="cp-dot" cx="206" cy="21" r="4" fill="#cbe954"/></g>
+</svg>

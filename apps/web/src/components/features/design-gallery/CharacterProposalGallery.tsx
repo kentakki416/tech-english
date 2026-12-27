@@ -1,12 +1,13 @@
 "use client"
 
-import Image, { getImageProps } from "next/image"
 import { useState } from "react"
 
-import { useIsCharacterMotionStopped } from "@/components/ui/character-motion"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+
+import { buildEvolutionSrcBase, CharacterEvolutionGallery, EVOLUTION_PROPOSALS } from "./CharacterEvolutionGallery"
+import { CharacterSampleImage } from "./CharacterSampleImage"
 
 const SIZE_OPTIONS = [
   { label: "48px", value: "48" },
@@ -59,44 +60,15 @@ export const CHARACTER_PROPOSAL_GALLERY_ID = "character-proposals"
  */
 export const buildCharacterProposalAnchorId = (id: ProposalId): string => `character-proposal-${id}`
 
-const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)"
-
 /**
- * 案の pose の静止画（SVG）の URL を返す
- */
-const buildProposalStillSrc = (id: ProposalId, pose: ProposalPose): string => `/characters/proposals/${id}/${id}-${pose}.svg`
-
-/**
- * 案の pose の動く版（SVG の中の CSS で動く）の URL を返す
- */
-const buildProposalMotionSrc = (id: ProposalId, pose: ProposalPose): string => `/characters/proposals/${id}/${id}-${pose}-motion.svg`
-
-/**
- * キャラクターの案 id の pose の絵を size の大きさで描く。isAnimated なら動く版を出し、OS の動きを減らす設定がオンなら静止画に替える。設定の「キャラクターの動きを止める」がオンなら、isAnimated に関わらず静止画にする
+ * キャラクターの案 id の pose の絵を size の大きさで描く。isAnimated なら動く版を出す（動きを止める設定に従う）
  */
 function ProposalImage({ id, isAnimated = true, pose, size }: { id: ProposalId, isAnimated?: boolean, pose: ProposalPose, size: number }) {
-  const isCharacterMotionStopped = useIsCharacterMotionStopped()
-  const imageProps = {
-    className: "shrink-0 select-none",
-    draggable: false,
-    height: size,
-    unoptimized: true,
-    width: size,
-  } as const
-
-  if (!isAnimated || isCharacterMotionStopped) return <Image {...imageProps} alt="" src={buildProposalStillSrc(id, pose)} />
-
-  const { props: motionImgProps } = getImageProps({ ...imageProps, alt: "", src: buildProposalMotionSrc(id, pose) })
-  return (
-    <picture className="contents">
-      <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildProposalStillSrc(id, pose)} />
-      <img {...motionImgProps} alt="" />
-    </picture>
-  )
+  return <CharacterSampleImage isAnimated={isAnimated} size={size} srcBase={`/characters/proposals/${id}/${id}-${pose}`} />
 }
 
 /**
- * ルミのほかのキャラクターの案を、案ごとの説明・感情ごとの動く版と静止画・ルミとの並びで出す
+ * ルミのほかのキャラクターの案を、ルミと全部の案の並び・案ごとの説明・感情ごとの動く版と静止画で出す。後ろに、学びに合わせて育つ相棒の案を続ける
  */
 export function CharacterProposalGallery() {
   const [sizeOption, setSizeOption] = useState<ProposalSizeOption>("120")
@@ -114,7 +86,8 @@ export function CharacterProposalGallery() {
 
       <Panel as="div" className="mt-5">
         <h3 className="text-sm font-semibold text-fg">ルミと並べる</h3>
-        <div className="mt-3 flex flex-wrap items-end gap-6">
+        <p className="mt-1 text-xs text-fg-muted">左から、ルミ・以前の 3 案・育つ相棒の 3 案（段階 1）です。</p>
+        <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-6">
           <figure className="flex flex-col items-center gap-2">
             <MotionSettingLumi pose="idle" size={size} />
             <figcaption className="text-xs text-fg-muted">ルミ</figcaption>
@@ -125,11 +98,20 @@ export function CharacterProposalGallery() {
               <figcaption className="text-xs text-fg-muted">{proposal.name}</figcaption>
             </figure>
           ))}
+          {EVOLUTION_PROPOSALS.map(proposal => (
+            <figure className="flex flex-col items-center gap-2" key={proposal.id}>
+              <CharacterSampleImage size={size} srcBase={buildEvolutionSrcBase(proposal.id, 1, "idle")} />
+              <figcaption className="text-xs text-fg-muted">{proposal.isRecommended ? `${proposal.name}・推奨` : proposal.name}</figcaption>
+            </figure>
+          ))}
         </div>
-        <div className="mt-4 flex flex-wrap items-end gap-6 rounded-lg bg-primary p-4">
+        <div className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-6 rounded-lg bg-primary p-4">
           <MotionSettingLumi isAnimated={false} pose="idle" size={size} />
           {CHARACTER_PROPOSALS.map(proposal => (
             <ProposalImage id={proposal.id} isAnimated={false} key={proposal.id} pose="idle" size={size} />
+          ))}
+          {EVOLUTION_PROPOSALS.map(proposal => (
+            <CharacterSampleImage isAnimated={false} key={proposal.id} size={size} srcBase={buildEvolutionSrcBase(proposal.id, 1, "idle")} />
           ))}
         </div>
         <p className="mt-2 text-xs text-fg-muted">下の段は、ボードの完了のマスの黄緑の上に置いたときの見え方（静止画）です。</p>
@@ -163,6 +145,8 @@ export function CharacterProposalGallery() {
           </li>
         ))}
       </ul>
+
+      <CharacterEvolutionGallery size={size} />
     </section>
   )
 }

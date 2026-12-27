@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "typecheck": "next typegen && tsc --noEmit",
     "sound:choice-pop": "tsx scripts/write-choice-pop-wav.ts",
+    "character:evolution": "tsx scripts/write-character-evolution-svgs.ts",
     "character:lumi-motion": "tsx scripts/write-lumi-motion-svgs.ts",
     "character:proposals": "tsx scripts/write-character-proposal-svgs.ts",
     "font:rubik": "tsx scripts/write-rubik-subsets.ts"
