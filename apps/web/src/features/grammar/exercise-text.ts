@@ -25,6 +25,11 @@ const MIN_FILL_BLANK_INPUT_SIZE = 12
 
 const MAX_LISTED_JAPANESE_CHARACTERS = 3
 
+/**
+ * 並べ替えの答えは文なので、「・」でつなぐと前の文の終わりと次の文の始まりが続けて読めてしまう。前後に空白を入れて文の間をはっきり空ける
+ */
+const OTHER_GRAMMAR_ANSWERS_SEPARATOR = " ／ "
+
 export type SentenceAroundBlank = {
   after: string
   before: string
@@ -223,9 +228,9 @@ export const describeGrammarAnswer = ({
 }
 
 /**
- * ほかの答え方を表示の文にして「・」でつないだ文を返す。ほかの答え方が無ければ null
+ * ほかの答え方を、答えごとに表示の文にして返す
  */
-export const describeOtherGrammarAnswers = ({
+const listOtherGrammarAnswerTexts = ({
   choiceOrder,
   exercise,
   otherAnswers,
@@ -233,8 +238,15 @@ export const describeOtherGrammarAnswers = ({
   choiceOrder: readonly number[]
   exercise: GrammarPublicExercise
   otherAnswers: readonly GrammarAnswerResponse[]
-}): string | null =>
-  otherAnswers.length === 0 ? null : otherAnswers.map(answer => describeGrammarAnswer({ answer, choiceOrder, exercise })).join("・")
+}): string[] => otherAnswers.map(answer => describeGrammarAnswer({ answer, choiceOrder, exercise }))
+
+/**
+ * 画面に出すほかの答え方の文を、答えの間を OTHER_GRAMMAR_ANSWERS_SEPARATOR で区切って返す。ほかの答え方が無ければ null
+ */
+export const describeOtherGrammarAnswers = (input: Parameters<typeof listOtherGrammarAnswerTexts>[0]): string | null => {
+  const otherAnswerTexts = listOtherGrammarAnswerTexts(input)
+  return otherAnswerTexts.length === 0 ? null : otherAnswerTexts.join(OTHER_GRAMMAR_ANSWERS_SEPARATOR)
+}
 
 /**
  * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける
@@ -249,8 +261,12 @@ export const describeAnswerResultAnnouncement = ({
   result: GrammarAnswerResultResponse
 }): string => {
   const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise })} です`
-  const otherAnswers = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: result.other_answers })
-  return otherAnswers === null ? resultSentence : `${resultSentence}。ほかの答え方は ${otherAnswers} です`
+  const otherAnswerTexts = listOtherGrammarAnswerTexts({ choiceOrder, exercise, otherAnswers: result.other_answers })
+  if (otherAnswerTexts.length === 0) return resultSentence
+  /**
+   * 画面の区切りの「／」は読み上げで記号の名前として読まれうるので、読み上げは「・」でつなぐ
+   */
+  return `${resultSentence}。ほかの答え方は ${otherAnswerTexts.join("・")} です`
 }
 
 export type ChoiceBlankTone = "correct" | "open" | "wrong"

@@ -115,7 +115,7 @@ describe("ExerciseView", () => {
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
     })
 
-    it("ほかの答え方があれば、正しい答えの下に「・」でつないで答えごとに英文として出し、読み上げにも続ける", () => {
+    it("ほかの答え方があれば、正しい答えの下に「 ／ 」で区切って英文として出し、読み上げには「・」でつないで続ける", () => {
       renderView({
         exercise: FILL_BLANK,
         feedback: {
@@ -132,8 +132,8 @@ describe("ExerciseView", () => {
         },
       })
 
-      expect(screen.getByText("ほかの答え方：").parentElement?.textContent).toBe("ほかの答え方：cannot・can not")
-      expect(screen.getByText("can not").closest("[lang=en]")).toBeTruthy()
+      expect(screen.getByText("ほかの答え方：").parentElement?.textContent).toBe("ほかの答え方：cannot ／ can not")
+      expect(screen.getByText("cannot ／ can not").closest("[lang=en]")).toBeTruthy()
       expect(screen.getByRole("status").textContent).toBe("正解。正しい答えは can't です。ほかの答え方は cannot・can not です")
     })
 

@@ -1,8 +1,6 @@
-import { Fragment } from "react"
-
 import type { GrammarAnswerResultResponse, GrammarPublicExercise } from "@repo/api-schema"
 
-import { describeGrammarAnswer, isJapaneseText } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, describeOtherGrammarAnswers, isJapaneseText } from "@/features/grammar/exercise-text"
 
 import { GrammarInlineText } from "./GrammarInlineText"
 
@@ -28,7 +26,7 @@ export function ExerciseResultDetails({
   result: GrammarAnswerResultResponse
 }) {
   const correctAnswer = describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise })
-  const otherAnswerTexts = result.other_answers.map(answer => describeGrammarAnswer({ answer, choiceOrder, exercise }))
+  const otherAnswersText = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: result.other_answers })
 
   return (
     <>
@@ -44,18 +42,10 @@ export function ExerciseResultDetails({
           <span className="font-bold">正しい答え：</span>
           <AnswerText text={correctAnswer} />
         </p>
-        {otherAnswerTexts.length > 0 && (
+        {otherAnswersText !== null && (
           <p className="mt-1 text-sm text-fg">
             <span className="font-bold">ほかの答え方：</span>
-            {/**
-              * 「・」はかなの範囲の文字なので、つないだ文を 1 つにすると和文と判定され、英文の書体と lang="en" が付かない
-              */}
-            {otherAnswerTexts.map((text, index) => (
-              <Fragment key={text}>
-                {index > 0 && "・"}
-                <AnswerText text={text} />
-              </Fragment>
-            ))}
+            <AnswerText text={otherAnswersText} />
           </p>
         )}
       </div>

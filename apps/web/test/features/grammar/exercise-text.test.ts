@@ -260,9 +260,20 @@ describe("describeGrammarAnswer", () => {
 
 describe("describeOtherGrammarAnswers", () => {
   describe("正常系", () => {
-    it("ほかの答え方を表示の文にして「・」でつなぐ", () => {
+    it("ほかの答え方を表示の文にして、穴埋めも並べ替えも答えの間を「 ／ 」で区切る", () => {
       expect(describeOtherGrammarAnswers({ choiceOrder: [], exercise: FILL_BLANK, otherAnswers: [{ text: "cannot", type: "fill_blank" }, { text: "can not", type: "fill_blank" }] }))
-        .toBe("cannot・can not")
+        .toBe("cannot ／ can not")
+      expect(describeOtherGrammarAnswers({
+        choiceOrder: [],
+        exercise: REORDER,
+        otherAnswers: [
+          { tokens: ["In", "production,", "this", "setting", "is", "ignored."], type: "reorder" },
+          { tokens: ["This", "setting", "is", "ignored", "in", "production."], type: "reorder" },
+        ],
+      })).toBe("In production, this setting is ignored. ／ This setting is ignored in production.")
+    })
+
+    it("ほかの答え方が 1 つなら区切りを入れない", () => {
       expect(describeOtherGrammarAnswers({ choiceOrder: [], exercise: REORDER, otherAnswers: [{ tokens: ["In", "production,", "this", "setting", "is", "ignored."], type: "reorder" }] }))
         .toBe("In production, this setting is ignored.")
     })
@@ -279,7 +290,7 @@ describe("describeAnswerResultAnnouncement", () => {
   const result = { correct_answer: { text: "can't", type: "fill_blank" as const }, explanation_ja: "解説", is_correct: true, mistake_ja: "間違い", other_answers: [] }
 
   describe("正常系", () => {
-    it("ほかの答え方があれば、正誤と正しい答えの後に続ける", () => {
+    it("ほかの答え方があれば、画面の区切りではなく「・」でつないで、正誤と正しい答えの後に続ける", () => {
       expect(describeAnswerResultAnnouncement({
         choiceOrder: [],
         exercise: FILL_BLANK,
