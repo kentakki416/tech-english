@@ -4,7 +4,7 @@ title: 名詞 + to ──「〜するための」「〜すべき」で後ろか�
 summary: two ways to configure the proxy のように、名詞のすぐ後ろの to + 動詞の原形は、前の名詞を「〜するための」「〜すべき」と説明する。第 9 章の -ing（〜している）・過去分詞（〜された）と違い、to のかたまりは多くの場合「これからする」ことを表す。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: ways-to-configure
     source: docs

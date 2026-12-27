@@ -4,7 +4,7 @@ title: 動詞の後ろの to ── need to と allow X to
 summary: need to / try to / fail to のように動詞のすぐ後ろの to は「〜することを」と動詞の中身になる。allow / require / cause + 名詞 + to は「（名詞）が〜するのを」で、名詞が to の後ろの動作をする。エラーメッセージの Failed to ... / Unable to ... も読む。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: tries-to-reconnect
     source: api_reference

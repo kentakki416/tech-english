@@ -4,7 +4,7 @@ title: 練習：to の直後と直前を見て、働きを決める
 summary: to を見たら、まず直後が動詞の原形か（名詞・-ing なら前置詞の to）を確かめ、次に直前が名詞か・動詞か・できあがった文かで働きを決める。1 つの文に働きの違う to が並ぶ形も含めて、この章のまとめの練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: permission-to-write
     source: error_message

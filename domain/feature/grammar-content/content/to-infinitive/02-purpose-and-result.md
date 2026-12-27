@@ -4,7 +4,7 @@ title: 文に付く to ──「〜するために」と、結果・程度の to
 summary: 文の頭の To ..., と同じく、文の後ろに付く to + 動詞も「〜するために」（目的）を表す。only to は「〜したが、結局…」（結果）、too ... to は「〜すぎて…できない」（程度）。名詞の後ろの to（名詞の説明）との違いも押さえる。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: restart-to-apply
     source: docs
