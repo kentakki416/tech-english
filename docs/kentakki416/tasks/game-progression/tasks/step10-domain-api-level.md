@@ -79,7 +79,7 @@ level_up: z.number().int().nullable().default(null),
 
 1. 今までどおり、活動の記録から時刻（`occurredAt`）と XP を引き、連続日数・週のミッションを決める（`resolveActivityRewards`）
 2. 文法の活動なら、埋めたマスとユニットの完了の XP を足す（今の `getGrammarPathActivityRewards`）
-3. 最後の XP（ユニットの完了を含む）が 1 以上なら、`countXpTotalUntil(userId, occurredAt)` でこの活動までの累計 XP を数え、`findLevelUp({ earnedXp, totalXp })` で上がった先のレベルを決める。0 なら数えずに null
+3. 埋めたマスを探すのと並べて `countXpTotalUntil(userId, occurredAt)` でこの活動までの累計 XP を数え、最後の XP（ユニットの完了を含む）で `findLevelUp({ earnedXp, totalXp })` を呼んで上がった先のレベルを決める（XP が 0 なら上がらないので null）
 
 `countXpTotalUntil` は stats の `total` と同じ数え方を時刻で区切る：
 
