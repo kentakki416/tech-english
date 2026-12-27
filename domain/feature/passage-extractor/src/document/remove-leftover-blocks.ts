@@ -17,11 +17,6 @@ const SENTENCE_BOUNDARY_PATTERN = /(?<=[.!?]["'”’)\]]*)(?<!\b(?:[Ee]\.g|[Ii]
 const splitIntoSentences = (text: string): string[] => text.split(SENTENCE_BOUNDARY_PATTERN)
 
 /**
- * テキストの最後の文を除いた残りを返す。1 文だけなら空
- */
-const removeLastSentence = (text: string): string => splitIntoSentences(text).slice(0, -1).join(" ")
-
-/**
  * 「:」の後ろに続くブロック（コード・箇条書きの項目・項目の見出し・引用と、残した「:」で終わる段落）かを判定する
  */
 const isColonContinuation = (block: ConvertedBlock | undefined): boolean => {
@@ -31,29 +26,65 @@ const isColonContinuation = (block: ConvertedBlock | undefined): boolean => {
 }
 
 /**
- * 末尾が「:」なのに後ろに続くブロックが無い（次が本文に残さなかった内容の印・段落・項目の見出しでない見出し・文書の終わり）ブロックを直す。
- * 段落は最後の文を落とし（1 文だけなら段落ごと落とす）、箇条書きの項目・引用は「:」を「.」にする。後ろから順に、直した後の次のブロックで判定する
+ * 図・表・動く例を指す語（below・the following・diagram・try it・this table・here's など）。「For example,」のような例示の語と、
+ * 図でないものも指す「the image」（Docker のイメージ）・「the table」（DB のテーブル）は含めない。
+ * 動詞の「figure out」と、木の上下を表す「below it」「above them」も含めない
  */
-const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] =>
+const FIGURE_REFERENCE_PATTERN = /\b(?:(?:below|above)\b(?!\s+(?:it|them)\b)|the following|as shown|diagrams?|figures?\b(?!\s+out\b)|illustrations?|screenshots?|try it)\b|\b(?:this|following)\s+(?:images?|pictures?|charts?|graphs?|tables?|videos?|examples?|demos?)\b|\bthe\s+(?:pictures?|charts?|graphs?|videos?|examples?|demos?)\b|\bhere(?:['’]s| is| are)\b/i
+
+/**
+ * 「:」で終わる文の中の、後ろに続くはずだったもの（コード・図・例）を指す語。図を指す語のほかに this・these・like this・as follows・for example など
+ */
+const COLON_REFERENCE_PATTERN = /\b(?:this|these|as follows|for example|for instance|such as)\b/i
+
+/**
+ * 「For example:」「Run the server:」のように、後ろに続くものが無いと中身の無い短い文の語数の上限
+ */
+const COLON_FRAGMENT_MAX_WORDS = 5
+
+/**
+ * 「:」で終わる文が、後ろに続くはずだったものが無いと意味の通らない文（それを指す語を含むか、数語の断片）かを判定する
+ */
+const isLeadInSentence = (sentence: string): boolean =>
+  FIGURE_REFERENCE_PATTERN.test(sentence) ||
+  COLON_REFERENCE_PATTERN.test(sentence) ||
+  sentence.split(" ").filter(Boolean).length <= COLON_FRAGMENT_MAX_WORDS
+
+/**
+ * 末尾が「:」なのに後ろに続くブロックが無いブロックを直した結果を返す。落とすなら undefined。
+ * 段落の最後の文が、後ろに続くはずだったものを指すか数語の断片なら、その文を落とし（1 文だけなら段落ごと落とす）、
+ * それ以外の段落と、箇条書きの項目・引用は「:」を「.」にする。後ろに続くブロックがあるか、末尾が「:」でないブロックはそのまま返す
+ */
+const fixDanglingColonBlock = (block: ConvertedBlock, nextBlock: ConvertedBlock | undefined): ConvertedBlock | undefined => {
+  if (block.type === "omitted" || block.type === "code" || block.type === "heading") return block
+  if (!DANGLING_COLON_PATTERN.test(block.text) || isColonContinuation(nextBlock)) return block
+  const sentences = splitIntoSentences(block.text)
+  const lastSentence = sentences[sentences.length - 1]
+  /**
+   * 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」だけを直す
+   */
+  if (block.type !== "paragraph" || !isLeadInSentence(lastSentence)) {
+    return { ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }
+  }
+  const text = sentences.slice(0, -1).join(" ")
+  return text ? { ...block, text } : undefined
+}
+
+/**
+ * 末尾が「:」なのに後ろに続くブロックが無い（次が本文に残さなかった内容の印・段落・項目の見出しでない見出し・文書の終わり）ブロックを、
+ * fixDanglingColonBlock で直したブロックの列を返す
+ */
+const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] => {
   /**
    * 「Used by Pydantic:」のように「:」の段落が続く形では、後ろの段落を直した結果で前の段落の続きの有無が決まるため、後ろから直す
    */
-  blocks.reduceRight<ConvertedBlock[]>((fixedBlocks, block) => {
-    if (block.type === "omitted" || block.type === "code" || block.type === "heading") return [block, ...fixedBlocks]
-    if (!DANGLING_COLON_PATTERN.test(block.text) || isColonContinuation(fixedBlocks[0])) return [block, ...fixedBlocks]
-    /**
-     * 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」だけを直す
-     */
-    if (block.type !== "paragraph") return [{ ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }, ...fixedBlocks]
-    const text = removeLastSentence(block.text)
-    return text ? [{ ...block, text }, ...fixedBlocks] : fixedBlocks
-  }, [])
-
-/**
- * 図・表・動く例を指す語（below・the following・diagram・try it・this table・here's など）。「For example,」のような例示の語と、
- * 図でないものも指す「the image」（Docker のイメージ）・「the table」（DB のテーブル）は含めない
- */
-const FIGURE_REFERENCE_PATTERN = /\b(?:below|above|the following|as shown|diagrams?|figures?|illustrations?|screenshots?|try it)\b|\b(?:this|following)\s+(?:images?|pictures?|charts?|graphs?|tables?|videos?|examples?|demos?)\b|\bthe\s+(?:pictures?|charts?|graphs?|videos?|examples?|demos?)\b|\bhere(?:['’]s| is| are)\b/i
+  const reversedFixedBlocks: ConvertedBlock[] = []
+  for (let index = blocks.length - 1; index >= 0; index--) {
+    const fixedBlock = fixDanglingColonBlock(blocks[index], reversedFixedBlocks[reversedFixedBlocks.length - 1])
+    if (fixedBlock !== undefined) reversedFixedBlocks.push(fixedBlock)
+  }
+  return reversedFixedBlocks.reverse()
+}
 
 /**
  * 後ろの段落と離れても意味の通る文の数の上限。すぐ後の段落は、これ以下の文の段落だけを落とす対象にする

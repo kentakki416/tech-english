@@ -251,6 +251,16 @@ describe("convertMdastToBlocks", () => {
       expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
     })
 
+    it.each([
+      ["動詞の「figure out」", "The browser parses `A` before it can figure out that it also needs `C`.\n\n![chunks](/chunks.png)\n\nThis results in an extra roundtrip."],
+      ["木の下を表す「below it」", "Context lets a parent share data with any component in the tree below it.\n\n![tree](/tree.png)\n\nEach heading reads the value."],
+      ["木の上を表す「above them」", "The tree has many levels.\n\n![tree](/tree.png)\n\nThe components use the nearest provider above them."],
+    ])("%sは図を指す語とみなさず、除いた図に接していても文を落とさない", (_, source) => {
+      const texts = convertMarkdown(source).map(({ text }) => text)
+
+      expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
+    })
+
     it("リンクだけの段落・項目と、ラベルと「:」の後ろがリンクだけの段落を落とし、導入だけの「:」の段落と空になった見出しも落とす", () => {
       const blocks = convertMarkdown([
         "# Toolkit",
@@ -295,8 +305,9 @@ describe("convertMdastToBlocks", () => {
       ])
     })
 
+
     it("言語が mermaid のコードは図として除き、手前の「:」で終わる段落も落とす", () => {
-      const blocks = convertMarkdown("Each role depends on the one before it:\n\n```mermaid\ngraph TB\nuser --> admin\n```\n\nThe admin role has every permission.\n")
+      const blocks = convertMarkdown("Each role depends on the one before it, as follows:\n\n```mermaid\ngraph TB\nuser --> admin\n```\n\nThe admin role has every permission.\n")
 
       expect(blocks).toEqual([{ text: "The admin role has every permission.", type: "paragraph" }])
     })
@@ -393,6 +404,41 @@ describe("convertMdastToBlocks", () => {
 
     it("文書の最後の「:」で終わる段落は落とす", () => {
       expect(convertMarkdown("Keep this sentence.\n\nRun this command:\n")).toEqual([{ text: "Keep this sentence.", type: "paragraph" }])
+    })
+
+    it("「:」で終わる文に指す語が無く数語の断片でもなければ、取り込みの記法を消した後も「:」を「.」にして残し、節の見出しも残る", () => {
+      const blocks = convertMarkdown([
+        "## Import `BaseModel`",
+        "",
+        "First, you need to import `BaseModel` from `pydantic`:",
+        "",
+        "{* ../../docs_src/body/tutorial001.py hl[4] *}",
+        "",
+        "## Create your data model",
+        "",
+        "Then you declare your data model as a class that inherits from `BaseModel`.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 2, text: "Import `BaseModel`", type: "heading" },
+        { text: "First, you need to import `BaseModel` from `pydantic`.", type: "paragraph" },
+        { headingDepth: 2, text: "Create your data model", type: "heading" },
+        { text: "Then you declare your data model as a class that inherits from `BaseModel`.", type: "paragraph" },
+      ])
+    })
+
+    it("「:」で終わる文に指す語が無ければ、後ろの <Sandpack> を捨てても「:」を「.」にして残す", () => {
+      const sentence = "In React, it's done by calling `createRoot` with the target DOM node, and then calling its `render` method with your component"
+      const blocks = convertMarkdown(`${sentence}:\n\n<Sandpack>\n\n\`\`\`js\nconst root = createRoot(node)\n\`\`\`\n\n</Sandpack>\n`, true)
+
+      expect(blocks).toEqual([{ text: `${sentence}.`, type: "paragraph" }])
+    })
+
+    it("複数の文の段落の最後の「:」で終わる文に指す語が無ければ、後ろが見出しでも「:」を「.」にして残す", () => {
+      const source = "Show the time in a label. When the user presses \"Start\", you'll use `setInterval` in order to update the time every 10 milliseconds:"
+      const blocks = convertMarkdown(`${source}\n\n## Next steps\n\nRead the guide.\n`)
+
+      expect(blocks[0]).toEqual({ text: source.replace(/:$/, "."), type: "paragraph" })
     })
 
     it("末尾の絵文字のショートコードの「:」は変えない", () => {
