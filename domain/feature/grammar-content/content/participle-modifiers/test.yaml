@@ -95,4 +95,4 @@ exercises:
     sentence: "Any service ____ (depend) on the old API must be updated by March."
     accepted: ["depending"]
     explanation_ja: "サービスは古い API に「頼っている」側なので、-ing の depending。Any service depending on the old API（古い API に頼っているサービス）が主語のかたまりで、文の動詞は must be updated（更新されなければならない）。depend on は 7-3 の「組で覚える前置詞」。"
-    mistake_ja: "depended にすると、サービスが頼られる側になり、後ろの on the old API と意味が合わない。サービスが頼る側なので -ing にする。"
+    mistake_ja: "depended を入れると過去形の動詞になり、文の動詞が depended と must be updated の 2 つになって文にならない。サービスは頼る側なので -ing にする。"
