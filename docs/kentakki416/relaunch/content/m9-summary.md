@@ -4,7 +4,7 @@ M9 の step が教材を公開したら、1 公開 1 行をここに足す（D25
 
 | 日付 | step | 公開したもの | 数 | 確かめの記録 | 費用 | 戻し方 | オーナーの直し |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-27 | M9-V1 | 単語の最初の束（`domain/feature/starter-vocabulary/content/` の 7 分野） | 317 語（難しさ 1：61・2：191・3：65） | [#394](https://github.com/kentakki416/tech-english/pull/394)（別のモデルの見直しで誤り 0・好み 9、8 件を直した。相互レビューは nit 3 を直して合格相当、新しいユーザーで 1 回分をめくって崩れなし） | $0 | 分野のファイルの `status` を `draft` に戻して `import:starter-vocabulary` を流すと、その分野の語がテーブルから消える | |
+| 2026-12-27 | M9-V1 | 単語の最初の束（`domain/feature/starter-vocabulary/content/` の 7 分野） | 317 語（難しさ 1：61・2：191・3：65） | **公開**（[#394](https://github.com/kentakki416/tech-english/pull/394) を 2026-12-27 09:45 にマージ。ディレクタの判定は合格〈D257〉。本番に出るのはデプロイの後の `import:starter-vocabulary` から）。別のモデルの見直しで誤り 0・好み 9、8 件を直した。相互レビューは nit 3 を直して合格相当、新しいユーザーで 1 回分をめくって崩れなし | $0 | 分野のファイルの `status` を `draft` に戻して `import:starter-vocabulary` を流すと、その分野の語がテーブルから消える | |
 | 2026-12-27 | M9-R0 | 読解のソースの分野と技術のタグ（オーナーの DB に admin の画面で付けた。本番へは M0-5a の取り込みで一緒に移る） | タグ 9 つを足して 11、8 ソース、公開中 48 問のすべてにタグ 2 つ | D255（alice の `GET /api/passage` で 48 件、375px・1280px の一覧のスクリーンショット） | $0 | admin で足した 9 つのタグを消し、Vue・Vite・TypeScript の `frontend` を外す（DB ごと戻すなら D255 の退避） | |
 
 本番に出るのはデプロイの後：単語は `import:starter-vocabulary` と `generate:word-audio` を流してから（D254 (7)）。
