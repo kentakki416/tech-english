@@ -108,7 +108,7 @@ exercises:
 - 副詞・形容詞 + -ing / 過去分詞：`long-running`（長く動く）、`well-tested`（よくテストされた）、`well-known`（よく知られた）
 - 名詞 + 過去分詞：`cloud-hosted`（クラウドに置かれた）、`community-maintained`（コミュニティが保守する）
 - 名詞 + 形容詞：`human-readable`（人が読める）、`CPU-intensive`（CPU を多く使う）
-- 形容詞 + 名詞：`third-party`（サードパーティの、外部の）、`real-time`（即時の）、`high-level`（大まかな）、`open-source`（オープンソースの）
+- 形容詞 + 名詞：`third-party`（サードパーティの、外部の）、`real-time`（リアルタイムの）、`high-level`（高水準の、上位の）、`open-source`（オープンソースの）
 - 語句をまとめたもの：`up-to-date`（最新の）、`end-to-end`（最初から最後までを通す）、`out-of-memory`（メモリ不足の）
 - 句動詞から：`built-in`（組み込みの）、`opt-in`（自分で選んで加わる。8-1）
 
