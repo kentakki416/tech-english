@@ -1,0 +1,14 @@
+key: relative-adverbs
+title: 関係副詞と前置詞 + 関係代名詞
+description: "`where` / `when` / `in which` / `for which`。「〜する場所・場合」を表す長い修飾と、`the server you connect to` のように後ろに残る前置詞"
+required_plan: pro
+goals_ja:
+  - 名詞の後ろの where / when を、「〜する場所・場合」「〜する時」の説明として、前の名詞につないで読める
+  - 説明の中に主語か「何を」が欠けていれば which / that、何も欠けていなければ where / when と、説明の中の形から使う語を見分けられる
+  - in which / for which / at which のような前置詞 + which を、前置詞と前の名詞を説明の最後に戻して読める。the reason why と That's why も読める
+  - the server you connect to のように説明の最後に残った前置詞の相手を前の名詞に見つけ、説明の終わりと文の本体の動詞を見つけられる
+sections:
+  - relative-adverbs.where-and-when
+  - relative-adverbs.preposition-which
+  - relative-adverbs.preposition-at-end
+  - relative-adverbs.practice

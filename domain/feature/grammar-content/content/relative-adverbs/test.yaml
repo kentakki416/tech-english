@@ -1,0 +1,110 @@
+key: relative-adverbs.test
+title: 章末テスト：関係副詞と前置詞 + 関係代名詞
+minutes: 10
+status: draft
+exercises:
+  - key: file-which-contains
+    type: choice
+    source: docs
+    context_ja: 設定の手順
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Open the file ____ contains the database settings."
+    choices: ["where", "which", "when", "in which"]
+    answer: 1
+    explanation_ja: "空所の後ろの contains the database settings（データベースの設定を含む）には主語が無い。主語に当たるのは前の the file なので which。the file which contains the database settings で「データベースの設定が入っているファイル」。「where」と「in which」は、後ろに欠けの無い文が続くときの語（the file where the settings are stored）。「when」は時の名詞の後ろに使う。"
+    mistake_ja: "ファイルを「設定が入っている場所」と考えて where を選びやすい。空所のすぐ後ろが動詞の contains で、主語が欠けているので which（または that）。"
+  - key: date-when-shut-down
+    type: choice
+    source: changelog
+    context_ja: リリースノートの「非推奨」の項目
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "We will announce the date ____ the old API is shut down."
+    choices: ["which", "where", "when", "what"]
+    answer: 2
+    explanation_ja: "空所の後ろの the old API is shut down（古い API が止められる）は欠けの無い文で、前の the date（日付）が「いつ」に当たるので when。the date when the old API is shut down で「古い API を止める日」。「which」は説明の中に主語か「何を」が欠けているときの語。「where」は場所・場合の名詞の後ろに使う。「what」は前に名詞を置かずに使う語。"
+    mistake_ja: "物の名詞の後ろだからと which を選びやすい。is shut down は「何を」を取らず、欠けているのは「いつ」だけ。日付・時の名詞の後ろに欠けの無い文が続くなら when。"
+  - key: groups-to-which
+    type: choice
+    source: api_reference
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Returns the groups ____ which the user belongs."
+    choices: ["for", "with", "at", "to"]
+    answer: 3
+    explanation_ja: "which に前の the groups を入れて戻すと、the user belongs to the groups（ユーザーがそのグループに属している）。belong は to と組む。the groups to which the user belongs で「ユーザーが属しているグループ」。「for」「with」「at」は、belongs と組んで「〜に属する」の意味にならない。"
+    mistake_ja: "日本語の「〜に属する」の「に」から at を入れやすい。前置詞は、戻した文の動詞（belongs）との組み合わせで決まる。"
+  - key: cases-where-payment
+    type: choice
+    source: docs
+    context_ja: 決済の仕組みの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "In cases where the payment fails, the order is kept for 24 hours."
+    choices:
+      - "支払いに失敗した場合は、注文は 24 時間残される"
+      - "注文を 24 時間残すと、支払いに失敗する場合がある"
+      - "支払いに失敗したケースの一覧は、24 時間残される"
+      - "支払いは、注文から 24 時間たつと失敗する"
+    answer: 0
+    explanation_ja: "where the payment fails（支払いに失敗する）が cases を説明し、In cases where ... で「支払いに失敗した場合は」。カンマの後ろの the order is kept for 24 hours（注文は 24 時間残される）が文の本体。「注文を 24 時間残すと、…失敗する場合がある」は、条件と結果を入れ替えている。「ケースの一覧は」は cases を本体の主語と読み、is kept の主語の the order を見落としている。「24 時間たつと失敗する」は、文に無い因果を足している。"
+    mistake_ja: "cases を「ケース（件）」のまま読み、where 以下が説明だと気づかないと、何が残されるのかを取り違える。In cases where ... は「〜する場合は」とまとめて読み、本体はカンマの後ろ。"
+  - key: queue-workers-read-from
+    type: choice
+    source: chat
+    context_ja: チャットでの障害の報告
+    prompt_ja: "次の文の動詞（文の本体の、時制を持つ動詞）はどれですか。"
+    sentence: "The queue the workers read from is full."
+    choices: ["queue", "read", "workers", "is"]
+    answer: 3
+    explanation_ja: "The queue の後ろに the workers read from（ワーカーが読み出す）が続き、from の相手は前の The queue（read from the queue）。説明は from で終わり、くくると The queue is full（そのキューはいっぱいだ）が残る。本体の動詞は is。「read」は説明の中の動詞。「queue」は動詞にもなる語だが、この文では The queue の名詞。「workers」は説明の中の主語。"
+    mistake_ja: "最初に出てくる動詞 read を本体の動詞だと思いやすい。名詞の後ろに主語 + 動詞が続き、前置詞で終わっていたら、そこまでが説明で、本体の動詞はその後ろ。"
+  - key: thats-why-rejected
+    type: choice
+    source: chat
+    context_ja: チャットでの不具合の調べ
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The token expired an hour ago. That's why the request was rejected."
+    choices:
+      - "トークンは 1 時間前に期限が切れた。それはリクエストが拒否されたからだ"
+      - "トークンは 1 時間前に期限が切れた。リクエストが拒否された理由は分からない"
+      - "トークンは 1 時間前に期限が切れた。だからリクエストが拒否された"
+      - "トークンは 1 時間前に期限が切れた。リクエストはなぜ拒否されたのか"
+    answer: 2
+    explanation_ja: "That's why ... は That's the reason why ... の the reason が省かれた形で、「それが〜の理由だ」→「だから〜」。That は前の文（トークンの期限が切れたこと）を指す。理由は前の文で、結果が why の後ろの the request was rejected。「それはリクエストが拒否されたからだ」は理由と結果を入れ替えている。「理由は分からない」と「なぜ拒否されたのか」は、why を問いの「なぜ」と読んだもの。That's why の後ろはふつうの語順の文で、問いではない。"
+    mistake_ja: "why を「なぜ」と覚えていると、問いや「理由は分からない」と読みやすい。That's why の後ろには、前の文の結果が来る。"
+  - key: format-in-which
+    type: fill_blank
+    source: api_reference
+    prompt_ja: "空所に入る 1 語（前置詞）を入れてください。"
+    sentence: "Specify the format ____ which dates are displayed."
+    accepted: ["in"]
+    explanation_ja: "which に前の the format を入れて戻すと、dates are displayed in the format（日付がその形式で表示される）。形式は in と組む（in JSON format のように）。the format in which dates are displayed で「日付を表示する形式」。"
+    mistake_ja: "「形式で」の「で」から with や by を入れやすい。前置詞は戻した文で決まり、形式は in と組む。"
+  - key: team-assigned-to
+    type: fill_blank
+    source: issue
+    context_ja: Issue の担当の確認
+    prompt_ja: "「この Issue が割り当てられているチームを確かめてください。」という意味になるように、空所に 1 語を入れてください。"
+    sentence: "Check the team this issue is assigned ____."
+    accepted: ["to"]
+    explanation_ja: "空所の後ろに前の the team を戻すと、this issue is assigned to the team（この Issue はそのチームに割り当てられている）。assign は「〜に」を to で表す。名詞を前に出したので、to が説明の最後に残る。"
+    mistake_ja: "前置詞を書かずに Check the team this issue is assigned. で終えやすい。それでは「誰に」割り当てられているかが無くなる。名詞を前に出したときも、前置詞は説明の最後に残る。"
+  - key: bucket-to-which
+    type: reorder
+    source: docs
+    context_ja: ストレージの設定の説明
+    prompt_ja: "「ログのアップロード先のバケットは、非公開でなければならない。」という意味になるように並べ替えてください。"
+    tokens: ["to", "must", "The", "be", "uploaded", "which", "bucket", "logs", "are", "private."]
+    answers:
+      - ["The", "bucket", "to", "which", "logs", "are", "uploaded", "must", "be", "private."]
+      - ["The", "bucket", "which", "logs", "are", "uploaded", "to", "must", "be", "private."]
+    explanation_ja: "説明される The bucket のすぐ後ろに to which logs are uploaded（ログがアップロードされる）を置き、本体の must be private（非公開でなければならない）を続ける。戻すと logs are uploaded to the bucket で、「ログのアップロード先のバケット」。to を説明の最後に残した The bucket which logs are uploaded to must be private. も同じ意味で正解。"
+    mistake_ja: "to を which の後ろに置いて which to logs ... と組みやすい。前置詞は which の前に置くか、説明の最後に残す。"
+  - key: reason-why-we-pin
+    type: reorder
+    source: pull_request
+    context_ja: PR の説明
+    prompt_ja: "「これが、すべてのバージョンを固定している理由です。」という意味になるように並べ替えてください。"
+    tokens: ["reason", "This", "we", "the", "pin", "is", "why", "all", "versions."]
+    answers:
+      - ["This", "is", "the", "reason", "why", "we", "pin", "all", "versions."]
+    explanation_ja: "This is the reason（これが理由だ）の the reason のすぐ後ろに why we pin all versions（すべてのバージョンを固定している）を置く。why の後ろは欠けの無い文。why を省いた This is the reason we pin all versions. や、the reason を省いた This is why we pin all versions. も同じ意味。"
+    mistake_ja: "why を問いの「なぜ」と思い、why を文の始めに置きたくなる。the reason の後ろの why は理由の説明の始まりで、後ろはふつうの語順の文。"
