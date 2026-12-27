@@ -35,7 +35,7 @@ exercises:
     choices: ["to keep", "keep", "keeping", "kept"]
     answer: 2
     hint_ja: "空所の前の `recommend` の後ろに、動詞をどの形で続けるかを「動詞の後ろは -ing か to か」の表で確かめる。"
-    explanation_ja: "recommend は、後ろに -ing を続けて「〜することを勧める」。We recommend keeping the default settings で「既定の設定のままにしておくことを勧める」。unless は「〜でない限り」（4-3）。「to keep」は need / plan のように to を続ける動詞の形で、recommend の後ろには続けない。「keep」（原形）と「kept」（過去形・過去分詞）は、動詞の後ろに「何を」として置けない。"
+    explanation_ja: "recommend は、後ろに -ing を続けて「〜することを勧める」。We recommend keeping the default settings で「既定の設定のままにしておくことを勧める」。unless は「〜でない限り」（4-3）。「to keep」は need / plan のように to を続ける動詞の形で、recommend の後ろには続けない（recommend to keep と書かれた文を見かけることはあるが、文書では -ing か、recommend that you keep の形が基本）。「keep」（原形）と「kept」（過去形・過去分詞）は、動詞の後ろに「何を」として置けない。"
     mistake_ja: "日本語の「〜するように勧める」から、to keep を選びやすい。recommend の後ろに直接動詞を続けるときは -ing。"
   - key: stop-calling
     type: fill_blank
