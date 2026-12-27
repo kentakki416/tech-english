@@ -36,7 +36,7 @@ exercises:
     sentence: "The default retry count for jobs that fail during deployment is three."
     choices: ["jobs", "count", "deployment", "retry"]
     answer: 1
-    hint_ja: "名詞の後ろの説明（`for` で始まるかたまりと、その中の `that` で始まる説明）をくくり、前に残った名詞の並びの最後の名詞を探す。`is` の形とも合わせる。"
+    hint_ja: "名詞の後ろの説明（`for` で始まるかたまりと、その中の `that` で始まる説明）をくくり、前に残った名詞の並びの最後の名詞を探す。文の動詞の形も手がかりになる。"
     explanation_ja: "for jobs that fail during deployment（デプロイ中に失敗するジョブの）を後ろの説明としてくくると、The default retry count is three. が残る。前の並び The default retry count の最後の名詞 count（回数）が中心で、retry は「何の回数か」、default は「どんな回数か」を説明している。動詞が単数の is なのも、中心が count だから。「jobs」は for の後ろの名詞で、that fail の説明を受けている。「deployment」は during の後ろの名詞。「retry」は count の前に重ねた説明の名詞。"
     mistake_ja: "is のすぐ前の deployment や、that fail の前の jobs を主語にしやすい。後ろの説明をくくってから、前に残った並びの最後の名詞を探す。"
   - key: five-second-request-timeout
