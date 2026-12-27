@@ -16,5 +16,12 @@ describe("readLegalMarkdown", () => {
       expect(markdown).not.toContain("〔確認")
       expect(markdown).not.toContain("<!--")
     })
+
+    it.each(LEGAL_DOCUMENTS)("$slug の文面のリンクは `/` から始めない（アプリから開く版から、ヘッダーのある版やほかの頁へ移さない）", async (document) => {
+      const markdown = await readLegalMarkdown(document.slug)
+      const linkTargets = [...markdown.matchAll(/\]\(([^)]+)\)/g)].map(([, target]) => target)
+
+      expect(linkTargets.filter(target => target.startsWith("/"))).toEqual([])
+    })
   })
 })

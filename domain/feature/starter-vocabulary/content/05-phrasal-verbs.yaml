@@ -1,7 +1,7 @@
 category: phrasal-verbs
 title_ja: 句動詞
 description_ja: 動詞と小さな語（up / out / back / on など）が組んで 1 つの意味になるもの。手順・障害対応・レビューの会話でよく出る句動詞を集めた。set up / look into のようなごく基本の語は外し、文法の解説書の第 8 章（句動詞）の例文と重なる語（fall back / roll back など 7 語）は、単語帳でも覚え直せるように残した。
-status: draft
+status: published
 entries:
   - lemma: fall back
     part_of_speech: 句動詞
@@ -348,7 +348,7 @@ entries:
     part_of_speech: 句動詞
     meaning_ja: "〜を考慮に入れる"
     note_ja: "「〜の理由になる」「（割合を）占める」の意味もある。"
-    difficulty: 3
+    difficulty: 2
     surface: account for
     sentence: "The estimate does not account for network latency."
     sentence_ja: "この見積もりは、ネットワークの遅延を考慮に入れていません。"

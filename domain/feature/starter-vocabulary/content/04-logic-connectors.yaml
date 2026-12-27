@@ -1,12 +1,12 @@
 category: logic-connectors
 title_ja: 接続と論理の語
 description_ja: 条件・対比・理由・範囲・時点を表す接続詞・副詞・前置詞と、決まった組み合わせ。仕様の「どんなときに・どこまで」を読み違えないために要る語を集めた。
-status: draft
+status: published
 entries:
   - lemma: otherwise
     part_of_speech: 副詞
     meaning_ja: "そうでなければ、そうしないと"
-    note_ja: "「別のやり方で」の意味もある。前の文を受けた ; otherwise, は「そうしないと」。"
+    note_ja: "「別のやり方で」の意味もある。文頭の Otherwise, や「; otherwise,」の形で前の文を受けると「そうしないと」の意味になる。"
     difficulty: 1
     surface: otherwise
     sentence: "Run the command from the project root; otherwise, it cannot find the config file."
@@ -359,7 +359,7 @@ entries:
     part_of_speech: 熟語
     meaning_ja: "もしあれば"
     note_ja: "無いこともある、という含みを持たせる。"
-    difficulty: 3
+    difficulty: 2
     surface: if any
     sentence: "The response contains the list of errors, if any."
     sentence_ja: "レスポンスには、エラーがあればその一覧が入ります。"

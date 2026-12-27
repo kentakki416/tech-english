@@ -1,3 +1,4 @@
+import type { PassageBlock } from "../types/passage"
 import type { ExtractedSentence } from "../types/sentence"
 
 /**
@@ -39,6 +40,45 @@ const findSentenceEnds = (text: string): number[] => {
     .map((match) => match.index + 1)
     .filter((end) => !codeRanges.some((range) => range.start < end && end <= range.end))
     .filter((end) => !ABBREVIATIONS.some((abbreviation) => text.slice(0, end).toLowerCase().endsWith(abbreviation)))
+}
+
+/**
+ * インラインコードか英単語
+ */
+const INLINE_CODE_OR_WORD_PATTERN = new RegExp(`${INLINE_CODE_PATTERN.source}|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*`, "g")
+
+/**
+ * 英文を語の並びにする。英単語は英数字の並び（don't のように間のアポストロフィは含め、ハイフン・ピリオドでは切る）、
+ * インラインコードは中身によらずバッククォートを含めて 1 語にする。空白と記号は区切りで、語には入らない
+ */
+export const splitIntoEnglishWords = (text: string): string[] => text.match(INLINE_CODE_OR_WORD_PATTERN) ?? []
+
+/**
+ * ブロックの文ごとに語の数を数え、語のある文の語の数を並べる
+ */
+const listSentenceWordCounts = (blocks: Pick<PassageBlock, "text" | "type">[]): number[] =>
+  blocks
+    .flatMap((block) => {
+      const sentenceStarts = [0, ...findSentenceEnds(block.text)]
+      return sentenceStarts.map((start, index) => splitIntoEnglishWords(block.text.slice(start, sentenceStarts[index + 1])).length)
+    })
+    .filter((wordCount) => wordCount > 0)
+
+/**
+ * 本文の文の平均の長さ（1 文あたりの語の数。語は splitIntoEnglishWords で数え、小数第 1 位に丸める）を求める。
+ * 段落と引用の文を数え、それが無いときだけ箇条書きの項目を数える。見出しと code は数えない。語のある文が無ければ 0
+ */
+export const calculateAverageSentenceLength = (blocks: Pick<PassageBlock, "text" | "type">[]): number => {
+  const paragraphWordCounts = listSentenceWordCounts(blocks.filter((block) => block.type === "paragraph" || block.type === "quote"))
+  /**
+   * 箇条書きの項目は「URL.」のような短い語句が多く、文として数えると箇条書きの多い本文の平均が大きく下がる
+   */
+  const sentenceWordCounts = paragraphWordCounts.length > 0
+    ? paragraphWordCounts
+    : listSentenceWordCounts(blocks.filter((block) => block.type === "list_item"))
+  if (sentenceWordCounts.length === 0) return 0
+  const totalWords = sentenceWordCounts.reduce((sum, wordCount) => sum + wordCount, 0)
+  return Math.round((totalWords / sentenceWordCounts.length) * 10) / 10
 }
 
 /**

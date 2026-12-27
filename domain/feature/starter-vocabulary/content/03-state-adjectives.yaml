@@ -1,7 +1,7 @@
 category: state-adjectives
 title_ja: 状態の形容詞と副詞
 description_ja: 仕様・API の説明・レビューで、値やシステムの状態・性質を表す形容詞と副詞。必須か省略できるか、一時的か、壊れているか、などを読み取るのに要る語を集めた。
-status: draft
+status: published
 entries:
   - lemma: applicable
     part_of_speech: 形容詞
@@ -263,7 +263,7 @@ entries:
     difficulty: 2
     surface: robust
     sentence: "We need a more robust way to detect the file encoding."
-    sentence_ja: "ファイルの文字コードを、もっと確実に判定する方法が要ります。"
+    sentence_ja: "ファイルの文字コードを判定する、もっと壊れにくい方法が要ります。"
     source: issue
     citation: 自作
 
@@ -390,7 +390,7 @@ entries:
 
   - lemma: distinct
     part_of_speech: 形容詞
-    meaning_ja: "（重ならない）別々の、異なる"
+    meaning_ja: "重複しない、別々の"
     note_ja: "SQL の DISTINCT は「重複を除く」。一般の英語では「はっきりした」の意味もある。"
     difficulty: 2
     surface: distinct

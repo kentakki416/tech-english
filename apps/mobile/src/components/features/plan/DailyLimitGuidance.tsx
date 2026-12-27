@@ -9,6 +9,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { buildDailyLimitGuidanceText, DAILY_LIMIT_PLAN_PAGE_URL } from "@/features/plan/daily-limit-guidance"
+import { canShowProPurchaseGuidance } from "@/features/plan/pro-purchase-guidance"
 
 /**
  * web の apps/web/public/characters/lumi/lumi-encourage.svg（励ますルミの静止画）を写したもの
@@ -18,7 +19,7 @@ const LUMI_ENCOURAGE_IMAGE = require("../../../../assets/images/lumi-encourage.s
 const LUMI_SIZE = 112
 
 /**
- * 開始確認で Free の 1 日の上限（limit 問）に当たったときの案内。励ますルミと、明日また解けること、無料でできる復習（解いた問題・単語帳）、Pro の案内の順に出す。
+ * 開始確認で Free の 1 日の上限（limit 問）に当たったときの案内。励ますルミと、明日また解けること、無料でできる復習（解いた問題・単語帳）、Pro の案内（web 表示だけ）の順に出す。
  * 復習の 2 つは開始確認を閉じてその画面へ移り、Pro は web のプランの画面を OS のブラウザで開く。shouldMoveFocus なら、出たときに読み上げの位置を見出しへ移す
  */
 export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number, shouldMoveFocus: boolean }) {
@@ -51,9 +52,13 @@ export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number, 
         />
         <SecondaryButton label="単語帳で復習する" onPress={() => router.dismissTo("/vocabulary")} />
       </View>
-      <View style={[appStyles.divider, styles.divider]} />
-      <Text style={styles.proText}>Pro なら 1 日に何問でも解けます</Text>
-      <ExternalLinkText style={styles.proLink} url={DAILY_LIMIT_PLAN_PAGE_URL}>Pro プランを見る</ExternalLinkText>
+      {canShowProPurchaseGuidance(Platform.OS) && (
+        <>
+          <View style={[appStyles.divider, styles.divider]} />
+          <Text style={styles.proText}>Pro なら 1 日に何問でも解けます</Text>
+          <ExternalLinkText style={styles.proLink} url={DAILY_LIMIT_PLAN_PAGE_URL}>Pro プランを見る</ExternalLinkText>
+        </>
+      )}
     </View>
   )
 }

@@ -186,6 +186,18 @@ describe("buildDraftContent", () => {
       expect(content.timeLimitSeconds).toBe(210)
     })
 
+    it("語義設問の解説は、英語のままの選択肢から引いた並びを残してよい（要確認にしない）", () => {
+      const output = buildGeneratedOutput()
+      output.questions[1] = {
+        ...output.questions[1],
+        explanationJa: "直後の言い換えから、safe to repeat が最も近い。rejected by the server は逆の意味。",
+      }
+
+      const { content } = buildDraftContent(buildInput({ output }))
+
+      expect(content.attentionReasons).toEqual([])
+    })
+
     it("前回の生成の和訳が本文に残っていても、今回の和訳で入れ直す", () => {
       const blocks = PASSAGE.blocks.map((block) => ({ ...block, translationJa: "前回の和訳" }))
       const output = buildGeneratedOutput()
@@ -252,6 +264,24 @@ describe("buildDraftContent", () => {
         "Q3：根拠の引用が見出し 1 の本文に見つかりません",
       ])
       expect(content.questions[0].evidenceQuote).toBe("Retries are always safe")
+    })
+
+    it("設問文・選択肢の和訳と解説に英語の地の文が残っていれば、欄ごとに残った英語を示して要確認", () => {
+      const output = buildGeneratedOutput()
+      output.questions[2] = {
+        ...output.questions[2],
+        choicesJa: ["指数バックオフでリトライされる。", "ランダムなジッターをつけてリトライされる。", "they are returned すぐに。", "5xx のエラーに変換される。"],
+        explanationJa: "引用の段落で、4xx は is not retried と書かれている。",
+        promptJa: "paragraph 5 によると、4xx のエラーはどうなるか。",
+      }
+
+      const { content } = buildDraftContent(buildInput({ output }))
+
+      expect(content.attentionReasons).toEqual([
+        "Q3：設問文の和訳に英語が残っています（paragraph 5）",
+        "Q3：選択肢の和訳に英語が残っています（they are returned）",
+        "Q3：解説に英語が残っています（is not retried）",
+      ])
     })
 
     it("語義設問の対象が本文に無ければ紐づけず要確認", () => {
