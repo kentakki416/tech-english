@@ -1,0 +1,15 @@
+key: participle-modifiers
+title: 後ろから説明する分詞
+description: "`the value returned by the function` / `a file named config.json`。名詞の後ろの -ed / -ing を「〜された / 〜する・〜している」でつなぐ"
+required_plan: pro
+goals_ja:
+  - 名詞の後ろの過去分詞のかたまり（the value returned by the function）を、「〜された（名詞）」と前の名詞につないで読める
+  - 名詞の後ろの -ing のかたまり（a function returning a promise）を、「〜する・〜している（名詞）」とつないで読める
+  - 名詞が動作をする側か受ける側かで、-ing と過去分詞のどちらになるかを決められる
+  - 分詞が 1 語なら名詞の前（the uploaded file）、ほかの語を連れていれば名詞の後ろに置かれることが分かる
+  - 長い主語の中の過去分詞と、文の動詞（時制を持つ動詞）を見分けられる
+sections:
+  - participle-modifiers.past-participle
+  - participle-modifiers.present-participle
+  - participle-modifiers.find-the-verb
+  - participle-modifiers.practice
