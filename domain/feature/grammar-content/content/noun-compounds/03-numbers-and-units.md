@@ -66,14 +66,15 @@ exercises:
     mistake_ja: "1 つめの文につられて 16-characters と書きやすい。名詞の前に置く数と単位は、単位を単数にする。"
   - key: five-mb-upload-limit
     type: reorder
-    source: error_message
-    prompt_ja: "「ファイルが、5 MB のアップロードの上限を超えている。」という意味になるように並べ替えてください。"
-    tokens: ["upload", "exceeds", "5", "the", "file", "limit.", "MB", "The"]
+    source: docs
+    context_ja: アップロードの注意
+    prompt_ja: "「5 MB のアップロードの上限を超えないでください。」という意味になるように並べ替えてください。"
+    tokens: ["upload", "exceed", "5", "the", "not", "limit.", "MB", "Do"]
     answers:
-      - ["The", "file", "exceeds", "the", "5", "MB", "upload", "limit."]
-    hint_ja: "主語は「ファイル」で、何を超えるかは「5 MB のアップロードの上限」。上限のかたまりの語の順は、「記号の単位は、空白で区切って前に置く」の例文の後ろの段落で確かめる。"
-    explanation_ja: "主語 The file に動詞 exceeds（超えている）を続け、何を：the 5 MB upload limit（5 MB のアップロードの上限）。中心は limit で、upload が「何の上限か」、5 MB が「どれだけの上限か」を説明する。記号の単位 MB は空白で区切ったまま前に置き、-s を付けない。"
-    mistake_ja: "The 5 MB file exceeds the upload limit. と組むと「5 MB のファイルが、アップロードの上限を超えている」になり、5 MB がファイルの大きさになる。数と単位の説明は、すぐ後ろの名詞（または名詞の重なり）にかかる。"
+      - ["Do", "not", "exceed", "the", "5", "MB", "upload", "limit."]
+    hint_ja: "否定の命令の文。何を超えるかの「5 MB のアップロードの上限」の語の順は、「記号の単位は、空白で区切って前に置く」の例文の後ろの段落で確かめる。"
+    explanation_ja: "否定の命令 Do not exceed（超えないでください）で始め、何を：the 5 MB upload limit（5 MB のアップロードの上限）。中心は limit で、upload が「何の上限か」、5 MB が「どれだけの上限か」を説明する。数と単位の説明は名詞の重なりより前に置き、記号の単位 MB は空白で区切ったまま、-s を付けない。"
+    mistake_ja: "upload を動詞と読んで Do not upload ... と組み始めやすいが、それでは exceed の置き場所が無い。the upload 5 MB limit のように、数と単位を名詞の重なりの中に入れるのも誤り。"
 ---
 
 ## 数と単位を名詞の前に置くと、単位は単数になる
