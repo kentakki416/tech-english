@@ -53,7 +53,7 @@ exercises:
     sentence: "Requests to the user profile endpoint that time out are retried twice."
     choices: ["the user profile endpoint", "profile", "user", "Requests"]
     answer: 3
-    explanation_ja: "説明の中の動詞が time out（-s なし）なので、かかる名詞は複数。並ぶ名詞のうち複数なのは Requests だけで、文は「ユーザーのプロフィールのエンドポイントへのリクエストのうち、タイムアウトしたものは 2 回やり直される」。「the user profile endpoint」は 1 つなので、かかるなら times out になる。「profile」「user」は endpoint の前に重ねた説明の名詞で、that の説明を受けない。"
+    explanation_ja: "time out は「タイムアウトする」という動詞（句動詞）。説明の中の動詞が time out（-s なし）なので、かかる名詞は複数。並ぶ名詞のうち複数なのは Requests だけで、文は「ユーザーのプロフィールのエンドポイントへのリクエストのうち、タイムアウトしたものは 2 回やり直される」。「the user profile endpoint」は 1 つなので、かかるなら times out になる。「profile」「user」は endpoint の前に重ねた説明の名詞で、that の説明を受けない。"
     mistake_ja: "that のすぐ前の endpoint にかけて「タイムアウトするエンドポイント」と読みやすい。10-4 のとおり、説明の中の動詞の形（-s の有無）で、かかる名詞を決める。"
   - key: session-timeout-value
     type: reorder
