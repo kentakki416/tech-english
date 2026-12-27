@@ -61,7 +61,7 @@ exercises:
     sentence: "Returns a list of all ____ functions in the current project."
     choices: ["user-defining", "users-defined", "user-define", "user-defined"]
     answer: 3
-    hint_ja: "関数はユーザーが「定義する」側か「定義される」側かを考える。「よく出る形」の後ろの段落と、14-1 の「重なりの中の名詞は、単数のまま」を見直す。"
+    hint_ja: "関数はユーザーが「定義する」側か「定義される」側かを考える。「よく出る形」の後ろの段落と、14-1 の「重なりの中の名詞は、ふつうは単数」を見直す。"
     explanation_ja: "関数はユーザーに「定義される」側なので過去分詞の defined を使い、user とハイフンでつないで user-defined（ユーザーが定義した）にする。「user-defining」は関数が定義する側になる。「users-defined」は、前に置く説明の名詞に複数の -s を付けている。「user-define」は動詞の原形のままで、名詞を説明する形になっていない。"
     mistake_ja: "「ユーザーが定義する」という日本語から、-ing の user-defining を選びやすい。9-2 と同じく、説明される名詞（functions）が動作を受ける側なら過去分詞。"
   - key: up-to-date-copy

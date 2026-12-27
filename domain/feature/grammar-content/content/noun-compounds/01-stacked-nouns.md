@@ -1,7 +1,7 @@
 ---
 key: noun-compounds.stacked-nouns
 title: 名詞を 3 つ以上重ねた形 ── 右から左へさかのぼる
-summary: database connection pool size のように名詞が 3 つ以上重なっても、中心は最後の名詞。そこから左へ「何の？」とさかのぼって読む。前に置いた名詞は説明の語なので、単数のまま。
+summary: database connection pool size のように名詞が 3 つ以上重なっても、中心は最後の名詞。そこから左へ「何の？」とさかのぼって読む。前に置いた名詞は説明の語なので、ふつうは単数。
 kind: read
 minutes: 9
 status: draft
@@ -85,9 +85,9 @@ exercises:
     prompt_ja: "（ ）の語を、名詞の前に置く形にして空所に入れてください（1 語）。"
     sentence: "The sidebar shows a ____ (files) list for the current folder."
     accepted: ["file"]
-    hint_ja: "空所の語は、後ろの `list` を説明している。「重なりの中の名詞は、単数のまま」を見直す。"
+    hint_ja: "空所の語は、後ろの `list` を説明している。「重なりの中の名詞は、ふつうは単数」を見直す。"
     explanation_ja: "空所の語は list（一覧）の前に置く説明の名詞なので、複数の -s を付けず file にする。a file list で「ファイルの一覧」。一覧に入っているファイルが何個あっても file は単数で、a は中心の list（1 つ）に付いている。"
-    mistake_ja: "一覧にはファイルがたくさん入っているので、files list としやすい。中心の名詞の前に置いた名詞は説明の語で、-s を付けない。"
+    mistake_ja: "一覧にはファイルがたくさん入っているので、files list としやすい。中心の名詞の前に置いた名詞は説明の語で、ふつうは -s を付けない。"
 ---
 
 ## 2-1 の続き：名詞の前から重ねる説明
@@ -126,14 +126,14 @@ exercises:
 
 `the access token expiry time` を 1 語ずつ「の」でつなぐと「アクセスのトークンの期限の時刻」になるが、`access token` と `expiry time` をまとめると「アクセストークンの有効期限」と自然に訳せる。どちらで読んでも、中心が最後の `time` であることは変わらない。
 
-## 重なりの中の名詞は、単数のまま
+## 重なりの中の名詞は、ふつうは単数
 
-中心の名詞の前に置いた名詞は説明の語なので、複数の -s を付けない。2-3 の `child processes`（子プロセス）の `child` と同じ。
+中心の名詞の前に置いた名詞は説明の語なので、ふつうは複数の -s を付けない。2-3 の `child processes`（子プロセス）の `child` と同じ。
 
 - `a user ID list`（ユーザー ID の一覧）：ユーザーが何人いても `user` は単数。一覧が複数あるときも、-s が付くのは中心の名詞だけ（`user ID lists`）
 - `a file size limit`（ファイルのサイズの上限）：ファイルが何個あっても `file` は単数
 
-ただし、`settings`（設定）・`analytics`（分析）のように、いつも -s の付いた形で使う語は、前に置いても -s のまま（`the settings page`・`an analytics dashboard`）。
+ただし、`settings`（設定）・`analytics`（分析）のように、いつも -s の付いた形で使う語は、前に置いても -s のまま（`the settings page`・`an analytics dashboard`）。`a sales report`（営業の報告）のように、複数形のまま前に置く言い方が決まっている組もある。読むときは、前の名詞に -s があってもなくても、中心は最後の名詞と読めばよい。
 
 ::example{#user-id-list}
 
