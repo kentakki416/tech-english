@@ -167,8 +167,8 @@
   --shadow-tile-done: 0 9px 0 var(--wall), 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent), 0 18px 22px -10px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.5);
   --shadow-tile-pressed: 0 4px 0 var(--wall), 0 10px 14px -8px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
   /**
-   * 立体。光は上から当たる。押せる物は、面（上が明るい縦のグラデーション）・上の縁の光と下の縁の陰・厚み・接地の影の 4 層で作る。
-   * 厚みの量（--depth）・色（--wall）と縁の光の強さ（--rim）は部品の要素に置いて読む。押すと厚みの分だけ沈み、接地の影が縮む
+   * 立体。光は上から当たる。押せる物は、面（上が明るい縦のグラデーション）・上の縁の光と下の縁の陰・厚み・床の影の 4 層で作る。
+   * 厚みの量（--depth）・色（--wall）と縁の光の強さ（--rim）は部品の要素に置いて読む。押すと厚みの分だけ沈み、床の影が縮む
    */
   --shadow-raised: inset 0 1.5px 0 var(--rim), inset 0 -2px 0 rgb(0 0 0 / 0.14), 0 var(--depth) 0 var(--wall), 0 calc(var(--depth) + 5px) 12px -4px rgb(0 0 0 / 0.75);
   --shadow-raised-pressed: inset 0 1.5px 0 var(--rim), inset 0 2px 6px rgb(0 0 0 / 0.22), 0 0 0 var(--wall), 0 3px 6px -2px rgb(0 0 0 / 0.75);
@@ -232,10 +232,11 @@
   --animate-milestone-rise: milestone-rise 520ms var(--ease-out-soft) both;
   /**
    * 節目のバッジ（厚みのあるコイン）が下から回りながら出て、少し行き過ぎてから正面で止まる。足元の影はコインの高さに合わせて濃くなる。
-   * 止まった後に光の帯が面を 1 回だけ横切る
+   * 止まった後に光の帯が面を 1 回だけ横切る。回る動きと影は card-flip と同じく fill-mode を backwards にし、終わった後に変形を残さない。
+   * 光の帯は面の外で止めておくため both にする
    */
-  --animate-badge-spin: badge-spin 1100ms var(--ease-out-soft) both;
-  --animate-badge-shadow: badge-shadow 1100ms var(--ease-out-soft) both;
+  --animate-badge-spin: badge-spin 1100ms var(--ease-out-soft) backwards;
+  --animate-badge-shadow: badge-shadow 1100ms var(--ease-out-soft) backwards;
   --animate-badge-shine: badge-shine 640ms ease-in-out 1100ms both;
 
   @keyframes card-flip {

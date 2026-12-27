@@ -22,7 +22,7 @@ const RAISED_SHAPE_CLASS = defineClassNames("relative inline-flex items-center j
  * 押すときは 80ms で沈み、離すと少し行き過ぎてはねて戻る（transition は行き先の状態の値が使われるので、戻りの時間と曲線を地の状態に書く）。
  * 動きを減らす設定では沈むのを動きにせず、押した瞬間に切り替える
  */
-const RAISED_REST_CLASS = defineClassNames("cursor-pointer shadow-raised transition-[translate,box-shadow] duration-[180ms] ease-back active:translate-y-(--depth) active:shadow-raised-pressed active:duration-[80ms] active:ease-out focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus motion-reduce:transition-none")
+const RAISED_REST_CLASS = defineClassNames("cursor-pointer shadow-raised transition-[translate,box-shadow] duration-[180ms] ease-back active:translate-y-(--depth) active:shadow-raised-pressed active:duration-[80ms] active:ease-out focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none")
 
 const RAISED_PRESSED_CLASS = defineClassNames("translate-y-(--depth) shadow-raised-pressed")
 
@@ -57,7 +57,7 @@ const SLAB_CLASS = defineClassNames(`rounded-card border border-line bg-surface 
  */
 function RaisedButton({ children, isBlock = false, size = "md", variant = "primary", onClick }: { children: ReactNode, isBlock?: boolean, size?: RaisedSize, variant?: RaisedVariant, onClick?: () => void }) {
   return (
-    <button className={`${RAISED_SHAPE_CLASS} ${RAISED_REST_CLASS} ${RAISED_SIZE_CLASS[size]} ${RAISED_VARIANT_CLASS[variant]} ${isBlock ? "w-full" : ""}`} type="button" onClick={onClick}>
+    <button className={`${RAISED_SHAPE_CLASS} ${RAISED_REST_CLASS} focus-visible:outline-offset-3 ${RAISED_SIZE_CLASS[size]} ${RAISED_VARIANT_CLASS[variant]} ${isBlock ? "w-full" : ""}`} type="button" onClick={onClick}>
       {children}
     </button>
   )
@@ -117,8 +117,9 @@ type TileSampleState = "completed" | "current" | "locked"
 
 /**
  * マスの形。壁（厚み）は 12px。足元の楕円（after）は床に落ちる影で、マスが床に立って見える。押してマスが沈んでも、床の影は床に残す
+ * （影はマスと同じ時間と曲線で逆向きに動かし、打ち消す）
  */
-const TILE_SHAPE_CLASS = defineClassNames("relative grid h-[66px] w-[78px] place-items-center rounded-tile mb-(--depth) [--depth:12px] after:absolute after:inset-x-0 after:bottom-[-26px] after:-z-10 after:h-4 after:rounded-full after:bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] active:after:-translate-y-(--depth)")
+const TILE_SHAPE_CLASS = defineClassNames("relative grid h-[66px] w-[78px] place-items-center rounded-tile mb-(--depth) [--depth:12px] after:absolute after:inset-x-0 after:bottom-[-26px] after:-z-10 after:h-4 after:rounded-full after:bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] after:transition-[translate] after:duration-[180ms] after:ease-back active:after:-translate-y-(--depth) active:after:duration-[80ms] active:after:ease-out motion-reduce:after:transition-none")
 
 const TILE_STATE_CLASS: Record<TileSampleState, string> = defineClassNames({
   completed: `${FACE_LIGHT_CLASS} bg-primary text-on-primary [--rim:rgb(255_255_255/0.65)] [--wall:var(--color-primary-deep)] before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:shadow-glow-primary`,
@@ -171,7 +172,7 @@ const PROGRESS_TRACK_CLASS = defineClassNames("relative h-5 flex-1 rounded-full 
 /**
  * 値の棒は、面の光・下の縁の濃い黄緑・上の光の筋（before）で丸い管に見せ、先の端（after）を光らせる
  */
-const PROGRESS_FILL_CLASS = defineClassNames(`absolute inset-y-0 left-0 min-w-5 rounded-full bg-primary ${FACE_LIGHT_CLASS} shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_rgb(255_255_255/0.55)] transition-[width] duration-[600ms] ease-out-soft motion-reduce:transition-none before:absolute before:inset-x-2 before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:absolute after:top-1/2 after:right-1 after:size-2.5 after:-translate-y-1/2 after:rounded-full after:bg-primary-bright after:shadow-glow-primary-sm`)
+const PROGRESS_FILL_CLASS = defineClassNames(`absolute inset-y-0 left-0 rounded-full bg-primary ${FACE_LIGHT_CLASS} shadow-[inset_0_-3px_0_var(--color-primary-deep),inset_0_1.5px_0_rgb(255_255_255/0.55)] transition-[width] duration-[600ms] ease-out-soft motion-reduce:transition-none before:absolute before:inset-x-2 before:top-[3px] before:h-[3px] before:rounded-full before:bg-shine after:absolute after:top-1/2 after:right-1 after:size-2.5 after:-translate-y-1/2 after:rounded-full after:bg-primary-bright after:shadow-glow-primary-sm`)
 
 /**
  * 進みのバーの右端の札。着くまでは灰色の星、着いたら黄緑に灯る
@@ -195,7 +196,10 @@ function ProgressSample() {
     <div className="grid gap-4">
       <div className="isolate flex items-center gap-3">
         <div aria-label="ユニットの進み" aria-valuemax={100} aria-valuemin={0} aria-valuenow={percent} className={PROGRESS_TRACK_CLASS} role="progressbar">
-          <span className={PROGRESS_FILL_CLASS} style={{ width: `${percent}%` }} />
+          {/**
+            * 幅が 0 でも先の端の光（after）は溝の左に出るので、0 のときは棒ごと見せない
+            */}
+          <span className={`${PROGRESS_FILL_CLASS} ${percent === 0 ? "opacity-0" : ""}`} style={{ width: `${percent}%` }} />
         </div>
         <span className={`${PROGRESS_GOAL_CLASS} ${PROGRESS_GOAL_STATE_CLASS[isDone ? "done" : "waiting"]}`}>
           <PathTileIcon className="size-5" name="star" />
