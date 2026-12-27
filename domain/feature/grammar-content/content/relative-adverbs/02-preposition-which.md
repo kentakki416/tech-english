@@ -75,7 +75,7 @@ exercises:
     sentence: "Set the URL of the proxy ____ which requests are forwarded."
     accepted: ["to"]
     hint_ja: "「in which は、where と同じ働き」の手順のとおり、`which` に前の名詞を入れ、前置詞ごと `requests are forwarded` の後ろに戻した文を考える。リクエストがその名詞に対してどう動くかを見る。"
-    explanation_ja: "which に前の the proxy を入れて戻すと、requests are forwarded to the proxy（リクエストがそのプロキシへ転送される）。forward（転送する）の行き先は to で表す。the proxy to which requests are forwarded で「リクエストの転送先のプロキシ」。"
+    explanation_ja: "which に前の the proxy を入れて戻すと、requests are forwarded to the proxy（リクエストがそのプロキシへ転送される）。forward（転送する）の行き先は to で表す。the proxy to which requests are forwarded で「リクエストの転送先のプロキシ」。through を入れた the proxy through which requests are forwarded（そのプロキシを経由して転送される）も英語として成り立つが、プロキシは経由する所になり、転送先ではなくなる。この問いは「転送先」なので to。"
     mistake_ja: "「プロキシで転送される」と読んで by や at を入れやすい。前置詞は戻した文で決まり、転送の行き先なら to。"
   - key: hooks-in-order
     type: reorder
