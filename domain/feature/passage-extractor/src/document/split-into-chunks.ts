@@ -119,7 +119,10 @@ const buildChunkTitle = (unit: Unit, firstHeadingText: string | undefined, docum
  */
 const buildChunk = (unit: Unit, documentTitle: string): PassageChunk => {
   const blocks = unit.blocks.map(convertToPassageBlock)
-  const firstHeading = blocks.find((block) => block.type === "heading")
+  /**
+   * 項目の見出し（「Details」など）は同じ文書に何度も出て、題にすると同じ題の塊が並ぶため、題に使わない
+   */
+  const firstHeading = unit.blocks.find((block) => block.type === "heading" && block.isListItemLabel !== true)
   return {
     blocks,
     contentHash: calculateContentHash(blocks),

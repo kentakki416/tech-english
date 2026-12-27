@@ -6,9 +6,10 @@ import type { ConvertedBlock, DocumentBlock } from "./convert-mdast-to-blocks"
 const DANGLING_COLON_PATTERN = /(?<!:[\w+-]+):$/
 
 /**
- * 文の区切り。「.」「!」「?」（後ろの引用符・括弧を含む）の後ろの空白で、次の文が大文字・数字・引用符・括弧・インラインコードで始まるもの
+ * 文の区切り。「.」「!」「?」（後ろの引用符・括弧を含む）の後ろの空白で、次の文が大文字・数字・引用符・括弧・インラインコードで始まるもの。
+ * 略語（e.g.・i.e.・etc.・vs.・cf.）の後ろでは区切らない
  */
-const SENTENCE_BOUNDARY_PATTERN = /(?<=[.!?]["'”’)\]]*)\s+(?=["'“‘(`[]?[A-Z0-9])/
+const SENTENCE_BOUNDARY_PATTERN = /(?<=[.!?]["'”’)\]]*)(?<!\b(?:[Ee]\.g|[Ii]\.e|etc|vs|cf)\.)\s+(?=["'“‘(`[]?[A-Z0-9])/
 
 /**
  * テキストを文に分ける

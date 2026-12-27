@@ -385,6 +385,12 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "The tool reads the config first.", type: "paragraph" }])
     })
 
+    it("略語（e.g.・i.e.）の後ろでは文を区切らず、最後の文をまるごと落とす", () => {
+      const blocks = convertMarkdown("The tool reads the config first. Use a bundler (e.g. Vite) or a runner (i.e. Vitest) like this:\n\n![output](/output.png)\n")
+
+      expect(blocks).toEqual([{ text: "The tool reads the config first.", type: "paragraph" }])
+    })
+
     it("文書の最後の「:」で終わる段落は落とす", () => {
       expect(convertMarkdown("Keep this sentence.\n\nRun this command:\n")).toEqual([{ text: "Keep this sentence.", type: "paragraph" }])
     })
