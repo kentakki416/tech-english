@@ -1,3 +1,4 @@
+import type { PassageBlock } from "../types/passage"
 import type { ExtractedSentence } from "../types/sentence"
 
 /**
@@ -39,6 +40,34 @@ const findSentenceEnds = (text: string): number[] => {
     .map((match) => match.index + 1)
     .filter((end) => !codeRanges.some((range) => range.start < end && end <= range.end))
     .filter((end) => !ABBREVIATIONS.some((abbreviation) => text.slice(0, end).toLowerCase().endsWith(abbreviation)))
+}
+
+/**
+ * 英単語（英数字の並び。don't のように間のアポストロフィは含める）
+ */
+const ENGLISH_WORD_PATTERN = /[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*/g
+
+/**
+ * 文の英単語の数を数える。インラインコードは中身によらず 1 語と数える
+ */
+const countSentenceWords = (sentence: string): number =>
+  (sentence.replace(INLINE_CODE_PATTERN, " code ").match(ENGLISH_WORD_PATTERN) ?? []).length
+
+/**
+ * 本文の文の平均の長さ（1 文あたりの英単語の数。小数第 1 位に丸める）を求める。
+ * 段落・箇条書き・引用の文を数え、見出しと code は数えない。英単語のある文が無ければ 0
+ */
+export const calculateAverageSentenceLength = (blocks: Pick<PassageBlock, "text" | "type">[]): number => {
+  const sentenceLengths = blocks
+    .filter((block) => block.type !== "heading" && block.type !== "code")
+    .flatMap((block) => {
+      const sentenceStarts = [0, ...findSentenceEnds(block.text)]
+      return sentenceStarts.map((start, index) => countSentenceWords(block.text.slice(start, sentenceStarts[index + 1])))
+    })
+    .filter((wordCount) => wordCount > 0)
+  if (sentenceLengths.length === 0) return 0
+  const totalWords = sentenceLengths.reduce((sum, wordCount) => sum + wordCount, 0)
+  return Math.round((totalWords / sentenceLengths.length) * 10) / 10
 }
 
 /**
