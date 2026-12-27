@@ -54,8 +54,8 @@ exercises:
     choices: ["which", "in that", "what", "in which"]
     answer: 3
     hint_ja: "空所の後ろの `the results are saved` に欠けがあるかを見る。そのうえで、前置詞の後ろに置ける語を、本文の注意書きで確かめる。"
-    explanation_ja: "空所の後ろの the results are saved（結果が保存される）は欠けの無い文で、欠けているのは「どこに」。in which（その表の中に）でつなぎ、戻すと the results are saved in the table になる。The table in which the results are saved で「結果を保存する表」。「in that」は、前置詞の後ろに that を置かないので使えない。「which」だけでは、the results are saved に which の入る場所が無い。「what」は前に名詞を置かずに使う語。"
-    mistake_ja: "第 10 章で that と which をほぼ同じに使えたので、in which を in that にしてもよいと思いやすい。前置詞の後ろには which を置き、that は置かない。"
+    explanation_ja: "空所の後ろの the results are saved（結果が保存される）は欠けの無い文で、欠けているのは「どこに」。in which（その表の中に）でつなぎ、戻すと the results are saved in the table になる。The table in which the results are saved で「結果を保存する表」。「in that」は、名詞の後ろで説明を始める形としては使えない（前置詞の後ろに、名詞を説明する that は置かない）。「which」だけでは、the results are saved に which の入る場所が無い。「what」は前に名詞を置かずに使う語。"
+    mistake_ja: "第 10 章で that と which をほぼ同じに使えたので、in which を in that にしてもよいと思いやすい。前置詞の後ろには which を置き、名詞を説明する that は置かない。"
   - key: reason-why-job
     type: choice
     source: chat
@@ -123,7 +123,7 @@ exercises:
 `the order`（順）・`the rate`（速さ・頻度）は場所ではないので、`where` に言い換えられない。`where` にできるのは、`in which` などが「そこで・その中で・その場合に」を表すときだけ。
 
 :::note{tone="pitfall"}
-前置詞の後ろには `that` を置かない。`the directory in that the logs are stored` とは書かず、`in which` にする。前置詞 + `which` の `which` も省けない（省くときは、11-3 のように前置詞を後ろに残す）。
+前置詞の後ろには、名詞を説明する `that` を置かない。`the directory in that the logs are stored` とは書かず、`in which` にする。前置詞 + `which` の `which` も省けない（省くときは、11-3 のように前置詞を後ろに残す）。
 :::
 
 ## why と how：「理由」と「やり方」の説明
