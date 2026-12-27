@@ -73,7 +73,7 @@ exercises:
   - key: format-in-which
     type: fill_blank
     source: api_reference
-    prompt_ja: "空所に入る 1 語（前置詞）を入れてください。"
+    prompt_ja: "「日付を表示する形式を指定してください。」という意味になるように、空所に 1 語（前置詞）を入れてください。"
     sentence: "Specify the format ____ which dates are displayed."
     accepted: ["in"]
     explanation_ja: "which に前の the format を入れて戻すと、dates are displayed in the format（日付がその形式で表示される）。形式は in と組む（in JSON format のように）。the format in which dates are displayed で「日付を表示する形式」。"
