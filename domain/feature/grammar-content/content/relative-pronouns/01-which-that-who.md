@@ -115,7 +115,7 @@ exercises:
 1. 名詞のすぐ後ろの `which` / `that` / `who` を見つける
 2. そこから説明が始まる。説明の中にも動詞がある（図の `generates`）
 3. 主語を説明しているときは、説明は文の本体の動詞の手前で終わる。`(that generates the client)` とくくると、`The script runs before each build.` が残る
-4. 文の最後の名詞を説明しているときは、文の終わりまでが説明（`Pass a function that returns the initial value.`）
+4. 本体の動詞より後ろの名詞（「何を」など）を説明しているときは、多くは文の終わりまでが説明（`Pass a function that returns the initial value.`）。ただし `Copy the files that start with a dot to the backup folder.` の `to the backup folder` のように、本体の動詞（`Copy`）につながる語が後ろに来ることもある
 
 ::example{#script-which-generates}
 
