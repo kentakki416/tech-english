@@ -557,6 +557,49 @@ describe("LearningRecordRepository の XP の元の数", () => {
     })
   })
 
+  describe("countXpActivitiesUntil", () => {
+    const UNTIL = parseIsoDate("2026-10-07T05:00:00.000Z")
+    const BEFORE_UNTIL = parseIsoDate("2026-10-07T04:00:00.000Z")
+    const AFTER_UNTIL = parseIsoDate("2026-10-07T05:00:00.001Z")
+
+    describe("正常系", () => {
+      it("提出・単語帳の答え・節の完了・章末テストの採点を、時刻がちょうど until のものまで数え、後のものを数えない（境界値）", async () => {
+        const passage = await insertPassageWithQuestions()
+        const otherPassage = await insertPassageWithQuestions("Pod Lifecycle")
+        const user = await insertAttemptUser()
+        const base = { passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id }
+        await createSubmittedAttempt({ ...base, correctness: [true, true, false], submittedAt: BEFORE_UNTIL })
+        await createSubmittedAttempt({ ...base, correctness: [true, true, true], submittedAt: UNTIL })
+        await createSubmittedAttempt({ ...base, correctness: [true, true, true], passageId: otherPassage.id, questionIds: otherPassage.questionIds, submittedAt: AFTER_UNTIL })
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-07", createdAt: UNTIL })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-07", createdAt: AFTER_UNTIL })
+        await insertGrammarProgress(user.id, { completedActivityId: 1, completedAt: UNTIL, completedStudyDate: "2026-10-07", correctCount: 3, sectionKey: "alpha.one" })
+        await insertGrammarProgress(user.id, { completedActivityId: 2, completedAt: AFTER_UNTIL, completedStudyDate: "2026-10-07", correctCount: 2, sectionKey: "alpha.two" })
+        await insertGrammarActivity(user.id, { correctCount: 5, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: UNTIL })
+        await insertGrammarActivity(user.id, { correctCount: 8, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: AFTER_UNTIL })
+
+        expect(await learningRecordRepository.countXpActivitiesUntil(user.id, UNTIL, { fromPrimary: true })).toEqual({
+          grammarSections: { completedCount: 1, firstCorrectCount: 3 },
+          grammarTests: { completedCount: 1, gainedCorrectCount: 5 },
+          readingFirstSubmissions: { correctCount: 2, submissionCount: 1 },
+          readingRepeatSubmissions: { correctCount: 3, submissionCount: 1 },
+          vocabularyReviewCount: 1,
+        })
+      })
+    })
+
+    describe("異常系", () => {
+      it("until より前に記録が無ければ全部 0", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", submittedAt: AFTER_UNTIL, userId: user.id })
+
+        expect(await learningRecordRepository.countXpActivitiesUntil(user.id, UNTIL)).toEqual(ZERO_COUNTS)
+      })
+    })
+  })
+
   describe("findReadingSubmissionFacts", () => {
     describe("正常系", () => {
       it("問題の最初の提出は初めて、後の提出は初めてでない。正解の数・学習した日・提出の時刻を返す", async () => {

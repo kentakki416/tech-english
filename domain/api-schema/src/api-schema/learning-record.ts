@@ -189,6 +189,18 @@ export const getUserStatsResponseSchema = z.object({
    * this_week は study_date が今週（月曜〜日曜）の活動の XP、total は全期間の XP
    */
   xp: z.object({
+    /**
+     * total から決めたレベル。current は 1 から、progress_xp は今のレベルに届いてから貯めた XP、remaining_xp は次のレベルまでの XP。
+     * api はいつも値を返す。web・mobile を api より先に出しても読めるように、この項目の無い（古い api の）返事は null として読む
+     */
+    level: z
+      .object({
+        current: z.number().int(),
+        progress_xp: z.number().int(),
+        remaining_xp: z.number().int(),
+      })
+      .nullable()
+      .default(null),
     this_week: z.number().int(),
     total: z.number().int(),
   }),

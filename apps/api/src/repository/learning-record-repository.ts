@@ -138,6 +138,11 @@ export interface LearningRecordRepository {
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
   /**
+   * countXpActivities と同じ数え方で、until 以前（until ちょうどを含む）の XP の元になる活動を全期間から数える。
+   * 比べる時刻は、読解は submitted_at、単語帳の答えは created_at、文法の節は完了の時刻（completed_at）、章末テストは採点の created_at
+   */
+  countXpActivitiesUntil(userId: number, until: Date, options?: ReadOptions): Promise<XpActivityCounts>
+  /**
    * countXpActivities と同じ数え方で、range（from と to を含む）の XP の元になる活動を日ごとに数え、活動のある日だけを日付の昇順で返す。
    * 日は、読解と単語帳と章末テストは study_date、文法の節は完了した日（completed_study_date）
    */
@@ -173,7 +178,7 @@ export interface LearningRecordRepository {
   /**
    * ユーザーが学習パスで埋めたマス（マスのキーと埋めた日時）を全部返す。順は決めない
    */
-  findPathCompletions(userId: number): Promise<PathCompletion[]>
+  findPathCompletions(userId: number, options?: ReadOptions): Promise<PathCompletion[]>
   /**
    * 提出した挑戦の正答数・学習した日・提出日時と、その問題の初めての提出かを返す。同じ問題のそれより (submitted_at, id) が前の提出が無ければ初めて（countXpActivities と同じ順）。
    * 提出済みでない・他のユーザーの挑戦なら null

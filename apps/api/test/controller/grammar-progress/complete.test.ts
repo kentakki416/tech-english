@@ -78,6 +78,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
       expect(res.body).toEqual({
         is_first_completion: true,
         rewards: {
+          level_up: null,
           path: { completed_tiles: [ALPHA_ONE_TILE] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
           weekly_mission: null,
@@ -136,7 +137,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
       expect(second.body.rewards.path).toEqual({ completed_tiles: [ALPHA_ONE_TILE] })
       expect(await countActivities(user.id, "complete")).toBe(1)
       expect(after.completedAt).toEqual(before.completedAt)
-      expect(stats.body.xp).toEqual({ this_week: 11, total: 11 })
+      expect(stats.body.xp).toEqual({ level: { current: 1, progress_xp: 11, remaining_xp: 9 }, this_week: 11, total: 11 })
       expect(await selectPathRows(user.id)).toHaveLength(1)
       expect((await fetchLearningPath(token)).body.pending_celebration_tile_keys).toEqual(["alpha.one"])
     })

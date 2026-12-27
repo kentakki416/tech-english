@@ -35,6 +35,7 @@ export {
 } from "./const/grammar"
 export { MAX_SERIAL_ID } from "./const/id"
 export { PATH_TILE_KINDS, PATH_TILE_STATES } from "./const/learning-path"
+export { LEVEL_START_XP_TABLE, LEVEL_STEP_XP_GROWTH_BEYOND_TABLE } from "./const/level"
 export {
   CHUNK_REJECT_REASONS,
   PASSAGE_BLOCK_TYPES,
@@ -160,6 +161,7 @@ export {
   listRecentWeeks,
   summarizeReadingMastery,
 } from "./rules/learning-record"
+export { calculateLevelProgress, findLevelStartXp, findLevelUp } from "./rules/level"
 export {
   calculateQuestionCount,
   calculateTimeLimitSeconds,
@@ -337,6 +339,7 @@ export type {
   PathUnitForecast,
   PathUnitProgress,
 } from "./types/learning-path"
+export type { LevelProgress } from "./types/level"
 export type { Memo } from "./types/memo"
 export type {
   ChunkRejectReason,

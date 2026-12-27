@@ -63,7 +63,7 @@ const STATS = {
   weakest_question_type: null,
   weekly_mission: null,
   weekly_plan: null,
-  xp: { this_week: 0, total: 0 },
+  xp: { level: { current: 1, progress_xp: 0, remaining_xp: 20 }, this_week: 0, total: 0 },
 } satisfies GetUserStatsResponse
 
 const PATH = {

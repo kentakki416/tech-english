@@ -1,0 +1,15 @@
+key: gerunds
+title: 動名詞と -ing の見分け
+description: "`Using a cache is ...` / `avoid using` / `by using`。-ing が名詞（〜すること）・名詞の説明・進行形のどれかを、直前の語で見分ける"
+required_plan: pro
+goals_ja:
+  - 文の頭の -ing のかたまり（Running the tests takes ...）を「〜すること」とくくって主語と読み、かたまりを 1 つのこととして動詞の -s・is で受けられる
+  - avoid / consider / recommend / finish / stop / keep の後ろの -ing を「〜することを」と読み、to を続ける動詞（第 12 章）と書き分けられる。try と stop は -ing と to で意味が変わることが分かる
+  - before / after / by / without / instead of / for の後ろの -ing を読み、by + -ing（〜することで）を受動態の by（する側）と取り違えない
+  - -ing の直前（be 動詞・名詞・文の頭・動詞・前置詞）を見て、進行形・名詞の説明（第 9 章）・名詞（〜すること）のどれかを決められる
+  - 名詞の前の 1 語の -ing が、「〜している（名詞）」（failing tests）か「〜の・〜するための（名詞）」（a parsing error）かを見分けられる
+sections:
+  - gerunds.subject-and-object
+  - gerunds.after-prepositions
+  - gerunds.tell-apart
+  - gerunds.practice

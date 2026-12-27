@@ -85,6 +85,7 @@ describe("getGrammarPathActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [buildTile("alpha.one", "alpha.one の名前")] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -142,6 +143,7 @@ describe("getGrammarPathActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", { isUnitCompleted: true })] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -252,6 +254,47 @@ describe("getGrammarPathActivityRewards", () => {
       const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
+    })
+
+    it("ユニットの完了の XP を足して境目をまたいだら、上がった先のレベル（2 つ上がったら上の方）を返す", async () => {
+      const completions = [
+        buildCompletion("alpha.one", 10, EARLIER, 1),
+        buildCompletion("alpha.two", 11, EARLIER, 2),
+        buildCompletion("alpha.test", 41, ACTIVITY_AT, 3),
+      ]
+      const repo = setup(completions)
+      repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue({
+        activityId: 41,
+        completedCorrectCount: null,
+        kind: "test",
+        sectionKey: "alpha.test",
+        studyDate: TODAY,
+        createdAt: ACTIVITY_AT,
+      })
+      repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue({
+        activityId: 41,
+        correctCount: 3,
+        isFirstSubmission: true,
+        previousBestCorrectCount: null,
+        studyDate: TODAY,
+        createdAt: ACTIVITY_AT,
+      })
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue({
+        grammarSections: { completedCount: 2, firstCorrectCount: 4 },
+        grammarTests: { completedCount: 1, gainedCorrectCount: 3 },
+        readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+        readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+        vocabularyReviewCount: 0,
+      })
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue(completions)
+
+      const result = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
+
+      /**
+       * 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 3）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）で、2 つ上がる
+       */
+      expect(result.ok && result.value).toMatchObject({ levelUp: 3, xp: { earned: 36 } })
+      expect(repo.learningRecordRepository.countXpActivitiesUntil).toHaveBeenCalledWith(USER.id, ACTIVITY_AT, { fromPrimary: true })
     })
   })
 

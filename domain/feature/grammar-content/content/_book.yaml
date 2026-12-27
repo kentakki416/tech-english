@@ -16,6 +16,7 @@ parts:
       - relative-pronouns
       - relative-adverbs
       - to-infinitive
+      - gerunds
       - noun-compounds
     key: modifiers
     level: intermediate
