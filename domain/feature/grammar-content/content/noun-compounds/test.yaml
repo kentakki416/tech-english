@@ -11,7 +11,7 @@ exercises:
     sentence: "The payment service error log is rotated every day."
     choices: ["service", "error", "log", "payment"]
     answer: 2
-    explanation_ja: "名詞の重なり The payment service error log の中心は、最後の log（ログ）。右から「何のログ？」→ error（エラーの）、「何のエラー？」→ service（サービスの）、「何のサービス？」→ payment（決済の）とさかのぼり、「決済サービスのエラーログ」。動詞が単数の is rotated（ローテーションされる）なのも、中心が log だから。「payment」「service」「error」は、どれも log の前に重ねた説明の名詞。"
+    explanation_ja: "名詞の重なり The payment service error log は、知っている組の payment service（決済サービス）と error log（エラーログ）をまとめると読みやすい。中心は最後の log（ログ）で、「決済サービスのエラーログ」。動詞が単数の is rotated（ローテーションされる）なのも、中心が log だから。「payment」「service」「error」は、どれも log の前に重ねた説明の名詞。"
     mistake_ja: "先頭の payment や、意味の重い service を中心と読みやすい。名詞が重なったら、中心は最後の名詞。"
   - key: ten-mb-limit
     type: choice
