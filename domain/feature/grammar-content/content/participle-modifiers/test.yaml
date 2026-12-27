@@ -1,0 +1,98 @@
+key: participle-modifiers.test
+title: 章末テスト：後ろから説明する分詞
+minutes: 10
+status: draft
+exercises:
+  - key: bot-messages
+    type: choice
+    source: docs
+    context_ja: チャットのツールの説明
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Messages ____ by the bot are marked with a gray label."
+    choices: ["sending", "sent", "send", "are sent"]
+    answer: 1
+    explanation_ja: "メッセージはボットに「送られた」側で、後ろに by the bot（する側）が続くので、過去分詞の sent。Messages sent by the bot（ボットが送ったメッセージ）が主語のかたまりで、文の動詞は are marked（印が付けられる）。「sending」はメッセージが送る側になる。「send」と「are sent」は時制を持つ動詞の形で、文の動詞 are marked と並んで文にならない。"
+    mistake_ja: "「ボットが送った」の「送った」から、メッセージを送る動作だと考えて sending を選びやすい。メッセージは送られる側で、後ろに by ~ があるので過去分詞の sent。"
+  - key: admin-commands
+    type: choice
+    source: docs
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The commands listed in this section require admin rights."
+    choices:
+      - "この節を一覧にしたコマンドには、管理者の権限が要る"
+      - "コマンドはこの節に挙げられ、管理者の権限を求めた"
+      - "管理者の権限が要るコマンドを、この節にこれから挙げる"
+      - "この節に挙げたコマンドには、管理者の権限が要る"
+    answer: 3
+    explanation_ja: "listed in this section（この節に挙げられた）が The commands を後ろから説明していて、文の動詞は require（〜が要る）。「この節を一覧にしたコマンド」はコマンドが一覧にする側で、受ける側を表す過去分詞の読み方と合わない。「コマンドはこの節に挙げられ、管理者の権限を求めた」は listed を文の動詞と読み、require も過去にしている。「この節にこれから挙げる」は、listed（挙げられた）の意味と合わない。"
+    mistake_ja: "listed を「挙げた」と文の動詞に読みやすい。後ろに require があるので、listed in this section は commands の説明。"
+  - key: tonight-jobs
+    type: choice
+    source: cli
+    context_ja: ジョブの一覧のコマンドの出力
+    prompt_ja: "次の文の動詞（文の本体の、時制を持つ動詞）はどれですか。"
+    sentence: "The jobs scheduled for tonight include a task cleaning old logs."
+    choices: ["include", "scheduled", "cleaning", "tonight"]
+    answer: 0
+    explanation_ja: "scheduled for tonight（今夜に予定された）が The jobs を、cleaning old logs（古いログを片付ける）が a task を後ろから説明している。くくると The jobs (scheduled for tonight) include a task (cleaning old logs). で、外に残る動詞は include（含む）。scheduled も cleaning も名詞の説明の中の語で、時制を持たない。tonight は時を表す語。"
+    mistake_ja: "最初の -ed の scheduled を文の動詞だと思いやすい。名詞の後ろの過去分詞の後ろに、もう 1 つ動詞（include）があれば、そちらが文の動詞。"
+  - key: approval-list
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The list of users waiting for approval ____ updated every hour."
+    choices: ["are", "be", "is", "being"]
+    answer: 2
+    explanation_ja: "主語の中心は list（一覧）で、of users（ユーザーの）が list を、waiting for approval（承認を待っている）が users を後ろから説明している。中心の list は 1 つなので、be 動詞は is。is updated（更新される）で受動態になる。「are」はすぐ前の複数の users に合わせた誤り。「be」と「being」は時制を持たないので、文の動詞にならない。"
+    mistake_ja: "複数の users に合わせて are を選びやすい。of や分詞のかたまりの中の名詞は、主語の中心ではない。"
+  - key: deployed-last-night
+    type: choice
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "この文の deployed は、どんな働きをしていますか。"
+    sentence: "The version deployed last night has a bug."
+    choices:
+      - "文の動詞（過去形）で、「デプロイした」という意味"
+      - "be 動詞を省いた受動態の文の動詞で、「デプロイされた」という意味"
+      - "前の名詞 version を説明していて、「昨夜デプロイされた（版）」という意味"
+      - "後ろの last night を説明している"
+    answer: 2
+    explanation_ja: "deployed の後ろに「何を」が無く、last night（昨夜）が続き、その後ろに文の動詞 has がある。だから deployed last night は The version を説明する過去分詞のかたまりで、文は「昨夜デプロイした版にバグがある」。文の動詞が has なので、deployed は文の動詞（過去形）ではない。be 動詞を省いた文（Version 2.4 deployed. など）は後ろに文の動詞が無いときの読み方で、この文には has がある。last night は deployed に付く時の飾りで、deployed が last night を説明しているのではない。"
+    mistake_ja: "-ed の語を見ると、文の動詞か、6-4 の be 動詞を省いた受動態だと考えやすい。後ろに文の動詞があれば、名詞の後ろの過去分詞は名詞の説明。"
+  - key: generated-files
+    type: reorder
+    source: docs
+    context_ja: コマンドの説明
+    prompt_ja: "「このコマンドで作ったファイルは、コミットしないでください。」という意味になるように並べ替えてください。"
+    tokens: ["created", "commit", "Do", "by", "files", "not", "this", "command."]
+    answers:
+      - ["Do", "not", "commit", "files", "created", "by", "this", "command."]
+    explanation_ja: "命令の Do not commit（コミットしない）で始め、何をかを files created by this command（このコマンドで作られたファイル）にする。created は by this command を連れているので files の後ろに置く。"
+    mistake_ja: "日本語の「このコマンドで作った → ファイル」の順につられて、created by this command を files の前に置きやすい。ほかの語を連れた過去分詞は、名詞の後ろ。"
+  - key: error-requests
+    type: reorder
+    source: api_reference
+    prompt_ja: "「エラーを返すリクエストは、ログに残る。」という意味になるように並べ替えてください。"
+    tokens: ["an", "Requests", "logged.", "returning", "are", "error"]
+    answers:
+      - ["Requests", "returning", "an", "error", "are", "logged."]
+    explanation_ja: "Requests returning an error（エラーを返すリクエスト）が主語のかたまり。リクエストはエラーを「返す」側なので -ing の returning で、an error を連れて Requests の後ろに置く。文の動詞は are logged（記録される ＝ ログに残る）。"
+    mistake_ja: "are と returning を続けて Requests are returning an error（リクエストがエラーを返している）と組みたくなるが、それでは logged. の置き場所が無い。文の動詞は are logged で、returning an error は Requests の説明。"
+  - key: reports-before-fix
+    type: fill_blank
+    source: changelog
+    context_ja: リリースノートの注意
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Reports ____ (build) before the fix may show wrong totals."
+    accepted: ["built"]
+    explanation_ja: "レポートは修正の前に「作られた」側で、文の動詞は後ろの may show（〜を出すかもしれない）。だから空所は名詞の説明で、build の過去分詞 built。Reports built before the fix（修正の前に作ったレポート）が主語のかたまり。"
+    mistake_ja: "build の過去分詞を builded としやすい。build は build → built → built と変わる。"
+  - key: old-api-services
+    type: fill_blank
+    source: docs
+    context_ja: 移行の案内
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Any service ____ (depend) on the old API must be updated by March."
+    accepted: ["depending"]
+    explanation_ja: "サービスは古い API に「頼っている」側なので、-ing の depending。Any service depending on the old API（古い API に頼っているサービス）が主語のかたまりで、文の動詞は must be updated（更新されなければならない）。depend on は 7-3 の「組で覚える前置詞」。"
+    mistake_ja: "depended にすると、サービスが頼られる側になり、後ろの on the old API と意味が合わない。サービスが頼る側なので -ing にする。"
