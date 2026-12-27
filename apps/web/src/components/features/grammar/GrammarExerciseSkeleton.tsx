@@ -25,10 +25,10 @@ export function GrammarExerciseSkeleton() {
             {[0, 1, 2, 3].map(index => <Skeleton key={index} className="h-14 w-full" radius="control" />)}
           </div>
         </div>
-        <Skeleton className="mt-5 h-12 w-full sm:w-28" radius="control" />
+        <Skeleton className="mt-5 h-[49px] w-full sm:w-28" radius="control" />
         <Skeleton className="mt-2 h-5 w-40 sm:hidden" />
       </div>
-      <Skeleton className="mt-6 h-[59px] w-full sm:w-48" radius="control" />
+      <Skeleton className="mt-6 h-[60px] w-full sm:w-48" radius="control" />
       <Skeleton className="mt-2 h-5 w-48" />
     </div>
   )

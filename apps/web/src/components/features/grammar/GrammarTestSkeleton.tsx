@@ -30,7 +30,7 @@ export function GrammarTestSkeleton({
             <Skeleton className="h-3.5 w-40" />
           </div>
           <div className="mt-6 flex">
-            <Skeleton className="mb-[5px] h-[54px] w-full sm:w-36" radius="control" />
+            <Skeleton className="mb-[6px] h-[54px] w-full sm:w-36" radius="control" />
           </div>
         </GrammarTestIntroFrame>
       </main>

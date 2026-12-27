@@ -37,7 +37,7 @@ export default function PassagesLoading() {
             </div>
           </div>
         </div>
-        <Skeleton className="mb-1 h-11 w-[149px]" radius="control" />
+        <Skeleton className="mb-[5px] h-11 w-[149px]" radius="control" />
       </div>
       <div className="mt-6 space-y-4 border-b border-line pb-5">
         <div className="flex items-center gap-3">
