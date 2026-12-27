@@ -13,7 +13,7 @@ examples:
   - id: file-named
     source: docs
     context_ja: 環境構築の手順
-    en: "Create a file [[named]] `.env` in the project root."
+    en: "In the project root, create a file [[named]] `.env`."
     ja: "プロジェクトのルートに、`.env` という名前のファイルを作る。"
   - id: options-listed
     source: docs
@@ -117,7 +117,7 @@ exercises:
 ## 読み方：名詞 ← 過去分詞のかたまり
 
 1. 名詞のすぐ後ろに過去分詞があったら、そこから名詞の説明が始まる
-2. 説明は、過去分詞に続く `by ~`・`in ~`・`below` などを含めて、**文の動詞かカンマの手前まで**
+2. 説明は、過去分詞に続く `by ~`・`in ~`・`below` などを含めて、**文の動詞・カンマ・文の終わりの手前まで**
 3. 説明を名詞の前に回して、「〜された（名詞）」「〜した（名詞）」とつなぐ
 
 ::example{#file-named}

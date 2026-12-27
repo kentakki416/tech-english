@@ -98,7 +98,7 @@ exercises:
 
 ::example{#handler-returning}
 
-`a function returning a promise` は「Promise を返す関数」。読み方は 9-1 と同じで、名詞の後ろの -ing から文の動詞かカンマの手前までを説明として、名詞の前に回す。
+`a function returning a promise` は「Promise を返す関数」。読み方は 9-1 と同じで、名詞の後ろの -ing から、文の動詞・カンマ・文の終わりの手前までを説明として、名詞の前に回す。
 
 ## -ed か -ing かは、名詞が「する側」か「される側」か
 
