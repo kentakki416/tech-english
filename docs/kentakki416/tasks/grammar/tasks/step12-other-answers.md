@@ -44,14 +44,14 @@ sequenceDiagram
 - **ほかの答え方**：正しい答えにしなかった候補を、教材の順に並べたもの。選択は空
 - **記録した正誤で分ける**：開き直したときは今の教材で答えを照らし直すので、教材が後から候補を足し外ししても、画面の正誤（`is_correct`）と正しい答えが食い違わないようにする（不正解と出ているのに正しい答えが自分の答え、を起こさない）
 - **推奨で決めたこと**（D270）：(a) 不正解のときも、ほかの答え方を出す (b) 正しい答えには、学習者が打った文字ではなく合った候補の文字を出す (c) 既存の `correct_answer` の意味を変える（古い web が新しい api を読んでも、正解した人に自分の合わせた答えが出る）。`other_answers` は `.default([])` で、古い api の返事は空として読む
-- **web で出す所**：正誤の帯（`ExerciseResultDetails`。確認問題と章末テストの結果の両方が使う）、読み上げ（`ExerciseView` の `role="status"`）、開き直した節の「答えた問題」の一覧（`AnsweredExerciseList`）。候補が 2 つ以上なら「・」でつなぐ。正誤の色・記号と文言の形は変えない
+- **web で出す所**：正誤の帯（`ExerciseResultDetails`。確認問題と章末テストの結果の両方が使う）、読み上げ（`ExerciseView` の `role="status"`）、開き直した節の「答えた問題」の一覧（`AnsweredExerciseList`）。ほかの答え方が 2 つ以上なら、画面では前後に空白を入れた「 ／ 」で区切り（穴埋めも並べ替えも同じ。並べ替えの文を「・」でつなぐと文の切れ目が読めないため。#409 の相互レビューの imo-1 で統括が決めた）、読み上げは「・」でつなぐ。正誤の色・記号と文言の形は変えない
 
 ## 対応内容
 
 1. domain：`GrammarGradeResult` の `graded` に `matchedCandidateIndex: number | null` を足し、`resolveGrammarCorrectAnswers` と型 `GrammarCorrectAnswers` を足す。`findGrammarCorrectAnswer` は使う所が無くなるので消す
 2. api-schema：`other_answers` を足す
 3. api：mapper の `convertGrammarAnswerResultToResponse` を `{ answer, exercise, isCorrect }` を受ける形にし、4 か所から呼ぶ。節の答えの view に答えを足す
-4. web：`describeOtherGrammarAnswers`（ほかの答え方を「・」でつないだ文、無ければ null）と `describeAnswerResultAnnouncement`（読み上げの文）を `exercise-text.ts` に置き、3 つの部品から使う
+4. web：`describeOtherGrammarAnswers`（ほかの答え方を「 ／ 」で区切った文、無ければ null）と `describeAnswerResultAnnouncement`（読み上げの文）を `exercise-text.ts` に置き、3 つの部品から使う
 
 ## 動作確認
 
