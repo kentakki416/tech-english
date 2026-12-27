@@ -13,7 +13,7 @@ examples:
   - id: tried-to-reproduce
     source: chat
     en: "I [[tried to reproduce]] the bug [[to confirm that the fix works]], and it no longer happens."
-    ja: "修正が効いているかを確かめるためにバグを再現しようとしたところ、もう起きなくなっていた。"
+    ja: "修正が効いていることを確かめるためにバグを再現しようとしたところ、もう起きなくなっていた。"
   - id: set-timeout
     source: docs
     en: "Set the timeout to 60 seconds [[to give slow clients more time]]."
