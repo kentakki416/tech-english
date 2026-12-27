@@ -39,5 +39,21 @@ describe("Panel", () => {
       expect(panel.className).toContain("shadow-slab")
       expect(panel.className).not.toContain("shadow-card")
     })
+
+    it("padding を渡さなければ、四方に同じ内側の余白を取る", () => {
+      render(<Panel aria-label="設定">中身</Panel>)
+
+      const panelClasses = screen.getByRole("region", { name: "設定" }).className.split(" ")
+      expect(panelClasses).toContain("p-5")
+      expect(panelClasses).not.toContain("py-3.5")
+    })
+
+    it("padding に compact を渡すと、横の余白はそのままで縦の余白だけを詰める", () => {
+      render(<Panel aria-label="次の 1 マス" padding="compact" variant="slab">中身</Panel>)
+
+      const panelClasses = screen.getByRole("region", { name: "次の 1 マス" }).className.split(" ")
+      expect(panelClasses).toEqual(expect.arrayContaining(["px-5", "py-3.5"]))
+      expect(panelClasses).not.toContain("p-5")
+    })
   })
 })

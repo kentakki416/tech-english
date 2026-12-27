@@ -135,10 +135,11 @@
   --color-tile-current-top: #34375a;
   --color-tile-current-wall: #202238;
   /**
-   * 学習パスのユニットの見出しの帯（藍のグラデーション）と、マスに立つルミの影。帯の地に黄緑は使わない
+   * 学習パスのユニットの見出しの帯（藍のグラデーションと、藤色の縁を地に重ねた色の厚み）と、マスに立つルミの影。帯の地に黄緑は使わない
    */
   --color-unit-band-from: #2b2d5c;
   --color-unit-band-to: #22244a;
+  --color-unit-band-wall: color-mix(in srgb, var(--color-select) 25%, var(--color-canvas));
   --color-lumi-shadow: rgb(5 6 15 / 0.38);
 
   /**
@@ -163,9 +164,9 @@
   --shadow-pressable-pressed: inset 0 1.5px 0 var(--rim), inset 0 2px 6px rgb(0 0 0 / 0.22), 0 0 0 var(--wall), 0 3px 6px -2px rgb(0 0 0 / 0.75);
   /**
    * 押せないが立体に見せる札。面は平らで、下に枠と同じ色（line）の 4px の厚みと、遠くへ柔らかく落ちる影。
-   * 厚みを地（canvas）より暗くすると地と見分けられないので、枠の色にして地から浮かせる
+   * 厚みを地（canvas）より暗くすると地と見分けられないので、枠の色にして地から浮かせる。枠の色が違う札は、要素に置いた --slab-wall で厚みの色を替える
    */
-  --shadow-slab: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 4px 0 var(--color-line), 0 22px 28px -14px rgb(0 0 0 / 0.85);
+  --shadow-slab: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 4px 0 var(--slab-wall, var(--color-line)), 0 22px 28px -14px rgb(0 0 0 / 0.85);
 
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
