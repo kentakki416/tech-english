@@ -5,6 +5,7 @@ import { LUMI_POSES } from "@/components/ui/lumi-poses"
 import { Panel } from "@/components/ui/Panel"
 import { defineClassNames } from "@/libs/class-names"
 
+import { buildEvolutionProposalAnchorId, EVOLUTION_PROPOSALS } from "./CharacterEvolutionGallery"
 import { buildCharacterProposalAnchorId, CHARACTER_PROPOSAL_GALLERY_ID, CHARACTER_PROPOSALS } from "./CharacterProposalGallery"
 import { EFFECT_SAMPLES } from "./effect-samples"
 import { buildEffectAnchorId, EFFECT_GALLERY_ID } from "./EffectGallery"
@@ -22,7 +23,10 @@ const TOC_SECTIONS = [
   {
     id: CHARACTER_PROPOSAL_GALLERY_ID,
     isCodeLabel: false,
-    items: CHARACTER_PROPOSALS.map(proposal => ({ anchorId: buildCharacterProposalAnchorId(proposal.id), label: proposal.name })),
+    items: [
+      ...CHARACTER_PROPOSALS.map(proposal => ({ anchorId: buildCharacterProposalAnchorId(proposal.id), label: proposal.name })),
+      ...EVOLUTION_PROPOSALS.map(proposal => ({ anchorId: buildEvolutionProposalAnchorId(proposal.id), label: proposal.name })),
+    ],
     title: "キャラクターの案",
   },
   {

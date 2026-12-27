@@ -1,12 +1,13 @@
 "use client"
 
-import Image, { getImageProps } from "next/image"
 import { useState } from "react"
 
-import { useIsCharacterMotionStopped } from "@/components/ui/character-motion"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+
+import { CharacterEvolutionGallery } from "./CharacterEvolutionGallery"
+import { CharacterSampleImage } from "./CharacterSampleImage"
 
 const SIZE_OPTIONS = [
   { label: "48px", value: "48" },
@@ -59,44 +60,15 @@ export const CHARACTER_PROPOSAL_GALLERY_ID = "character-proposals"
  */
 export const buildCharacterProposalAnchorId = (id: ProposalId): string => `character-proposal-${id}`
 
-const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)"
-
 /**
- * 案の pose の静止画（SVG）の URL を返す
- */
-const buildProposalStillSrc = (id: ProposalId, pose: ProposalPose): string => `/characters/proposals/${id}/${id}-${pose}.svg`
-
-/**
- * 案の pose の動く版（SVG の中の CSS で動く）の URL を返す
- */
-const buildProposalMotionSrc = (id: ProposalId, pose: ProposalPose): string => `/characters/proposals/${id}/${id}-${pose}-motion.svg`
-
-/**
- * キャラクターの案 id の pose の絵を size の大きさで描く。isAnimated なら動く版を出し、OS の動きを減らす設定がオンなら静止画に替える。設定の「キャラクターの動きを止める」がオンなら、isAnimated に関わらず静止画にする
+ * キャラクターの案 id の pose の絵を size の大きさで描く。isAnimated なら動く版を出す（動きを止める設定に従う）
  */
 function ProposalImage({ id, isAnimated = true, pose, size }: { id: ProposalId, isAnimated?: boolean, pose: ProposalPose, size: number }) {
-  const isCharacterMotionStopped = useIsCharacterMotionStopped()
-  const imageProps = {
-    className: "shrink-0 select-none",
-    draggable: false,
-    height: size,
-    unoptimized: true,
-    width: size,
-  } as const
-
-  if (!isAnimated || isCharacterMotionStopped) return <Image {...imageProps} alt="" src={buildProposalStillSrc(id, pose)} />
-
-  const { props: motionImgProps } = getImageProps({ ...imageProps, alt: "", src: buildProposalMotionSrc(id, pose) })
-  return (
-    <picture className="contents">
-      <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildProposalStillSrc(id, pose)} />
-      <img {...motionImgProps} alt="" />
-    </picture>
-  )
+  return <CharacterSampleImage isAnimated={isAnimated} size={size} srcBase={`/characters/proposals/${id}/${id}-${pose}`} />
 }
 
 /**
- * ルミのほかのキャラクターの案を、案ごとの説明・感情ごとの動く版と静止画・ルミとの並びで出す
+ * ルミのほかのキャラクターの案を、案ごとの説明・感情ごとの動く版と静止画・ルミとの並びで出す。後ろに、学びに合わせて育つ相棒の案を続ける
  */
 export function CharacterProposalGallery() {
   const [sizeOption, setSizeOption] = useState<ProposalSizeOption>("120")
@@ -163,6 +135,8 @@ export function CharacterProposalGallery() {
           </li>
         ))}
       </ul>
+
+      <CharacterEvolutionGallery size={size} />
     </section>
   )
 }
