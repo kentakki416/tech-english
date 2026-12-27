@@ -812,9 +812,6 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   /**
-   * ユーザーの章末テストの採点（kind = 'test' の行）を id の順に返す。sectionKey を渡すとその章だけ。correct_count が NULL の行があれば throw する
-   */
-  /**
    * XP の元になる活動を数える。range は study_date（文法の節は完了した日）で、until は活動の時刻で絞る
    */
   private async _countXpActivities(
@@ -878,6 +875,9 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     }
   }
 
+  /**
+   * ユーザーの章末テストの採点（kind = 'test' の行）を id の順に返す。sectionKey を渡すとその章だけ。correct_count が NULL の行があれば throw する
+   */
   private async _findGrammarTestRecords(
     reader: DrizzleClient["$primary"],
     userId: number,
