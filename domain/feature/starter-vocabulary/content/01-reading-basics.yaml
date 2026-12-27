@@ -1,7 +1,7 @@
 category: reading-basics
 title_ja: 読み方の基礎語
 description_ja: ドキュメントの説明・注意書き・Issue でくり返し出てくる名詞。カタカナでそのまま通じる技術用語は外し、日本語の訳語を知らないと文の意味が取れない語を集めた。
-status: draft
+status: published
 entries:
   - lemma: behavior
     part_of_speech: 名詞

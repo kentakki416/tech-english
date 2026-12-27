@@ -1,7 +1,7 @@
 category: idioms
 title_ja: 決まった言い回し
 description_ja: 単語を 1 つずつ訳しても意味が取れない、まとまりで覚える言い回し。ドキュメント・Issue・チャットで決まり文句として出てくるものを集めた。
-status: draft
+status: published
 entries:
   - lemma: under the hood
     part_of_speech: 熟語
@@ -237,7 +237,7 @@ entries:
   - lemma: sanity check
     part_of_speech: 名詞
     meaning_ja: "（明らかにおかしくないかの）簡単な確認"
-    note_ja: "sanity は「正気」。細かい検証ではなく、大きな間違いが無いかをざっと見ること。"
+    note_ja: "sanity は「正気」。細かい検証ではなく、大きな間違いが無いかをざっと見ること。心の病を連想させるとして、quick check などに言い換える文書もある。"
     difficulty: 2
     surface: sanity check
     sentence: "As a quick sanity check, run the tests locally before you push."

@@ -1,7 +1,7 @@
 category: shifted-meanings
 title_ja: 技術の文脈で意味がずれる語
 description_ja: 一般の英語（辞書の最初の意味・学校で習う意味）のまま読むと、技術文書では意味を取り違える語。どの語も note_ja に一般の意味とのずれを書いた。この束の中心で、カードの裏の補足にずれを出すことを想定している。
-status: draft
+status: published
 entries:
   - lemma: deprecate
     part_of_speech: 動詞
@@ -582,7 +582,7 @@ entries:
     difficulty: 2
     surface: dry run
     sentence: "Do a dry run first to see which files would be deleted."
-    sentence_ja: "どのファイルが消されるかを見るために、まず試しに実行してください。"
+    sentence_ja: "まず試しの実行（実際には何も消さない）で、どのファイルが消されることになるかを見てください。"
     source: cli
     citation: 自作
 
