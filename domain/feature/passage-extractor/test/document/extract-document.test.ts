@@ -26,8 +26,8 @@ describe("extractDocument", () => {
         buildMarkdownSection("Alpha", 300),
         buildMarkdownSection("Beta", 400),
         buildMarkdownSection("Gamma", 50),
-        "## Links\n",
-        Array.from({ length: 60 }, (_, index) => `- [Link number ${index}](/link/${index})`).join("\n"),
+        "## Items\n",
+        Array.from({ length: 60 }, (_, index) => `- Short item ${index}`).join("\n"),
       ].join("\n")
 
       const result = extractDocument({ content, fallbackTitle: "docs/guide.md", format: "markdown" })

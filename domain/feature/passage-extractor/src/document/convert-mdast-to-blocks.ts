@@ -92,6 +92,34 @@ export const convertPhrasingToText = (nodes: PhrasingContent[]): string =>
   normalizeProseText(nodes.map(convertInlineToText).join(""))
 
 /**
+ * インラインのノードを、リンクの中身（リンクの文字と URL）を除いてテキストにする
+ */
+const convertInlineToTextWithoutLinks = (node: PhrasingContent): string => {
+  if (node.type === "link" || node.type === "linkReference") return ""
+  return "children" in node ? node.children.map(convertInlineToTextWithoutLinks).join("") : convertInlineToText(node)
+}
+
+/**
+ * インラインのノードがリンクか、リンクを含むかを判定する
+ */
+const hasLink = (node: PhrasingContent): boolean =>
+  node.type === "link" || node.type === "linkReference" || ("children" in node && node.children.some(hasLink))
+
+/**
+ * リンクを除いた後に残る、3 語以下のラベルと「:」と区切りの記号だけのテキスト（「See also:」「Documentation:」）
+ */
+const LINK_LABEL_PATTERN = /^(?:[A-Za-z][\w'-]*\s*){1,3}:[\s,;.|·•–—-]*$/
+
+/**
+ * 段落がリンクだけか（リンクの文字と URL を除くと語が残らないか、ラベルと「:」だけが残る）を判定する
+ */
+const isLinkOnly = (nodes: PhrasingContent[]): boolean => {
+  if (!nodes.some(hasLink)) return false
+  const textWithoutLinks = normalizeProseText(nodes.map(convertInlineToTextWithoutLinks).join(""))
+  return !/[A-Za-z0-9]/.test(textWithoutLinks) || LINK_LABEL_PATTERN.test(textWithoutLinks)
+}
+
+/**
  * 見出しのノードを、見出しの深さを持つ heading のブロックにする。テキストが空なら捨てる
  */
 const convertHeading = (node: Heading): DocumentBlock[] => {
@@ -144,9 +172,10 @@ const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
 
 /**
  * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。定義の一覧の段落は「term: definition」の list_item にする。
- * 画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く
+ * 画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く。画像の無いリンクだけの段落は捨てる
  */
 const convertParagraph = (node: Paragraph): ConvertedBlock[] => {
+  if (!hasImageContent(node) && isLinkOnly(node.children)) return []
   const rawText = node.children.map(convertInlineToText).join("")
   const isDefinition = DEFINITION_LINE_PATTERN.test(rawText)
   const text = normalizeProseText(rawText.split(DEFINITION_LINE_PATTERN).join(": "))
@@ -183,7 +212,7 @@ const findListItemLabel = (children: RootContent[]): string | null => {
 /**
  * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除く）、
  * それ以外の子（入れ子の list / code など）は再帰で変換する。入れ子の list は list_item として続けて並ぶ（1 段に平坦化）。
- * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く
+ * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く。画像の無いリンクだけの段落は捨てる
  */
 const convertContainerChildren = (
   children: RootContent[],
@@ -202,6 +231,7 @@ const convertContainerChildren = (
   }
   for (const child of children) {
     if (child.type === "paragraph") {
+      if (!hasImageContent(child) && isLinkOnly(child.children)) continue
       paragraphTexts.push(convertPhrasingToText(child.children))
       if (!hasImageContent(child)) continue
       flushParagraphs()

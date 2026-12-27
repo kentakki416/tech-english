@@ -227,6 +227,41 @@ describe("convertMdastToBlocks", () => {
       expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
     })
 
+    it("リンクだけの段落・項目と、ラベルと「:」の後ろがリンクだけの段落を落とし、導入だけの「:」の段落と空になった見出しも落とす", () => {
+      const blocks = convertMarkdown([
+        "# Toolkit",
+        "",
+        "**Docs**: [https://toolkit.example.dev](https://toolkit.example.dev)",
+        "",
+        "The toolkit builds small services.",
+        "",
+        "https://toolkit.example.dev/start",
+        "",
+        "See also:",
+        "",
+        "- [Install guide](/install)",
+        "- [FAQ](/faq), [Contact](/contact)",
+        "",
+        "## Related pages",
+        "",
+        "- [Deploy guide](/deploy)",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { headingDepth: 1, text: "Toolkit", type: "heading" },
+        { text: "The toolkit builds small services.", type: "paragraph" },
+      ])
+    })
+
+    it("リンクのほかに語が残る段落・項目は残す", () => {
+      const blocks = convertMarkdown("Read the [install guide](/install) first.\n\n- [Parser](/parser) for the input data.\n")
+
+      expect(blocks).toEqual([
+        { text: "Read the install guide first.", type: "paragraph" },
+        { text: "Parser for the input data.", type: "list_item" },
+      ])
+    })
+
     it("lang の無いコードは lang の key を持たず、空のコードは捨てる", () => {
       const blocks = convertMarkdown("```\nplain text\n```\n\n```js\n```\n")
 
