@@ -19,12 +19,12 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "The bug was fixed by updating the date library."
     choices:
-      - "その不具合を直すために、日付のライブラリを更新した"
+      - "その不具合を直すために、日付のライブラリを更新する"
       - "日付のライブラリを更新することで、その不具合が直された"
       - "その不具合は、日付のライブラリを更新している人によって直された"
       - "日付のライブラリが更新されている間に、その不具合は直された"
     answer: 1
-    explanation_ja: "by の後ろが -ing の updating なので、by updating the date library は「日付のライブラリを更新することで」というやり方。受動態の was fixed と合わせて「日付のライブラリを更新することで、その不具合が直された」。「直すために…更新した」は目的の to（12-2）の読み方で、by の意味と合わない。「更新している人によって」は、by を受動態のする側と読んだもの。「更新されている間に」は、updating を進行形と読んだもの。"
+    explanation_ja: "by の後ろが -ing の updating なので、by updating the date library は「日付のライブラリを更新することで」というやり方。受動態の was fixed と合わせて「日付のライブラリを更新することで、その不具合が直された」。「直すために…更新する」は目的の to（12-2）の読み方で、by の意味とも、文の was fixed（直された）とも合わない。「更新している人によって」は、by を受動態のする側と読んだもの。「更新されている間に」は、updating を進行形と読んだもの。"
     mistake_ja: "受動態の was fixed の後ろの by なので、「〜によって」とする側を探しやすい。by の後ろが -ing なら、する側ではなくやり方。"
   - key: requests-waiting
     type: choice
