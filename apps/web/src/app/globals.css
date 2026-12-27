@@ -157,12 +157,6 @@
   --shadow-glow-primary-sm: 0 0 10px color-mix(in srgb, var(--color-primary) 60%, transparent);
   --shadow-glow-primary-md: 0 0 18px color-mix(in srgb, var(--color-primary) 80%, transparent);
   /**
-   * 学習パスのマス（キーキャップ）の厚みと落ちる影。厚みの色はマスの状態ごとに違うので、マスの要素に --wall を置いて読む
-   */
-  --shadow-tile: 0 9px 0 var(--wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
-  --shadow-tile-done: 0 9px 0 var(--wall), 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent), 0 18px 22px -10px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.5);
-  --shadow-tile-pressed: 0 4px 0 var(--wall), 0 10px 14px -8px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
-  /**
    * 押せる物の立体。光は上から当たり、面（上が明るい縦のグラデーション）・上の縁の光と下の縁の陰・厚み・床の影の 4 層で作る。
    * 厚みの量（--depth）・色（--wall）と縁の光の強さ（--rim）は部品の要素に置いて読む。押すと厚みの分だけ沈み、床の影が縮む
    */

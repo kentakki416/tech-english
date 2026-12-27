@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
+import { DEEP_PRESSABLE_CLASS, FACE_LIGHT_CLASS } from "@/components/ui/pressable-class-name"
 import type { LearningPathTile, PathTileIconName } from "@/features/path/path-labels"
 import { buildTileLeft, type CageSide, resolveCageSide, resolveLumiStand } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
@@ -29,30 +30,49 @@ const REWARD_DONE_BADGE_SIDE_CLASS: Record<CageSide, string> = defineClassNames(
   right: "right-2.5",
 })
 
-const TILE_BASE_CLASS = defineClassNames("absolute grid place-items-center rounded-tile transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed motion-reduce:transition-none")
+/**
+ * マスの厚み（12px の壁）と、足元の床に落ちる楕円の影（after）。厚みの色（--wall）と面の光はマスの状態ごとの TILE_STATE_CLASS が置く。
+ * 影はマスの面の外に描くので、押せる範囲に入れない。マスの後ろ（負の z-index）に置くと、body の重なりの文脈で背景の絵（app-backdrop）の下に隠れるので、
+ * マスより前に描く（楕円の上の縁は透明なので、壁の下端に重なっても見えない）
+ */
+export const TILE_DEPTH_CLASS = defineClassNames("shadow-pressable [--depth:12px] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[-26px] after:h-4 after:rounded-full after:bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)]")
+
+/**
+ * 押してマスが沈んでも、床の影は床に残す（影をマスと同じ時間と曲線で逆向きに動かし、打ち消す）
+ */
+const TILE_FLOOR_SHADOW_PRESS_CLASS = defineClassNames("after:transition-[translate] after:duration-[180ms] after:ease-back active:after:-translate-y-(--depth) active:after:duration-[80ms] active:after:ease-out motion-reduce:after:transition-none")
+
+/**
+ * 押せるマスの立体と押す動きと、キーボードで選んだときの枠。押すと厚みの分だけ沈み、離すと少し行き過ぎて戻る
+ */
+export const TILE_PRESSABLE_CLASS = defineClassNames(`${TILE_DEPTH_CLASS} ${DEEP_PRESSABLE_CLASS} ${TILE_FLOOR_SHADOW_PRESS_CLASS} focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus`)
+
+const TILE_BASE_CLASS = defineClassNames(`absolute grid place-items-center rounded-tile ${TILE_PRESSABLE_CLASS}`)
+
+const TILE_GLOW_CLASS = defineClassNames("before:absolute before:inset-0 before:rounded-[inherit] before:shadow-glow-primary")
 
 /**
  * 取り残し（現在地より前のまだのマス）は未到達と同じ地で、押せば開くことをアイコンの色（現在地と同じ）と角の印で見分ける。
  * 未到達・鍵・取り残しのマスは次の 1 マスのカード（z-20）に隠れることがあるので、キーボードで選んだときはカードより前に出す。
- * 完了と現在地のマスはルミ（z-10）が乗るので上げない
+ * 完了と現在地のマスはルミ（z-10）が乗るので上げない。現在地の輪は、下に 3px の厚みを付けて床から立って見せる
  */
 export const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defineClassNames({
-  completed: "bg-linear-to-b from-primary-bright from-0% to-primary to-55% text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]",
-  current: "bg-tile-current-top text-primary shadow-tile [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary)] motion-safe:before:animate-ring-pulse",
-  locked: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
-  stranded: "bg-tile-locked-top text-primary shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
-  upcoming: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
+  completed: `${FACE_LIGHT_CLASS.bright} ${TILE_GLOW_CLASS} bg-primary text-on-primary [--wall:var(--color-primary-deep)]`,
+  current: `${FACE_LIGHT_CLASS.dark} bg-tile-current-top text-primary [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary),0_3px_0_3px_var(--color-primary-deep)] motion-safe:before:animate-ring-pulse`,
+  locked: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-fg-faint [--wall:var(--color-tile-locked-wall)] focus-visible:z-30`,
+  stranded: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-primary [--wall:var(--color-tile-locked-wall)] focus-visible:z-30`,
+  upcoming: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-fg-faint [--wall:var(--color-tile-locked-wall)] focus-visible:z-30`,
 })
 
 /**
  * ジャンプの踏み切りから着地まで、現在地だったマスを塗っている間の見た目。上面は塗りの層が足元から黄緑にし、壁と文字は先に完了の色にする（現在地の輪は消す）
  */
-const TILE_LIGHTING_CLASS = defineClassNames("bg-tile-current-top text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]")
+const TILE_LIGHTING_CLASS = defineClassNames(`${FACE_LIGHT_CLASS.dark} ${TILE_GLOW_CLASS} bg-tile-current-top text-on-primary [--wall:var(--color-primary-deep)]`)
 
 /**
- * 足元から塗り替わる動きのための層（clip-path の円を広げて塗る）。ふだんは隠しておく
+ * 足元から塗り替わる動きのための層（clip-path の円を広げて塗る）。塗り終えた形が完了のマスの面と同じになるよう、同じ面の光を重ねる。ふだんは隠しておく
  */
-const TILE_LIGHT_CLASS = defineClassNames("pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b from-primary-bright from-0% to-primary to-55% [clip-path:circle(0%_at_50%_62%)]")
+const TILE_LIGHT_CLASS = defineClassNames(`${FACE_LIGHT_CLASS.bright} pointer-events-none absolute inset-0 rounded-[inherit] bg-primary [clip-path:circle(0%_at_50%_62%)]`)
 
 type PathTileProps = {
   ariaLabel: string
@@ -109,7 +129,7 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
 
   if (href === null) {
     return (
-      <button aria-label={ariaLabel} className={`${className} cursor-pointer`} style={style} type="button" onClick={onUnavailablePress} {...dataProps}>
+      <button aria-label={ariaLabel} className={className} style={style} type="button" onClick={onUnavailablePress} {...dataProps}>
         {tileContent}
       </button>
     )

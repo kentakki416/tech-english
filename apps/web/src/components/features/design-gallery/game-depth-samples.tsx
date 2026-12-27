@@ -3,8 +3,9 @@
 import { type ReactNode, useState } from "react"
 
 import { LightBurst } from "@/components/features/path/LightBurst"
+import { TILE_PRESSABLE_CLASS, TILE_STATE_CLASS } from "@/components/features/path/PathTile"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
-import { DEEP_PRESSABLE_CLASS, FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSED_CLASS } from "@/components/ui/pressable-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSED_CLASS } from "@/components/ui/pressable-class-name"
 import { convertProgressToPercent } from "@/components/ui/progress-percent"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -107,18 +108,6 @@ function SlabCardSample() {
 
 type TileSampleState = "completed" | "current" | "locked"
 
-/**
- * マスの形。壁（厚み）は 12px。足元の楕円（after）は床に落ちる影で、マスが床に立って見える。押してマスが沈んでも、床の影は床に残す
- * （影はマスと同じ時間と曲線で逆向きに動かし、打ち消す）
- */
-const TILE_SHAPE_CLASS = defineClassNames("relative grid h-[66px] w-[78px] place-items-center rounded-tile [--depth:12px] after:absolute after:inset-x-0 after:bottom-[-26px] after:-z-10 after:h-4 after:rounded-full after:bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] after:transition-[translate] after:duration-[180ms] after:ease-back active:after:-translate-y-(--depth) active:after:duration-[80ms] active:after:ease-out motion-reduce:after:transition-none")
-
-const TILE_STATE_CLASS: Record<TileSampleState, string> = defineClassNames({
-  completed: `${FACE_LIGHT_CLASS.bright} bg-primary text-on-primary [--wall:var(--color-primary-deep)] before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:shadow-glow-primary`,
-  current: `${FACE_LIGHT_CLASS.dark} bg-tile-current-top text-primary [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary),0_3px_0_3px_var(--color-primary-deep)]`,
-  locked: `${FACE_LIGHT_CLASS.dark} bg-tile-locked-top text-fg-faint [--wall:var(--color-tile-locked-wall)]`,
-})
-
 const TILE_SAMPLES: readonly { icon: ReactNode, label: string, state: TileSampleState }[] = [
   { icon: <PathTileIcon className="-translate-y-0.5" name="grammar" />, label: "今", state: "current" },
   { icon: <PathTileIcon name="check" />, label: "済み", state: "completed" },
@@ -135,7 +124,7 @@ const TILE_SAMPLES: readonly { icon: ReactNode, label: string, state: TileSample
 ]
 
 /**
- * ボードのマスの 3 つの状態（今・済み・鍵）を、ボードと同じ地の上に並べる。押すと沈み、離すとはねて戻る
+ * ボードのマスの 3 つの状態（今・済み・鍵）を、本番のマスと同じクラスでボードと同じ地の上に並べる。押すと沈み、離すとはねて戻る
  */
 function TileSamples() {
   return (
@@ -143,7 +132,7 @@ function TileSamples() {
       <div className="flex flex-wrap items-start justify-center gap-x-4 gap-y-6 sm:gap-x-10">
         {TILE_SAMPLES.map(tile => (
           <LabeledPreview key={tile.state} isSpaced label={tile.label}>
-            <button aria-label={`マスの見本：${tile.label}`} className={`${TILE_SHAPE_CLASS} ${DEEP_PRESSABLE_CLASS} focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus ${TILE_STATE_CLASS[tile.state]}`} type="button">
+            <button aria-label={`マスの見本：${tile.label}`} className={`relative grid h-[66px] w-[78px] place-items-center rounded-tile ${TILE_PRESSABLE_CLASS} ${TILE_STATE_CLASS[tile.state]}`} type="button">
               {tile.icon}
             </button>
           </LabeledPreview>
