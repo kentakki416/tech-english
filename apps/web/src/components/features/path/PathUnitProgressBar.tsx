@@ -1,4 +1,4 @@
-import { FireflyCage } from "@/components/features/path/FireflyCage"
+import { FireflyCageMark } from "@/components/features/path/FireflyCage"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import type { LearningPathUnit } from "@/features/path/path-labels"
 
@@ -24,7 +24,7 @@ export function PathUnitProgressBar({
   return (
     <ProgressBar
       className={className}
-      goal={{ icon: <FireflyCage className="-translate-y-px" state="closed" />, isBursting: isCelebrating }}
+      goal={{ icon: <FireflyCageMark className="-translate-y-px" />, isBursting: isCelebrating }}
       label={`ユニット ${unit.order} の進み具合`}
       size="sm"
       value={completedTileCount / Math.max(tileCount, 1)}

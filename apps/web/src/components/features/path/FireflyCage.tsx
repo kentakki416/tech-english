@@ -89,6 +89,126 @@ const buildSvgIdPrefix = (reactId: string): string =>
   `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
 
 /**
+ * 籠の SVG の中の id を、頭（idPrefix）を付けて作る
+ */
+const buildCageSvgId = (idPrefix: string, name: string): string => `${idPrefix}-${name}`
+
+/**
+ * 籠の SVG の中の id を指す url(#…) を作る
+ */
+const buildCageSvgUrl = (idPrefix: string, name: string): string => `url(#${buildCageSvgId(idPrefix, name)})`
+
+/**
+ * 籠の絵が使うグラデーションとぼかしを、頭（idPrefix）を付けた id で定義する。isMark なら、印に描かない光の柱とぼかしの定義を省く
+ */
+function FireflyCageDefs({ idPrefix, isMark }: { idPrefix: string, isMark: boolean }) {
+  return (
+    <defs>
+      <linearGradient id={buildCageSvgId(idPrefix, "base")} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" style={{ stopColor: buildCageColor("indigo-500") }} />
+        <stop offset="1" style={{ stopColor: buildCageColor("indigo-900") }} />
+      </linearGradient>
+      <linearGradient id={buildCageSvgId(idPrefix, "bar")} x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
+        <stop offset="1" style={{ stopColor: buildCageColor("lavender-500") }} />
+      </linearGradient>
+      <radialGradient cx="0.36" cy="0.3" id={buildCageSvgId(idPrefix, "roof")} r="0.9">
+        <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
+        <stop offset="0.5" style={{ stopColor: buildCageColor("lavender-500") }} />
+        <stop offset="1" style={{ stopColor: buildCageColor("indigo-700") }} />
+      </radialGradient>
+      <radialGradient cx="0.38" cy="0.32" id={buildCageSvgId(idPrefix, "ball")} r="0.72">
+        <stop offset="0" style={{ stopColor: buildCageColor("light-50") }} />
+        <stop offset="0.32" style={{ stopColor: buildCageColor("light-300") }} />
+        <stop offset="0.74" style={{ stopColor: buildCageColor("light-500") }} />
+        <stop offset="1" style={{ stopColor: buildCageColor("light-800") }} />
+      </radialGradient>
+      <radialGradient id={buildCageSvgId(idPrefix, "halo")}>
+        <stop offset="0" stopOpacity="0.6" style={{ stopColor: buildCageColor("light-500") }} />
+        <stop offset="0.5" stopOpacity="0.18" style={{ stopColor: buildCageColor("light-500") }} />
+        <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
+      </radialGradient>
+      {!isMark && (
+        <>
+          <linearGradient id={buildCageSvgId(idPrefix, "column")} x1="0" x2="0" y1="1" y2="0">
+            <stop offset="0" stopOpacity="0.7" style={{ stopColor: buildCageColor("light-300") }} />
+            <stop offset="0.6" stopOpacity="0.25" style={{ stopColor: buildCageColor("light-500") }} />
+            <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
+          </linearGradient>
+          <filter height="200%" id={buildCageSvgId(idPrefix, "blur")} width="200%" x="-50%" y="-50%">
+            <feGaussianBlur stdDeviation="2" />
+          </filter>
+        </>
+      )}
+    </defs>
+  )
+}
+
+/**
+ * 籠の形（台・骨・ガラス・光の玉・屋根）を描く。isMark なら閉じた小さな印として、開くときだけ見える光の柱と、屋根の玉のぼかしを描かない
+ */
+function FireflyCageShapes({ idPrefix, isMark }: { idPrefix: string, isMark: boolean }) {
+  return (
+    <g className="cage-whole">
+      {!isMark && <path className="cage-column" d="M48 100 L72 100 L88 -50 L32 -50 Z" fill={buildCageSvgUrl(idPrefix, "column")} />}
+      <g>
+        <ellipse cx="60" cy="133" fill={buildCageSvgUrl(idPrefix, "base")} rx="40" ry="9" />
+        <ellipse cx="60" cy="129" rx="37" ry="7" style={{ fill: buildCageColor("indigo-400") }} />
+        <ellipse cx="60" cy="129" fill="none" rx="37" ry="7" strokeOpacity="0.7" strokeWidth="1.5" style={{ stroke: buildCageColor("lavender-300") }} />
+      </g>
+      <g>
+        {BACK_BARS.map(bar => (
+          <path
+            key={bar.d}
+            className="cage-bar"
+            d={bar.d}
+            fill="none"
+            opacity="0.85"
+            strokeLinecap="round"
+            strokeWidth="2.6"
+            style={{ ...buildBarStyle(bar), stroke: buildCageColor("indigo-500") }}
+          />
+        ))}
+      </g>
+      <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
+      <g className="cage-light">
+        <circle cx="60" cy="100" fill={buildCageSvgUrl(idPrefix, "halo")} r="26" />
+        {/**
+          * 縁が無いと、完了した黄緑のマスの上で開いた籠を残したときに、光の玉がマスの色に溶ける（ルミの明かりと同じ縁）
+          */}
+        <circle cx="60" cy="100" fill={buildCageSvgUrl(idPrefix, "ball")} r="11" strokeOpacity="0.6" strokeWidth="2.2" style={{ stroke: buildCageColor("light-900") }} />
+        <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
+        <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
+      </g>
+      <g>
+        {FRONT_BARS.map(bar => (
+          <path
+            key={bar.d}
+            className="cage-bar"
+            d={bar.d}
+            fill="none"
+            stroke={buildCageSvgUrl(idPrefix, "bar")}
+            strokeLinecap="round"
+            strokeWidth="3.4"
+            style={buildBarStyle(bar)}
+          />
+        ))}
+      </g>
+      <path className="cage-glass-shine" d="M33 112 C29 98 30 86 36 76" fill="none" strokeLinecap="round" strokeOpacity="0.35" strokeWidth="2" style={{ stroke: buildCageColor("white") }} />
+      <g className="cage-roof">
+        <ellipse cx="60" cy="66" fill="none" rx="27" ry="5" strokeWidth="3" style={{ stroke: buildCageColor("lavender-300") }} />
+        <path d="M27 66 Q27 44 60 38 Q93 44 93 66 Q60 74 27 66 Z" fill={buildCageSvgUrl(idPrefix, "roof")} />
+        <path d="M27 66 Q60 74 93 66" fill="none" strokeOpacity="0.6" strokeWidth="2" style={{ stroke: buildCageColor("indigo-800") }} />
+        <path d="M38 52 Q46 44 58 42" fill="none" strokeLinecap="round" strokeOpacity="0.5" strokeWidth="2.5" style={{ stroke: buildCageColor("white") }} />
+        <circle cx="60" cy="29" fill="none" r="6.5" strokeWidth="3.5" style={{ stroke: buildCageColor("lavender-500") }} />
+        {!isMark && <circle cx="60" cy="38" filter={buildCageSvgUrl(idPrefix, "blur")} opacity="0.5" r="6" style={{ fill: buildCageColor("light-500") }} />}
+        <circle cx="60" cy="38" r="3.2" style={{ fill: buildCageColor("light-300") }} />
+      </g>
+    </g>
+  )
+}
+
+/**
  * 蛍籠（ユニットを終えたときに開く報酬の箱）を、ページに直接置く SVG で描く。state のクラスに合わせて globals.css の CSS が籠を開き、
  * 時計は持たないので opening から open へは自分では進めない
  */
@@ -101,15 +221,7 @@ export function FireflyCage({
   ref?: Ref<SVGSVGElement>
   state: FireflyCageState
 }) {
-  const svgIdPrefix = buildSvgIdPrefix(useId())
-  /**
-   * 籠の SVG の中の id を、この籠に固有の頭を付けて作る
-   */
-  const buildId = (name: string): string => `${svgIdPrefix}-${name}`
-  /**
-   * 籠の SVG の中の id を指す url(#…) を作る
-   */
-  const buildUrl = (name: string): string => `url(#${buildId(name)})`
+  const idPrefix = buildSvgIdPrefix(useId())
 
   return (
     <svg
@@ -121,96 +233,42 @@ export function FireflyCage({
       viewBox="0 0 120 150"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        <linearGradient id={buildId("base")} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" style={{ stopColor: buildCageColor("indigo-500") }} />
-          <stop offset="1" style={{ stopColor: buildCageColor("indigo-900") }} />
-        </linearGradient>
-        <linearGradient id={buildId("bar")} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
-          <stop offset="1" style={{ stopColor: buildCageColor("lavender-500") }} />
-        </linearGradient>
-        <radialGradient cx="0.36" cy="0.3" id={buildId("roof")} r="0.9">
-          <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
-          <stop offset="0.5" style={{ stopColor: buildCageColor("lavender-500") }} />
-          <stop offset="1" style={{ stopColor: buildCageColor("indigo-700") }} />
-        </radialGradient>
-        <radialGradient cx="0.38" cy="0.32" id={buildId("ball")} r="0.72">
-          <stop offset="0" style={{ stopColor: buildCageColor("light-50") }} />
-          <stop offset="0.32" style={{ stopColor: buildCageColor("light-300") }} />
-          <stop offset="0.74" style={{ stopColor: buildCageColor("light-500") }} />
-          <stop offset="1" style={{ stopColor: buildCageColor("light-800") }} />
-        </radialGradient>
-        <radialGradient id={buildId("halo")}>
-          <stop offset="0" stopOpacity="0.6" style={{ stopColor: buildCageColor("light-500") }} />
-          <stop offset="0.5" stopOpacity="0.18" style={{ stopColor: buildCageColor("light-500") }} />
-          <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
-        </radialGradient>
-        <linearGradient id={buildId("column")} x1="0" x2="0" y1="1" y2="0">
-          <stop offset="0" stopOpacity="0.7" style={{ stopColor: buildCageColor("light-300") }} />
-          <stop offset="0.6" stopOpacity="0.25" style={{ stopColor: buildCageColor("light-500") }} />
-          <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
-        </linearGradient>
-        <filter height="200%" id={buildId("blur")} width="200%" x="-50%" y="-50%">
-          <feGaussianBlur stdDeviation="2" />
-        </filter>
-      </defs>
-      <g className="cage-whole">
-        <path className="cage-column" d="M48 100 L72 100 L88 -50 L32 -50 Z" fill={buildUrl("column")} />
-        <g>
-          <ellipse cx="60" cy="133" fill={buildUrl("base")} rx="40" ry="9" />
-          <ellipse cx="60" cy="129" rx="37" ry="7" style={{ fill: buildCageColor("indigo-400") }} />
-          <ellipse cx="60" cy="129" fill="none" rx="37" ry="7" strokeOpacity="0.7" strokeWidth="1.5" style={{ stroke: buildCageColor("lavender-300") }} />
-        </g>
-        <g>
-          {BACK_BARS.map(bar => (
-            <path
-              key={bar.d}
-              className="cage-bar"
-              d={bar.d}
-              fill="none"
-              opacity="0.85"
-              strokeLinecap="round"
-              strokeWidth="2.6"
-              style={{ ...buildBarStyle(bar), stroke: buildCageColor("indigo-500") }}
-            />
-          ))}
-        </g>
-        <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
-        <g className="cage-light">
-          <circle cx="60" cy="100" fill={buildUrl("halo")} r="26" />
-          {/**
-            * 縁が無いと、完了した黄緑のマスの上で開いた籠を残したときに、光の玉がマスの色に溶ける（ルミの明かりと同じ縁）
-            */}
-          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" strokeOpacity="0.6" strokeWidth="2.2" style={{ stroke: buildCageColor("light-900") }} />
-          <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
-          <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
-        </g>
-        <g>
-          {FRONT_BARS.map(bar => (
-            <path
-              key={bar.d}
-              className="cage-bar"
-              d={bar.d}
-              fill="none"
-              stroke={buildUrl("bar")}
-              strokeLinecap="round"
-              strokeWidth="3.4"
-              style={buildBarStyle(bar)}
-            />
-          ))}
-        </g>
-        <path className="cage-glass-shine" d="M33 112 C29 98 30 86 36 76" fill="none" strokeLinecap="round" strokeOpacity="0.35" strokeWidth="2" style={{ stroke: buildCageColor("white") }} />
-        <g className="cage-roof">
-          <ellipse cx="60" cy="66" fill="none" rx="27" ry="5" strokeWidth="3" style={{ stroke: buildCageColor("lavender-300") }} />
-          <path d="M27 66 Q27 44 60 38 Q93 44 93 66 Q60 74 27 66 Z" fill={buildUrl("roof")} />
-          <path d="M27 66 Q60 74 93 66" fill="none" strokeOpacity="0.6" strokeWidth="2" style={{ stroke: buildCageColor("indigo-800") }} />
-          <path d="M38 52 Q46 44 58 42" fill="none" strokeLinecap="round" strokeOpacity="0.5" strokeWidth="2.5" style={{ stroke: buildCageColor("white") }} />
-          <circle cx="60" cy="29" fill="none" r="6.5" strokeWidth="3.5" style={{ stroke: buildCageColor("lavender-500") }} />
-          <circle cx="60" cy="38" filter={buildUrl("blur")} opacity="0.5" r="6" style={{ fill: buildCageColor("light-500") }} />
-          <circle cx="60" cy="38" r="3.2" style={{ fill: buildCageColor("light-300") }} />
-        </g>
-      </g>
+      <FireflyCageDefs idPrefix={idPrefix} isMark={false} />
+      <FireflyCageShapes idPrefix={idPrefix} isMark={false} />
+    </svg>
+  )
+}
+
+const FIREFLY_CAGE_MARK_SYMBOL_ID = "firefly-cage-mark"
+
+/**
+ * 閉じた籠の小さな印の絵を、symbol として 1 回だけ描く。見た目には何も出さず、FireflyCageMark がこの絵を参照する
+ */
+export function FireflyCageMarkSymbol() {
+  return (
+    /**
+     * display: none の svg の中のグラデーションは参照先から描けないので、大きさ 0 の svg に置いて隠す。
+     * グラデーションの色の --cage-* を読むため、この svg にも firefly-cage のクラスを付ける
+     */
+    <svg aria-hidden className="firefly-cage absolute size-0" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <FireflyCageDefs idPrefix={FIREFLY_CAGE_MARK_SYMBOL_ID} isMark />
+      <symbol id={FIREFLY_CAGE_MARK_SYMBOL_ID} overflow="visible" viewBox="0 0 120 150">
+        <FireflyCageShapes idPrefix={FIREFLY_CAGE_MARK_SYMBOL_ID} isMark />
+      </symbol>
+    </svg>
+  )
+}
+
+/**
+ * 閉じた蛍籠の小さな印を出す。絵は描かずに FireflyCageMarkSymbol の symbol を参照するので、同じページに FireflyCageMarkSymbol が 1 つ要る
+ */
+export function FireflyCageMark({ className = "" }: { className?: string }) {
+  return (
+    /**
+     * 形の色の --cage-* は use の中へ受け継がれるので、ここにも firefly-cage のクラスを付ける
+     */
+    <svg aria-hidden className={`firefly-cage ${className}`} viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
+      <use href={`#${FIREFLY_CAGE_MARK_SYMBOL_ID}`} />
     </svg>
   )
 }

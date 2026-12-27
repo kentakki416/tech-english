@@ -31,7 +31,6 @@ export function PathUnitStickyBand({
     <div aria-hidden className={`${BAND_CLASS} ${isShown ? "" : HIDDEN_CLASS} ${isCelebrating ? "ring-primary after:opacity-100" : "ring-select/25 after:opacity-0"}`} inert={!isShown}>
       <p className="shrink-0 font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">
         ユニット {unit.order}
-        {completedTileCount === tileCount && <span className="ml-1 text-primary">✓</span>}
       </p>
       <p className="min-w-0 flex-1 truncate text-sm leading-normal font-bold text-fg">{unit.title}</p>
       {/**

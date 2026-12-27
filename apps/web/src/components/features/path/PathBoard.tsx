@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
+import { FireflyCageMarkSymbol } from "@/components/features/path/FireflyCage"
 import { calculatePathLumiJumpRise } from "@/components/features/path/jump-animation"
 import { PathConnectors } from "@/components/features/path/PathConnectors"
 import { PathLockedTileCard } from "@/components/features/path/PathLockedTileCard"
@@ -230,6 +231,10 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <p aria-live="polite" className="sr-only">{celebration.announcement}</p>
+      {/**
+        * ユニットの帯の受け皿に並ぶ籠の印は、ここに 1 回だけ描いた絵を参照する
+        */}
+      <FireflyCageMarkSymbol />
       {/**
         * 高さ 0 の要素を張り付かせて帯をその下に重ね、ボードの並びを押し下げない。640px 未満は上のバーの下 8px、以上は画面の上から 16px。
         * 出すユニットが無くなっても、位置を測り続けられるよう張り付く要素は残す

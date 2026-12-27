@@ -4,7 +4,7 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { CompletionSparks } from "./CompletionSparks"
 import { FACE_LIGHT_CLASS } from "./pressable-class-name"
-import { convertProgressToPercent, isProgressComplete } from "./progress-percent"
+import { convertProgressToPercent } from "./progress-percent"
 
 type ProgressBarSize = "lg" | "md" | "sm"
 
@@ -54,16 +54,32 @@ const GOAL_SPARK_DISTANCE: Record<ProgressBarSize, string> = {
 }
 
 /**
- * 印（svg）の大きさは受け皿に合わせてここで決め、呼ぶ側の印の大きさのクラスより優先する
+ * 着く先は押せないので立体にせず、溝と同じく彫り込んだ受け皿にする
  */
-const GOAL_CLASS = defineClassNames("relative grid shrink-0 place-items-center rounded-full [&>svg]:size-[80%]")
+const GOAL_CLASS = defineClassNames(`relative grid shrink-0 place-items-center rounded-full ${ENGRAVED_CLASS}`)
 
 /**
- * 着く先は押せないので立体にせず、溝と同じく彫り込んだ受け皿にする。着いたら受け皿が黄緑に灯る（彫り込みの内側の影は残す）
+ * 受け皿を黄緑に灯す層（彫り込みの内側の影は残す）と、受け皿の中の印。着いたら層を出し、沈めていた印を戻す。
+ * 値が変わって着いたときは、棒が端に着く頃（300ms）まで待ってから灯す（動きを減らす設定では待たずに切り替える）
  */
-const GOAL_STATE_CLASS: Record<"reached" | "waiting", string> = defineClassNames({
-  reached: "bg-primary text-on-primary shadow-[inset_0_3px_4px_rgb(0_0_0/0.3),0_1px_0_rgb(255_255_255/0.06)] before:absolute before:inset-0 before:-z-10 before:rounded-full before:shadow-glow-primary-sm forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none",
-  waiting: `${ENGRAVED_CLASS} text-fg-faint`,
+const GOAL_REVEAL_CLASS = defineClassNames("transition-opacity delay-300 duration-150 ease-out-soft motion-reduce:transition-none")
+
+/**
+ * 強制カラーでは地の色が消えるので、灯った層を選んだ物の色（Highlight）で塗る
+ */
+const GOAL_LIGHT_CLASS = defineClassNames(`absolute inset-0 rounded-full bg-primary shadow-[inset_0_3px_4px_rgb(0_0_0/0.3),0_1px_0_rgb(255_255_255/0.06)] ${GOAL_REVEAL_CLASS} before:absolute before:inset-0 before:-z-10 before:rounded-full before:shadow-glow-primary-sm forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none`)
+
+/**
+ * 印（svg）の大きさは受け皿に合わせてここで決め、呼ぶ側の印の大きさのクラスより優先する
+ */
+const GOAL_ICON_CLASS = defineClassNames(`relative size-[80%] ${GOAL_REVEAL_CLASS} [&>svg]:block [&>svg]:size-full`)
+
+/**
+ * 着くまでは印を沈めて「まだ」に見せる（線の印は文字の色を 60% にして灰色にする）。着いたら黄緑の上で読める暗い色にする
+ */
+const GOAL_ICON_STATE_CLASS: Record<"reached" | "waiting", string> = defineClassNames({
+  reached: "text-on-primary",
+  waiting: "text-fg opacity-60",
 })
 
 /**
@@ -119,15 +135,16 @@ export function ProgressBar({
   )
   if (!goal) return track
 
-  const isReached = isProgressComplete(value)
+  const isReached = percent === 100
   return (
     /**
      * 灯った受け皿の光（before）を受け皿の後ろに描くため、ここで重なりの層を作る
      */
     <div className={`isolate flex items-center gap-1.5 ${className}`}>
       {track}
-      <span aria-hidden className={`${GOAL_CLASS} ${GOAL_SIZE_CLASS[size]} ${GOAL_STATE_CLASS[isReached ? "reached" : "waiting"]}`}>
-        {goal.icon}
+      <span aria-hidden className={`${GOAL_CLASS} ${GOAL_SIZE_CLASS[size]}`}>
+        <span className={`${GOAL_LIGHT_CLASS} ${isReached ? "" : "opacity-0"}`} />
+        <span className={`${GOAL_ICON_CLASS} ${GOAL_ICON_STATE_CLASS[isReached ? "reached" : "waiting"]}`}>{goal.icon}</span>
         {isReached && goal.isBursting && <CompletionSparks distance={GOAL_SPARK_DISTANCE[size]} size="sm" />}
       </span>
     </div>
