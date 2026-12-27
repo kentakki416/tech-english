@@ -127,7 +127,7 @@ before と after は、後ろに主語 + 動詞を続けてもよい（`before y
 
 ::example{#tool-for-resizing}
 
-`a tool for resizing images` は、物（ツール）が何のためのものか（用途）。人が何のためにするか（目的）は、12-2 の to で書く（`Increase the timeout to avoid this error.`）。
+`a tool for resizing images` は、物（ツール）が何のためのものか（用途）。7-2 の `for testing`（テスト用に）も、この物の用途の for。人が何のためにするか（目的）は、12-2 の to で書く（`Increase the timeout to avoid this error.`）。
 
 ## by + -ing は「する側」ではなく「やり方」
 
