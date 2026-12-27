@@ -30,6 +30,15 @@ describe("findLongestSharedWordRun", () => {
       expect(result).toEqual({ blockIndex: 6, words: ["errors"] })
     })
 
+    it("インラインコードは中身によらずバッククォートを含めて 1 語と数える", () => {
+      const blocks: PassageBlock[] = [{ text: "Run `kube-controller-manager --leader-elect` on every control plane node.", type: "paragraph" }]
+
+      expect(findLongestSharedWordRun("Run `kube-controller-manager --leader-elect` on every node.", blocks)).toEqual({
+        blockIndex: 0,
+        words: ["run", "`kube-controller-manager --leader-elect`", "on", "every"],
+      })
+    })
+
     it("code ブロックの単語とは比べない（code にだけある並びは当たらない）", () => {
       expect(findLongestSharedWordRun("if response status 500 return response", PASSAGE.blocks)).toBeNull()
     })
