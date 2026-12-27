@@ -45,12 +45,12 @@ exercises:
     source: code_review
     context_ja: PR のレビューのコメント
     prompt_ja: "空所に入る最も適切なものを選んでください。"
-    sentence: "You still have three tasks ____ before you can merge this PR."
-    choices: ["finishing", "finished", "to finish", "finish"]
+    sentence: "There are still three comments ____ before you can merge this PR."
+    choices: ["resolving", "resolved", "to resolve", "resolve"]
     answer: 2
-    hint_ja: "`still`（まだ）と `before you can merge`（マージできるようになる前に）から、タスクが済んだものか、これからするものかを決める。「-ed・-ing・to を見分ける」の表で、それに合う形を探す。"
-    explanation_ja: "まだ（still）残っていて、マージの前に（before you can merge）これから終えるべきタスクなので、to finish。three tasks to finish は「終えるべきタスクが 3 つ」。「finished」は済んだタスクになり、still と before you can merge に合わない。「finishing」はタスクが何かを終える側になる。「finish」は時制を持つ動詞の形で、文の動詞 have と並んで文にならない。"
-    mistake_ja: "「終わらせるタスク」の「終わらせる」から、-ing の finishing を選びやすい。名詞の後ろの -ing は名詞が動作をする側で、タスクは終えられる側。これからすることなら to + 動詞。"
+    hint_ja: "`still`（まだ）と `before you can merge`（マージできるようになる前に）から、コメントが解決済みのものか、これから解決するものかを決める。「-ed・-ing・to を見分ける」の表で、それに合う形を探す。"
+    explanation_ja: "まだ（still）残っていて、マージの前に（before you can merge）これから解決すべきコメントなので、to resolve。three comments to resolve は「解決すべきコメントが 3 つ」。「resolved」は解決されたコメントになり、still と before you can merge に合わない。「resolving」はコメントが何かを解決する側になるが、コメントは解決される側。「resolve」は時制を持つ動詞の形で、文の動詞 are と並んで文にならない。"
+    mistake_ja: "「解決するコメント」の「解決する」から、-ing の resolving を選びやすい。名詞の後ろの -ing は名詞が動作をする側で、コメントは解決される側。これからすることなら to + 動詞。"
   - key: items-to-check
     type: reorder
     source: docs
