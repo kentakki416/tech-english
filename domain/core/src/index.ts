@@ -191,7 +191,7 @@ export {
   shouldSyncStripeSubscription,
 } from "./rules/plan"
 export { isQuestionType, shuffleQuestionChoices } from "./rules/question"
-export { extractSentence } from "./rules/sentence"
+export { calculateAverageSentenceLength, extractSentence, splitIntoEnglishWords } from "./rules/sentence"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {
   calculateStreakWithRescues,

@@ -1,4 +1,4 @@
-import { extractSentence } from "../../src/rules/sentence"
+import { calculateAverageSentenceLength, extractSentence, splitIntoEnglishWords } from "../../src/rules/sentence"
 
 /**
  * 本文（text）で語句（surface）が最初に出てくる位置を求め、その語句を含む 1 文を extractSentence で切り出す
@@ -103,6 +103,61 @@ describe("extractSentence", () => {
       expect(tail.text.startsWith("…")).toBe(true)
       expect(tail.text.endsWith("…")).toBe(false)
       expect(sliceHighlightedText(tail)).toBe("word")
+    })
+  })
+})
+
+describe("calculateAverageSentenceLength", () => {
+  describe("正常系", () => {
+    it("段落と引用の文の語の数を平均し、それがあれば箇条書きの項目と、見出し・code は数えない", () => {
+      const blocks = [
+        { text: "A heading that is not counted", type: "heading" as const },
+        { text: "Effects run after rendering. You can opt out of re-running them.", type: "paragraph" as const },
+        { text: "Keep it short.", type: "list_item" as const },
+        { text: "Read the docs first.", type: "quote" as const },
+        { text: "const a = 1. const b = 2", type: "code" as const },
+      ]
+
+      expect(calculateAverageSentenceLength(blocks)).toBe(5.3)
+    })
+
+    it("段落と引用の文が無ければ、箇条書きの項目を 1 文ずつ数える", () => {
+      const blocks = [
+        { text: "Keep it short.", type: "list_item" as const },
+        { text: "Read the docs first.", type: "list_item" as const },
+      ]
+
+      expect(calculateAverageSentenceLength(blocks)).toBe(3.5)
+    })
+
+    it("インラインコードは中身によらず 1 語と数える", () => {
+      expect(calculateAverageSentenceLength([{ text: "Call `client.retry({ attempts: 3 })` now. Then stop.", type: "paragraph" }])).toBe(2.5)
+    })
+
+    it("小数第 1 位に丸める", () => {
+      expect(calculateAverageSentenceLength([{ text: "Stop. Wait. Try again.", type: "paragraph" }])).toBe(1.3)
+    })
+  })
+
+  describe("異常系", () => {
+    it("英単語のある文が無ければ 0", () => {
+      expect(calculateAverageSentenceLength([{ text: "Title", type: "heading" }, { text: "x = 1", type: "code" }])).toBe(0)
+      expect(calculateAverageSentenceLength([{ text: "……", type: "paragraph" }])).toBe(0)
+    })
+  })
+})
+
+describe("splitIntoEnglishWords", () => {
+  describe("正常系", () => {
+    it("英数字の並びを 1 語とし、間のアポストロフィは残してハイフン・ピリオドで切る。インラインコードはバッククォートを含めて 1 語", () => {
+      expect(splitIntoEnglishWords("Don't re-run `client.retry({ attempts: 3 })` on 4xx errors, e.g. 404."))
+        .toEqual(["Don't", "re", "run", "`client.retry({ attempts: 3 })`", "on", "4xx", "errors", "e", "g", "404"])
+    })
+  })
+
+  describe("異常系", () => {
+    it("英数字もインラインコードも無ければ []", () => {
+      expect(splitIntoEnglishWords("リトライする。")).toEqual([])
     })
   })
 })
