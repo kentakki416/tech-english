@@ -1,5 +1,5 @@
+import { PathUnitProgressBar } from "@/components/features/path/PathUnitProgressBar"
 import { ButtonLink } from "@/components/ui/Button"
-import { ProgressBar } from "@/components/ui/ProgressBar"
 import { buildGrammarChapterHref } from "@/features/grammar/grammar-toc"
 import type { LearningPathUnit } from "@/features/path/path-labels"
 import { defineClassNames } from "@/libs/class-names"
@@ -37,9 +37,9 @@ export function PathUnitStickyBand({
       {/**
         * 進みの数はバーの上に重ねて、375px でも章の名前に 80px を残す
         */}
-      <div className="grid w-12 shrink-0 gap-1 text-center text-xs leading-none text-fg-muted">
+      <div className="grid w-13.5 shrink-0 gap-1 text-center text-xs leading-none text-fg-muted sm:w-20">
         <span className="tabular-nums">{completedTileCount} / {tileCount}</span>
-        <ProgressBar label={`ユニット ${unit.order} の進み具合`} size="sm" value={completedTileCount / Math.max(tileCount, 1)} />
+        <PathUnitProgressBar completedTileCount={completedTileCount} isCelebrating={isCelebrating} unit={unit} />
       </div>
       <ButtonLink className="shrink-0" href={buildGrammarChapterHref(unit.chapter_key)} size="sm" tabIndex={-1} variant="secondary">文法ガイド</ButtonLink>
     </div>
