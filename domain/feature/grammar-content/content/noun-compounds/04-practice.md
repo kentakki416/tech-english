@@ -128,5 +128,5 @@ exercises:
 `a two-step verification flow` は前から（2 段階の確認の流れ）、`users whose accounts were created before 2024` は後ろから（10-2 の whose。アカウントが 2024 年より前に作られたユーザー）説明されている。
 
 :::note{tone="tip"}
-自分で書くときは、短い説明は前に、語を連れた長い説明は後ろに置くと読みやすい。名詞を 4 つ以上重ねると読み手が中心を見失いやすいので、`the size of the connection pool` のように of で後ろに回すこともできる。
+読むときは、名詞が 4 つ、5 つと重なっても、この章の手順で中心の名詞から読めばよい。自分で書くときは、短い説明は前に、語を連れた長い説明は後ろに置くと読みやすい。重なりが長くなって読み手が中心を見失いそうなら、`the size of the connection pool` のように of で後ろに回すこともできる。
 :::
