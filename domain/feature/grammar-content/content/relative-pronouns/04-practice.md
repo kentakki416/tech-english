@@ -81,7 +81,7 @@ exercises:
     type: fill_blank
     source: docs
     context_ja: 権限の説明
-    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    prompt_ja: "（ ）の動詞を現在形の正しい形にして、空所に入れてください（1 語）。"
     sentence: "Only members who ____ (have) the admin role can change this setting."
     accepted: ["have"]
     hint_ja: "`who` が指す名詞が 1 つか複数かを決め、「名詞が並んだら、説明の中の動詞の形で決める」の表と同じ考え方で、説明の中の動詞の形を合わせる。"
