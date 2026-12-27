@@ -83,7 +83,7 @@ exercises:
   - key: timeout-to-avoid
     type: fill_blank
     source: error_message
-    prompt_ja: "空所に入る語（句）を書いてください。"
+    prompt_ja: "「このエラーを避けるために、timeout の設定を増やす。」という意味になるように、空所に入る語（句）を書いてください。"
     sentence: "Error: Request timed out. Increase the `timeout` option ____ avoid this error."
     accepted: ["to", "in order to", "so as to"]
     hint_ja: "空所の前で「Increase + 何を」の文ができあがっていて、後ろの `avoid this error` が、何のために増やすかに当たる。`avoid` が動詞の原形であることにも目を付ける。"
