@@ -97,10 +97,10 @@ exercises:
 
 ::example{#files-that-were-changed}
 
-| 説明 | 説明の中の動詞 | かかる名詞 |
-| --- | --- | --- |
-| `the list of files that is returned` | `is`（1 つ） | `the list`（一覧が返される） |
-| `the list of files that were changed` | `were`（複数） | `files`（ファイルが変更された） |
+| 説明 | かかる名詞 |
+| --- | --- |
+| `the list of files that is returned` | `is`（1 つ）なので `the list`（一覧が返される） |
+| `the list of files that were changed` | `were`（複数）なので `files`（ファイルが変更された） |
 
 ## 動詞の形で決まらないときは、who と which と意味で決める
 

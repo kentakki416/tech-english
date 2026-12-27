@@ -100,10 +100,10 @@ exercises:
 
 `that you uploaded` の中には、主語の `you` と動詞の `uploaded` がある。`uploaded` の「何を」は書かれていないが、それは前の `The file`。「あなたが（そのファイルを）アップロードした」と、前の名詞を「何を」の位置に戻して読む。
 
-| that の働き | 形 | 例 |
-| --- | --- | --- |
-| 説明の中の主語 | 名詞 + that + 動詞 | `requests that time out`（タイムアウトするリクエスト） |
-| 説明の中の「何を」 | 名詞 + that + 主語 + 動詞 | `the file that you uploaded`（あなたがアップロードしたファイル） |
+| that の働き | 形と例 |
+| --- | --- |
+| 説明の中の主語 | 名詞 + that + 動詞：`requests that time out`（タイムアウトするリクエスト） |
+| 説明の中の「何を」 | 名詞 + that + 主語 + 動詞：`the file that you uploaded`（あなたがアップロードしたファイル） |
 
 第 1 章の章末テストの `The tool that you installed earlier` も、この「何を」の形。
 
