@@ -126,7 +126,7 @@ exercises:
 
 ::example{#up-to-date-readme}
 
-ただし、`read-only`・`built-in`・`third-party` のように辞書に 1 語として載っている語は、be 動詞の後ろでもハイフンのまま書く（`This file is read-only.`）。
+ただし、`read-only`・`built-in` は、be 動詞の後ろでもハイフンのまま書くのがふつう（`This file is read-only.`）。どちらになるかは語ごとに決まっているので、こうした語は 1 語として覚える。
 
 ::example{#read-only-fs}
 
