@@ -463,6 +463,16 @@ describe("convertMdastToBlocks", () => {
       expect(blocks).toEqual([{ text: "Open the page in your browser.", type: "paragraph" }])
     })
 
+    it("箇条書きの項目は、「:」の直前で文が切れていれば落とし、そうでなければ「:」を「.」にする", () => {
+      const blocks = convertMarkdown("- Learn about scheduling of Pods that use volumes in:\n\nThe scheduler picks a node.\n\n- Read the scheduler configuration reference:\n\nNext paragraph.\n")
+
+      expect(blocks).toEqual([
+        { text: "The scheduler picks a node.", type: "paragraph" },
+        { text: "Read the scheduler configuration reference.", type: "list_item" },
+        { text: "Next paragraph.", type: "paragraph" },
+      ])
+    })
+
     it("複数の文の段落の最後の「:」で終わる文に指す語が無ければ、後ろが見出しでも「:」を「.」にして残す", () => {
       const source = "Show the time in a label. When the user presses \"Start\", you'll use `setInterval` in order to update the time every 10 milliseconds:"
       const blocks = convertMarkdown(`${source}\n\n## Next steps\n\nRead the guide.\n`)

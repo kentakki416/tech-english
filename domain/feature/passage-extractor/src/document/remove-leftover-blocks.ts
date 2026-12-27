@@ -58,8 +58,8 @@ const isLeadInSentence = (sentence: string): boolean =>
 
 /**
  * 末尾が「:」なのに後ろに続くブロックが無いブロックを直した結果を返す。落とすなら undefined。
- * 段落の最後の文が、後ろに続くはずだったものが無いと意味の通らない文（isLeadInSentence）なら、その文を落とし（1 文だけなら段落ごと落とす）、
- * それ以外の段落と、箇条書きの項目・引用は「:」を「.」にする。後ろに続くブロックがあるか、末尾が「:」でないブロックはそのまま返す
+ * 段落の最後の文が後ろに続くはずだったものが無いと意味の通らない文（isLeadInSentence）か、箇条書きの項目・引用の最後の文が「:」の直前で切れていれば、
+ * その文を落とし（1 文だけならブロックごと落とす）、それ以外は「:」を「.」にする。後ろに続くブロックがあるか、末尾が「:」でないブロックはそのまま返す
  */
 const fixDanglingColonBlock = (block: ConvertedBlock, nextBlock: ConvertedBlock | undefined): ConvertedBlock | undefined => {
   if (block.type === "omitted" || block.type === "code" || block.type === "heading") return block
@@ -67,11 +67,11 @@ const fixDanglingColonBlock = (block: ConvertedBlock, nextBlock: ConvertedBlock 
   const sentences = splitIntoSentences(block.text)
   const lastSentence = sentences[sentences.length - 1]
   /**
-   * 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」だけを直す
+   * 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」の直前で文が切れているときのほかは「:」だけを直す
    */
-  if (block.type !== "paragraph" || !isLeadInSentence(lastSentence)) {
-    return { ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }
-  }
+  const shouldDropLastSentence =
+    block.type === "paragraph" ? isLeadInSentence(lastSentence) : INCOMPLETE_COLON_ENDING_PATTERN.test(lastSentence)
+  if (!shouldDropLastSentence) return { ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }
   const text = sentences.slice(0, -1).join(" ")
   return text ? { ...block, text } : undefined
 }
