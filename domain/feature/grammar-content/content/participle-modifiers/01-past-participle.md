@@ -142,6 +142,8 @@ exercises:
 | `the selected items`（選ばれた項目） | `the items selected in the list`（一覧で選んだ項目） |
 | `a merged branch`（マージされたブランチ） | `a branch merged into main`（main にマージしたブランチ） |
 
+ただし、`the errors found`（見つかったエラー）や `the people involved`（関わった人）のように、1 語でも名詞の後ろに来る言い方もある。迷ったら、後ろに置かれた過去分詞も前の名詞の説明として読めばよい。
+
 ::example{#uploaded-file}
 
 :::note{tone="pitfall"}
