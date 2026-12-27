@@ -75,9 +75,11 @@ exercises:
     answers:
       - ["Cache", "dependencies", "to", "speed", "up", "the", "build"]
       - ["Cache", "dependencies", "to", "speed", "the", "build", "up"]
-    hint_ja: "コミットメッセージなので、やること（命令形）+ 何を で先に文を作る。コミットメッセージの見出しは冠詞を省くことが多く、語の `the` は 1 つしかない。「ビルドを速くするために」は、「文の後ろの to は目的」のとおり後ろに付ける。「速くする」は句動詞（第 8 章）。"
-    explanation_ja: "Cache dependencies（依存関係をキャッシュする）で文を作り、何のためにかを to speed up the build（ビルドを速くするために）で後ろに添える。speed up は句動詞で、第 8 章 8-2 のとおり the build を間に挟んで speed the build up と書いてもよい。"
-    mistake_ja: "日本語の「ビルドを速くするために → キャッシュする」の順につられて、to のかたまりを先に置きやすい。文の頭に置くなら To speed up the build, と大文字とカンマが要る。この問では、やることを先に書く。"
+      - ["Cache", "the", "dependencies", "to", "speed", "up", "build"]
+      - ["Cache", "the", "dependencies", "to", "speed", "build", "up"]
+    hint_ja: "コミットメッセージなので、やること（命令形）+ 何を で先に文を作る。コミットメッセージの見出しは冠詞を省くことが多く、語の `the` は 1 つしかないので、dependencies と build のどちらか一方にだけ付ける。「ビルドを速くするために」は、「文の後ろの to は目的」のとおり後ろに付ける。「速くする」は句動詞（第 8 章）。"
+    explanation_ja: "Cache dependencies（依存関係をキャッシュする）で文を作り、何のためにかを to speed up the build（ビルドを速くするために）で後ろに添える。speed up は句動詞で、第 8 章 8-2 のとおり the build を間に挟んで speed the build up と書いてもよい。見出しなので冠詞を省いてよく、the は dependencies に付けても build に付けてもよい（Cache the dependencies to speed up build も正解）。"
+    mistake_ja: "日本語の「ビルドを速くするために → キャッシュする」の順につられて、to のかたまりを先に置きやすい。語の Cache が大文字で始まっているので、文はやること（Cache + 何を）から始め、to のかたまりは後ろに付ける。the はどちらの名詞に付けても正解で、置き場所で迷う必要はない。"
   - key: timeout-to-avoid
     type: fill_blank
     source: error_message
