@@ -2,7 +2,7 @@ import { Fragment } from "react"
 
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
-import { splitInlineCode } from "@/components/features/passage/passage-text"
+import { splitInlineCode } from "@/libs/inline-code"
 
 type VocabularySentence = NonNullable<GetVocabularySessionResponse["cards"][number]["sentence"]>
 

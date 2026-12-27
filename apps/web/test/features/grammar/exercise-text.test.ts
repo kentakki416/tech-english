@@ -301,6 +301,30 @@ describe("describeAnswerResultAnnouncement", () => {
     it("ほかの答え方が無ければ、正誤と正しい答えで終える", () => {
       expect(describeAnswerResultAnnouncement({ choiceOrder: [], exercise: FILL_BLANK, result: { ...result, is_correct: false } })).toBe("不正解。正しい答えは can't です")
     })
+
+    it("選択肢の正しい答えにバッククォートで囲んだコードがあれば、記号を外して中身の文字だけを読む", () => {
+      const choiceWithCode: GrammarPublicExercise = {
+        choices: ["権限が無いため、`data.csv` を開けなかった", "`data.csv` を開く権限が無い", "権限を変える", "開けた"],
+        context_ja: null,
+        hint_ja: null,
+        key: "could-not-open",
+        prompt_ja: "この文の意味として正しいものはどれですか。",
+        source: "error_message",
+        sentence: "Could not open data.csv: permission denied.",
+        type: "choice",
+      }
+
+      expect(describeAnswerResultAnnouncement({ choiceOrder: [0, 1, 2, 3], exercise: choiceWithCode, result: { ...result, correct_answer: { choice_index: 0, type: "choice" } } }))
+        .toBe("正解。正しい答えは A 権限が無いため、data.csv を開けなかった です")
+    })
+
+    it("ほかの答え方のバッククォートも外し、対になっていないバッククォートは残す", () => {
+      expect(describeAnswerResultAnnouncement({
+        choiceOrder: [],
+        exercise: FILL_BLANK,
+        result: { ...result, correct_answer: { text: "`npm ci`", type: "fill_blank" }, other_answers: [{ text: "`npm install`", type: "fill_blank" }, { text: "it`s", type: "fill_blank" }] },
+      })).toBe("正解。正しい答えは npm ci です。ほかの答え方は npm install・it`s です")
+    })
   })
 })
 

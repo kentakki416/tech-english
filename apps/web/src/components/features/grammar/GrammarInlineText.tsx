@@ -1,6 +1,6 @@
 import { Fragment } from "react"
 
-import { splitInlineCode } from "@/components/features/passage/passage-text"
+import { splitInlineCode } from "@/libs/inline-code"
 
 import { InkCode } from "./GrammarRuns"
 
