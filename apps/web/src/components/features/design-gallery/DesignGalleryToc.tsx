@@ -5,9 +5,12 @@ import { LUMI_POSES } from "@/components/ui/lumi-poses"
 import { Panel } from "@/components/ui/Panel"
 import { defineClassNames } from "@/libs/class-names"
 
+import { buildEvolutionProposalAnchorId, CHARACTER_EVOLUTION_GALLERY_ID, EVOLUTION_PROPOSALS } from "./CharacterEvolutionGallery"
 import { buildCharacterProposalAnchorId, CHARACTER_PROPOSAL_GALLERY_ID, CHARACTER_PROPOSALS } from "./CharacterProposalGallery"
 import { EFFECT_SAMPLES } from "./effect-samples"
 import { buildEffectAnchorId, EFFECT_GALLERY_ID } from "./EffectGallery"
+import { GAME_DEPTH_SAMPLES } from "./game-depth-samples"
+import { buildGameDepthAnchorId, GAME_DEPTH_GALLERY_ID } from "./GameDepthGallery"
 import { buildLumiPoseAnchorId, LUMI_POSE_GALLERY_ID } from "./LumiPoseGallery"
 
 const LINK_CLASS = defineClassNames(`inline-flex min-h-11 items-center underline decoration-line-strong underline-offset-4 hover:decoration-primary ${FOCUS_RING_CLASS}`)
@@ -22,7 +25,11 @@ const TOC_SECTIONS = [
   {
     id: CHARACTER_PROPOSAL_GALLERY_ID,
     isCodeLabel: false,
-    items: CHARACTER_PROPOSALS.map(proposal => ({ anchorId: buildCharacterProposalAnchorId(proposal.id), label: proposal.name })),
+    items: [
+      ...CHARACTER_PROPOSALS.map(proposal => ({ anchorId: buildCharacterProposalAnchorId(proposal.id), label: proposal.name })),
+      { anchorId: CHARACTER_EVOLUTION_GALLERY_ID, label: "育つ相棒の案" },
+      ...EVOLUTION_PROPOSALS.map(proposal => ({ anchorId: buildEvolutionProposalAnchorId(proposal.id), label: proposal.isRecommended ? `${proposal.name}・推奨` : proposal.name })),
+    ],
     title: "キャラクターの案",
   },
   {
@@ -31,10 +38,16 @@ const TOC_SECTIONS = [
     items: EFFECT_SAMPLES.map(sample => ({ anchorId: buildEffectAnchorId(sample.id), label: sample.title })),
     title: "演出の部品",
   },
+  {
+    id: GAME_DEPTH_GALLERY_ID,
+    isCodeLabel: false,
+    items: GAME_DEPTH_SAMPLES.map(sample => ({ anchorId: buildGameDepthAnchorId(sample.id), label: sample.title })),
+    title: "立体とゲーム",
+  },
 ] as const
 
 /**
- * デザインの頁の目次。区画（ルミのポーズ・キャラクターの案・演出の部品）と、その中の見本 1 つずつへのページ内リンクを並べる
+ * デザインの頁の目次。区画（ルミのポーズ・キャラクターの案・演出の部品・立体とゲームの手触り）と、その中の見本 1 つずつへのページ内リンクを並べる
  */
 export function DesignGalleryToc() {
   return (
