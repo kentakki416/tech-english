@@ -1,7 +1,7 @@
 key: gerunds.test
 title: 章末テスト：動名詞と -ing の見分け
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: crawler-logs
     type: choice

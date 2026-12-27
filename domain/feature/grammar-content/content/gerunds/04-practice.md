@@ -4,7 +4,7 @@ title: 練習：-ing を見たら、直前を確かめてくくる
 summary: -ing を見たら、直前の語で働きを決め、「〜すること」や名詞の説明のかたまりをくくってから、文の動詞を探す。動詞の後ろの -ing と to の書き分けも含めて、この章のまとめの練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: tests-in-parallel
     source: docs

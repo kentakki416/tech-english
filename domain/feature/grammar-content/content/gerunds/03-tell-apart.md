@@ -4,7 +4,7 @@ title: -ing の働きを、直前の語で見分ける
 summary: -ing は、be 動詞の後ろなら進行形（文の動詞）、名詞の後ろなら名詞の説明（第 9 章）、文の頭・動詞・前置詞の後ろなら名詞（〜すること）。名詞の前の 1 語の -ing にも、「〜している」と「〜の・〜するための」の 2 通りがある。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: process-listening
     source: docs

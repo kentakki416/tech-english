@@ -4,7 +4,7 @@ title: -ing のかたまりが主語・目的語になる ── 「〜するこ
 summary: Running the tests takes about ten minutes. のように、-ing のかたまりは「〜すること」という名詞の働きをして、主語や動詞の「何を」になる。avoid / consider / recommend などは、後ろに to ではなく -ing を続ける。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: using-a-cache
     source: docs

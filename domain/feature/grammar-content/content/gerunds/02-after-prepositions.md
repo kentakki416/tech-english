@@ -4,7 +4,7 @@ title: 前置詞 + -ing ── before -ing・by -ing・without -ing
 summary: Back up the database before running the migration. のように、前置詞の後ろに動詞を続けるときは -ing にする。by + -ing は「〜することで」（やり方）、without + -ing は「〜せずに」、instead of + -ing は「〜する代わりに」。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: before-running
     source: docs
