@@ -36,6 +36,16 @@ const FIGURE_HANDLERS: NonNullable<Options["handlers"]> = {
 }
 
 /**
+ * mermaid の図の定義を持つ要素（`<pre class="mermaid">`・`<div class="mermaid">`）を、中身の無い図の要素に置き換える（document を書き換える）。
+ * 図の定義の文字が本文とコードに入らないようにし、図を除いた所として跡の段落の判定に使う
+ */
+const replaceMermaidWithFigures = (document: Document): void => {
+  document.querySelectorAll(".mermaid").forEach((element) => {
+    element.replaceWith(document.createElement("figure"))
+  })
+}
+
+/**
  * 空白の連続を 1 つにし、前後の空白を除く
  */
 const normalizeWhitespace = (text: string): string => text.replace(/\s+/g, " ").trim()
@@ -94,6 +104,7 @@ export const parseHtml = (
   const dom = new JSDOM(html, { url: options.url, virtualConsole: new VirtualConsole() })
   try {
     const { document } = dom.window
+    replaceMermaidWithFigures(document)
     const title = normalizeWhitespace(document.title)
       || normalizeWhitespace(document.querySelector("h1")?.textContent ?? "")
       || null

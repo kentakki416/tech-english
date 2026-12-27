@@ -170,6 +170,16 @@ describe("parseMarkdown", () => {
       ])
     })
 
+    it("Hugo の mermaid の図の定義を、本文の段落とコードに入れない", () => {
+      const source = "The autoscaler talks to two systems.\n\n{{< mermaid >}}\ngraph TD\n    na[Autoscaler]\n\n    na --> |reads Pods|k8s\n{{</ mermaid >}}\n\n### Implementations\n\nTwo autoscalers exist.\n"
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "The autoscaler talks to two systems.", type: "paragraph" },
+        { headingDepth: 3, text: "Implementations", type: "heading" },
+        { text: "Two autoscalers exist.", type: "paragraph" },
+      ])
+    })
+
     it("frontmatter の title が文字列でなければ最初の h1 をタイトルにする", () => {
       const { title } = parseMarkdown("---\ntitle: 42\n---\n\n## Second\n\n# First Heading\n", { isMdx: false })
 

@@ -262,6 +262,12 @@ describe("convertMdastToBlocks", () => {
       ])
     })
 
+    it("言語が mermaid のコードは図として除き、手前の「:」で終わる段落も落とす", () => {
+      const blocks = convertMarkdown("Each role depends on the one before it:\n\n```mermaid\ngraph TB\nuser --> admin\n```\n\nThe admin role has every permission.\n")
+
+      expect(blocks).toEqual([{ text: "The admin role has every permission.", type: "paragraph" }])
+    })
+
     it("lang の無いコードは lang の key を持たず、空のコードは捨てる", () => {
       const blocks = convertMarkdown("```\nplain text\n```\n\n```js\n```\n")
 

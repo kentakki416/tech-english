@@ -184,9 +184,11 @@ const convertParagraph = (node: Paragraph): ConvertedBlock[] => {
 }
 
 /**
- * コードブロックのノードを、末尾の改行を除いた code のブロック（言語があれば lang つき）にする。空白だけなら捨てる
+ * コードブロックのノードを、末尾の改行を除いた code のブロック（言語があれば lang つき）にする。空白だけなら捨てる。
+ * 言語が mermaid のコードは図の定義なので、本文に残さなかった内容の印にする
  */
-const convertCode = (node: Code): DocumentBlock[] => {
+const convertCode = (node: Code): ConvertedBlock[] => {
+  if (node.lang?.toLowerCase() === "mermaid") return [OMITTED_CONTENT_MARK]
   const text = node.value.replace(/\n+$/, "")
   if (text.trim() === "") return []
   return node.lang ? [{ lang: node.lang, text, type: "code" }] : [{ text, type: "code" }]

@@ -157,6 +157,20 @@ describe("parseHtml", () => {
     })
   })
 
+  describe("mermaid", () => {
+    it.each([
+      ["pre", "<pre class=\"mermaid\">graph TD; a --> b</pre>"],
+      ["div", "<div class=\"mermaid\">graph TD; a --> b</div>"],
+    ])("class が mermaid の %s を図として除き、手前の「:」で終わる段落も落とす", (_, mermaid) => {
+      const { root } = parseHtml(
+        `<main><p>The flow looks like this:</p>${mermaid}<p>Each step runs once.</p></main>`,
+        { contentSelector: "main", excludeSelectors: [], url: "https://docs.example.dev/" },
+      )
+
+      expect(convertMdastToBlocks(root)).toEqual([{ text: "Each step runs once.", type: "paragraph" }])
+    })
+  })
+
   describe("異常系", () => {
     it("本文のセレクタに合う要素が無ければ空の mdast になる", () => {
       const { root } = parseHtml(readFixture("go-doc.html"), {

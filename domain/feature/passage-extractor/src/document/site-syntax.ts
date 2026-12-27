@@ -46,6 +46,13 @@ const HUGO_FIGURE_LINE_PATTERN = /^\s*\{\{<\s*figure\b.*>\}\}\s*$/
 const FIGURE_PLACEHOLDER = "<img alt=\"\">"
 
 /**
+ * Hugo の mermaid の図の始まり（`{{< mermaid >}}`）と終わり（`{{< /mermaid >}}`）の行
+ */
+const HUGO_MERMAID_OPENING_PATTERN = /^\s*\{\{<\s*mermaid\b[^>]*>\}\}\s*$/
+
+const HUGO_MERMAID_CLOSING_PATTERN = /^\s*\{\{<\s*\/\s*mermaid\s*>\}\}\s*$/
+
+/**
  * JS の `\s` は BOM（U+FEFF）にも一致するので、ファイルの先頭の見出しも合う
  */
 const HEADING_LINE_PATTERN = /^\s*#{1,6}\s/
@@ -79,16 +86,23 @@ const removeHeadingSuffix = (line: string): string => {
 }
 
 /**
- * サイトのビルドが処理する記法を消す。囲みの中の本文は残す。コードブロックの中は消さない。1 行の Hugo の図は画像の要素に置き換える。
+ * サイトのビルドが処理する記法を消す。囲みの中の本文は残す。コードブロックの中は消さない。1 行の Hugo の図は画像の要素に、
+ * Hugo の mermaid の図は言語が mermaid のコードブロックに置き換える。
  * MDX の `{* ... *}` や見出しの `{#id}` は式として読まれて構文エラーになるので、Markdown として読む前に消す。
- * 行を先頭から順に見て、コードブロックの中か・MDC の属性の中かを openFence・mdcPropsState で次の行に引き継ぐ
+ * 行を先頭から順に見て、コードブロックの中か・MDC の属性の中か・Hugo の mermaid の中かを openFence・mdcPropsState・isInsideHugoMermaid で次の行に引き継ぐ
  */
 export const removeSiteSyntax = (source: string): string => {
   let openFence: string | null = null
   let mdcPropsState: "after_opening" | "inside" | "outside" = "outside"
+  let isInsideHugoMermaid = false
   return source
     .split("\n")
     .flatMap((line) => {
+      if (isInsideHugoMermaid) {
+        if (!HUGO_MERMAID_CLOSING_PATTERN.test(line)) return [line]
+        isInsideHugoMermaid = false
+        return ["```"]
+      }
       if (mdcPropsState === "inside") {
         if (line.trim() === MDC_PROPS_DELIMITER) mdcPropsState = "outside"
         return []
@@ -109,6 +123,10 @@ export const removeSiteSyntax = (source: string): string => {
       }
       if (MDC_BLOCK_OPENING_PATTERN.test(line)) mdcPropsState = "after_opening"
       if (HUGO_FIGURE_LINE_PATTERN.test(line)) return [FIGURE_PLACEHOLDER]
+      if (HUGO_MERMAID_OPENING_PATTERN.test(line)) {
+        isInsideHugoMermaid = true
+        return ["```mermaid"]
+      }
       return isSiteSyntaxLine(line) ? [] : [removeHeadingSuffix(line).replace(HUGO_SHORTCODE_OPENING_PATTERN, "{{< ")]
     })
     .join("\n")

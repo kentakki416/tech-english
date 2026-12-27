@@ -17,6 +17,12 @@ describe("removeSiteSyntax", () => {
       expect(removeSiteSyntax(source).trim()).toBe("Body text.")
     })
 
+    it("Hugo の mermaid の図を、言語が mermaid のコードブロックにする", () => {
+      const source = "Before.\n\n{{< mermaid >}}\ngraph TD\n    a[App] --> |calls|b[API]\n{{</ mermaid >}}\n\nAfter."
+
+      expect(removeSiteSyntax(source)).toBe("Before.\n\n```mermaid\ngraph TD\n    a[App] --> |calls|b[API]\n```\n\nAfter.")
+    })
+
     it.each([
       ["FastAPI の取り込み", "{* ../../docs_src/app/tutorial001.py hl[1,6:11] *}"],
       ["MkDocs の取り込み", "{!> ../../docs_src/app.py !}"],
