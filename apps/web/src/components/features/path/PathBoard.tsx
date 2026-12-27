@@ -280,6 +280,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                     <PathTile
                       key={tile.key}
                       ariaLabel={buildTileAriaLabel({ tile: displayedTile, tileIndex, unitOrder: unit.order })}
+                      hasLumi={tile.key === lumiTileKey}
                       href={resolveTileHref(displayedTile)}
                       icon={resolveTileIcon({ isLastOfUnit: tileIndex === lastTileIndex, tile: displayedTile })}
                       isLighting={celebration.lightingTileKey === tile.key}

@@ -1,0 +1,15 @@
+key: noun-compounds
+title: 名詞を重ねた複合語
+description: "`database connection pool size` を右から読む。ハイフンでつないだ説明（`a long-running job`・`read-only`）と、数と単位（`a 30-second timeout`）も、名詞の前から重ねた説明として読む"
+required_plan: pro
+goals_ja:
+  - 3 語以上の名詞の重なり（database connection pool size）を、最後の名詞から左へ「何の？」とさかのぼって読める
+  - 重なりの中の名詞はふつう単数（a user ID list）で、動詞の形は最後の名詞に合わせることが分かる
+  - ハイフンでつないだ語（long-running・read-only・up-to-date）を 1 つの説明として読み、名詞の前ではつなぎ、be 動詞の後ろでは外すことが多いと分かる
+  - 数と単位を名詞の前に置くとき（a 30-second timeout）は単位を単数にしてハイフンでつなぎ、記号の単位（a 2 GB limit）は空白で区切ることが分かる
+  - 名詞の前から重ねた説明と、第 9〜12 章の名詞の後ろからの説明が 1 つの名詞句に並んでも、中心の名詞を見つけてほどける
+sections:
+  - noun-compounds.stacked-nouns
+  - noun-compounds.hyphenated-modifiers
+  - noun-compounds.numbers-and-units
+  - noun-compounds.practice
