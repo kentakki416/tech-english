@@ -155,6 +155,21 @@ describe("parseMarkdown", () => {
       expect(convertMdastToBlocks(parseMarkdown(source, { isMdx }).root)).toEqual([{ lang: "js", text: "const a = 1", type: "code" }])
     })
 
+    it("1 行の Hugo の図を除いた所とみなし、すぐ後の図を指す文を落とす", () => {
+      const source = [
+        "A cluster has a control plane and nodes.",
+        "",
+        "{{< figure src=\"/images/cluster.svg\" alt=\"The parts of a cluster\" caption=\"Figure 1\" >}}",
+        "",
+        "The diagram in Figure 1 shows one example. The real layout can vary.",
+      ].join("\n")
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "A cluster has a control plane and nodes.", type: "paragraph" },
+        { text: "The real layout can vary.", type: "paragraph" },
+      ])
+    })
+
     it("frontmatter の title が文字列でなければ最初の h1 をタイトルにする", () => {
       const { title } = parseMarkdown("---\ntitle: 42\n---\n\n## Second\n\n# First Heading\n", { isMdx: false })
 

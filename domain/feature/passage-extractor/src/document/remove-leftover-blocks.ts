@@ -43,6 +43,51 @@ const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[
   })
 
 /**
+ * 図・表・動く例を指す語（below・the following・diagram・try it・this table・here's など）。「For example,」のような例示の語と、
+ * 図でないものも指す「the image」（Docker のイメージ）・「the table」（DB のテーブル）は含めない
+ */
+const FIGURE_REFERENCE_PATTERN = /\b(?:below|above|the following|as shown|diagrams?|figures?|illustrations?|screenshots?|try it)\b|\b(?:this|following)\s+(?:images?|pictures?|charts?|graphs?|tables?|videos?|examples?|demos?)\b|\bthe\s+(?:pictures?|charts?|graphs?|videos?|examples?|demos?)\b|\bhere(?:['’]s| is| are)\b/i
+
+/**
+ * 後ろの段落と離れても意味の通る文の数の上限。すぐ後の段落は、これ以下の文の段落だけを落とす対象にする
+ */
+const DETACHABLE_PARAGRAPH_MAX_SENTENCES = 2
+
+/**
+ * 文の列の先頭から、図・表・動く例を指す文を続けて除いた残りを返す
+ */
+const dropLeadingFigureReferences = (sentences: string[]): string[] => {
+  const firstKeptIndex = sentences.findIndex((sentence) => !FIGURE_REFERENCE_PATTERN.test(sentence))
+  return firstKeptIndex === -1 ? [] : sentences.slice(firstKeptIndex)
+}
+
+/**
+ * 文の列の末尾から、図・表・動く例を指す文を続けて除いた残りを返す
+ */
+const dropTrailingFigureReferences = (sentences: string[]): string[] =>
+  dropLeadingFigureReferences([...sentences].reverse()).reverse()
+
+/**
+ * 本文に残さなかった内容の印のすぐ前の段落は、末尾から続けてそれを指す語を含む文を落とす。
+ * すぐ後の段落は、DETACHABLE_PARAGRAPH_MAX_SENTENCES 文以下のときだけ、先頭から続けてそれを指す語を含む文を落とす。文が無くなれば段落ごと落とす。
+ * 印から離れた文は落とさない
+ */
+const removeFigureReferenceSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] =>
+  blocks.flatMap((block, index): ConvertedBlock[] => {
+    if (block.type !== "paragraph") return [block]
+    let sentences = splitIntoSentences(block.text)
+    if (blocks[index + 1]?.type === "omitted") sentences = dropTrailingFigureReferences(sentences)
+    /**
+     * 長い段落の最初の文を落とすと、後ろの文（「Instead, …」「But …」）が前の文を失うため
+     */
+    if (blocks[index - 1]?.type === "omitted" && sentences.length <= DETACHABLE_PARAGRAPH_MAX_SENTENCES) {
+      sentences = dropLeadingFigureReferences(sentences)
+    }
+    const text = sentences.join(" ")
+    return text ? [{ ...block, text }] : []
+  })
+
+/**
  * 列の要素が本文のブロック（本文に残さなかった内容の印でない）かを判定する
  */
 const isDocumentBlock = (block: ConvertedBlock): block is DocumentBlock => block.type !== "omitted"
@@ -75,4 +120,4 @@ const removeEmptyHeadings = (blocks: DocumentBlock[]): DocumentBlock[] =>
  * 本文に残さなかった内容（図・表・コードの実行例など）の跡を除き、本文のブロックの列にする
  */
 export const removeLeftoverBlocks = (blocks: ConvertedBlock[]): DocumentBlock[] =>
-  removeEmptyHeadings(removeDanglingColonSentences(blocks).filter(isDocumentBlock))
+  removeEmptyHeadings(removeFigureReferenceSentences(removeDanglingColonSentences(blocks)).filter(isDocumentBlock))

@@ -36,6 +36,16 @@ const MDC_PROPS_DELIMITER = "---"
 const HUGO_SHORTCODE_OPENING_PATTERN = /\{\{<(?=[/\w])/g
 
 /**
+ * 1 行の Hugo の図（`{{< figure src="/images/cluster.svg" alt="..." >}}`）
+ */
+const HUGO_FIGURE_LINE_PATTERN = /^\s*\{\{<\s*figure\b.*>\}\}\s*$/
+
+/**
+ * Hugo の図の行の代わりに置く画像の要素。本文には残らず、図を除いた所として跡の段落の判定に使われる
+ */
+const FIGURE_PLACEHOLDER = "<img alt=\"\">"
+
+/**
  * JS の `\s` は BOM（U+FEFF）にも一致するので、ファイルの先頭の見出しも合う
  */
 const HEADING_LINE_PATTERN = /^\s*#{1,6}\s/
@@ -69,7 +79,7 @@ const removeHeadingSuffix = (line: string): string => {
 }
 
 /**
- * サイトのビルドが処理する記法を消す。囲みの中の本文は残す。コードブロックの中は消さない。
+ * サイトのビルドが処理する記法を消す。囲みの中の本文は残す。コードブロックの中は消さない。1 行の Hugo の図は画像の要素に置き換える。
  * MDX の `{* ... *}` や見出しの `{#id}` は式として読まれて構文エラーになるので、Markdown として読む前に消す。
  * 行を先頭から順に見て、コードブロックの中か・MDC の属性の中かを openFence・mdcPropsState で次の行に引き継ぐ
  */
@@ -98,6 +108,7 @@ export const removeSiteSyntax = (source: string): string => {
         return [line]
       }
       if (MDC_BLOCK_OPENING_PATTERN.test(line)) mdcPropsState = "after_opening"
+      if (HUGO_FIGURE_LINE_PATTERN.test(line)) return [FIGURE_PLACEHOLDER]
       return isSiteSyntaxLine(line) ? [] : [removeHeadingSuffix(line).replace(HUGO_SHORTCODE_OPENING_PATTERN, "{{< ")]
     })
     .join("\n")

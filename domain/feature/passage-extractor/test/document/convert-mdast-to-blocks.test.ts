@@ -175,6 +175,58 @@ describe("convertMdastToBlocks", () => {
       ])
     })
 
+    it("除いた図のすぐ前の段落の最後の文と、すぐ後の段落の最初の文が図を指せば、その文だけを落とす", () => {
+      const blocks = convertMarkdown([
+        "Each layer stores only the changes. The layers form a stack. The diagram below shows the stack.",
+        "",
+        "![layers](/layers.png)",
+        "",
+        "In the diagram above, the top layer is writable. The lower layers are read-only.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { text: "Each layer stores only the changes. The layers form a stack.", type: "paragraph" },
+        { text: "The lower layers are read-only.", type: "paragraph" },
+      ])
+    })
+
+    it("除いた動く例を指す 1 文の段落は段落ごと落とす", () => {
+      const blocks = convertMarkdown([
+        "The counter does not update (you can try it!).",
+        "",
+        "<Sandpack>",
+        "",
+        "```js",
+        "let count = 0",
+        "```",
+        "",
+        "</Sandpack>",
+        "",
+        "Here is why it fails.",
+      ].join("\n"), true)
+
+      expect(blocks).toEqual([])
+    })
+
+    it("除いた図のすぐ後の段落が 3 文以上なら、最初の文が図を指しても落とさない", () => {
+      const after = "In this example, the list has no keys. Instead, it uses the index. That works for static lists."
+      const blocks = convertMarkdown(`The list renders three rows.\n\n<Sandpack>\n\n\`\`\`js\nconst rows = []\n\`\`\`\n\n</Sandpack>\n\n${after}\n`, true)
+
+      expect(blocks).toEqual([
+        { text: "The list renders three rows.", type: "paragraph" },
+        { text: after, type: "paragraph" },
+      ])
+    })
+
+    it.each([
+      ["除いた所に接していない文", "The table below lists the ports. Each port is open.\n\nThe server listens on them.\n\n![ports](/ports.png)\n\nNext text."],
+      ["指す語の無い文", "The server listens on two ports.\n\n![ports](/ports.png)\n\nFor example, the API uses port 8080."],
+    ])("%sは落とさない", (_, source) => {
+      const texts = convertMarkdown(source).map(({ text }) => text)
+
+      expect(texts).toEqual(source.split("\n\n").filter((paragraph) => !paragraph.startsWith("![")))
+    })
+
     it("lang の無いコードは lang の key を持たず、空のコードは捨てる", () => {
       const blocks = convertMarkdown("```\nplain text\n```\n\n```js\n```\n")
 
@@ -315,7 +367,7 @@ describe("convertMdastToBlocks", () => {
         "",
         "</Sandpack>",
         "",
-        "Here is the result.",
+        "The counter starts at zero.",
         "",
         "<Sandpack>",
         "",
@@ -328,7 +380,7 @@ describe("convertMdastToBlocks", () => {
 
       expect(blocks).toEqual([
         { text: "Document it in the schema.", type: "list_item" },
-        { text: "Here is the result.", type: "paragraph" },
+        { text: "The counter starts at zero.", type: "paragraph" },
       ])
     })
 
