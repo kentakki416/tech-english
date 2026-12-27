@@ -1,5 +1,5 @@
 import { CONNECTOR_DONE_CLASS, CONNECTOR_TODO_CLASS } from "@/components/features/path/PathConnectors"
-import { TILE_SIZE_CLASS, TILE_STATE_CLASS } from "@/components/features/path/PathTile"
+import { TILE_DEPTH_CLASS, TILE_SIZE_CLASS, TILE_STATE_CLASS } from "@/components/features/path/PathTile"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import { UNIT_BAND_CLASS, UNIT_BAND_RESTING_CLASS } from "@/components/features/path/PathUnitHeader"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
@@ -66,7 +66,7 @@ export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSamplePr
           {tiles.map((tile, index) => (
             <span
               key={tile.key}
-              className={`absolute grid place-items-center rounded-tile ${TILE_SIZE_CLASS} ${TILE_STATE_CLASS[tile.state]}`}
+              className={`absolute grid place-items-center rounded-tile ${TILE_SIZE_CLASS} ${TILE_DEPTH_CLASS} ${TILE_STATE_CLASS[tile.state]}`}
               style={{ left: layout.points[index].x, top: layout.points[index].y }}
             >
               <PathTileIcon className={tile.state === "current" ? "-translate-y-1" : ""} name={tile.icon} />

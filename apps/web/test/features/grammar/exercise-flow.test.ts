@@ -19,6 +19,7 @@ const correctResult = {
   explanation_ja: "解説",
   is_correct: true,
   mistake_ja: "よくある間違い",
+  other_answers: [],
 }
 
 const wrongResult = { ...correctResult, is_correct: false }

@@ -52,7 +52,7 @@ const COMPLETED = {
  */
 const buildAnsweredResult = ({ completion, isCorrect }: { completion: GrammarSectionCompletionStateResponse, isCorrect: boolean }) => ({
   completion,
-  result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "エラーは投げられる側", is_correct: isCorrect, mistake_ja: "throws は能動態" },
+  result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "エラーは投げられる側", is_correct: isCorrect, mistake_ja: "throws は能動態", other_answers: [] },
   status: "answered",
 })
 

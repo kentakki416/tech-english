@@ -9,6 +9,7 @@ import { PathTile } from "@/components/features/path/PathTile"
 const renderRewardTile = (overrides: Partial<ComponentProps<typeof PathTile>> = {}) => render(
   <PathTile
     ariaLabel="ユニット 1 マス 5 章末テスト 受動態 完了 約 9 分"
+    hasLumi={false}
     href="/grammar/passive-voice/test"
     icon="reward"
     isLighting={false}
@@ -54,7 +55,7 @@ describe("PathTile", () => {
   describe("角の印", () => {
     it("取り残しのマスには、未到達と形でも見分けられるよう角の印を出す", () => {
       const { container } = render(
-        <PathTile ariaLabel="ユニット 1 マス 4 解く節 練習 未完了 約 8 分" href="/grammar/passive-voice/practice" icon="practice" isLighting={false} isReward={false} offset={10} state="stranded" tileKey="passive-voice.practice" top={400} onUnavailablePress={vi.fn()} />,
+        <PathTile ariaLabel="ユニット 1 マス 4 解く節 練習 未完了 約 8 分" hasLumi={false} href="/grammar/passive-voice/practice" icon="practice" isLighting={false} isReward={false} offset={10} state="stranded" tileKey="passive-voice.practice" top={400} onUnavailablePress={vi.fn()} />,
       )
 
       expect(container.querySelector("[data-tile-badge=\"stranded\"]")).not.toBeNull()
@@ -62,7 +63,7 @@ describe("PathTile", () => {
 
     it("未到達のマスには角の印を出さない", () => {
       const { container } = render(
-        <PathTile ariaLabel="ユニット 1 マス 4 解く節 練習 未到達 約 8 分" href={null} icon="practice" isLighting={false} isReward={false} offset={10} state="upcoming" tileKey="passive-voice.practice" top={400} onUnavailablePress={vi.fn()} />,
+        <PathTile ariaLabel="ユニット 1 マス 4 解く節 練習 未到達 約 8 分" hasLumi={false} href={null} icon="practice" isLighting={false} isReward={false} offset={10} state="upcoming" tileKey="passive-voice.practice" top={400} onUnavailablePress={vi.fn()} />,
       )
 
       expect(container.querySelector("[data-tile-badge]")).toBeNull()

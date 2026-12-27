@@ -2,6 +2,7 @@ import { GRAMMAR_SECTION_KEY_PATTERN, GRAMMAR_TEST_PASS_RATIO, GRAMMAR_TEST_SECT
 import type {
   GrammarAnswer,
   GrammarAnswerRecord,
+  GrammarCorrectAnswers,
   GrammarGradeResult,
   GrammarSectionCompletion,
   GrammarTestSubmissionRecord,
@@ -84,7 +85,13 @@ const isPermutationOf = (tokens: readonly string[], source: readonly string[]): 
 const joinTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
 /**
- * 文法の設問への答えを採点する。選択・並べ替え・穴埋めの答えが正解（の候補のどれか）と合えば正解にする。
+ * 合った候補の位置（見つからない -1）を、採点の結果の matchedCandidateIndex（不正解は null）にする
+ */
+const convertFoundIndexToGradeResult = (foundIndex: number): GrammarGradeResult =>
+  foundIndex === -1 ? { isCorrect: false, kind: "graded", matchedCandidateIndex: null } : { isCorrect: true, kind: "graded", matchedCandidateIndex: foundIndex }
+
+/**
+ * 文法の設問への答えを採点する。選択・並べ替え・穴埋めの答えが正解（の候補のどれか）と合えば正解にし、合った候補の位置も返す。
  * 選択肢の番号が範囲外・答えの語が設問の語の並べ替えでない・穴埋めがならすと空・設問と答えの種類が違うときは、採点せず invalid と理由を返す
  */
 export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: GrammarAnswer): GrammarGradeResult => {
@@ -92,7 +99,7 @@ export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: Gr
     if (!Number.isInteger(answer.choiceIndex) || answer.choiceIndex < 0 || answer.choiceIndex >= exercise.choices.length) {
       return { kind: "invalid", reason: "choice_out_of_range" }
     }
-    return { isCorrect: answer.choiceIndex === exercise.answer, kind: "graded" }
+    return convertFoundIndexToGradeResult(answer.choiceIndex === exercise.answer ? 0 : -1)
   }
   if (exercise.type === "reorder" && answer.type === "reorder") {
     /**
@@ -103,7 +110,7 @@ export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: Gr
      * 語をつないだ文字列で比べる（同じ語が 2 つあっても順の比較で済む）
      */
     const answeredSentence = joinTokens(answer.tokens)
-    return { isCorrect: exercise.answers.some((candidate) => joinTokens(candidate) === answeredSentence), kind: "graded" }
+    return convertFoundIndexToGradeResult(exercise.answers.findIndex((candidate) => joinTokens(candidate) === answeredSentence))
   }
   if (exercise.type === "fill_blank" && answer.type === "fill_blank") {
     const normalizedAnswerText = normalizeGrammarAnswerText(answer.text)
@@ -111,29 +118,44 @@ export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: Gr
      * ならすと空の答えは押し間違いなので、不正解として記録しない
      */
     if (normalizedAnswerText === "") return { kind: "invalid", reason: "empty_text" }
-    return {
-      isCorrect: exercise.accepted.some((candidate) => normalizeGrammarAnswerText(candidate) === normalizedAnswerText),
-      kind: "graded",
-    }
+    return convertFoundIndexToGradeResult(exercise.accepted.findIndex((candidate) => normalizeGrammarAnswerText(candidate) === normalizedAnswerText))
   }
   return { kind: "invalid", reason: "type_mismatch" }
 }
 
 /**
- * 文法の設問の正しい答えを、答えと同じ形（GrammarAnswer）で返す。選択は正解の番号、並べ替え・穴埋めは最初の候補を返す。
+ * 並べ替え・穴埋めの正解の候補を、教材の順に答えと同じ形（GrammarAnswer）で返す
+ */
+const listGrammarAnswerCandidates = (exercise: Exclude<GradableGrammarExercise, { type: "choice" }>): GrammarAnswer[] =>
+  exercise.type === "reorder"
+    ? exercise.answers.map((tokens): GrammarAnswer => ({ tokens: [...tokens], type: "reorder" }))
+    : exercise.accepted.map((text): GrammarAnswer => ({ text, type: "fill_blank" }))
+
+/**
+ * 答えた設問に見せる「正しい答え」と「ほかの答え方」を返す。正しい答えは、isCorrect（記録した正誤）が正解で答えが今の候補のどれかに合えばその候補、
+ * そうでなければ最初の候補。ほかの答え方は残りの候補を教材の順に並べたもの。選択は正解の番号だけで、ほかの答え方は空。
  * 候補が 1 つ以上あることを前提にする（教材の検査が求める）
  */
-export const findGrammarCorrectAnswer = (exercise: GradableGrammarExercise): GrammarAnswer => {
+export const resolveGrammarCorrectAnswers = ({
+  answer,
+  exercise,
+  isCorrect,
+}: {
+  answer: GrammarAnswer
+  exercise: GradableGrammarExercise
+  isCorrect: boolean
+}): GrammarCorrectAnswers => {
+  if (exercise.type === "choice") return { correctAnswer: { choiceIndex: exercise.answer, type: "choice" }, otherAnswers: [] }
   /**
-   * 教材の書き方の手引きで、並べ替え・穴埋めの候補の最初に一番自然な形を書く決まりなので、最初の候補を正しい答えにする
+   * 正解した人に別の文を正しい答えと見せると、自分の答えが違うのかと迷わせるので、合った候補を出す。
+   * 不正解なら、教材の書き方の手引きで一番自然な形を書く決まりの最初の候補を出す
    */
-  switch (exercise.type) {
-  case "choice":
-    return { choiceIndex: exercise.answer, type: "choice" }
-  case "fill_blank":
-    return { text: exercise.accepted[0], type: "fill_blank" }
-  case "reorder":
-    return { tokens: [...exercise.answers[0]], type: "reorder" }
+  const graded = isCorrect ? gradeGrammarAnswer(exercise, answer) : null
+  const shownCandidateIndex = graded?.kind === "graded" ? graded.matchedCandidateIndex ?? 0 : 0
+  const candidates = listGrammarAnswerCandidates(exercise)
+  return {
+    correctAnswer: candidates[shownCandidateIndex],
+    otherAnswers: candidates.filter((_, candidateIndex) => candidateIndex !== shownCandidateIndex),
   }
 }
 

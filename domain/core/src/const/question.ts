@@ -11,6 +11,11 @@ export const QUESTION_TYPES = ["main_idea", "detail", "vocabulary", "inference",
 
 export const QUESTION_CHOICE_COUNT = 4
 
+/**
+ * 正解の選択肢がほかのどの選択肢よりこの割合（%）以上長いと、読まずに長さで正解が分かるとみなす
+ */
+export const CORRECT_CHOICE_LENGTH_MARGIN_PERCENT = 20
+
 export const MIN_QUESTIONS_PER_PASSAGE = 3
 
 export const MAX_QUESTIONS_PER_PASSAGE = 5

@@ -5,8 +5,10 @@ import {
   buildChoiceAnswerView,
   buildGrammarAnswer,
   calculateFillBlankInputSize,
+  describeAnswerResultAnnouncement,
   describeGrammarAnswer,
   describeMissingAnswer,
+  describeOtherGrammarAnswers,
   EMPTY_EXERCISE_DRAFT,
   fillBlanksWithCorrectAnswer,
   forTesting,
@@ -256,6 +258,52 @@ describe("describeGrammarAnswer", () => {
   })
 })
 
+describe("describeOtherGrammarAnswers", () => {
+  describe("正常系", () => {
+    it("ほかの答え方を表示の文にして、穴埋めも並べ替えも答えの間を「 ／ 」で区切る", () => {
+      expect(describeOtherGrammarAnswers({ choiceOrder: [], exercise: FILL_BLANK, otherAnswers: [{ text: "cannot", type: "fill_blank" }, { text: "can not", type: "fill_blank" }] }))
+        .toBe("cannot ／ can not")
+      expect(describeOtherGrammarAnswers({
+        choiceOrder: [],
+        exercise: REORDER,
+        otherAnswers: [
+          { tokens: ["In", "production,", "this", "setting", "is", "ignored."], type: "reorder" },
+          { tokens: ["This", "setting", "is", "ignored", "in", "production."], type: "reorder" },
+        ],
+      })).toBe("In production, this setting is ignored. ／ This setting is ignored in production.")
+    })
+
+    it("ほかの答え方が 1 つなら区切りを入れない", () => {
+      expect(describeOtherGrammarAnswers({ choiceOrder: [], exercise: REORDER, otherAnswers: [{ tokens: ["In", "production,", "this", "setting", "is", "ignored."], type: "reorder" }] }))
+        .toBe("In production, this setting is ignored.")
+    })
+  })
+
+  describe("エッジケース", () => {
+    it("ほかの答え方が無ければ null", () => {
+      expect(describeOtherGrammarAnswers({ choiceOrder: [], exercise: FILL_BLANK, otherAnswers: [] })).toBeNull()
+    })
+  })
+})
+
+describe("describeAnswerResultAnnouncement", () => {
+  const result = { correct_answer: { text: "can't", type: "fill_blank" as const }, explanation_ja: "解説", is_correct: true, mistake_ja: "間違い", other_answers: [] }
+
+  describe("正常系", () => {
+    it("ほかの答え方があれば、画面の区切りではなく「・」でつないで、正誤と正しい答えの後に続ける", () => {
+      expect(describeAnswerResultAnnouncement({
+        choiceOrder: [],
+        exercise: FILL_BLANK,
+        result: { ...result, other_answers: [{ text: "cannot", type: "fill_blank" }, { text: "can not", type: "fill_blank" }] },
+      })).toBe("正解。正しい答えは can't です。ほかの答え方は cannot・can not です")
+    })
+
+    it("ほかの答え方が無ければ、正誤と正しい答えで終える", () => {
+      expect(describeAnswerResultAnnouncement({ choiceOrder: [], exercise: FILL_BLANK, result: { ...result, is_correct: false } })).toBe("不正解。正しい答えは can't です")
+    })
+  })
+})
+
 describe("buildChoiceAnswerView", () => {
   const choices = ["throws", "is thrown", "is throwing", "has thrown"]
   const pairedChoices = ["the / A", "a / The", "a / A", "the / The"]
@@ -266,7 +314,7 @@ describe("buildChoiceAnswerView", () => {
     answer: { choice_index: choiceIndex, type: "choice" },
     exerciseKey: "error-thrown",
     phase: "first_pass",
-    result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: choiceIndex === 1, mistake_ja: "間違い" },
+    result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: choiceIndex === 1, mistake_ja: "間違い", other_answers: [] },
   })
 
   describe("正常系", () => {

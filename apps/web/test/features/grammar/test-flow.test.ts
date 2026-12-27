@@ -153,7 +153,7 @@ describe("test-flow", () => {
     })
 
     it("結果を今の問題の番号と結びつける", () => {
-      const result = { correct_answer: buildChoiceAnswer(0), explanation_ja: "解説", is_correct: true, mistake_ja: "間違い" }
+      const result = { correct_answer: buildChoiceAnswer(0), explanation_ja: "解説", is_correct: true, mistake_ja: "間違い", other_answers: [] }
       const items = [{ answer: buildChoiceAnswer(0), exercise_key: "c", result }, { answer: buildChoiceAnswer(0), exercise_key: "a", result }]
       expect(listTestResultRows(EXERCISES, items).map(row => [row.exercise.key, row.number])).toEqual([["c", 3], ["a", 1]])
     })

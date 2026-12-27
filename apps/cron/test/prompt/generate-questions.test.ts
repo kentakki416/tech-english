@@ -1,4 +1,4 @@
-import { calculateQuestionCount, QUESTION_TYPES } from "@repo/domain"
+import { calculateQuestionCount, CORRECT_CHOICE_LENGTH_MARGIN_PERCENT, QUESTION_TYPES } from "@repo/domain"
 
 import {
   buildGenerateQuestionsUserContent,
@@ -162,6 +162,12 @@ describe("GENERATE_QUESTIONS_SYSTEM_PROMPT", () => {
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT)
         .toContain(`Never copy more than ${MAX_SHARED_WORDS_IN_DETAIL_ANSWER} consecutive words of the passage into the correct choice`)
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("a multi-word name such as \"the Horizontal Pod Autoscaler\" is four words")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("give each wrong choice as many conditions, qualifiers and specific details as the correct one")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Keep every choice, correct or wrong, to one sentence of at most about 15 words")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT)
+        .toContain("Vary whether the correct choice or a wrong choice is the longest: the correct choice should be the longest in only about one question out of four")
+      expect(GENERATE_QUESTIONS_SYSTEM_PROMPT)
+        .toContain(`if the correct choice is at least ${CORRECT_CHOICE_LENGTH_MARGIN_PERCENT}% longer (in characters) than every wrong choice, the whole output is rejected`)
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("Refer to a paragraph as 「段落 N」, never \"paragraph N\"")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("use the vocabularyTarget's blockIndex and a quote that includes the target surface")
       expect(GENERATE_QUESTIONS_SYSTEM_PROMPT).toContain("use this number, never the block index")
