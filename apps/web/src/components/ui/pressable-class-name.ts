@@ -7,10 +7,21 @@ import { defineClassNames } from "@/libs/class-names"
 const PRESS_MOTION_CLASS = "cursor-pointer active:translate-y-(--depth) active:shadow-pressable-pressed active:duration-[80ms] active:ease-out"
 
 /**
+ * 押せる物（厚み 4〜6px）の厚みと影を 180ms、地の色を 80ms で移す。曲線は使う側で付ける。
+ * 動きを減らす設定では、厚みと影を動かさずに切り替え、地の色だけを 80ms の ease-out で移す
+ */
+const PRESSABLE_TRANSITION_TIMING_CLASS = "transition-[translate,box-shadow,background-color] duration-[180ms,180ms,80ms] motion-reduce:transition-[background-color] motion-reduce:duration-[80ms] motion-reduce:ease-out"
+
+/**
  * 押せる物（厚み 4〜6px）が地の状態へ戻る動き。厚みと影は 180ms で少し行き過ぎてから止め、ホバーなどで替える地の色は 80ms で行き過ぎずに移す。
  * 動きを減らす設定では、厚みと影を動かさずに切り替え、地の色の移りだけを残す
  */
-export const PRESSABLE_TRANSITION_CLASS = defineClassNames("transition-[translate,box-shadow,background-color] duration-[180ms,180ms,80ms] ease-[var(--ease-spring),var(--ease-spring),var(--ease-out)] motion-reduce:transition-[background-color] motion-reduce:duration-[80ms] motion-reduce:ease-out")
+export const PRESSABLE_TRANSITION_CLASS = defineClassNames(`${PRESSABLE_TRANSITION_TIMING_CLASS} ease-[var(--ease-spring),var(--ease-spring),var(--ease-out)]`)
+
+/**
+ * 押せる物が押せない状態（無効）へ移る動き。PRESSABLE_TRANSITION_CLASS と同じ性質と時間で、厚み・影・地の色のどれも行き過ぎずに止める
+ */
+export const PRESSABLE_DISABLED_TRANSITION_CLASS = defineClassNames(`${PRESSABLE_TRANSITION_TIMING_CLASS} ease-out`)
 
 /**
  * 押せる物（厚み 4〜6px）の立体と戻りの動きだけで、押す動きは付けない（送信中のボタンなど、立体のまま押せない状態）。

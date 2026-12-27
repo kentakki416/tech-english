@@ -1,6 +1,6 @@
 import { defineClassNames } from "@/libs/class-names"
 
-import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSABLE_RESTING_CLASS, PRESSABLE_TRANSITION_CLASS } from "./pressable-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSABLE_DISABLED_TRANSITION_CLASS, PRESSABLE_RESTING_CLASS } from "./pressable-class-name"
 
 export type ButtonSize = "lg" | "md" | "sm"
 
@@ -64,9 +64,9 @@ const BUSY_VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
 /**
  * 押せないことを形で示すため、面の光と床の影を付けず、厚みを 2px にする。厚みの分の下の余白（--depth）は通常と同じだけ取り、
  * 面を下げて厚みの下端を通常と同じ床にそろえる。押せるようになったときに周りを動かさず、並んだボタンの床がずれないようにするため。
- * 戻りの動きを付けるのは、送信中と同じく、押した直後に無効へ替わっても戻りを打ち切らないため
+ * 移る動きを付けるのは、送信中と同じく、押した直後に無効へ替わっても戻りを打ち切らないため。無効へは沈む向きなので、行き過ぎると無効の深さを越えて沈み、厚みの色もパレットに無い色を通るため、行き過ぎない曲線にする
  */
-const DISABLED_PRESSABLE_CLASS = defineClassNames(`mb-(--depth) translate-y-[calc(var(--depth)-2px)] shadow-pressable-disabled cursor-not-allowed bg-raised text-fg-faint [--wall:var(--color-line)] ${PRESSABLE_TRANSITION_CLASS} ${FORCED_COLORS_BORDER_CLASS}`)
+const DISABLED_PRESSABLE_CLASS = defineClassNames(`mb-(--depth) translate-y-[calc(var(--depth)-2px)] shadow-pressable-disabled cursor-not-allowed bg-raised text-fg-faint [--wall:var(--color-line)] ${PRESSABLE_DISABLED_TRANSITION_CLASS} ${FORCED_COLORS_BORDER_CLASS}`)
 
 const DISABLED_GHOST_CLASS = defineClassNames("cursor-not-allowed bg-transparent text-fg-faint")
 

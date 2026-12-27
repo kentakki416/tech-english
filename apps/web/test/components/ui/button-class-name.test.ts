@@ -23,6 +23,11 @@ const pickBackgroundColorClasses = (className: string): string[] => pickClasses(
  */
 const pickTransitionClasses = (className: string): string[] => ["duration-", "ease-", "motion-reduce:", "transition-"].flatMap(prefix => pickClasses(className, prefix))
 
+/**
+ * 地の状態の transition のクラスのうち、曲線（`ease-*`）を除いたもの（動かす性質と時間と、動きを減らす設定でのそれら）を取り出す
+ */
+const pickTransitionTimingClasses = (className: string): string[] => pickTransitionClasses(className).filter(token => !token.startsWith("ease-"))
+
 describe("buildButtonClassName", () => {
   describe("正常系", () => {
     it.each(VARIANTS)("%s は、通常・送信中・無効のどれでも、地の色とカーソルのクラスを 1 つずつだけ付ける（同じ性質のクラスを重ねない）", (variant) => {
@@ -50,12 +55,18 @@ describe("buildButtonClassName", () => {
       expect(pickClasses(buildButtonClassName({ isBusy: true, variant }), "shadow-")).toEqual(pickClasses(buildButtonClassName({ variant }), "shadow-"))
     })
 
-    it.each(PRESSABLE_VARIANTS)("%s の送信中と無効は、通常と同じ戻りの動きを付ける（押した直後に替わっても、はねて戻るのを打ち切らない）", (variant) => {
+    it.each(PRESSABLE_VARIANTS)("%s の送信中は、通常と同じ戻りの動きを付ける（押した直後に替わっても、はねて戻るのを打ち切らない）", (variant) => {
       const normalTransitionClasses = pickTransitionClasses(buildButtonClassName({ variant }))
 
       expect(normalTransitionClasses).not.toEqual([])
       expect(pickTransitionClasses(buildButtonClassName({ isBusy: true, variant }))).toEqual(normalTransitionClasses)
-      expect(pickTransitionClasses(buildButtonClassName({ isDisabled: true, variant }))).toEqual(normalTransitionClasses)
+    })
+
+    it.each(PRESSABLE_VARIANTS)("%s の無効は、通常と同じ性質と時間で動かし、曲線は行き過ぎない ease-out にする（押した直後に替わっても打ち切らず、無効の深さを越えて沈まない）", (variant) => {
+      const disabledClassName = buildButtonClassName({ isDisabled: true, variant })
+
+      expect(pickTransitionTimingClasses(disabledClassName)).toEqual(pickTransitionTimingClasses(buildButtonClassName({ variant })))
+      expect(pickClasses(disabledClassName, "ease-")).toEqual(["ease-out"])
     })
 
     it.each(PRESSABLE_VARIANTS)("%s の無効は、通常と違う影にする（床の影の無い薄い厚みで、押せないことを形で示す）", (variant) => {
