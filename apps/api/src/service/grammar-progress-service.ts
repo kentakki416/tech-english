@@ -66,6 +66,7 @@ type GrammarProgressListRepo = GrammarProgressReadRepo & {
 type GrammarExerciseDeps = { eventTracker: EventTracker; now: Date; promoProUntil: Date | null }
 
 export type GrammarAnswerView = {
+  answer: GrammarAnswer
   completion: GrammarSectionCompletion
   exercise: GrammarCatalogExercise
   isCorrect: boolean
@@ -113,8 +114,14 @@ const isSameAnswerActivity = (activity: GrammarActivity, sectionKey: string, exe
   activity.kind === "answer" && activity.sectionKey === sectionKey && activity.exerciseKey === exerciseKey
 
 /**
+ * 活動に記録した設問 1 問への答えを返す。答えが無い・章末テストの答え（items）なら null
+ */
+const findRecordedExerciseAnswer = (activity: GrammarActivity): GrammarAnswer | null =>
+  activity.answer === null || "items" in activity.answer ? null : activity.answer
+
+/**
  * 文法の節の設問への答えを採点して答えの活動として記録し、正誤・設問・節を完了できるか（completion）を返す。節の進み具合の行が無ければ作り、連続学習日数の救済を処理して、コミットの後にイベントを送る。
- * 同じ client_activity_id の再送は採点しなおさず、記録した正誤と今の中身の設問を返す（正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
+ * 同じ client_activity_id の再送は採点しなおさず、記録した正誤と今の中身の設問を返す（答え・正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
  * 今のプランでは鍵のかかる章の節なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す
  */
 export const answerGrammarExercise = async (
@@ -137,11 +144,11 @@ export const answerGrammarExercise = async (
 
   const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarAnswerView } | "chapter_locked">> => {
     /**
-     * 節の答えを tx で読み直して節を完了できるかを求め、isCorrect・設問と合わせて返す
+     * 節の答えを tx で読み直して節を完了できるかを求め、答え・isCorrect・設問と合わせて返す
      */
-    const buildAnswerView = async (isCorrect: boolean): Promise<GrammarAnswerView> => {
+    const buildAnswerView = async ({ answer, isCorrect }: Pick<GrammarAnswerView, "answer" | "isCorrect">): Promise<GrammarAnswerView> => {
       const answers = await repo.grammarProgressRepository.findSectionAnswers(userId, sectionKey, { tx })
-      return { completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }), exercise, isCorrect }
+      return { answer, completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }), exercise, isCorrect }
     }
 
     /**
@@ -153,7 +160,7 @@ export const answerGrammarExercise = async (
     const existing = await repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx)
     if (existing) {
       if (!isSameAnswerActivity(existing, sectionKey, input.exerciseKey)) return err(conflictError("Client activity id is already used"))
-      return ok({ events: [], view: await buildAnswerView(existing.isCorrect === true) })
+      return ok({ events: [], view: await buildAnswerView({ answer: findRecordedExerciseAnswer(existing) ?? input.answer, isCorrect: existing.isCorrect === true }) })
     }
     /**
      * 鍵は再送を返した後に見る。Pro の間に記録して応答を受け取れず、Free に戻ってから送り直した要求にも、記録した結果を返すため
@@ -181,7 +188,7 @@ export const answerGrammarExercise = async (
     )
     await repo.grammarProgressRepository.insertProgressIfAbsent({ exerciseCount: exerciseKeys.length, sectionKey, userId }, tx)
     const streakRescue = await recordStreakRescue(repo, { today, tx, userId })
-    return ok({ events: streakRescue.events, view: await buildAnswerView(graded.isCorrect) })
+    return ok({ events: streakRescue.events, view: await buildAnswerView({ answer: input.answer, isCorrect: graded.isCorrect }) })
   })
   if (!outcome.ok) return outcome
   if (outcome.value === "chapter_locked") return rejectLockedGrammarChapter({ chapterKey: section.chapterKey, userId }, deps)

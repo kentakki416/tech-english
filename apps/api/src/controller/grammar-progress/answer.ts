@@ -62,7 +62,7 @@ export class GrammarAnswerController {
 
     const response = parseResponse(answerGrammarExerciseResponseSchema, {
       completion: convertGrammarCompletionToResponse(result.value.completion),
-      result: convertGrammarAnswerResultToResponse(result.value.exercise, result.value.isCorrect),
+      result: convertGrammarAnswerResultToResponse(result.value),
     })
     return res.status(200).json(response)
   }
