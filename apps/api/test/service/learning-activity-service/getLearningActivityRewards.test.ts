@@ -619,7 +619,7 @@ describe("getLearningActivityRewards（レベル）", () => {
     it("累計がちょうど境目になった単語帳の答えで上がる（境界値）", async () => {
       const repo = setup()
       repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ studyDate: TODAY, createdAt: SUBMITTED_AT })
-      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ vocabularyReviewCount: 25 }))
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ vocabularyReviewCount: 20 }))
 
       const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
 
@@ -647,12 +647,12 @@ describe("getLearningActivityRewards（レベル）", () => {
   describe("異常系", () => {
     it("境目をまたがない活動は null（活動の前の累計がちょうど境目のときも）", async () => {
       const repo = setupReadingSubmission()
-      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 25 }))
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 20 }))
 
       const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       /**
-       * 活動の前は 25 XP、後は 50 XP で、どちらも Lv 2
+       * 活動の前は 20 XP、後は 45 XP で、どちらも Lv 2
        */
       expect(result.ok && result.value.levelUp).toBeNull()
     })

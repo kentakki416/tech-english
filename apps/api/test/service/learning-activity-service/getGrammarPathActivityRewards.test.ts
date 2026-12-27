@@ -256,7 +256,7 @@ describe("getGrammarPathActivityRewards", () => {
       expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
     })
 
-    it("ユニットの完了の XP を足して境目をまたいだら、上がった先のレベルを返す", async () => {
+    it("ユニットの完了の XP を足して境目をまたいだら、上がった先のレベル（2 つ上がったら上の方）を返す", async () => {
       const completions = [
         buildCompletion("alpha.one", 10, EARLIER, 1),
         buildCompletion("alpha.two", 11, EARLIER, 2),
@@ -291,9 +291,9 @@ describe("getGrammarPathActivityRewards", () => {
       const result = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
 
       /**
-       * 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 2）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）
+       * 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 3）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）で、2 つ上がる
        */
-      expect(result.ok && result.value).toMatchObject({ levelUp: 2, xp: { earned: 36 } })
+      expect(result.ok && result.value).toMatchObject({ levelUp: 3, xp: { earned: 36 } })
       expect(repo.learningRecordRepository.countXpActivitiesUntil).toHaveBeenCalledWith(USER.id, ACTIVITY_AT, { fromPrimary: true })
     })
   })

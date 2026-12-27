@@ -127,7 +127,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
           },
         })),
         rewards: {
-          level_up: null,
+          level_up: 2,
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
           weekly_mission: null,

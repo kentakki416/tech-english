@@ -14,9 +14,9 @@ describe("LEVEL_START_XP_TABLE", () => {
       expect(LEVEL_START_XP_TABLE[1]).toBeLessThanOrEqual(50)
     })
 
-    it("300 XP と 1,500 XP がレベルの境目（育ちの段階の閾値）", () => {
-      expect(LEVEL_START_XP_TABLE).toContain(300)
-      expect(LEVEL_START_XP_TABLE).toContain(1500)
+    it("100 XP と 1,000 XP がレベルの境目（育ちの段階の閾値）", () => {
+      expect(LEVEL_START_XP_TABLE).toContain(100)
+      expect(LEVEL_START_XP_TABLE).toContain(1000)
     })
   })
 })
@@ -25,15 +25,15 @@ describe("findLevelStartXp", () => {
   describe("正常系", () => {
     it("表の中は表の値", () => {
       expect(findLevelStartXp(1)).toBe(0)
-      expect(findLevelStartXp(2)).toBe(25)
-      expect(findLevelStartXp(7)).toBe(300)
-      expect(findLevelStartXp(13)).toBe(1500)
+      expect(findLevelStartXp(2)).toBe(20)
+      expect(findLevelStartXp(4)).toBe(100)
+      expect(findLevelStartXp(13)).toBe(1000)
     })
 
-    it("表の先は、1 つ上がるのに要る XP を表の最後の 300 から 40 ずつ増やして伸ばす", () => {
-      expect(findLevelStartXp(14)).toBe(1500 + 340)
-      expect(findLevelStartXp(15)).toBe(1500 + 340 + 380)
-      expect(findLevelStartXp(17)).toBe(3100)
+    it("表の先は、1 つ上がるのに要る XP を表の最後の 140 から 10 ずつ増やして伸ばす", () => {
+      expect(findLevelStartXp(14)).toBe(1000 + 150)
+      expect(findLevelStartXp(15)).toBe(1000 + 150 + 160)
+      expect(findLevelStartXp(17)).toBe(1660)
     })
 
     it("1 つ上がるのに要る XP は、表の中も表の先も増え続ける", () => {
@@ -48,33 +48,33 @@ describe("findLevelStartXp", () => {
 
 describe("calculateLevelProgress", () => {
   describe("正常系", () => {
-    it("0 XP は Lv 1 で、貯めた XP 0・次のレベルまで 25", () => {
-      expect(calculateLevelProgress(0)).toEqual({ level: 1, progressXp: 0, remainingXp: 25 })
+    it("0 XP は Lv 1 で、貯めた XP 0・次のレベルまで 20", () => {
+      expect(calculateLevelProgress(0)).toEqual({ level: 1, progressXp: 0, remainingXp: 20 })
     })
 
     it("最初の境目の 1 つ前は Lv 1、境目ちょうどは Lv 2（境界値）", () => {
-      expect(calculateLevelProgress(24)).toEqual({ level: 1, progressXp: 24, remainingXp: 1 })
-      expect(calculateLevelProgress(25)).toEqual({ level: 2, progressXp: 0, remainingXp: 35 })
+      expect(calculateLevelProgress(19)).toEqual({ level: 1, progressXp: 19, remainingXp: 1 })
+      expect(calculateLevelProgress(20)).toEqual({ level: 2, progressXp: 0, remainingXp: 30 })
     })
 
-    it("300 XP と 1,500 XP の前後（境界値）", () => {
-      expect(calculateLevelProgress(299)).toEqual({ level: 6, progressXp: 74, remainingXp: 1 })
-      expect(calculateLevelProgress(300)).toEqual({ level: 7, progressXp: 0, remainingXp: 100 })
-      expect(calculateLevelProgress(1499)).toEqual({ level: 12, progressXp: 299, remainingXp: 1 })
-      expect(calculateLevelProgress(1500)).toEqual({ level: 13, progressXp: 0, remainingXp: 340 })
+    it("100 XP と 1,000 XP の前後（境界値）", () => {
+      expect(calculateLevelProgress(99)).toEqual({ level: 3, progressXp: 49, remainingXp: 1 })
+      expect(calculateLevelProgress(100)).toEqual({ level: 4, progressXp: 0, remainingXp: 60 })
+      expect(calculateLevelProgress(999)).toEqual({ level: 12, progressXp: 139, remainingXp: 1 })
+      expect(calculateLevelProgress(1000)).toEqual({ level: 13, progressXp: 0, remainingXp: 150 })
     })
 
     it("表の先の境目の前後（境界値）", () => {
-      expect(calculateLevelProgress(1839)).toEqual({ level: 13, progressXp: 339, remainingXp: 1 })
-      expect(calculateLevelProgress(1840)).toEqual({ level: 14, progressXp: 0, remainingXp: 380 })
+      expect(calculateLevelProgress(1149)).toEqual({ level: 13, progressXp: 149, remainingXp: 1 })
+      expect(calculateLevelProgress(1150)).toEqual({ level: 14, progressXp: 0, remainingXp: 160 })
     })
 
     it("上限は無く、大きな XP でもレベルが決まる", () => {
-      expect(calculateLevelProgress(18250).level).toBe(35)
+      expect(calculateLevelProgress(18250).level).toBe(59)
     })
 
     it("境目の間の XP は、貯めた XP と次のレベルまでの XP に分ける", () => {
-      expect(calculateLevelProgress(120)).toEqual({ level: 4, progressXp: 15, remainingXp: 40 })
+      expect(calculateLevelProgress(120)).toEqual({ level: 4, progressXp: 20, remainingXp: 40 })
     })
   })
 })
@@ -82,26 +82,26 @@ describe("calculateLevelProgress", () => {
 describe("findLevelUp", () => {
   describe("正常系", () => {
     it("活動で境目をまたいだら、上がった先のレベル", () => {
-      expect(findLevelUp({ earnedXp: 10, totalXp: 30 })).toBe(2)
+      expect(findLevelUp({ earnedXp: 15, totalXp: 30 })).toBe(2)
     })
 
     it("活動の後の累計がちょうど境目なら上がる（境界値）", () => {
-      expect(findLevelUp({ earnedXp: 1, totalXp: 300 })).toBe(7)
+      expect(findLevelUp({ earnedXp: 1, totalXp: 100 })).toBe(4)
     })
 
     it("2 つ以上またいだら、一番上のレベル", () => {
-      expect(findLevelUp({ earnedXp: 70, totalXp: 70 })).toBe(3)
+      expect(findLevelUp({ earnedXp: 60, totalXp: 60 })).toBe(3)
     })
   })
 
   describe("異常系", () => {
     it("境目をまたがなければ null（活動の前の累計がちょうど境目のときも）", () => {
-      expect(findLevelUp({ earnedXp: 10, totalXp: 24 })).toBeNull()
-      expect(findLevelUp({ earnedXp: 1, totalXp: 301 })).toBeNull()
+      expect(findLevelUp({ earnedXp: 10, totalXp: 19 })).toBeNull()
+      expect(findLevelUp({ earnedXp: 1, totalXp: 101 })).toBeNull()
     })
 
     it("XP を得なかった活動は null", () => {
-      expect(findLevelUp({ earnedXp: 0, totalXp: 300 })).toBeNull()
+      expect(findLevelUp({ earnedXp: 0, totalXp: 100 })).toBeNull()
     })
   })
 })

@@ -219,7 +219,7 @@ describe("GET /api/attempt/:id", () => {
       ])
     })
 
-    it("提出済みの挑戦の rewards は開いた日に関わらず記録から求める。前の日の初めての提出はその日の最初と言わず、今日の解き直しは解き直しの XP。レベルは提出の時刻までの累計で決め、前の日の提出を後で開いても上がったことにしない", async () => {
+    it("提出済みの挑戦の rewards は開いた日に関わらず記録から求める。前の日の初めての提出はその日の最初と言わず、今日の解き直しは解き直しの XP。レベルは提出の時刻までの累計で決め、前の日の提出で上がったレベルは今日の提出の後に開いても返す", async () => {
       const { passage, questions } = await insertPublishedGeneratedPassage()
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
@@ -233,7 +233,7 @@ describe("GET /api/attempt/:id", () => {
 
       expect(yesterdayRes.status).toBe(200)
       expect(yesterdayRes.body.rewards).toEqual({
-        level_up: null,
+        level_up: 2,
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
         weekly_mission: null,
@@ -247,7 +247,7 @@ describe("GET /api/attempt/:id", () => {
       })
       expect(todayRes.status).toBe(200)
       expect(todayRes.body.rewards).toEqual({
-        level_up: 2,
+        level_up: null,
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
         weekly_mission: null,

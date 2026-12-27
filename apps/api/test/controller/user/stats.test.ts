@@ -194,7 +194,7 @@ describe("GET /api/user/stats", () => {
         /**
          * 昨日の挑戦が初めて（10 + 5 × 3）、今日の挑戦は解き直し（5 + 2 × 2）
          */
-        xp: { level: { current: 2, progress_xp: 9, remaining_xp: 26 }, this_week: 9 + (yesterday >= weekStart ? 25 : 0), total: 34 },
+        xp: { level: { current: 2, progress_xp: 14, remaining_xp: 16 }, this_week: 9 + (yesterday >= weekStart ? 25 : 0), total: 34 },
       })
       expect(await selectWeeklyMissions(user.id)).toEqual([])
     })
@@ -248,7 +248,7 @@ describe("GET /api/user/stats", () => {
       expect(res.body.has_study_record).toBe(true)
       expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true, is_rescued: false })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 40 + 10 + 50 + 20 })
-      expect(res.body.xp).toEqual({ level: { current: 1, progress_xp: 18, remaining_xp: 7 }, this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
+      expect(res.body.xp).toEqual({ level: { current: 1, progress_xp: 18, remaining_xp: 2 }, this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
     })
 
     it("XP は、問題ごとに最初の提出を初めて・残りを解き直しに、単語帳の答えを 1 枚 1 として数え、今週（月曜〜日曜）の分は study_date で絞る（週の境目）", async () => {
@@ -279,7 +279,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.xp).toEqual({ level: { current: 2, progress_xp: 24, remaining_xp: 11 }, this_week: 11 + 15 + 2, total: 20 + 11 + 15 + 1 + 2 })
+      expect(res.body.xp).toEqual({ level: { current: 2, progress_xp: 29, remaining_xp: 1 }, this_week: 11 + 15 + 2, total: 20 + 11 + 15 + 1 + 2 })
     })
 
     it.each([
@@ -297,7 +297,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.xp).toEqual({ level: { current: 1, progress_xp: 20, remaining_xp: 5 }, this_week: thisWeek, total: 20 })
+      expect(res.body.xp).toEqual({ level: { current: 2, progress_xp: 0, remaining_xp: 30 }, this_week: thisWeek, total: 20 })
     })
 
     it("ユニットのマスが 1 つでも埋まっていなければ（今のユニットに無いキーの行があっても）ユニットの完了の XP が入らない", async () => {
@@ -309,7 +309,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.xp).toEqual({ level: { current: 1, progress_xp: 0, remaining_xp: 25 }, this_week: 0, total: 0 })
+      expect(res.body.xp).toEqual({ level: { current: 1, progress_xp: 0, remaining_xp: 20 }, this_week: 0, total: 0 })
     })
 
     it("まだ何も学んでいなければ、学習したことが無く、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
@@ -331,7 +331,7 @@ describe("GET /api/user/stats", () => {
         weakest_question_type: null,
         weekly_mission: null,
         weekly_plan: null,
-        xp: { level: { current: 1, progress_xp: 0, remaining_xp: 25 }, this_week: 0, total: 0 },
+        xp: { level: { current: 1, progress_xp: 0, remaining_xp: 20 }, this_week: 0, total: 0 },
       })
       expect(res.body.streak.recent_days).toHaveLength(14)
       expect(res.body.type_accuracy).toHaveLength(5)
