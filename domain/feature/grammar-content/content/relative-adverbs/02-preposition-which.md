@@ -84,7 +84,7 @@ exercises:
     tokens: ["in", "run", "the", "registered.", "Hooks", "which", "they", "order", "in", "are"]
     answers:
       - ["Hooks", "run", "in", "the", "order", "in", "which", "they", "are", "registered."]
-    hint_ja: "大文字の語から文の本体（主語と動詞）を組み、「順に」に当たるかたまりを続ける。その名詞の後ろに、前置詞 + `which` の説明を置く。ピリオドの付いた語が文の最後になる。"
+    hint_ja: "大文字の語から文の本体（主語と動詞）を組み、「順に」に当たるかたまりを続ける。その名詞の後ろに、説明のかたまりを置く。ピリオドの付いた語が文の最後になる。"
     explanation_ja: "文の本体は Hooks run in the order（フックはその順に動く）。the order の後ろに in which they are registered（それらが登録される）を置く。戻すと they are registered in the order で、「登録された順」。Hooks are registered in the order in which they run. のように動詞を入れ替えると「フックは動く順に登録される」となり、問いの日本語と合わない（この語では、ピリオドの付いた registered. が最後に来ないので組めない）。"
     mistake_ja: "in が 2 つあるので、1 つを which の後ろに置いて which in they ... としやすい。前置詞は which の前に置き、in which をひとまとまりにする。"
 ---

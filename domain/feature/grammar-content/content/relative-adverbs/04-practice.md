@@ -33,7 +33,7 @@ exercises:
     sentence: "Delete the folder ____ you created for the test."
     choices: ["where", "in which", "when", "that"]
     answer: 3
-    hint_ja: "空所の後ろの `you created for the test` で、`created` の「何を」が書かれているかを見る。「説明の中に何が欠けているかで、使う語が決まる」の表で、同じ形の行を確かめる。"
+    hint_ja: "空所の後ろの説明の中の動詞 `created` が「何を」を取る動詞かと、その「何を」が説明の中に書かれているかを見る。"
     explanation_ja: "you created for the test（テストのために作った）の created には「何を」が書かれていない。「何を」に当たるのは前の the folder なので that（省いてもよい）。the folder that you created for the test で「テストのために作ったフォルダ」。「where」と「in which」は説明の中に何も欠けていないときの語で、入れると created の「何を」が空いたままになる。「when」は時の名詞の後ろに使う。"
     mistake_ja: "フォルダは場所なので where を選びやすい。使う語は、前の名詞が場所かどうかではなく、説明の中の欠けで決まる。created は「何を」が要る動詞で、それが前の the folder。"
   - key: upgrade-version-in-which
