@@ -154,7 +154,7 @@ export type UserStats = {
    * 予定が無ければ null
    */
   weeklyPlan: WeeklyStudyPlanView | null
-  xp: { level: LevelProgress; thisWeek: number; total: number }
+  xp: { levelProgress: LevelProgress; thisWeek: number; total: number }
 }
 
 export type CalendarDayView = DailyStudySummary & { isPlanned: boolean; level: CalendarLevel }
@@ -404,7 +404,7 @@ export const getUserStats = async (
       ? null
       : { dailyMinutes: savedSchedule.schedule.dailyMinutes, days: buildWeeklyStudyPlanDays(savedSchedule, week, weekDays) },
     xp: {
-      level: calculateLevelProgress(xpTotal),
+      levelProgress: calculateLevelProgress(xpTotal),
       thisWeek: calculateXpTotal({ ...weekXpActivities, completedUnitCount: countUnitsCompletedInWeek(completedUnits, user.timezone, week) }),
       total: xpTotal,
     },

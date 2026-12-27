@@ -572,12 +572,12 @@ describe("LearningRecordRepository の XP の元の数", () => {
         await createSubmittedAttempt({ ...base, correctness: [true, true, true], submittedAt: UNTIL })
         await createSubmittedAttempt({ ...base, correctness: [true, true, true], passageId: otherPassage.id, questionIds: otherPassage.questionIds, submittedAt: AFTER_UNTIL })
         const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
-        await insertVocabularyReview(user.id, card.id, { createdAt: UNTIL, studyDate: "2026-10-07" })
-        await insertVocabularyReview(user.id, card.id, { createdAt: AFTER_UNTIL, studyDate: "2026-10-07" })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-07", createdAt: UNTIL })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-07", createdAt: AFTER_UNTIL })
         await insertGrammarProgress(user.id, { completedActivityId: 1, completedAt: UNTIL, completedStudyDate: "2026-10-07", correctCount: 3, sectionKey: "alpha.one" })
         await insertGrammarProgress(user.id, { completedActivityId: 2, completedAt: AFTER_UNTIL, completedStudyDate: "2026-10-07", correctCount: 2, sectionKey: "alpha.two" })
-        await insertGrammarActivity(user.id, { correctCount: 5, createdAt: UNTIL, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
-        await insertGrammarActivity(user.id, { correctCount: 8, createdAt: AFTER_UNTIL, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { correctCount: 5, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: UNTIL })
+        await insertGrammarActivity(user.id, { correctCount: 8, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: AFTER_UNTIL })
 
         expect(await learningRecordRepository.countXpActivitiesUntil(user.id, UNTIL, { fromPrimary: true })).toEqual({
           grammarSections: { completedCount: 1, firstCorrectCount: 3 },

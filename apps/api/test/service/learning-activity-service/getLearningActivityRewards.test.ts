@@ -618,7 +618,7 @@ describe("getLearningActivityRewards（レベル）", () => {
 
     it("累計がちょうど境目になった単語帳の答えで上がる（境界値）", async () => {
       const repo = setup()
-      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ createdAt: SUBMITTED_AT, studyDate: TODAY })
+      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ studyDate: TODAY, createdAt: SUBMITTED_AT })
       repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ vocabularyReviewCount: 25 }))
 
       const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
