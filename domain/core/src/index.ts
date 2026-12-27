@@ -191,7 +191,7 @@ export {
   shouldShowPromoEndingNotice,
   shouldSyncStripeSubscription,
 } from "./rules/plan"
-export { isCorrectChoiceConspicuouslyLong, isQuestionType, shuffleQuestionChoices } from "./rules/question"
+export { isCorrectChoiceConspicuouslyLong, isQuestionType, measureCorrectChoiceLength, shuffleQuestionChoices } from "./rules/question"
 export { calculateAverageSentenceLength, extractSentence, splitIntoEnglishWords } from "./rules/sentence"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {

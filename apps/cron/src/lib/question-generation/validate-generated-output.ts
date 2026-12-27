@@ -3,6 +3,7 @@ import {
   CORRECT_CHOICE_LENGTH_MARGIN_PERCENT,
   findSurfaceRange,
   isCorrectChoiceConspicuouslyLong,
+  measureCorrectChoiceLength,
   type PassageBlock,
 } from "@repo/domain"
 
@@ -56,12 +57,9 @@ const checkDetailAnswerParaphrased = (path: string, question: GeneratedQuestion,
  * 語義以外の設問の正解が、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長くないかを検査し、不合格の理由を返す（合格なら null）
  */
 const checkCorrectChoiceNotConspicuouslyLong = (path: string, question: GeneratedQuestion): string | null => {
-  if (!isCorrectChoiceConspicuouslyLong(question)) return null
-  const correctLength = question.choices[question.correctChoiceIndex].trim().length
-  const longestWrongLength = Math.max(
-    ...question.choices.filter((_, index) => index !== question.correctChoiceIndex).map((choice) => choice.trim().length),
-  )
-  return `${path}: the correct choice (${correctLength} characters) is at least ${CORRECT_CHOICE_LENGTH_MARGIN_PERCENT}% longer than every wrong choice (the longest has ${longestWrongLength}), so its length gives the answer away; give the wrong choices as many conditions and details as the correct one`
+  const lengths = measureCorrectChoiceLength(question)
+  if (lengths === null || !isCorrectChoiceConspicuouslyLong(question)) return null
+  return `${path}: the correct choice (${lengths.correctLength} characters) is at least ${CORRECT_CHOICE_LENGTH_MARGIN_PERCENT}% longer than every wrong choice (the longest has ${lengths.longestWrongLength}), so its length gives the answer away; give the wrong choices as many conditions and details as the correct one`
 }
 
 /**

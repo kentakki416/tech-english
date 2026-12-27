@@ -21,22 +21,35 @@ export const isQuestionType = (value: string): value is QuestionType =>
   (QUESTION_TYPES as readonly string[]).includes(value)
 
 /**
- * 読まずに長さで正解が分かる設問か（正解の選択肢が、前後の空白を除いた文字数で、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長いか）を判定する。
- * 語義の設問と、正解の番号が選択肢を指さない設問は false
+ * 正解の選択肢の長さと、誤りの選択肢のうちいちばん長いものの長さ（どちらも前後の空白を除いた文字数）を返す。
+ * 正解の番号が選択肢を指さないか、比べる誤りの選択肢が無い（選択肢が 1 つ以下）なら null
+ */
+export const measureCorrectChoiceLength = (
+  question: Pick<Question, "choices" | "correctChoiceIndex">,
+): { correctLength: number; longestWrongLength: number } | null => {
+  const correctChoice: string | undefined = question.choices[question.correctChoiceIndex]
+  const wrongLengths = question.choices
+    .filter((_, index) => index !== question.correctChoiceIndex)
+    .map((choice) => choice.trim().length)
+  if (correctChoice === undefined || wrongLengths.length === 0) return null
+  return { correctLength: correctChoice.trim().length, longestWrongLength: Math.max(...wrongLengths) }
+}
+
+/**
+ * 読まずに長さで正解が分かる設問か（正解の選択肢が、`measureCorrectChoiceLength` の長さで、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長いか）を判定する。
+ * 語義の設問と、`measureCorrectChoiceLength` が null を返す設問は false
  */
 export const isCorrectChoiceConspicuouslyLong = (question: Pick<Question, "choices" | "correctChoiceIndex" | "type">): boolean => {
   /**
    * 語義の設問の選択肢は対象の語句と同じ形の短い語句で、形をそろえる決まりが別にあるので見ない
    */
   if (question.type === "vocabulary") return false
-  const correctChoice: string | undefined = question.choices[question.correctChoiceIndex]
-  if (correctChoice === undefined) return false
-  const correctLength = correctChoice.trim().length
+  const lengths = measureCorrectChoiceLength(question)
+  if (lengths === null) return false
   /**
    * 割合を小数で掛けると境目で誤差が出る（100 × 1.1 は 110.00000000000001）ので、両辺を 100 倍した整数で比べる
    */
-  return question.choices.every((choice, index) =>
-    index === question.correctChoiceIndex || correctLength * 100 >= choice.trim().length * (100 + CORRECT_CHOICE_LENGTH_MARGIN_PERCENT))
+  return lengths.correctLength * 100 >= lengths.longestWrongLength * (100 + CORRECT_CHOICE_LENGTH_MARGIN_PERCENT)
 }
 
 /**

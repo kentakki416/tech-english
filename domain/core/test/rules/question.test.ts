@@ -1,5 +1,5 @@
 import { QUESTION_CHOICE_COUNT, QUESTION_TYPES } from "../../src/const/question"
-import { isCorrectChoiceConspicuouslyLong, isQuestionType, shuffleQuestionChoices } from "../../src/rules/question"
+import { isCorrectChoiceConspicuouslyLong, isQuestionType, measureCorrectChoiceLength, shuffleQuestionChoices } from "../../src/rules/question"
 
 const CHOICES = ["alpha", "bravo", "charlie", "delta"]
 
@@ -65,6 +65,11 @@ describe("isCorrectChoiceConspicuouslyLong", () => {
       expect(isCorrectChoiceConspicuouslyLong(question)).toBe(false)
     })
 
+    it("選択肢が 3 つなら、ほかの 2 つと比べる", () => {
+      expect(isCorrectChoiceConspicuouslyLong({ choices: ["a".repeat(12), "b".repeat(10), "c".repeat(9)], correctChoiceIndex: 0, type: "detail" })).toBe(true)
+      expect(isCorrectChoiceConspicuouslyLong({ choices: ["a".repeat(12), "b".repeat(11), "c".repeat(9)], correctChoiceIndex: 0, type: "detail" })).toBe(false)
+    })
+
     it("長さは前後の空白を除いて数える", () => {
       const paddedCorrect = { choices: [`   ${"a".repeat(11)}   `, "b".repeat(10), "c".repeat(10), "d".repeat(10)], correctChoiceIndex: 0, type: "purpose" as const }
       const paddedWrong = { choices: ["a".repeat(12), `   ${"b".repeat(10)}   `, "c".repeat(10), "d".repeat(10)], correctChoiceIndex: 0, type: "purpose" as const }
@@ -85,6 +90,30 @@ describe("isCorrectChoiceConspicuouslyLong", () => {
       const question = { choices: ["a".repeat(100), "b", "c", "d"], correctChoiceIndex, type: "detail" as const }
 
       expect(isCorrectChoiceConspicuouslyLong(question)).toBe(false)
+    })
+
+    it("選択肢が正解の 1 つだけなら、比べる相手が無いので false", () => {
+      expect(isCorrectChoiceConspicuouslyLong({ choices: ["a".repeat(100)], correctChoiceIndex: 0, type: "detail" })).toBe(false)
+    })
+  })
+})
+
+describe("measureCorrectChoiceLength", () => {
+  describe("正常系", () => {
+    it("正解の長さと、誤りの選択肢のうちいちばん長いものの長さを、前後の空白を除いて返す", () => {
+      const question = { choices: ["  bbbbbbbbbb  ", "a".repeat(12), "c".repeat(7), " dddd"], correctChoiceIndex: 1 }
+
+      expect(measureCorrectChoiceLength(question)).toEqual({ correctLength: 12, longestWrongLength: 10 })
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([-1, 4])("正解の番号（%i）が選択肢を指さなければ null", (correctChoiceIndex) => {
+      expect(measureCorrectChoiceLength({ choices: ["a", "b", "c", "d"], correctChoiceIndex })).toBeNull()
+    })
+
+    it("選択肢が正解の 1 つだけなら null", () => {
+      expect(measureCorrectChoiceLength({ choices: ["a".repeat(100)], correctChoiceIndex: 0 })).toBeNull()
     })
   })
 })
