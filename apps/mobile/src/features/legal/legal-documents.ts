@@ -12,12 +12,12 @@ export type LegalDocument = {
 }
 
 /**
- * slug の文書の web の頁（`/legal/{slug}`）の URL を作る
+ * slug の文書の、web のアプリから開く版の頁（`/legal/app/{slug}`）の URL を作る
  */
-const buildLegalDocumentUrl = (slug: LegalDocumentSlug): string => `${env.EXPO_PUBLIC_WEB_URL}/legal/${slug}`
+const buildLegalDocumentUrl = (slug: LegalDocumentSlug): string => `${env.EXPO_PUBLIC_WEB_URL}/legal/app/${slug}`
 
 /**
- * slug は web の `/legal/{slug}` の頁を指すので、slug と名前は web の `legal-documents.ts` と同じにする
+ * slug は web の `/legal/app/{slug}` の頁を指すので、slug と名前は web の `legal-documents.ts` と同じにする
  */
 export const LEGAL_DOCUMENT_BY_SLUG: Record<LegalDocumentSlug, LegalDocument> = {
   "commerce-disclosure": { slug: "commerce-disclosure", title: "特定商取引法に基づく表記", url: buildLegalDocumentUrl("commerce-disclosure") },
