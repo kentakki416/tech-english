@@ -1,6 +1,7 @@
 import {
   GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN,
   type GrammarAnswerResponse,
+  type GrammarAnswerResultResponse,
   grammarAnswerSchema,
   type GrammarPublicExercise,
 } from "@repo/api-schema"
@@ -219,6 +220,37 @@ export const describeGrammarAnswer = ({
   case "reorder":
     return joinReorderTokens(answer.tokens)
   }
+}
+
+/**
+ * ほかの答え方を表示の文にして「・」でつないだ文を返す。ほかの答え方が無ければ null
+ */
+export const describeOtherGrammarAnswers = ({
+  choiceOrder,
+  exercise,
+  otherAnswers,
+}: {
+  choiceOrder: readonly number[]
+  exercise: GrammarPublicExercise
+  otherAnswers: readonly GrammarAnswerResponse[]
+}): string | null =>
+  otherAnswers.length === 0 ? null : otherAnswers.map(answer => describeGrammarAnswer({ answer, choiceOrder, exercise })).join("・")
+
+/**
+ * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける
+ */
+export const describeAnswerResultAnnouncement = ({
+  choiceOrder,
+  exercise,
+  result,
+}: {
+  choiceOrder: readonly number[]
+  exercise: GrammarPublicExercise
+  result: GrammarAnswerResultResponse
+}): string => {
+  const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise })} です`
+  const otherAnswers = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: result.other_answers })
+  return otherAnswers === null ? resultSentence : `${resultSentence}。ほかの答え方は ${otherAnswers} です`
 }
 
 export type ChoiceBlankTone = "correct" | "open" | "wrong"

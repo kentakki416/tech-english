@@ -32,7 +32,7 @@ const buildFeedback = (choiceIndex: number): ExerciseFeedback => ({
   answer: { choice_index: choiceIndex, type: "choice" },
   exerciseKey: "a-then-the",
   phase: "first_pass",
-  result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: choiceIndex === 1, mistake_ja: "間違い" },
+  result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: choiceIndex === 1, mistake_ja: "間違い", other_answers: [] },
 })
 
 /**
