@@ -68,8 +68,8 @@ exercises:
     type: fill_blank
     source: cli
     context_ja: コマンドの出力
-    prompt_ja: "「最新の」という意味の語句を、名詞の前に置く形にして空所に入れてください。"
-    sentence: "Your local branch is out of date. Pull the latest changes to get an ____ copy."
+    prompt_ja: "（ ）の語句を、名詞の前に置く形にして空所に入れてください（ハイフンを使う）。"
+    sentence: "Your local branch is out of date. Pull the latest changes to get an ____ copy. (up to date)"
     accepted: ["up-to-date"]
     hint_ja: "空所は名詞 `copy` の前。「名詞の前ではつなぎ、be 動詞の後ろでは外すことが多い」の表を見直し、1 つめの文の `out of date` の書き方とも比べる。"
     explanation_ja: "名詞 copy の前に置いて「最新のコピー」とするので、up to date をハイフンでつないで up-to-date にする。1 つめの文の out of date（古い）は be 動詞の後ろにあるので、ハイフンが無い。空所の前の an は、up の頭の母音の音に合わせた形。"
