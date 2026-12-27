@@ -49,7 +49,7 @@ exercises:
     choices: ["reports", "the sales team", "Monday", "The script"]
     answer: 3
     hint_ja: "名詞の後ろの -ing と -ed のかたまりを、「手順：名詞の後ろの分詞をかっこでくくる」のとおりにくくる。1 つの名詞句に 2 つのかたまりが重なる形は、「1 つの名詞句に、-ed と -ing が両方出ることもある」で確かめる。"
-    explanation_ja: "generating reports（レポートを作る）が The script を説明し、その中の used by the sales team（営業のチームが使う）が reports を説明している。くくると The script (generating reports (used by the sales team)) runs every Monday. になり、外に残るのは The script と runs。主語が reports なら、動詞は -s の無い run になる。the sales team は by の後ろのする側、Monday は every Monday（毎週月曜に）という時の飾りの中の語。"
+    explanation_ja: "generating reports（レポートを作る）が The script を説明し、その中の used by the sales team（営業のチームが使う）が reports を説明している（used by the sales team は The script にかけても読めるが、近い名詞 reports にかけて読むのがふつう。どちらでも主語の中心は The script）。くくると The script (generating reports (used by the sales team)) runs every Monday. になり、外に残るのは The script と runs。主語が reports なら、動詞は -s の無い run になる。the sales team は by の後ろのする側、Monday は every Monday（毎週月曜に）という時の飾りの中の語。"
     mistake_ja: "動詞 runs のすぐ前の the sales team を主語だと思いやすい。名詞の後ろの分詞のかたまりの中の名詞は、主語ではない。"
   - key: failing-tests
     type: reorder
