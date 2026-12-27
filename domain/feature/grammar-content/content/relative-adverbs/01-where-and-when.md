@@ -131,3 +131,5 @@ exercises:
 | `the directory where the logs are stored` | 無い（ログがそこに保存される）→ `where` |
 
 前の名詞が場所でも、説明の中で主語か「何を」に当たれば、`where` ではなく `which` / `that` を使う。`the directory you created` を `the directory where you created` にすると、`created` の「何を」が無くなる。**使う語は、前の名詞が場所かどうかではなく、説明の中に何が欠けているかで決まる。**
+
+前置詞の相手が欠けている形（`the directory the logs are stored in`）は、11-3 で読む。
