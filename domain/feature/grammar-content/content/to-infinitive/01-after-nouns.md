@@ -40,7 +40,7 @@ figures:
       - { text: "to configure the proxy", role: modifier, label_ja: "後ろから説明（プロキシを設定するための）" }
     caption_ja: "何を は two ways to configure the proxy のかたまり。中心は ways で、to configure the proxy が「プロキシを設定するための」と後ろから説明する。"
 exercises:
-  - key: tasks-before-merge
+  - key: comments-to-resolve
     type: choice
     source: code_review
     context_ja: PR のレビューのコメント
