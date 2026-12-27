@@ -6,6 +6,7 @@ import { NoopEventTracker } from "@repo/events"
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptInProgressListController } from "../../../src/controller/attempt/in-progress"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
+import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
@@ -15,6 +16,7 @@ import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizz
 import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import {
   insertGeneratedPassage,
   insertPassage,
@@ -54,6 +56,7 @@ app.use(
   "/api/attempt",
   attemptRouter({
     detail: new AttemptDetailController(
+      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,

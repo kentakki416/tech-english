@@ -225,7 +225,7 @@ describe("getUserStats", () => {
               { date: "2026-10-11", hasStudied: false, isPlanned: false, isReached: false, studyMinutes: 0 },
             ],
           },
-          xp: { thisWeek: 0, total: 0 },
+          xp: { level: { level: 1, progressXp: 0, remainingXp: 25 }, thisWeek: 0, total: 0 },
         },
       })
     })
@@ -247,7 +247,7 @@ describe("getUserStats", () => {
           weakestQuestionType: null,
           weeklyMission: null,
           weeklyPlan: null,
-          xp: { thisWeek: 0, total: 0 },
+          xp: { level: { level: 1, progressXp: 0, remainingXp: 25 }, thisWeek: 0, total: 0 },
         })
         expect(result.value.streak.recentDays).toHaveLength(14)
         expect(result.value.streak.recentDays.every((day) => !day.hasStudied)).toBe(true)
@@ -306,7 +306,11 @@ describe("getUserStats", () => {
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
-      expect(result.ok && result.value.xp).toEqual({ thisWeek: 10 + 15 + 4 + 5 + 4 + 2, total: 30 + 45 + 5 + 4 + 20 + 10 + 10 + 10 + 16 })
+      expect(result.ok && result.value.xp).toEqual({
+        level: { level: 4, progressXp: 45, remainingXp: 10 },
+        thisWeek: 10 + 15 + 4 + 5 + 4 + 2,
+        total: 30 + 45 + 5 + 4 + 20 + 10 + 10 + 10 + 16,
+      })
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id)
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
     })
@@ -324,7 +328,7 @@ describe("getUserStats", () => {
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
-      expect(result.ok && result.value.xp).toEqual({ thisWeek, total: 20 })
+      expect(result.ok && result.value.xp).toEqual({ level: { level: 1, progressXp: 20, remainingXp: 5 }, thisWeek, total: 20 })
       expect(repo.learningRecordRepository.findPathCompletions).toHaveBeenCalledWith(USER.id)
       expect(repo.grammarContentRepository.getCatalog).toHaveBeenCalledTimes(1)
     })
@@ -455,7 +459,7 @@ describe("getUserStats", () => {
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
-      expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
+      expect(result.ok && result.value.xp).toEqual({ level: { level: 1, progressXp: 0, remainingXp: 25 }, thisWeek: 0, total: 0 })
     })
 
     it("見える章が無ければ（本番で全部の章が下書き）、マスの記録があってもユニットの完了の XP を足さない", async () => {
@@ -469,7 +473,7 @@ describe("getUserStats", () => {
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
-      expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
+      expect(result.ok && result.value.xp).toEqual({ level: { level: 1, progressXp: 0, remainingXp: 25 }, thisWeek: 0, total: 0 })
     })
 
     it("ユーザーが存在しなければ UNAUTHORIZED（401）で、集計を読まない", async () => {

@@ -21,6 +21,7 @@ const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = f
     activeSeconds: 300,
     isFirstCompletion: true,
     rewards: {
+      level_up: null,
       path: { completed_tiles: completedTiles },
       streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
       weekly_mission: null,

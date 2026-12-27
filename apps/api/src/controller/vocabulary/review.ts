@@ -70,6 +70,7 @@ export class VocabularyReviewController {
       req.userId!,
       { clientReviewId: body.client_review_id, kind: "vocabulary_review" },
       {
+        grammarContentRepository: this._grammarContentRepository,
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,

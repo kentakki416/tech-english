@@ -466,6 +466,7 @@ const passageRandomController = new PassageRandomController(passageRepository, r
 
 const attemptAudioController = new AttemptAudioController(passageAudioRepository, readingAttemptRepository, audioPublicUrlBase)
 const attemptDetailController = new AttemptDetailController(
+  grammarContentRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,

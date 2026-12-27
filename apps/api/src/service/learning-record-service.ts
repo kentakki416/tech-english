@@ -4,6 +4,7 @@ import {
   buildStudyHistoryDays,
   buildWeeklyStudyPlanDays,
   calculateAccuracyPercent,
+  calculateLevelProgress,
   calculateStreakWithRescues,
   calculateXpTotal,
   type CalendarLevel,
@@ -16,6 +17,7 @@ import {
   type GrammarSectionStudy,
   type GrammarTestStudy,
   isPlannedStudyDate,
+  type LevelProgress,
   isWeeklyMissionCompleted,
   listCompletedUnits,
   listWeeklyMissionItems,
@@ -152,7 +154,7 @@ export type UserStats = {
    * 予定が無ければ null
    */
   weeklyPlan: WeeklyStudyPlanView | null
-  xp: { thisWeek: number; total: number }
+  xp: { level: LevelProgress; thisWeek: number; total: number }
 }
 
 export type CalendarDayView = DailyStudySummary & { isPlanned: boolean; level: CalendarLevel }
@@ -356,6 +358,7 @@ export const getUserStats = async (
   const savedSchedule = resolveSavedStudySchedule(goal, user.timezone)
 
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates, today })
+  const xpTotal = calculateXpTotal({ ...xpActivities, completedUnitCount: completedUnits.length })
   const studyDateSet = new Set(studyDates)
   const streakRescuedDateSet = new Set(streakSummary.rescuedDates)
   const streakCalendarDays = Array.from({ length: STREAK_CALENDAR_DAY_COUNT }, (_, index) => {
@@ -401,8 +404,9 @@ export const getUserStats = async (
       ? null
       : { dailyMinutes: savedSchedule.schedule.dailyMinutes, days: buildWeeklyStudyPlanDays(savedSchedule, week, weekDays) },
     xp: {
+      level: calculateLevelProgress(xpTotal),
       thisWeek: calculateXpTotal({ ...weekXpActivities, completedUnitCount: countUnitsCompletedInWeek(completedUnits, user.timezone, week) }),
-      total: calculateXpTotal({ ...xpActivities, completedUnitCount: completedUnits.length }),
+      total: xpTotal,
     },
   })
 }

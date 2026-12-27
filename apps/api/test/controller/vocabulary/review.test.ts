@@ -100,6 +100,7 @@ attachUnhandledExceptionHandler(app)
  * 今日の最初の学習で保存された 1 枚の答えの報酬（insertReadPassage の挑戦は今日より前の日）
  */
 const FIRST_REVIEW_REWARDS = {
+  level_up: null,
   path: { completed_tiles: [] },
   streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
   weekly_mission: null,
@@ -186,6 +187,7 @@ describe("POST /api/vocabulary/review", () => {
       expect(second.body).toEqual({
         ...first.body,
         rewards: {
+          level_up: null,
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
           weekly_mission: null,

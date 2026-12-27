@@ -199,7 +199,7 @@ describe("GET /api/admin/user/:id", () => {
       /**
        * 2026-10-12 に初めての問題を 3 問正解で提出しただけなので、累計は 10 + 5 × 3。今週の XP はテストを流す日によって変わる
        */
-      expect(res.body.stats.xp).toEqual({ this_week: expect.any(Number), total: 25 })
+      expect(res.body.stats.xp).toEqual({ level: { current: 2, progress_xp: 0, remaining_xp: 35 }, this_week: expect.any(Number), total: 25 })
       expect(res.body.vocabulary).toEqual({
         blocking_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
         due_count: 0,

@@ -1,17 +1,20 @@
+import type { XpActivityCounts } from "../../../src/repository"
 import { getLearningActivityRewards } from "../../../src/service/learning-activity-service"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
 /**
- * getLearningActivityRewards に渡す repo の mock を作る。ユーザーは居る
+ * getLearningActivityRewards に渡す repo の mock を作る。ユーザーは居て、文法の目録は fixture の公開した章（alpha）
  */
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
   return {
+    grammarContentRepository: createMockGrammarContentRepository(),
     learningRecordRepository,
     streakRescueRepository: createMockStreakRescueRepository(),
     userRepository,
@@ -68,6 +71,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [] },
           streak: { current: 3, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -186,6 +190,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -214,6 +219,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -251,6 +257,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -298,6 +305,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
+          levelUp: null,
           path: { completedTiles: [] },
           streak: { current: 2, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] },
           weeklyMission: null,
@@ -553,6 +561,136 @@ describe("getLearningActivityRewards（週のミッション）", () => {
 
       expect(result.ok && result.value.weeklyMission).toBeNull()
       expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("getLearningActivityRewards（レベル）", () => {
+  const EARLIER = new Date("2026-12-01T00:00:00.000Z")
+
+  const LATER = new Date("2026-12-05T00:00:00.000Z")
+
+  /**
+   * この活動（初めての問題の提出・3 問正解で 25 XP）だけの、読解の初めての提出の数
+   */
+  const THIS_READING_SUBMISSION = { correctCount: 3, submissionCount: 1 }
+
+  /**
+   * 活動の時刻までの XP の元の数を作る。overrides で数を変え、ほかは 0
+   */
+  const buildXpCountsUntil = (overrides: Partial<XpActivityCounts>): XpActivityCounts => ({
+    grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+    grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
+    readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+    readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+    vocabularyReviewCount: 0,
+    ...overrides,
+  })
+
+  /**
+   * 今日の初めての問題の提出（挑戦 11・3 問正解で 25 XP）の事実を返す repo の mock を作る
+   */
+  const setupReadingSubmission = () => {
+    const repo = setup()
+    repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
+      correctCount: 3,
+      isFirstSubmission: true,
+      studyDate: TODAY,
+      submittedAt: SUBMITTED_AT,
+    })
+    return repo
+  }
+
+  describe("正常系", () => {
+    it("境目をまたぐ活動は上がった先のレベルを返し、累計を活動の時刻までの記録で primary から数える", async () => {
+      const repo = setupReadingSubmission()
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 5 }))
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      /**
+       * 活動の前は 30 − 25 = 5 XP（Lv 1）、後は 30 XP（Lv 2）
+       */
+      expect(result.ok && result.value.levelUp).toBe(2)
+      expect(repo.learningRecordRepository.countXpActivitiesUntil).toHaveBeenCalledWith(USER.id, SUBMITTED_AT, { fromPrimary: true })
+      expect(repo.learningRecordRepository.findPathCompletions).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+    })
+
+    it("累計がちょうど境目になった単語帳の答えで上がる（境界値）", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ createdAt: SUBMITTED_AT, studyDate: TODAY })
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ vocabularyReviewCount: 25 }))
+
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.levelUp).toBe(2)
+    })
+
+    it("活動の時刻ちょうどまでに終えたユニットの完了の XP を累計に入れる", async () => {
+      const repo = setupReadingSubmission()
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 15 }))
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
+        { completedAt: EARLIER, tileKey: "alpha.one" },
+        { completedAt: EARLIER, tileKey: "alpha.two" },
+        { completedAt: SUBMITTED_AT, tileKey: "alpha.test" },
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      /**
+       * 累計は 25 + 15 + ユニット 20 = 60 XP（Lv 3）、活動の前は 35 XP（Lv 2）
+       */
+      expect(result.ok && result.value.levelUp).toBe(3)
+    })
+  })
+
+  describe("異常系", () => {
+    it("境目をまたがない活動は null（活動の前の累計がちょうど境目のときも）", async () => {
+      const repo = setupReadingSubmission()
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 25 }))
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      /**
+       * 活動の前は 25 XP、後は 50 XP で、どちらも Lv 2
+       */
+      expect(result.ok && result.value.levelUp).toBeNull()
+    })
+
+    it("活動の後に埋めたマスで終わったユニットは累計に入れない", async () => {
+      const repo = setupReadingSubmission()
+      repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 15 }))
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
+        { completedAt: EARLIER, tileKey: "alpha.one" },
+        { completedAt: EARLIER, tileKey: "alpha.two" },
+        { completedAt: LATER, tileKey: "alpha.test" },
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      /**
+       * ユニットを入れないので累計は 40 XP（Lv 2）、活動の前は 15 XP（Lv 1）
+       */
+      expect(result.ok && result.value.levelUp).toBe(2)
+    })
+
+    it("XP を得なかった活動（完了済みの節をもう一度完了した）は、累計を数えずに null", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(buildGrammarFacts(null))
+
+      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.levelUp).toBeNull()
+      expect(repo.learningRecordRepository.countXpActivitiesUntil).not.toHaveBeenCalled()
+    })
+
+    it("保存されなかった単語帳の答えは、累計を数えずに null", async () => {
+      const repo = setup()
+
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.levelUp).toBeNull()
+      expect(repo.learningRecordRepository.countXpActivitiesUntil).not.toHaveBeenCalled()
     })
   })
 })

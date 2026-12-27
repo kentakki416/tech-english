@@ -44,6 +44,13 @@ export const createMockLearningRecordRepository = () => ({
   }),
   countWeeklyMissionActivities: vi.fn<LearningRecordRepository["countWeeklyMissionActivities"]>().mockResolvedValue({ grammar: 0, reading: 0, vocabulary: 0 }),
   countXpActivitiesByDate: vi.fn<LearningRecordRepository["countXpActivitiesByDate"]>().mockResolvedValue([]),
+  countXpActivitiesUntil: vi.fn<LearningRecordRepository["countXpActivitiesUntil"]>().mockResolvedValue({
+    grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+    grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
+    readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+    readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+    vocabularyReviewCount: 0,
+  }),
   findFirstReadingSpeedAttempts: vi.fn<LearningRecordRepository["findFirstReadingSpeedAttempts"]>().mockResolvedValue([]),
   findGrammarActivityFacts: vi.fn<LearningRecordRepository["findGrammarActivityFacts"]>().mockResolvedValue(null),
   findGrammarStudyRecords: vi.fn<LearningRecordRepository["findGrammarStudyRecords"]>().mockResolvedValue([]),

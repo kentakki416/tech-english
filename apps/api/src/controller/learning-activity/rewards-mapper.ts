@@ -3,9 +3,10 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 import type { LearningActivityRewardsView } from "../../service/learning-activity-service"
 
 /**
- * 学習の活動で得た報酬（XP の内訳・連続学習日数とその達成・学習パスで完了したタイル・週のミッションの達成）を API のレスポンスの形にする
+ * 学習の活動で得た報酬（XP の内訳・連続学習日数とその達成・学習パスで完了したタイル・週のミッションの達成・上がった先のレベル）を API のレスポンスの形にする
  */
 export const convertLearningActivityRewardsToResponse = (rewards: LearningActivityRewardsView): LearningActivityRewards => ({
+  level_up: rewards.levelUp,
   path: {
     completed_tiles: rewards.path.completedTiles.map((tile) => ({
       is_unit_completed: tile.isUnitCompleted,

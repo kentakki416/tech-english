@@ -203,6 +203,7 @@ describe("POST /api/attempt/:id/submit", () => {
           type: QUESTION_ITEMS[index]?.type,
         })),
         rewards: {
+          level_up: null,
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
           weekly_mission: null,
@@ -460,8 +461,8 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(second.status).toBe(200)
       expect(second.body.rewards).toEqual(first.body.rewards)
       expect(first.body.rewards.xp.earned).toBe(15)
-      expect(before.body.xp).toEqual({ this_week: 0, total: 0 })
-      expect(afterFirst.body.xp).toEqual({ this_week: 15, total: 15 })
+      expect(before.body.xp).toEqual({ level: { current: 1, progress_xp: 0, remaining_xp: 25 }, this_week: 0, total: 0 })
+      expect(afterFirst.body.xp).toEqual({ level: { current: 1, progress_xp: 15, remaining_xp: 10 }, this_week: 15, total: 15 })
       expect(afterSecond.body.xp).toEqual(afterFirst.body.xp)
     })
 
