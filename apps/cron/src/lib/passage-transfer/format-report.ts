@@ -41,14 +41,15 @@ const describePassage = (passage: TransferPassage): string =>
 const formatExistingId = (existingId: number | null): string => (existingId === null ? "" : `#${existingId} `)
 
 /**
- * 正解の選択肢が長さで目立つ設問（`isCorrectChoiceConspicuouslyLong`）を持つ問題ごとに、「#N <タイトル>: Q2, Q3」の行を作る
+ * 正解の選択肢が長さで目立つ設問（`isCorrectChoiceConspicuouslyLong`）を持つ問題ごとに、「#N <タイトル> (<ソース>): Q2, Q3」の行を作る
  */
-const describeConspicuousCorrectChoices = (steps: PassageImportStep[]): string[] =>
-  steps.flatMap((step) => {
+const describeConspicuousCorrectChoices = (passageSteps: { sourceName: string; step: PassageImportStep }[]): string[] =>
+  passageSteps.flatMap(({ sourceName, step }) => {
     const questionNumbers = step.passage.questions
       .filter((question) => isCorrectChoiceConspicuouslyLong(question))
       .map((question) => `Q${question.orderIndex + 1}`)
-    return questionNumbers.length === 0 ? [] : [`  ${formatExistingId(step.existingId)}${step.passage.title}: ${questionNumbers.join(", ")}`]
+    if (questionNumbers.length === 0) return []
+    return [`  ${formatExistingId(step.existingId)}${step.passage.title} (${sourceName}): ${questionNumbers.join(", ")}`]
   })
 
 /**
@@ -86,7 +87,7 @@ export const formatImportPlan = (
   const passageSteps = plan.sources.flatMap((source) => source.passages.map((step) => ({ sourceName: source.source.name, step })))
   const countByAction = new Map<PassageImportAction, number>()
   for (const { step } of passageSteps) countByAction.set(step.action, (countByAction.get(step.action) ?? 0) + 1)
-  const choiceLengthWarningLines = describeConspicuousCorrectChoices(passageSteps.map(({ step }) => step))
+  const choiceLengthWarningLines = describeConspicuousCorrectChoices(passageSteps)
 
   const lines = [
     `target database: ${context.target}`,

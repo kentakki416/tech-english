@@ -90,7 +90,7 @@ describe("formatImportPlan", () => {
     const lines = formatImportPlan(plan, { ...context, apply: false })
     const warningsStart = lines.indexOf("warnings: correct choice at least 20% longer than every wrong choice (not blocked; fix the choices before deploying):")
 
-    expect(lines.slice(warningsStart + 1, warningsStart + 3)).toEqual(["  #200 Getting Started: Q1", "  Caching: Q3"])
+    expect(lines.slice(warningsStart + 1, warningsStart + 3)).toEqual(["  #200 Getting Started (Example Docs): Q1", "  Caching (Example Docs): Q3"])
     expect(lines[warningsStart + 3]).toBe("summary: insert 1, replace 0, unchanged 0, skip 1")
   })
 
