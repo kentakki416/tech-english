@@ -68,7 +68,7 @@ exercises:
       - "失敗しないように、設定ファイルを読み込む"
     answer: 2
     hint_ja: "省かれた主語を補ってから、`Failed` と `to load` のつながりを読む。「エラーメッセージの Failed to ... と Unable to ...」を見る。"
-    explanation_ja: "The app failed to load the configuration file. の主語を省いた形。fail to + 動詞 は「〜できない・〜しそこなう」で、to load の後ろが、できなかったこと。「読み込んだが、その後で失敗した」は、読み込みが済んだことになり、fail to の意味と合わない。「失敗したので」は to を理由と読み、「失敗しないように」は to を目的と読んだもので、どちらも to が fail の中身（何をしそこなったか）になっていない。"
+    explanation_ja: "The app failed to load the configuration file. の主語を省いた形。fail to + 動詞 は「〜できない・〜しそこなう」で、to load の後ろが、できなかったこと。「読み込んだが、その後で失敗した」は、読み込みが済んだことになり、fail to の意味と合わない。「失敗したので」は Failed と to load を別々の動作に分けて Failed を理由と読み、「失敗しないように」は to load を目的と読んだもので、どちらも to load が fail の中身（何をしそこなったか）になっていない。"
     mistake_ja: "Failed を「失敗した」、to load を「読み込むために」と別々に読みやすい。fail to はひとまとまりで「〜できなかった」。"
   - key: asked-me-to-split
     type: reorder
