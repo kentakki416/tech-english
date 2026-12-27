@@ -20,6 +20,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "participle-modifiers", tileKeys: ["participle-modifiers.past-participle", "participle-modifiers.present-participle", "participle-modifiers.find-the-verb", "participle-modifiers.practice", "participle-modifiers.test"] },
   { chapterKey: "relative-pronouns", tileKeys: ["relative-pronouns.which-that-who", "relative-pronouns.omitted-and-whose", "relative-pronouns.commas", "relative-pronouns.practice", "relative-pronouns.test"] },
   { chapterKey: "relative-adverbs", tileKeys: ["relative-adverbs.where-and-when", "relative-adverbs.preposition-which", "relative-adverbs.preposition-at-end", "relative-adverbs.practice", "relative-adverbs.test"] },
+  { chapterKey: "to-infinitive", tileKeys: ["to-infinitive.after-nouns", "to-infinitive.purpose-and-result", "to-infinitive.after-verbs", "to-infinitive.practice", "to-infinitive.test"] },
 ]
 
 /**

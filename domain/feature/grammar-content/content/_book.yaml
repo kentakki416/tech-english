@@ -15,6 +15,7 @@ parts:
       - participle-modifiers
       - relative-pronouns
       - relative-adverbs
+      - to-infinitive
     key: modifiers
     level: intermediate
     title: 修飾編：長い名詞句をほどく
