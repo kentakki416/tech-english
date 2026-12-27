@@ -63,9 +63,41 @@ describe("validateGeneratedOutput", () => {
 
       expect(validateGeneratedOutput(output, PASSAGE_INPUT).ok).toBe(true)
     })
+
+    it("正解がいちばん長くても、ほかの選択肢との差が 2 割未満なら合格し、語義の設問は差を見ない", () => {
+      const output = buildGeneratedOutput()
+      output.questions[0].choices = [
+        "To explain when automatic retries are safe and how they work.",
+        "To list the HTTP status codes that a server can return.",
+        "To describe how to charge a credit card twice by mistake.",
+        "To compare the performance of two HTTP clients in Go.",
+      ]
+      output.questions[1].choices[1] = "safe to repeat because repeating it has exactly the same effect as sending it once"
+
+      expect(validateGeneratedOutput(output, PASSAGE_INPUT).ok).toBe(true)
+    })
   })
 
   describe("異常系", () => {
+    it("語義以外の設問の正解が、ほかのどの選択肢よりも 2 割以上長ければ、長さを示して誤りの選択肢を詳しくする理由で不合格", () => {
+      const output = buildGeneratedOutput()
+      output.questions[2].choices = [
+        "They are retried with backoff.",
+        "They are retried with jitter.",
+        "The client hands them back to the caller at once without retrying.",
+        "They become 5xx errors.",
+      ]
+
+      const result = validateGeneratedOutput(output, PASSAGE_INPUT)
+
+      expect(result).toEqual({
+        errors: [
+          "questions.2.choices: the correct choice (66 characters) is at least 20% longer than every wrong choice (the longest has 30), so its length gives the answer away; give the wrong choices as many conditions and details as the correct one",
+        ],
+        ok: false,
+      })
+    })
+
     it("301 語で 3 問なら、4 問が必要という理由で不合格", () => {
       const result = validateGeneratedOutput(buildGeneratedOutput(), { ...PASSAGE_INPUT, wordCount: 301 })
 
