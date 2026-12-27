@@ -1,0 +1,109 @@
+key: gerunds.test
+title: 章末テスト：動名詞と -ing の見分け
+minutes: 10
+status: published
+exercises:
+  - key: crawler-logs
+    type: choice
+    source: issue
+    context_ja: ディスクの使い方についての報告
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Logging the requests sent by the crawlers ____ the disk quickly."
+    choices: ["fill", "are filling", "fills", "filling"]
+    answer: 2
+    explanation_ja: "主語は Logging the requests sent by the crawlers（クローラーが送ったリクエストをログに残すこと）のかたまり。Logging は文の頭の -ing で「〜すること」、sent by the crawlers は requests の説明（第 9 章）。かたまり全体で 1 つのことなので、動詞は -s の付いた fills。「fill」と「are filling」は、すぐ前の複数の crawlers や requests を主語と読んだ形。「filling」は時制を持たないので、文の動詞にならない。"
+    mistake_ja: "動詞のすぐ前の crawlers が複数なので、fill を選びやすい。主語は Logging で始まる -ing のかたまり全体で、1 つのこととして -s で受ける。"
+  - key: fixed-by-updating
+    type: choice
+    source: changelog
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The bug was fixed by updating the date library."
+    choices:
+      - "その不具合を直すために、日付のライブラリを更新する"
+      - "日付のライブラリを更新することで、その不具合が直された"
+      - "その不具合は、日付のライブラリを更新している人によって直された"
+      - "日付のライブラリが更新されている間に、その不具合は直された"
+    answer: 1
+    explanation_ja: "by の後ろが -ing の updating なので、by updating the date library は「日付のライブラリを更新することで」というやり方。受動態の was fixed と合わせて「日付のライブラリを更新することで、その不具合が直された」。「直すために…更新する」は目的の to（12-2）の読み方で、by の意味とも、文の was fixed（直された）とも合わない。「更新している人によって」は、by を受動態のする側と読んだもの。「更新されている間に」は、updating を進行形と読んだもの。"
+    mistake_ja: "受動態の was fixed の後ろの by なので、「〜によって」とする側を探しやすい。by の後ろが -ing なら、する側ではなくやり方。"
+  - key: requests-waiting
+    type: choice
+    source: docs
+    context_ja: サーバーを再起動するときの説明
+    prompt_ja: "この文の waiting は、どんな働きをしていますか。"
+    sentence: "Requests waiting in the queue are dropped when the server restarts."
+    choices:
+      - "主語になる名詞（動名詞）で、「キューで待つこと」という意味"
+      - "be 動詞を省いた進行形で、この文の動詞"
+      - "dropped の「何を」に当たる名詞"
+      - "前の名詞 Requests を説明していて、「キューで待っている（リクエスト）」という意味"
+    answer: 3
+    explanation_ja: "waiting の直前は名詞 Requests なので、waiting in the queue（キューで待っている）は Requests の説明（第 9 章）。主語は Requests waiting in the queue のかたまりで、文の動詞は are dropped（捨てられる）。waiting の直前は名詞で、文の頭・動詞・前置詞の後ろではないので、「〜すること」と読む名詞ではない。後ろに文の動詞 are dropped があるので、waiting は文の動詞ではない。dropped は受動態で、後ろに「何を」を取らない。"
+    mistake_ja: "Requests のすぐ後ろの waiting を「リクエストが待っている」と文の動詞に読みやすい。be 動詞の無い -ing は文の動詞にならず、名詞の後ろなら名詞の説明。"
+  - key: try-same-runtime
+    type: choice
+    source: docs
+    context_ja: 困ったときの手引き
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "If the tests pass locally but fail on CI, try running them with the same runtime version that CI uses."
+    choices:
+      - "ローカルで通って CI で落ちるなら、試しに CI と同じバージョンのランタイムでテストを動かしてみる"
+      - "ローカルで通って CI で落ちるなら、CI と同じバージョンのランタイムでテストを動かそうとしたが、動かせなかった"
+      - "ローカルで通って CI で落ちるなら、CI と同じバージョンのランタイムでテストを動かすのはやめる"
+      - "ローカルで通って CI で落ちるのは、CI と同じバージョンのランタイムでテストを動かしているからだ"
+    answer: 0
+    explanation_ja: "try + -ing は「試しに〜してみる」。CI で落ちる原因を探る手引きなので、「試しに CI と同じバージョンのランタイムでテストを動かしてみて」と読む。「動かそうとしたが、動かせなかった」は try to（〜しようとする）を過去のことと読んだもので、try は命令の形。「動かすのはやめる」は stop + -ing の読み方。「動かしているからだ」は running を進行形と読み、if の文を理由の文にしている。that CI uses（CI が使っている）は version の説明（第 10 章）。"
+    mistake_ja: "try を「〜しようとする」とだけ覚えていると、できるかどうか分からない読み方にしやすい。try の後ろが -ing なら「試しに〜してみる」。"
+  - key: thanks-for-reporting
+    type: fill_blank
+    source: issue
+    context_ja: Issue への返事
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Thanks for ____ (report) this. I can reproduce it on my machine."
+    accepted: ["reporting"]
+    explanation_ja: "for は前置詞なので、後ろの動詞は -ing の reporting にする。Thanks for reporting this. で「報告ありがとうございます」。for + -ing は、お礼の理由も表す。"
+    mistake_ja: "日本語の「報告してくれて」につられて、原形の report や to report を入れやすい。前置詞の後ろの動詞は -ing。"
+  - key: consider-splitting
+    type: fill_blank
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "This function is hard to test. Consider ____ (split) it into two smaller ones."
+    accepted: ["splitting"]
+    explanation_ja: "consider は後ろに -ing を続けて「〜することを考える・〜してはどうか」。Consider splitting it into two smaller ones で「2 つの小さな関数に分けてはどうか」。split の -ing は t を重ねて splitting と書く。"
+    mistake_ja: "to split と書きやすい。consider の後ろは -ing。t を 1 つにした spliting も誤り。"
+  - key: log-instead-of-ignoring
+    type: reorder
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「エラーを無視する代わりに、ログに残してください。」という意味になるように並べ替えてください。"
+    tokens: ["ignoring", "Log", "of", "error", "the", "instead", "it"]
+    answers:
+      - ["Log", "the", "error", "instead", "of", "ignoring", "it"]
+      - ["Log", "it", "instead", "of", "ignoring", "the", "error"]
+    explanation_ja: "Log the error（エラーをログに残す）で文を作り、instead of ignoring it（それを無視する代わりに）を後ろに付ける。instead of は前置詞なので、後ろの動詞は -ing の ignoring。it は the error を指す。it を先に置いた Log it instead of ignoring the error も、同じ意味で正解。"
+    mistake_ja: "日本語の「無視する代わりに → ログに残す」の順につられて、instead of のかたまりを先に置きやすい。文の頭に置くなら Instead of ..., と大文字とカンマが要る。この問では、やることを先に書く。"
+  - key: production-database
+    type: reorder
+    source: docs
+    context_ja: チームの運用の決まり
+    prompt_ja: "「本番のデータベースにつなぐことは、許されていない。」という意味になるように並べ替えてください。"
+    tokens: ["allowed.", "Connecting", "is", "the", "to", "not", "production", "database"]
+    answers:
+      - ["Connecting", "to", "the", "production", "database", "is", "not", "allowed."]
+    explanation_ja: "Connecting to the production database（本番のデータベースにつなぐこと）が主語のかたまりで、文の動詞は is not allowed（許されていない。受動態）。主語は 1 つのことなので is。"
+    mistake_ja: "「〜することは」を It is ... で始めたくなるが、語に It は無い。-ing のかたまりをそのまま主語にする。"
+  - key: stopped-accepting
+    type: choice
+    source: log
+    context_ja: サーバーを止めるときのログ
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The server stopped accepting new connections."
+    choices:
+      - "サーバーは、新しい接続を受け付けるために止まった"
+      - "サーバーは、新しい接続を受け付けるのをやめた"
+      - "新しい接続を受け付けているサーバーが止まった"
+      - "サーバーは止まったが、新しい接続を受け付けている"
+    answer: 1
+    explanation_ja: "stop + -ing は「〜するのをやめる」。The server stopped accepting new connections. で「サーバーは、新しい接続を受け付けるのをやめた」。止める前のサーバーが、新しい接続を断り始めたことを伝えるログ。「受け付けるために止まった」は stop to + 動詞（目的の to）の読み方。「受け付けているサーバーが止まった」は accepting を名詞の説明と読んだもので、accepting の直前は名詞ではなく動詞 stopped。「止まったが、受け付けている」は、accepting を進行形の文の動詞と読んでいる。"
+    mistake_ja: "stopped を「止まった」と読んで、後ろを別のことと考えやすい。stop のすぐ後ろの -ing は、やめた中身（〜するのを）。"

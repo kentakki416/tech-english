@@ -16,6 +16,7 @@ parts:
       - relative-pronouns
       - relative-adverbs
       - to-infinitive
+      - gerunds
     key: modifiers
     level: intermediate
     title: 修飾編：長い名詞句をほどく
