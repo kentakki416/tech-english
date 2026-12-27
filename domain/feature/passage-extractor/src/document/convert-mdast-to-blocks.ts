@@ -138,11 +138,19 @@ const isImageContent = (node: PhrasingContent): boolean => {
 const hasImageContent = (node: Paragraph): boolean => node.children.some(isImageContent)
 
 /**
- * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く
+ * 定義の一覧（kramdown の `term` の次の行の `: definition`）の、定義の行の頭。CommonMark では段落の中の改行として残る
+ */
+const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
+
+/**
+ * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。定義の一覧の段落は「term: definition」の list_item にする。
+ * 画像を持つ段落は、テキストのブロックの後ろに本文に残さなかった内容の印を置く
  */
 const convertParagraph = (node: Paragraph): ConvertedBlock[] => {
-  const text = convertPhrasingToText(node.children)
-  const blocks: ConvertedBlock[] = text ? [{ text, type: "paragraph" }] : []
+  const rawText = node.children.map(convertInlineToText).join("")
+  const isDefinition = DEFINITION_LINE_PATTERN.test(rawText)
+  const text = normalizeProseText(rawText.split(DEFINITION_LINE_PATTERN).join(": "))
+  const blocks: ConvertedBlock[] = text ? [{ text, type: isDefinition ? "list_item" : "paragraph" }] : []
   return hasImageContent(node) ? [...blocks, OMITTED_CONTENT_MARK] : blocks
 }
 

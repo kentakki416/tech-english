@@ -21,26 +21,27 @@ const splitIntoSentences = (text: string): string[] => text.split(SENTENCE_BOUND
 const removeLastSentence = (text: string): string => splitIntoSentences(text).slice(0, -1).join(" ")
 
 /**
- * 「:」の後ろに続くブロック（コード・箇条書きの項目・項目の見出し・引用）かを判定する
+ * 「:」の後ろに続くブロック（コード・箇条書きの項目・項目の見出し・引用と、残した「:」で終わる段落）かを判定する
  */
-const isColonContinuation = (block: ConvertedBlock | undefined): boolean =>
-  block?.type === "code"
-  || block?.type === "list_item"
-  || block?.type === "quote"
-  || (block?.type === "heading" && block.isListItemLabel === true)
+const isColonContinuation = (block: ConvertedBlock | undefined): boolean => {
+  if (block === undefined || block.type === "omitted") return false
+  if (block.type === "paragraph") return DANGLING_COLON_PATTERN.test(block.text)
+  return block.type !== "heading" || block.isListItemLabel === true
+}
 
 /**
  * 末尾が「:」なのに後ろに続くブロックが無い（次が本文に残さなかった内容の印・段落・項目の見出しでない見出し・文書の終わり）ブロックを直す。
- * 段落は最後の文を落とし（1 文だけなら段落ごと落とす）、箇条書きの項目・引用は項目の中身を残すため「:」を「.」にする
+ * 段落は最後の文を落とし（1 文だけなら段落ごと落とす）、箇条書きの項目・引用は項目の中身を残すため「:」を「.」にする。
+ * 「Used by Pydantic:」のように「:」の段落が続く形のため、後ろから順に直し、直した後の次のブロックで判定する
  */
 const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] =>
-  blocks.flatMap((block, index): ConvertedBlock[] => {
-    if (block.type === "omitted" || block.type === "code" || block.type === "heading") return [block]
-    if (!DANGLING_COLON_PATTERN.test(block.text) || isColonContinuation(blocks[index + 1])) return [block]
-    if (block.type !== "paragraph") return [{ ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }]
+  blocks.reduceRight<ConvertedBlock[]>((fixedBlocks, block) => {
+    if (block.type === "omitted" || block.type === "code" || block.type === "heading") return [block, ...fixedBlocks]
+    if (!DANGLING_COLON_PATTERN.test(block.text) || isColonContinuation(fixedBlocks[0])) return [block, ...fixedBlocks]
+    if (block.type !== "paragraph") return [{ ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }, ...fixedBlocks]
     const text = removeLastSentence(block.text)
-    return text ? [{ ...block, text }] : []
-  })
+    return text ? [{ ...block, text }, ...fixedBlocks] : fixedBlocks
+  }, [])
 
 /**
  * 図・表・動く例を指す語（below・the following・diagram・try it・this table・here's など）。「For example,」のような例示の語と、

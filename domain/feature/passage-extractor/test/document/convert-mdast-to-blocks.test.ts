@@ -333,6 +333,34 @@ describe("convertMdastToBlocks", () => {
       expect(blocks[0]).toEqual({ text: "Apply the manifest:", type: "paragraph" })
     })
 
+    it("「:」で終わる段落の後ろに、箇条書きが続く「:」で終わる段落があれば、どちらも残す", () => {
+      const blocks = convertMarkdown("The full install adds these packages:\n\nUsed by the parser:\n\n* a validator\n")
+
+      expect(blocks).toEqual([
+        { text: "The full install adds these packages:", type: "paragraph" },
+        { text: "Used by the parser:", type: "paragraph" },
+        { text: "a validator", type: "list_item" },
+      ])
+    })
+
+    it("定義の一覧（term の次の行の「: definition」）は「term: definition」の箇条書きの項目にし、手前の「:」で終わる段落を残す", () => {
+      const blocks = convertMarkdown([
+        "The policy takes one of these values:",
+        "",
+        "`IfMissing`",
+        ": the file is fetched only when it is missing.",
+        "",
+        "Every time",
+        ": the file is fetched on each start.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { text: "The policy takes one of these values:", type: "paragraph" },
+        { text: "`IfMissing`: the file is fetched only when it is missing.", type: "list_item" },
+        { text: "Every time: the file is fetched on each start.", type: "list_item" },
+      ])
+    })
+
     it("<Note> の中の「:」で終わる段落も、後ろの <Sandpack> を捨てたら落とす", () => {
       const blocks = convertMarkdown([
         "<Note>",
