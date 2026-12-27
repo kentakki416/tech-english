@@ -52,7 +52,7 @@
 
 ## 次に着手する step
 
-- **M10 3D 感とゲーム感（O26。D260、roadmap の M10）の第 1 波**：M10-1 ボタンを立体にする（web）・M10-2 ボードのマスを立体にする（web）・M10-10 レベル（domain・api。作者が先に `design-feature` skill で設計書 `game-progression` を起こす）。M10-1・M10-2 は M10-0（#398 の見本。相互レビュー → ディレクタ W の判定）のマージの後に main から切る。M10 は 3 人（web 2・domain と api 1）で、M9 の作者はそのまま。UI の step は roadmap の「M10 の UI の step で共通の完了条件」（Lighthouse を main と 3 回ずつ・動きを減らす設定の録画）を満たす。相棒の育ち（M10-C1〜C3）は O22 で育つ案を選んだ後
+- **M10 3D 感とゲーム感（O26。D260、roadmap の M10）の第 1 波**：M10-1 ボタンを立体にする（web）・M10-2 ボードのマスを立体にする（web）・M10-10 レベル（domain・api。作者が先に `design-feature` skill で設計書 `game-progression` を起こす）。M10-0（#398 の見本）は 12-27 11:13 にマージ済み（D264）なので、M10-1・M10-2 は main から切れる（`pressable-class-name.ts` を使う）。M10 は 3 人（web 2・domain と api 1）で、M9 の作者はそのまま。UI の step は roadmap の「M10 の UI の step で共通の完了条件」（Lighthouse を main と 3 回ずつ・動きを減らす設定の録画）を満たす。相棒の育ち（M10-C1〜C3）は O22 で育つ案を選んだ後
 - M9-G11〜G14（第 2 部の残り 4 章。並行、マージは章の番号の順）。第 3 部（G15〜）は第 2 部の 6 章のマージの後
 - M9-R1（読解の追加の 1 回目、約 50 件）：#393 のマージの後。生成は作者の DB で、オーナーの DB へは統括が import する（D254）
 - M9-V2（単語の 2 つめの束）
