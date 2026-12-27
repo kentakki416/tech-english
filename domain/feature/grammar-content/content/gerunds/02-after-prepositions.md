@@ -87,10 +87,10 @@ exercises:
     context_ja: PR のレビューのコメント
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "Use a connection pool ____ opening a new connection for every query."
-    choices: ["because of", "in order to", "after", "instead of"]
+    choices: ["in spite of", "in order to", "after", "instead of"]
     answer: 3
     hint_ja: "空所の後ろが -ing の `opening` であることと、接続プールを使うことと、クエリのたびに新しい接続を開くことの関係を考える。「よく出る前置詞 + -ing」の表で、意味の合う語を探す。"
-    explanation_ja: "「クエリのたびに新しい接続を開く代わりに、接続プールを使って」というレビューなので、instead of（〜する代わりに）が入る。「because of」は「〜のせいで」で、接続を開くことがプールを使う理由になってしまう。「in order to」の後ろは動詞の原形で、-ing の opening は続かない（12-2）。「after」は「接続を開いた後で、プールを使う」になり、プールを使う意味が無くなる。"
+    explanation_ja: "「クエリのたびに新しい接続を開く代わりに、接続プールを使って」というレビューなので、instead of（〜する代わりに）が入る。「in spite of」は「〜にもかかわらず」で、「クエリのたびに新しい接続を開くのに、プールを使う」という意味の通らない文になる。「in order to」の後ろは動詞の原形で、-ing の opening は続かない（12-2）。「after」は「接続を開いた後で、プールを使う」になり、プールを使う意味が無くなる。"
     mistake_ja: "「〜するために」と考えて in order to を選びやすい。in order to の後ろは動詞の原形で、-ing は前置詞の後ろに置く形。"
 ---
 
