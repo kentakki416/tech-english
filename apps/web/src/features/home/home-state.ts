@@ -1,7 +1,7 @@
 import type { GetInProgressAttemptsResponse, GetLearningPathResponse, GetUserStatsResponse } from "@repo/api-schema"
 
 import { summarizeExpiry } from "@/features/attempt/attempt-expiry"
-import type { GrammarRetakeTest } from "@/features/grammar/grammar-toc"
+import { GRAMMAR_STEP_WITH_LOCKED_CHAPTERS, type GrammarRetakeTest } from "@/features/grammar/grammar-toc"
 import { formatTileCaption, type LearningPathTile, resolveTileHref } from "@/features/path/path-labels"
 
 export type HomeState = "finished_today" | "first_time" | "studying"
@@ -100,6 +100,16 @@ const NO_TILE_ACTIONS: Record<"completed" | "empty", HomePrimaryAction> = {
 }
 
 /**
+ * 全部のマスを終えてもボードに鍵のマスが残る（Free で、次の章が Pro の章）ときの主要ボタン。文法の目次の終わりのカードと同じ文と行き先にする
+ */
+const LOCKED_CHAPTERS_ACTION: HomePrimaryAction = {
+  caption: GRAMMAR_STEP_WITH_LOCKED_CHAPTERS.caption,
+  heading: GRAMMAR_STEP_WITH_LOCKED_CHAPTERS.title,
+  href: GRAMMAR_STEP_WITH_LOCKED_CHAPTERS.href,
+  label: GRAMMAR_STEP_WITH_LOCKED_CHAPTERS.label,
+}
+
+/**
  * ホームに出す学習パスの状態を決める。読み込めなければ unavailable、ユニットが無ければ empty（全部完了と言わない）、
  * 全部のマスを終えていれば completed、それ以外は available
  */
@@ -139,17 +149,20 @@ export const shouldRecommendPassage = ({ currentTile, pathStatus }: { currentTil
 
 /**
  * ホームの主要ボタン（見出し・説明・ボタンの文・行き先）を決める。いつもボードの次の文法のマス（現在地）へ向け、全部の章を終えたら、
- * 合格の印がまだの章末テストの受け直しを、無ければ読解の記事を選ぶ案内を出す。パスを読み込めなかった・現在地が無いときは、おすすめの 1 問
+ * 合格の印がまだの章末テストの受け直しを、無ければ hasLockedTile（ボードに鍵のマスが残る）なら残りの章の問題は Pro で解けることを、
+ * それも無ければ読解の記事を選ぶ案内を出す。パスを読み込めなかった・現在地が無いときは、おすすめの 1 問
  * （recommendedPassageId。選べなかったら読解の一覧）へ向ける
  */
 export const resolveHomePrimaryAction = ({
   currentTile,
+  hasLockedTile = false,
   pathStatus,
   recommendedPassageId = null,
   retakeTest = null,
   state,
 }: {
   currentTile: LearningPathTile | null
+  hasLockedTile?: boolean
   pathStatus: HomePathStatus
   recommendedPassageId?: number | null
   retakeTest?: GrammarRetakeTest | null
@@ -163,6 +176,7 @@ export const resolveHomePrimaryAction = ({
       label: "章末テストを受け直す",
     }
   }
+  if (pathStatus === "completed" && hasLockedTile) return LOCKED_CHAPTERS_ACTION
   if (pathStatus === "completed" || pathStatus === "empty") return NO_TILE_ACTIONS[pathStatus]
   /**
    * `!currentTile` は後ろで currentTile を使うために型を絞るだけで、条件は shouldRecommendPassage に含まれる

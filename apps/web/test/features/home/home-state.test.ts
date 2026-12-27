@@ -162,6 +162,30 @@ describe("resolveHomePrimaryAction", () => {
       })
     })
 
+    it("全部の章を終えてもボードに鍵のマスが残れば（Free で次の章が Pro）、次の章を準備しているとは言わず、文法の目次と同じく Pro で解けることを伝える", () => {
+      expect(resolveHomePrimaryAction({ currentTile: null, hasLockedTile: true, pathStatus: "completed", state: "studying" })).toEqual({
+        caption: "解説はどの章も読めます。読解の記事も選んで読めます",
+        heading: "残りの章の問題は Pro で解けます",
+        href: "/passages",
+        label: "読みたい記事を選ぶ",
+      })
+    })
+
+    it("鍵のマスが残っても、合格の印がまだの章があれば、その章末テストの受け直しを先に出す", () => {
+      expect(resolveHomePrimaryAction({ currentTile: null, hasLockedTile: true, pathStatus: "completed", retakeTest: RETAKE_TEST, state: "studying" })).toEqual(expect.objectContaining({
+        href: "/grammar/passive-voice/test",
+        label: "章末テストを受け直す",
+      }))
+    })
+
+    it("鍵のマスが残っても、進めるマスがあれば（Pro で次の章へ進める・まだ途中）現在地のマスへ向ける", () => {
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, hasLockedTile: true, pathStatus: "available", state: "studying" })).toEqual(expect.objectContaining({
+        heading: "今日の 1 マスを進めましょう",
+        href: "/grammar/passive-voice/basics",
+        label: "続きから",
+      }))
+    })
+
     it("合格の印がまだの章があっても、進めるマスがあれば現在地のマスへ向ける", () => {
       expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", retakeTest: RETAKE_TEST, state: "studying" })).toEqual(expect.objectContaining({
         href: "/grammar/passive-voice/basics",
