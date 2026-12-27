@@ -94,7 +94,7 @@ exercises:
 
 ## 説明の中で、that が「何を」になる形
 
-10-1 の説明は、`that time out` のように `that` が説明の中の主語だった。`that` が説明の中の **「何を」** に当たることもある。
+10-1 の例の多くは、`that time out` のように `that` が説明の中の主語だった。`that` が説明の中の **「何を」** に当たることもある。
 
 ::example{#file-that-you-uploaded}
 
