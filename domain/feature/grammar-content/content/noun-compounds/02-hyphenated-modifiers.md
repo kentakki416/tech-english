@@ -132,7 +132,7 @@ exercises:
 
 ::example{#third-party-deps}
 
-## -ly で終わる語は、つながない
+## -ly の副詞は、つながない
 
 `newly created`（新しく作った）・`fully qualified`（完全修飾の）・`publicly available`（公開されている）のように、-ly で終わる副詞と後ろの語は、名詞の前でもハイフンでつながないのがふつう。-ly の形で副詞だと分かるので、つながなくても 1 つの説明として読めるため。
 
