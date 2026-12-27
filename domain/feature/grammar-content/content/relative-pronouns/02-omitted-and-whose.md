@@ -4,7 +4,7 @@ title: that が省かれた説明と whose ── 名詞の後ろに主語と動
 summary: the file you uploaded（アップロードしたファイル）のように、説明の中で「何を」に当たる that / which は省かれることが多い。名詞の後ろに主語 + 動詞が続いたら、間に that を補って読む。whose + 名詞は「その〜が」を表す。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: file-that-you-uploaded
     source: error_message

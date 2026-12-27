@@ -1,7 +1,7 @@
 key: relative-pronouns.test
 title: 章末テスト：関係代名詞
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: hook-which-returns
     type: choice

@@ -4,7 +4,7 @@ title: 練習：説明がかかる名詞と、説明の終わりを決める
 summary: 名詞が並んでいるとき、説明がどの名詞にかかるかは、説明の中の動詞の形（-s の有無・is と are）と、who / which の違いと、意味で決める。説明の終わりは、文の本体の動詞の手前。この章のまとめとして、長い文を読む練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: list-that-is-returned
     source: api_reference

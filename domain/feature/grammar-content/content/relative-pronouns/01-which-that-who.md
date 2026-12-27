@@ -4,7 +4,7 @@ title: 名詞の後ろの which / that / who ── どの名詞の説明かを�
 summary: 名詞のすぐ後ろの which / that / who は、その名詞を後ろから説明するかたまりの始まり。人には who、物には which、どちらにも that を使う。説明のかたまりを（ ）でくくってから、文の本体の動詞を探す。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: requests-that-time-out
     source: docs

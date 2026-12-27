@@ -4,7 +4,7 @@ title: カンマの有無で変わる意味 ── 絞り込む説明と、付�
 summary: カンマの無い説明は「どれのことか」を絞り込み、カンマの有る説明は、もう決まっている名詞に情報を付け足す。消す・止める・再起動する範囲が変わるので、カンマを見落とさない。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: deletes-merged-branches
     source: cli
