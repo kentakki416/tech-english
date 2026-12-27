@@ -17,9 +17,10 @@ const EDGE_LAYER_COUNT = 8
 const BURST_DELAY_MS = 680
 
 /**
- * 回る動き（badge-spin）が最後に正面へ向き直る（-90deg を過ぎる）時刻。badge-spin のキーフレームか長さを変えたら合わせて直す
+ * 表の数を出し始める時刻。回る動き（badge-spin）が最後に正面へ向き直る（-90deg を過ぎる）約 320ms より少し後にし、向き直る前の左右反転した数を見せない。
+ * badge-spin のキーフレームか長さを変えたら合わせて直す
  */
-const NUMBER_REVEAL_DELAY_MS = 320
+const NUMBER_REVEAL_DELAY_MS = 350
 
 /**
  * 止まった後に面を 1 回だけ横切る光の帯。帯は面の左の外に置いておき、動かさないとき（動きを減らす設定・最後の形）は見せない
@@ -33,7 +34,7 @@ const buildEdgeTransform = (depth: number): string => `translate3d(0, ${depth * 
 
 /**
  * 節目のバッジが、厚みのあるコインとして下から 2 回転して出て（星の面と側面の厚みが見える）、少し行き過ぎて正面で止まる。正面へ向き直った後に表の数が浮かび、
- * 光の帯が面を横切って光の粒が飛ぶ。止まった形は MilestoneBadge と同じ。isStill のときと動きを減らす設定では、回らずに止まった形で出し、光の帯と光の粒を出さない
+ * 光の帯が面を横切ってコインの後ろから光の粒が飛ぶ。止まった形は MilestoneBadge と同じ。isStill のときと動きを減らす設定では、回らずに止まった形で出し、光の帯と光の粒を出さない
  */
 export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?: boolean, milestone: number }) {
   const [hasSpun, setHasSpun] = useState(false)
@@ -50,10 +51,18 @@ export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?:
     <div className="relative grid size-32 place-items-center">
       <span aria-hidden className={`absolute -bottom-1 h-3.5 w-24 rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] ${isStill ? "" : "motion-safe:animate-badge-shadow"}`} />
       {/**
-        * 出てくるときの薄さはこの包みで付け、回る要素（transform-3d）の opacity は動かさない。
-        * 包みはコインより大きくし、下から小さく出てくるコインを包みの中に収める（Playwright の WebKit では、薄さを付けた包みの外が切れて描かれた）
+        * 光の粒はコインより先に置いてコインの後ろに描き、浮かんだばかりの数を隠さない。粒はコインの縁（中心から 56px）の外へ出たところから見えるので、
+        * scale を 1 にして縁の外まで飛ばす
         */}
-      <div className={`grid size-32 place-items-center perspective-[700px] ${isStill ? "" : "motion-safe:animate-badge-appear"}`}>
+      <span className="absolute top-1/2 left-1/2">
+        <LightBurst delayMs={BURST_DELAY_MS} isPlaying={!isStill} scale={1} />
+      </span>
+      {/**
+        * 出てくるときの薄さはこの包みで付け、回る要素（transform-3d）の opacity は動かさない。
+        * 包みはコインより大きくし、下から小さく出てくるコインを包みの中に収める（Playwright の WebKit では、薄さを付けた包みの外が切れて描かれた）。
+        * 包みを relative にして、先に置いた光の粒（absolute）より上に重ねる
+        */}
+      <div className={`relative grid size-32 place-items-center perspective-[700px] ${isStill ? "" : "motion-safe:animate-badge-appear"}`}>
         <div className={`relative size-28 transform-3d ${isStill ? "" : "motion-safe:animate-badge-spin"}`} onAnimationEnd={handleSpinEnd}>
           {/**
             * 厚みと裏の面は回っている間だけ置き、止まった形に 3D の変形を残さない（3D を平らに描くブラウザでは、重ねた円が面の下からはみ出して見えるため）。
@@ -81,9 +90,6 @@ export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?:
           </span>
         </div>
       </div>
-      <span className="absolute top-1/2 left-1/2">
-        <LightBurst delayMs={BURST_DELAY_MS} isPlaying={!isStill} scale={0.7} />
-      </span>
     </div>
   )
 }
