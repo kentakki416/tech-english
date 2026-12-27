@@ -4,7 +4,7 @@ title: 練習：前からの説明と後ろからの説明をまとめてほど�
 summary: 名詞の前に重ねた説明（名詞・ハイフンでつないだ語・数と単位）と、第 9〜12 章の名詞の後ろからの説明が 1 つの名詞句に並んでも、後ろの説明をくくれば中心の名詞が見つかる。第 2 部のまとめの練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: gateway-timeout
     source: docs

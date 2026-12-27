@@ -4,7 +4,7 @@ title: 数と単位を名詞の前に置く ── a 30-second timeout
 summary: 数と単位を名詞の前に置いて説明にするときは、単位を単数にしてハイフンでつなぐ（a 30-second timeout）。GB や ms のような記号の単位は、空白で区切ったまま前に置く（a 2 GB limit）。
 kind: read
 minutes: 8
-status: draft
+status: published
 examples:
   - id: request-timeout-30
     source: docs

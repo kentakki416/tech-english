@@ -4,7 +4,7 @@ title: 名詞を 3 つ以上重ねた形 ── 右から左へさかのぼる
 summary: database connection pool size のように名詞が 3 つ以上重なっても、中心は最後の名詞。そこから左へ「何の？」とさかのぼって読む。前に置いた名詞は説明の語なので、ふつうは単数。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: pool-size
     source: docs

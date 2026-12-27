@@ -1,7 +1,7 @@
 key: noun-compounds.test
 title: 章末テスト：名詞を重ねた複合語
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: payment-error-log
     type: choice

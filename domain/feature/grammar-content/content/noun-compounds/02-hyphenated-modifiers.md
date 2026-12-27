@@ -4,7 +4,7 @@ title: ハイフンでつないだ説明 ── 2 語以上で 1 つの形容詞
 summary: a long-running job・a read-only file・an up-to-date README のように、ハイフンでつないだ語は名詞の前で 1 つの説明として働く。名詞の前ではつなぎ、be 動詞の後ろでは外すことが多い。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: long-running-job
     source: log
