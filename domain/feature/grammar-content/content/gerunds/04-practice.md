@@ -109,8 +109,8 @@ exercises:
 
 | 続く形 | 動詞 |
 | --- | --- |
-| -ing（〜することを） | `avoid`・`consider`・`recommend`・`finish`・`keep`（13-1） |
-| to + 動詞（〜することを） | `need`・`plan`・`fail`・`forget`（12-3） |
+| -ing を続ける | `avoid`・`consider`・`recommend`・`finish`・`keep`（13-1） |
+| to + 動詞を続ける | `need`・`plan`・`fail`（12-3） |
 | どちらも続く（意味が変わる） | `try`（試しに〜してみる / 〜しようとする）・`stop`（〜するのをやめる / 〜するために止める） |
 
 :::note{tone="tip"}
