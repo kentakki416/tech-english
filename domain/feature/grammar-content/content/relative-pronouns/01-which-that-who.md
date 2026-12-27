@@ -89,7 +89,7 @@ exercises:
 
 ## 名詞の後ろの which / that / who は、説明の始まり
 
-第 1 章の章末テストに、`The tool that you installed earlier updates itself automatically.` という文があった。名詞の `The tool` のすぐ後ろの `that` から、「どんなツールか」を説明するかたまりが始まっている。この `which` / `that` / `who` を **関係代名詞** と呼ぶ。
+第 1 章の章末テストに、`The tool that you installed earlier updates itself automatically.` という文があった。名詞の `The tool` のすぐ後ろの `that` から、「どんなツールか」を説明するかたまりが始まっている。9-4 では、名詞の後ろの分詞のかたまりを、`Errors that are thrown inside the callback ...` のような `that` のかたまりに言い換えた。この `which` / `that` / `who` を **関係代名詞** と呼ぶ。この章では、関係代名詞で始まるかたまりを読む。
 
 ::example{#requests-that-time-out}
 
