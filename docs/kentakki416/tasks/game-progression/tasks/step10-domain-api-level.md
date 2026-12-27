@@ -21,7 +21,7 @@
 
 | ファイル | 内容 |
 | --- | --- |
-| `domain/core/src/const/level.ts` | `LEVEL_START_XP_TABLE`（各レベルに届く累計 XP）、`LEVEL_STEP_XP_GROWTH_BEYOND_TABLE`（表の先で 1 つ上がるのに要る XP が増える量 40） |
+| `domain/core/src/const/level.ts` | `LEVEL_START_XP_TABLE`（各レベルに届く累計 XP）、`LEVEL_STEP_XP_GROWTH_BEYOND_TABLE`（表の先で 1 つ上がるのに要る XP が増える量 10） |
 | `domain/core/src/types/level.ts` | `LevelProgress`（`level`・`progressXp`・`remainingXp`） |
 | `domain/core/src/rules/level.ts` | `findLevelStartXp`・`calculateLevelProgress`・`findLevelUp` |
 | `domain/api-schema/src/api-schema/learning-record.ts` | stats の `xp.level` |
@@ -54,7 +54,7 @@ xp: z.object({
 `level` は `total` から決める。`current` は 1 から、`progress_xp` は今のレベルに届いてから貯めた XP、`remaining_xp` は次のレベルまでの XP。api はいつも値を返すが、web・mobile を api より先に出しても読めるように、項目の無い返事は null として読む（`weekly_mission` と同じ。画面は null ならレベルを出さない）。例（累計 120 XP）：
 
 ```json
-{ "xp": { "level": { "current": 4, "progress_xp": 15, "remaining_xp": 40 }, "this_week": 45, "total": 120 } }
+{ "xp": { "level": { "current": 4, "progress_xp": 20, "remaining_xp": 40 }, "this_week": 45, "total": 120 } }
 ```
 
 ### 報酬の `rewards.level_up`
@@ -100,14 +100,14 @@ return calculateXpTotal({ ...counts, completedUnitCount: completedUnits.length }
 ### domain
 
 ```ts
-export const LEVEL_START_XP_TABLE = [0, 25, 60, 105, 160, 225, 300, 400, 540, 720, 940, 1200, 1500] as const
-export const LEVEL_STEP_XP_GROWTH_BEYOND_TABLE = 40
+export const LEVEL_START_XP_TABLE = [0, 20, 50, 100, 160, 230, 310, 400, 500, 610, 730, 860, 1000] as const
+export const LEVEL_STEP_XP_GROWTH_BEYOND_TABLE = 10
 ```
 
 | 関数 | 返すもの |
 | --- | --- |
-| `findLevelStartXp(level)` | そのレベルに届く累計 XP。表の先は、表の最後の「1 つ上がるのに要る XP」（300）に 40 ずつ足して伸ばす（Lv 14 は 1,840、Lv 15 は 2,220） |
-| `calculateLevelProgress(totalXp)` | `{ level, progressXp, remainingXp }`。境目ちょうどはそのレベル（300 XP は Lv 7・貯めた XP 0） |
+| `findLevelStartXp(level)` | そのレベルに届く累計 XP。表の先は、表の最後の「1 つ上がるのに要る XP」（140）に 10 ずつ足して伸ばす（Lv 14 は 1,150、Lv 15 は 1,310） |
+| `calculateLevelProgress(totalXp)` | `{ level, progressXp, remainingXp }`。境目ちょうどはそのレベル（100 XP は Lv 4・貯めた XP 0） |
 | `findLevelUp({ earnedXp, totalXp })` | `totalXp`（この活動を含む累計）と `totalXp − earnedXp` のレベルが違えば `totalXp` のレベル、同じなら null |
 
 ### api の repository
@@ -122,7 +122,7 @@ export const LEVEL_STEP_XP_GROWTH_BEYOND_TABLE = 40
 
 | ファイル | 確かめること |
 | --- | --- |
-| `domain/core/test/rules/level.test.ts` | 表の決まり (a) 最初の境目が 50 以下 (b) 1 つ上がるのに要る XP が表の先まで増え続ける (c) 300 と 1,500 が境目。0 XP は Lv 1。境目の 1 つ前と境目（24 / 25、299 / 300、1,499 / 1,500）。表の先（1,839 / 1,840）。上がった・上がらない・2 つ上がる・0 XP の活動 |
+| `domain/core/test/rules/level.test.ts` | 表の決まり (a) 最初の境目が 50 以下 (b) 1 つ上がるのに要る XP が表の先まで増え続ける (c) 100 と 1,000 が境目。0 XP は Lv 1。境目の 1 つ前と境目（19 / 20、99 / 100、999 / 1,000）。表の先（1,149 / 1,150）。上がった・上がらない・2 つ上がる・0 XP の活動 |
 | `apps/api/test/repository/learning-record-repository.test.ts` | `countXpActivitiesUntil` が時刻ちょうどを含み、後の活動（読解・単語帳・節の完了・章末テスト）を含まない |
 | `apps/api/test/service/learning-activity-service/getLearningActivityRewards.test.ts` | 境目をまたぐ活動は上がった先のレベル、またがない活動は null、活動の後に埋めたマスのユニットは数えない、記録を活動の時刻で primary から読む、XP 0 の活動は数えない |
 | `apps/api/test/service/learning-activity-service/getGrammarPathActivityRewards.test.ts` | ユニットの完了の XP を足して境目をまたいだら上がる（足さないとまたがない数で） |
