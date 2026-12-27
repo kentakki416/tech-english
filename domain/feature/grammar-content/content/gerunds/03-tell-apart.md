@@ -27,8 +27,8 @@ examples:
     ja: "最初の手順は、CLI を入れること。"
   - id: parsing-error
     source: error_message
-    en: "[[Parsing]] error: unexpected token at line 12"
-    ja: "解析のエラー：12 行目に、予期しないトークンがある"
+    en: "[[Parsing]] error at line 12: missing closing bracket"
+    ja: "12 行目で解析のエラー：閉じかっこが足りない"
 figures:
   - id: two-ing-structure
     kind: sentence_diagram
