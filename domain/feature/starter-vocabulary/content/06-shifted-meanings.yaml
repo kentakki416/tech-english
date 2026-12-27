@@ -582,7 +582,7 @@ entries:
     difficulty: 2
     surface: dry run
     sentence: "Do a dry run first to see which files would be deleted."
-    sentence_ja: "どのファイルが消されるかを見るために、まず試しに実行してください。"
+    sentence_ja: "まず試しの実行（実際には何も消さない）で、どのファイルが消されることになるかを見てください。"
     source: cli
     citation: 自作
 

@@ -263,7 +263,7 @@ entries:
     difficulty: 2
     surface: robust
     sentence: "We need a more robust way to detect the file encoding."
-    sentence_ja: "ファイルの文字コードを、もっと確実に判定する方法が要ります。"
+    sentence_ja: "ファイルの文字コードを判定する、もっと壊れにくい方法が要ります。"
     source: issue
     citation: 自作
 
