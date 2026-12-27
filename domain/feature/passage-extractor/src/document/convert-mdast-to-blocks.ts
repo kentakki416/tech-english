@@ -160,12 +160,23 @@ const hasLink = (node: PhrasingContent): boolean =>
 const LINK_LABEL_PATTERN = /^(?:[A-Za-z][\w'-]*\s*){1,3}:[\s,;.|·•–—-]*$/
 
 /**
- * 段落がリンクだけか（リンクの文字と URL を除くと語が残らないか、ラベルと「:」だけが残る）を判定する
+ * 文の終わりの記号（. ! ?）。後ろの閉じの引用符・括弧は含める
+ */
+const SENTENCE_END_MARK_PATTERN = /[.!?]["'”’)\]]*$/
+
+/**
+ * 段落がリンクだけか（リンクの文字と URL を除くと語が残らないか、ラベルと「:」だけが残る）を判定する。
+ * ラベルの無いリンクだけの段落でも、文の終わりの記号で終わるものはリンクだけとみなさない
  */
 const isLinkOnly = (nodes: PhrasingContent[]): boolean => {
   if (!nodes.some(hasLink)) return false
   const textWithoutLinks = normalizeProseText(nodes.map(convertInlineToTextWithoutLinks).join(""))
-  return !/[A-Za-z0-9]/.test(textWithoutLinks) || LINK_LABEL_PATTERN.test(textWithoutLinks)
+  if (LINK_LABEL_PATTERN.test(textWithoutLinks)) return true
+  if (/[A-Za-z0-9]/.test(textWithoutLinks)) return false
+  /**
+   * 文をまるごとリンクにした項目（「[Consider using external Secret store providers](…).」）は、移動のためのリンクの一覧でなく本文の一部なので残す
+   */
+  return !SENTENCE_END_MARK_PATTERN.test(normalizeProseText(nodes.map(convertInlineToText).join("")))
 }
 
 /**

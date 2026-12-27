@@ -286,6 +286,15 @@ describe("convertMdastToBlocks", () => {
       ])
     })
 
+    it("文をまるごとリンクにして文の終わりの記号で終わる項目は残し、ラベルの後ろのリンクは文の終わりの記号があっても落とす", () => {
+      const blocks = convertMarkdown("- Restrict access to the store.\n- [Consider using an external secret store](/store).\n\nDocs: [Secret store](/store).\n")
+
+      expect(blocks).toEqual([
+        { text: "Restrict access to the store.", type: "list_item" },
+        { text: "Consider using an external secret store.", type: "list_item" },
+      ])
+    })
+
     it("言語が mermaid のコードは図として除き、手前の「:」で終わる段落も落とす", () => {
       const blocks = convertMarkdown("Each role depends on the one before it:\n\n```mermaid\ngraph TB\nuser --> admin\n```\n\nThe admin role has every permission.\n")
 
