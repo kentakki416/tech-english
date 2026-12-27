@@ -128,11 +128,15 @@ exercises:
 
 `the client falls back to the default value` の `the default value` が前に出て、`to` が残っている。
 
-## 前置詞で、説明が終わる
+## 前置詞の相手が「どこへ」のとき
 
 ::example{#environment-you-want-to-deploy-to}
 
 10-2 の `Select the branch you want to deploy:` では、デプロイする「何を」が前の `the branch` だった。この文では `deploy to the environment`（その環境へデプロイする）の `to` が残り、前の `the environment` は「どこへ」に当たる。
+
+## 前置詞で、説明が終わる
+
+前置詞が説明の最後にあるかは、後ろに名詞があるかで見分ける。
 
 :::note{tone="pitfall"}
 説明の最後の前置詞の後ろに、すぐ動詞が来ることがある。図の `The server you connect to must support TLS 1.2.` の `must support` は、`to` の相手ではなく、文の本体の動詞。前置詞の後ろに名詞が無ければ、そこで説明が終わったと読み、前置詞の相手を前の名詞に探す。
