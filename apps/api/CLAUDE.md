@@ -40,7 +40,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 
 - **送出は `await` しない。** `EventTracker.track()` の戻り値は `void` で、失敗は実装側が catch する
 - **トランザクションを持つ service は、イベントをトランザクションの中で作って戻り値に入れ、`Result` が ok で戻った後（コミットの後）に送る。** トランザクションの中で送ると、後で巻き戻した活動のイベントが残るため。トランザクションの中で呼ぶ補助（`recordGrammarPathActivity`・`recordStreakRescue`）は、作ったイベントを戻り値の `events`（`PendingActivityEvents`）で返す
-- **`userId` は `findUserId(req)` で取り出す。** `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**匿名ユーザーは追跡しない方針**なので、その場合は送出をスキップする
+- **`userId` は、controller の `execute` で `req` を `AuthRequest`（`src/middleware/auth.ts`）として受け取り、`req.userId` を読む。** `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**匿名ユーザーは追跡しない方針**なので、その場合は送出をスキップする
 - **auth middleware は公開パスでも optional 認証を行う。** トークンがあれば `req.userId` を埋め、無くても 401 にしない。早期 return すると公開パスで有効なトークンを渡しても userId が入らず、イベントが永久に記録されない
 - `POST /api/events` は `PUBLIC_PATHS` に含めない（認証必須）。`userId` はボディから受け取らず server 側で解決する
 

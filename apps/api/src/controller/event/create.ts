@@ -1,10 +1,10 @@
-import { Request, Response } from "express"
+import { Response } from "express"
 
 import { createEventRequestSchema, createEventResponseSchema } from "@repo/api-schema"
 import type { EventTracker } from "@repo/events"
 
-import { findUserId } from "../../lib/find-user-id"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
+import { AuthRequest } from "../../middleware/auth"
 
 export class EventCreateController {
   constructor(private _eventTracker: EventTracker) {}
@@ -12,8 +12,8 @@ export class EventCreateController {
   /**
    * web から送られた行動イベントを、ログイン中のユーザーのものとして記録に回し、受け付けた件数を返す
    */
-  public async execute(req: Request, res: Response) {
-    const userId = findUserId(req)
+  public async execute(req: AuthRequest, res: Response) {
+    const userId = req.userId
     /**
      * userId が無いのは middleware の設定ミスなので、黙って捨てずに throw して想定外例外ハンドラに 500 を返させる
      */
