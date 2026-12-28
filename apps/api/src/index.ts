@@ -822,11 +822,15 @@ app.use(
 )
 
 /**
- * すべてのルートの後に登録しないと、ルートで投げられた例外を受け取れない
+ * Express は handler の throw と、handler が返した Promise の reject を next(err) に渡し、後ろに登録された引数が 4 つの middleware を呼ぶ。そのため、すべてのルートの後に登録する
  */
 app.use(unhandledExceptionHandler)
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, (error) => {
+  if (error) {
+    logger.error("API server failed to start", error, { port: env.PORT })
+    process.exit(1)
+  }
   logger.info("API server running", {
     environment: env.NODE_ENV,
     port: env.PORT,
@@ -852,11 +856,17 @@ const shutdown = async (signal: string): Promise<void> => {
 process.on("SIGTERM", () => void shutdown("SIGTERM"))
 process.on("SIGINT", () => void shutdown("SIGINT"))
 
+/**
+ * setTimeout やイベントのコールバックの中など、リクエストの処理の外で投げられ、どこでも catch されなかった例外が来る（unhandledExceptionHandler には届かない）
+ */
 process.on("uncaughtException", (error) => {
   logger.error("Uncaught exception", error)
   process.exit(1)
 })
 
+/**
+ * await していない Promise など、リクエストの処理の await のつながりの外で reject され、どこでも catch されなかったものが来る（unhandledExceptionHandler には届かない）
+ */
 process.on("unhandledRejection", (reason) => {
   logger.error("Unhandled rejection", reason as Error)
   process.exit(1)
