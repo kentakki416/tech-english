@@ -29,7 +29,7 @@ Turborepo + pnpm モノレポ。このファイルは「ディレクトリ戦略
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
 | `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査、`starter-vocabulary`：単語帳の最初の束の教材とその検査、`passage-extractor`：英文の文書を本文候補に切り分ける）。使う app が 1 つでもここに置く |
-| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`otel`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
+| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`otel`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。外部サービスにつなぐものは factory で作らせ（形は「packages/ の決まり」の 6）、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 | `infra/terraform` | AWS のインフラ（Terraform） |
 
@@ -52,6 +52,13 @@ package ごとの説明は各 package の README にある。package の名前�
 3. 用途の流れ（取得 → 切り分け → 保存）を package にしない。流れは app の service に書き、部品（I/O は `packages/` か app の client、判定は domain）を呼ぶ
 4. 特定の外部 API を呼ぶ client（GitHub・Google・サイトの取得など）は、ほかの app でも使いうるなら置き、その app の手順にしか関わらないなら、その app の `src/client/` に置く。今使っている app の数では決めない。DB・キャッシュ・Queue・ストレージ・分析の書き込み先のような基盤（実装を差し替えられるようにした抽象と factory）は、使う app の数に依らず `packages/` に置く
 5. 今使っている app が 1 つでも、関心ごとが既存の package に入るもの（errors・logger など）と、ほかの app でも使いうるものは `packages/` に置いてよい。同じ関心ごとのコードを 1 か所にまとめ、app ごとに散らばらないようにするため（エラーを文字列にする `describeError` は、cron だけが使っていてもエラーの関心ごとなので `packages/errors` に置く）
+6. 外部サービスにつなぐもの（client と、実装を差し替える前提の interface）は、factory で作らせる。理由と、例外にした理由は [`packages/README.md`](packages/README.md)
+   - factory は `create<作るもの>(config: <作るもの>Config)` の名前にし、作るものの interface の型を返す
+   - 実装を差し替える前提の interface（`DataWarehouse`・`Storage`・`EventTracker`・`JobQueue` など）を返す factory は、実装が 1 つでも config を `type` で分けた union にし、factory の中で実装を選ぶ。app は `type` と、その `type` に要る値だけを渡す
+   - package の `src/` は `process.env` を読まない。app は `src/env.ts` で検証した値を factory に渡し、package のコマンド（db・data-warehouse の migrate、db の seed など）はコマンドの `env.ts` で検証した値を使う
+   - 実装の class・関数は export しない。export するのは、factory・interface と config の型・interface が受け渡す型・その package が正本の定義（queue のジョブの定義・db のテーブル定義など）
+   - 例外: otel は factory ではなく、SDK を起動・終了する関数と、起動したかを返す関数を export し、`OTEL_*` の env を直接読む。redis・db はライブラリの client をそのまま返し、config に `type` が無く、ライブラリの型（db はクエリの演算子も）を export する。logger は factory が無く、package の中で作ったもの（`logger`・`logContext`）を import して使い、env を直接読む。errors・eslint-config・typescript-config は factory が無い。package のコマンドは env を読む（値を読むのはコマンドの `env.ts` だけで、drizzle-kit・clickhouse-migrations の CLI などの子プロセスには親の env を引き継ぐ）
+   - env を読まないことと実装を export しないことは、lint では止めていないので、レビューで確かめる
 
 迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
 
