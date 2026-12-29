@@ -20,13 +20,15 @@ import { convertExpiredAttemptToResponse, convertInProgressAttemptToResponse, co
 
 export class AttemptDetailController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _passageRepository: PassageRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-    private _streakRescueRepository: StreakRescueRepository,
-    private _userRepository: UserRepository,
-    private _weeklyMissionRepository: WeeklyMissionRepository,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      learningRecordRepository: LearningRecordRepository
+      passageRepository: PassageRepository
+      readingAttemptRepository: ReadingAttemptRepository
+      streakRescueRepository: StreakRescueRepository
+      userRepository: UserRepository
+      weeklyMissionRepository: WeeklyMissionRepository
+    },
   ) {}
 
   /**
@@ -38,7 +40,7 @@ export class AttemptDetailController {
 
     const result = await service.attempt.getAttempt(
       { attemptId: id, now, userId: req.userId! },
-      { passageRepository: this._passageRepository, readingAttemptRepository: this._readingAttemptRepository },
+      { passageRepository: this._repo.passageRepository, readingAttemptRepository: this._repo.readingAttemptRepository },
     )
 
     if (!result.ok) {
@@ -58,11 +60,11 @@ export class AttemptDetailController {
       req.userId!,
       { attemptId: attempt.id, kind: "reading_submission" },
       {
-        grammarContentRepository: this._grammarContentRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        userRepository: this._userRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
+        grammarContentRepository: this._repo.grammarContentRepository,
+        learningRecordRepository: this._repo.learningRecordRepository,
+        streakRescueRepository: this._repo.streakRescueRepository,
+        userRepository: this._repo.userRepository,
+        weeklyMissionRepository: this._repo.weeklyMissionRepository,
       },
       { now },
     )

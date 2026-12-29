@@ -10,9 +10,11 @@ import { convertUserCalendarToResponse } from "../../user/learning-record-mapper
 
 export class AdminUserCalendarController {
   constructor(
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
+    private _repo: {
+      learningRecordRepository: LearningRecordRepository
+      userGoalRepository: UserGoalRepository
+      userRepository: UserRepository
+    },
   ) {}
 
   /**
@@ -25,11 +27,7 @@ export class AdminUserCalendarController {
     const result = await service.adminUser.getAdminUserCalendar(
       id,
       { from: query.from, to: query.to },
-      {
-        learningRecordRepository: this._learningRecordRepository,
-        userGoalRepository: this._userGoalRepository,
-        userRepository: this._userRepository,
-      },
+      this._repo,
       { now: new Date() },
     )
 

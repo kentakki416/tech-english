@@ -14,7 +14,7 @@ const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
 
-const userGetController = new UserGetController(userRepository)
+const userGetController = new UserGetController({ userRepository })
 
 app.use("/api/user", userRouter({ get: userGetController }))
 attachUnhandledExceptionHandler(app)

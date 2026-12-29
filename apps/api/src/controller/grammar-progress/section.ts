@@ -11,10 +11,7 @@ import * as service from "../../service"
 import { convertGrammarSectionProgressToResponse } from "./mapper"
 
 export class GrammarSectionProgressController {
-  constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-  ) {}
+  constructor(private _repo: { grammarContentRepository: GrammarContentRepository; grammarProgressRepository: GrammarProgressRepository }) {}
 
   /**
    * 自分の文法の節の進み（答えた確認問題ごとの最後の答えと正誤・正しい答え、完了した日時、完了できるか）を返す。答えていない確認問題は返さない
@@ -22,10 +19,7 @@ export class GrammarSectionProgressController {
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(getGrammarSectionProgressPathParamSchema, req.params)
 
-    const result = await service.grammarProgress.getGrammarSectionProgress(req.userId!, params.section_key, {
-      grammarContentRepository: this._grammarContentRepository,
-      grammarProgressRepository: this._grammarProgressRepository,
-    })
+    const result = await service.grammarProgress.getGrammarSectionProgress(req.userId!, params.section_key, this._repo)
     if (!result.ok) {
       return sendError(req, res, result.error)
     }

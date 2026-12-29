@@ -20,17 +20,18 @@ import { testDb } from "../setup"
  */
 export const createAttemptSubmitController = (eventTracker: EventTracker = new NoopEventTracker()) =>
   new AttemptSubmitController(
-    new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-    new DrizzleGrammarProgressRepository(testDb),
-    new DrizzleLearningRecordRepository(testDb),
-    new DrizzlePassageRepository(testDb),
-    new DrizzleReadingAttemptRepository(testDb),
-    new DrizzleStreakRescueRepository(testDb),
-    new DrizzleTransactionRunner(testDb),
-    new DrizzleUserGoalRepository(testDb),
-    new DrizzleUserRepository(testDb),
-    new DrizzleUserSubscriptionRepository(testDb),
-    new DrizzleWeeklyMissionRepository(testDb),
-    eventTracker,
-    null,
+    {
+      grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+      grammarProgressRepository: new DrizzleGrammarProgressRepository(testDb),
+      learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+      passageRepository: new DrizzlePassageRepository(testDb),
+      readingAttemptRepository: new DrizzleReadingAttemptRepository(testDb),
+      streakRescueRepository: new DrizzleStreakRescueRepository(testDb),
+      transactionRunner: new DrizzleTransactionRunner(testDb),
+      userGoalRepository: new DrizzleUserGoalRepository(testDb),
+      userRepository: new DrizzleUserRepository(testDb),
+      userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      weeklyMissionRepository: new DrizzleWeeklyMissionRepository(testDb),
+    },
+    { eventTracker, promoProUntil: null },
   )

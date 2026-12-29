@@ -49,32 +49,34 @@ app.use(
   "/api/vocabulary",
   vocabularyRouter({
     review: new VocabularyReviewController(
-      grammarContentRepository,
-      grammarProgressRepository,
-      learningRecordRepository,
-      streakRescueRepository,
-      new DrizzleTransactionRunner(testDb),
-      userGoalRepository,
-      userRepository,
-      vocabularyRepository,
-      userSubscriptionRepository,
-      weeklyMissionRepository,
-      eventTracker,
-      null,
+      {
+        grammarContentRepository,
+        grammarProgressRepository,
+        learningRecordRepository,
+        streakRescueRepository,
+        transactionRunner: new DrizzleTransactionRunner(testDb),
+        userGoalRepository,
+        userRepository,
+        userSubscriptionRepository,
+        vocabularyRepository,
+        weeklyMissionRepository,
+      },
+      { eventTracker, promoProUntil: null },
     ),
     /**
      * 発音の音声は使わない（AUDIO_PUBLIC_URL_BASE が無いのと同じ）
      */
     session: new VocabularySessionController(
-      userRepository,
-      vocabularyRepository,
-      new DrizzlePassageAudioRepository(testDb),
-      new DrizzleWordAudioRepository(testDb),
-      userSubscriptionRepository,
-      null,
-      null,
+      {
+        passageAudioRepository: new DrizzlePassageAudioRepository(testDb),
+        userRepository,
+        userSubscriptionRepository,
+        vocabularyRepository,
+        wordAudioRepository: new DrizzleWordAudioRepository(testDb),
+      },
+      { audioPublicUrlBase: null, promoProUntil: null },
     ),
-    summary: new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, null),
+    summary: new VocabularySummaryController({ userRepository, userSubscriptionRepository, vocabularyRepository }, { promoProUntil: null }),
   }),
 )
 /**
@@ -83,15 +85,17 @@ app.use(
 app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
-    grammarContentRepository,
-    grammarProgressRepository,
-    learningRecordRepository,
-    streakRescueRepository,
-    userGoalRepository,
-    userRepository,
-    userSubscriptionRepository,
-    weeklyMissionRepository,
-    null,
+    {
+      grammarContentRepository,
+      grammarProgressRepository,
+      learningRecordRepository,
+      streakRescueRepository,
+      userGoalRepository,
+      userRepository,
+      userSubscriptionRepository,
+      weeklyMissionRepository,
+    },
+    { promoProUntil: null },
   ) }),
 )
 attachUnhandledExceptionHandler(app)

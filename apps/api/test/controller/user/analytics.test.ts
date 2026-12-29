@@ -23,10 +23,12 @@ app.use(
   "/api/user",
   userRouter({
     analytics: new UserAnalyticsController(
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzleUserRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
-      null,
+      {
+        learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
+      { promoProUntil: null },
     ),
   }),
 )

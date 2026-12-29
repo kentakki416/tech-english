@@ -10,7 +10,7 @@ import { UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class UserUpdateController {
-  constructor(private _userRepository: UserRepository) {}
+  constructor(private _repo: { userRepository: UserRepository }) {}
 
   /**
    * ログイン中のユーザーのタイムゾーンを書き換え、書き換えた後のプロフィールを返す
@@ -25,7 +25,7 @@ export class UserUpdateController {
     const result = await service.user.updateUserTimezone(
       req.userId!,
       { timezone },
-      { userRepository: this._userRepository },
+      this._repo,
     )
 
     if (!result.ok) {

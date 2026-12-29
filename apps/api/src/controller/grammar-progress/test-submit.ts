@@ -29,18 +29,19 @@ import { convertGrammarAnswerFromRequest, convertGrammarTestResultItemToResponse
 
 export class GrammarTestSubmitController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningPathRepository: LearningPathRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _streakRescueRepository: StreakRescueRepository,
-    private _transactionRunner: TransactionRunner,
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _weeklyMissionRepository: WeeklyMissionRepository,
-    private _eventTracker: EventTracker,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      learningPathRepository: LearningPathRepository
+      learningRecordRepository: LearningRecordRepository
+      streakRescueRepository: StreakRescueRepository
+      transactionRunner: TransactionRunner
+      userGoalRepository: UserGoalRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      weeklyMissionRepository: WeeklyMissionRepository
+    },
+    private _deps: { eventTracker: EventTracker; promoProUntil: Date | null },
   ) {}
 
   /**
@@ -60,19 +61,8 @@ export class GrammarTestSubmitController {
         chapterKey: params.chapter_key,
         clientActivityId: body.client_activity_id,
       },
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        grammarProgressRepository: this._grammarProgressRepository,
-        learningPathRepository: this._learningPathRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        transactionRunner: this._transactionRunner,
-        userGoalRepository: this._userGoalRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
-      },
-      { eventTracker: this._eventTracker, now, promoProUntil: this._promoProUntil },
+      this._repo,
+      { eventTracker: this._deps.eventTracker, now, promoProUntil: this._deps.promoProUntil },
     )
     if (!submission.ok) {
       return sendError(req, res, submission.error)
@@ -82,12 +72,12 @@ export class GrammarTestSubmitController {
       req.userId!,
       { clientActivityId: body.client_activity_id, kind: "grammar_test_submission" },
       {
-        grammarContentRepository: this._grammarContentRepository,
-        learningPathRepository: this._learningPathRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        userRepository: this._userRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
+        grammarContentRepository: this._repo.grammarContentRepository,
+        learningPathRepository: this._repo.learningPathRepository,
+        learningRecordRepository: this._repo.learningRecordRepository,
+        streakRescueRepository: this._repo.streakRescueRepository,
+        userRepository: this._repo.userRepository,
+        weeklyMissionRepository: this._repo.weeklyMissionRepository,
       },
       { now },
     )

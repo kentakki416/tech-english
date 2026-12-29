@@ -21,15 +21,17 @@ import { convertUserStatsToResponse } from "./learning-record-mapper"
 
 export class UserStatsController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _streakRescueRepository: StreakRescueRepository,
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _weeklyMissionRepository: WeeklyMissionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      learningRecordRepository: LearningRecordRepository
+      streakRescueRepository: StreakRescueRepository
+      userGoalRepository: UserGoalRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      weeklyMissionRepository: WeeklyMissionRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -38,17 +40,8 @@ export class UserStatsController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.learningRecord.getUserStats(
       req.userId!,
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        grammarProgressRepository: this._grammarProgressRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        userGoalRepository: this._userGoalRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
 
     if (!result.ok) {

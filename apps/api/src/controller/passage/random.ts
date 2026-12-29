@@ -9,10 +9,7 @@ import { PassageRepository, ReadingAttemptRepository } from "../../repository"
 import * as service from "../../service"
 
 export class PassageRandomController {
-  constructor(
-    private _passageRepository: PassageRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-  ) {}
+  constructor(private _repo: { passageRepository: PassageRepository; readingAttemptRepository: ReadingAttemptRepository }) {}
 
   /**
    * 難易度・タグで絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選んで ID を返す。無ければ提出済みも含めて選んで is_attempted を true にし、
@@ -26,7 +23,7 @@ export class PassageRandomController {
         filter: { difficulties: query.difficulty, tags: query.tag },
         userId: req.userId!,
       },
-      { passageRepository: this._passageRepository, readingAttemptRepository: this._readingAttemptRepository },
+      this._repo,
     )
 
     if (!result.ok) {

@@ -13,9 +13,9 @@ describe("grammarRouter", () => {
        * router が受ける controller を全部渡す（キーを足すと型エラーになり、足したルートもここで確かめることになる）
        */
       const controllers: Required<Parameters<typeof grammarRouter>[0]> = {
-        catalog: new GrammarCatalogController(grammarContentRepository),
-        section: new GrammarSectionController(grammarContentRepository),
-        test: new GrammarTestController(grammarContentRepository),
+        catalog: new GrammarCatalogController({ grammarContentRepository }),
+        section: new GrammarSectionController({ grammarContentRepository }),
+        test: new GrammarTestController({ grammarContentRepository }),
       }
       const router = grammarRouter(controllers)
 

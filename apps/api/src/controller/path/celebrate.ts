@@ -11,8 +11,8 @@ import * as service from "../../service"
 
 export class PathCelebrateController {
   constructor(
-    private _learningPathRepository: LearningPathRepository,
-    private _eventTracker: EventTracker,
+    private _repo: { learningPathRepository: LearningPathRepository },
+    private _deps: { eventTracker: EventTracker },
   ) {}
 
   /**
@@ -24,8 +24,8 @@ export class PathCelebrateController {
     const result = await service.learningPath.acknowledgePathCelebrations(
       req.userId!,
       body.tile_keys,
-      { learningPathRepository: this._learningPathRepository },
-      { eventTracker: this._eventTracker, now: new Date() },
+      this._repo,
+      { eventTracker: this._deps.eventTracker, now: new Date() },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

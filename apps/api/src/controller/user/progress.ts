@@ -64,14 +64,16 @@ const convertLearningProgressToResponse = (progress: LearningProgress): GetUserP
 
 export class UserProgressController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _vocabularyRepository: VocabularyRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      learningRecordRepository: LearningRecordRepository
+      userGoalRepository: UserGoalRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      vocabularyRepository: VocabularyRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -80,16 +82,8 @@ export class UserProgressController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.learningProgress.getLearningProgress(
       req.userId!,
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        grammarProgressRepository: this._grammarProgressRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        userGoalRepository: this._userGoalRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        vocabularyRepository: this._vocabularyRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
 
     if (!result.ok) {

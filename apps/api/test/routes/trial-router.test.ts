@@ -86,8 +86,8 @@ describe("trialRouter", () => {
        * router が受ける controller を全部渡す（キーを足すと型エラーになり、足したルートもここで確かめることになる）
        */
       const controllers: Required<Parameters<typeof trialRouter>[0]> = {
-        grade: new TrialGradeController(passageRepository),
-        passage: new TrialPassageController(passageRepository),
+        grade: new TrialGradeController({ passageRepository }),
+        passage: new TrialPassageController({ passageRepository }),
       }
       const router = trialRouter(controllers)
 

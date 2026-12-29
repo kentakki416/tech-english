@@ -12,11 +12,13 @@ import { convertAttributionToResponse } from "./mapper"
 
 export class PassageDetailController {
   constructor(
-    private _passageRepository: PassageRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      passageRepository: PassageRepository
+      readingAttemptRepository: ReadingAttemptRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -28,13 +30,8 @@ export class PassageDetailController {
 
     const result = await service.passage.getPassageOverview(
       { now: new Date(), passageId: id, userId: req.userId! },
-      {
-        passageRepository: this._passageRepository,
-        readingAttemptRepository: this._readingAttemptRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-      },
-      { promoProUntil: this._promoProUntil },
+      this._repo,
+      this._deps,
     )
 
     if (!result.ok) {

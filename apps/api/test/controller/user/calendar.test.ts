@@ -22,11 +22,15 @@ app.use(
   "/api/user",
   userRouter({
     calendar: new UserCalendarController(
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzleUserGoalRepository(testDb),
-      new DrizzleUserRepository(testDb),
+      {
+        learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+        userGoalRepository: new DrizzleUserGoalRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+      },
     ),
-    putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)),
+    putGoal: new UserPutGoalController(
+      { userGoalRepository: new DrizzleUserGoalRepository(testDb), userRepository: new DrizzleUserRepository(testDb) },
+    ),
   }),
 )
 attachUnhandledExceptionHandler(app)

@@ -11,10 +11,7 @@ import * as service from "../../service"
 import { convertUserGoalToResponse } from "./goal-mapper"
 
 export class UserPutGoalController {
-  constructor(
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
-  ) {}
+  constructor(private _repo: { userGoalRepository: UserGoalRepository; userRepository: UserRepository }) {}
 
   /**
    * 自分の学習の目標（目標の文・期日・予定）を保存し、保存した目標を返す
@@ -31,7 +28,7 @@ export class UserPutGoalController {
           : { dailyMinutes: body.study_schedule.daily_minutes, weekdays: body.study_schedule.weekdays },
         targetDate: body.target_date,
       },
-      { userGoalRepository: this._userGoalRepository, userRepository: this._userRepository },
+      this._repo,
     )
 
     if (!result.ok) {

@@ -25,19 +25,20 @@ import { convertSubmittedAttemptToResponse } from "./mapper"
 
 export class AttemptSubmitController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _passageRepository: PassageRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-    private _streakRescueRepository: StreakRescueRepository,
-    private _transactionRunner: TransactionRunner,
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _weeklyMissionRepository: WeeklyMissionRepository,
-    private _eventTracker: EventTracker,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      learningRecordRepository: LearningRecordRepository
+      passageRepository: PassageRepository
+      readingAttemptRepository: ReadingAttemptRepository
+      streakRescueRepository: StreakRescueRepository
+      transactionRunner: TransactionRunner
+      userGoalRepository: UserGoalRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      weeklyMissionRepository: WeeklyMissionRepository
+    },
+    private _deps: { eventTracker: EventTracker; promoProUntil: Date | null },
   ) {}
 
   /**
@@ -68,20 +69,8 @@ export class AttemptSubmitController {
           surface: lookup.surface,
         })),
       },
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        grammarProgressRepository: this._grammarProgressRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        passageRepository: this._passageRepository,
-        readingAttemptRepository: this._readingAttemptRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        transactionRunner: this._transactionRunner,
-        userGoalRepository: this._userGoalRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
-      },
-      { eventTracker: this._eventTracker, promoProUntil: this._promoProUntil },
+      this._repo,
+      this._deps,
     )
 
     if (!submission.ok) {
@@ -92,11 +81,11 @@ export class AttemptSubmitController {
       req.userId!,
       { attemptId: submission.value.id, kind: "reading_submission" },
       {
-        grammarContentRepository: this._grammarContentRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        userRepository: this._userRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
+        grammarContentRepository: this._repo.grammarContentRepository,
+        learningRecordRepository: this._repo.learningRecordRepository,
+        streakRescueRepository: this._repo.streakRescueRepository,
+        userRepository: this._repo.userRepository,
+        weeklyMissionRepository: this._repo.weeklyMissionRepository,
       },
       { now },
     )

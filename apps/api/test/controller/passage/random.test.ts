@@ -31,8 +31,11 @@ const app = createTestApp()
 app.use(
   "/api/passage",
   passageRouter({
-    detail: new PassageDetailController(passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository, null),
-    random: new PassageRandomController(passageRepository, readingAttemptRepository),
+    detail: new PassageDetailController(
+      { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+      { promoProUntil: null },
+    ),
+    random: new PassageRandomController({ passageRepository, readingAttemptRepository }),
   }),
 )
 attachUnhandledExceptionHandler(app)
