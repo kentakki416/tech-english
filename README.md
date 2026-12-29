@@ -157,6 +157,7 @@ graph TB
     subgraph DomainDir["domain/（業務を知り、外部サービスを呼ばない）"]
         Schema["api-schema<br/>Zod スキーマ"]
         Domain["core<br/>業務の型・判定"]
+        Feature["feature/*<br/>教材の検査・本文の切り分け"]
     end
 
     subgraph Packages["packages/（外部サービスにつなぐもの・業務に依らない道具）"]
@@ -186,29 +187,39 @@ graph TB
     API --> Schema
 
     Schema --> Domain
+    Feature --> Domain
     DB --> Domain
 
     API --> Domain
+    API --> Feature
     API --> DB
     API --> Errors
     API --> Events
     API --> Queue
+    API --> RedisPkg
+    Cron --> Domain
+    Cron --> Feature
     Cron --> DB
     Cron --> Errors
+    Cron --> Storage
     Worker --> Domain
+    Worker --> Feature
     Worker --> DB
+    Worker --> Errors
     Worker --> Queue
+    Worker --> RedisPkg
     Worker --> DWH
 
     Events --> Queue
     Events --> Domain
+    Queue --> Errors
     Queue --> RedisPkg
     DB --> PostgreSQL
     RedisPkg --> Redis
     DWH --> ClickHouse
 ```
 
-矢印は「左が右を使う」の向きです。`logger` はすべての server-side app と大半の package が、`otel` はすべての server-side app が使うため省略しています。`storage` は現時点ではどの app からも使われていません（必要になった app で DI して使います）。
+矢印は「左が右を使う」の向きです。`logger` はすべての server-side app と大半の package が、`otel` はすべての server-side app が使うため省略しています。
 
 | パッケージ | 役割 |
 |---|---|
@@ -216,6 +227,7 @@ graph TB
 | [domain/core](domain/core/README.md) | 業務が決める形の型と、業務の判定・計算（純粋関数） |
 | [domain/feature/grammar-content](domain/feature/grammar-content/README.md) | 文法の教材の正本と、build のときの検査・カタログの書き出し |
 | [domain/feature/passage-extractor](domain/feature/passage-extractor/README.md) | 英文の文書（Markdown / MDX / HTML）の本文の抽出と、本文候補への切り分け |
+| [domain/feature/starter-vocabulary](domain/feature/starter-vocabulary/README.md) | 単語帳の最初の束の教材と、その検査 |
 | [packages/db](packages/db/README.md) | DB スキーマ / migration / client factory（Drizzle） |
 | [packages/logger](packages/logger/README.md) | `ILogger` と pino / winston / console / silent 実装 |
 | [packages/errors](packages/errors/README.md) | `Result<T>` / `ApiError` / 業務エラー生成ヘルパ |

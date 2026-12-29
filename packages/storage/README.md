@@ -1,6 +1,6 @@
 # @repo/storage
 
-バイナリ（PNG / SVG 等）を保存して公開 URL を返す **汎用ストレージ抽象 + 実装 + factory** を提供する共有パッケージ。server-side の app（api / worker / cron）から使う。
+バイナリ（PNG / SVG 等）を保存して公開 URL を返す **汎用ストレージ抽象 + 実装 + factory** を提供する共有パッケージ。server-side の app から使う。
 
 ## 目次
 
