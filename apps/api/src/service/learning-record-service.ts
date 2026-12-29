@@ -360,7 +360,7 @@ export const getUserStats = async (
     repo.learningRecordRepository.countXpActivities(userId),
     repo.learningRecordRepository.countXpActivities(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.findPathCompletions(userId),
-    listLearningPathUnits(repo.grammarContentRepository),
+    listLearningPathUnits({ grammarContentRepository: repo.grammarContentRepository }),
     repo.streakRescueRepository.findByUserId(userId),
     repo.weeklyMissionRepository.findByWeek(userId, week.start),
   ])

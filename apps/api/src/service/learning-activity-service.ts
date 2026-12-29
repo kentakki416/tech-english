@@ -273,7 +273,7 @@ const countXpTotalUntil = async (
   const [activityCounts, pathCompletions, pathUnits] = await Promise.all([
     repo.learningRecordRepository.countXpActivitiesUntil(input.userId, input.until, PRIMARY_READ),
     repo.learningRecordRepository.findPathCompletions(input.userId, PRIMARY_READ),
-    listLearningPathUnits(repo.grammarContentRepository),
+    listLearningPathUnits({ grammarContentRepository: repo.grammarContentRepository }),
   ])
   const completedUnits = listCompletedUnits({
     progress: resolveLearningPathProgress({
@@ -397,7 +397,7 @@ export const resolveWeeklyMissionTargets = async (
   const { schedule } = input
   if (!schedule) return null
   const [units, progressList, lockedChapterKeys] = await Promise.all([
-    listLearningPathUnits(repo.grammarContentRepository),
+    listLearningPathUnits({ grammarContentRepository: repo.grammarContentRepository }),
     repo.grammarProgressRepository.findProgressList(input.userId, { tx: input.tx }),
     findLockedGrammarChapterKeys(
       { tx: input.tx, userId: input.userId },
@@ -571,7 +571,7 @@ export const recordGrammarPathActivity = async (
   const pathActivityFacts = convertGrammarActivityToPathFacts(activity)
   if (!pathActivityFacts) return { completedTiles: [], events: [] }
   const [units, completions, progressList] = await Promise.all([
-    listLearningPathUnits(repo.grammarContentRepository),
+    listLearningPathUnits({ grammarContentRepository: repo.grammarContentRepository }),
     repo.learningPathRepository.findCompletions(userId, { tx }),
     repo.grammarProgressRepository.findProgressList(userId, { tx }),
   ])
@@ -636,7 +636,7 @@ const findGrammarPathCompletedTiles = async (
 ): Promise<CompletedTileView[]> => {
   const [activityFacts, units, completions] = await Promise.all([
     repo.learningRecordRepository.findGrammarActivityFacts(input.userId, input.activity.clientActivityId, PRIMARY_READ),
-    listLearningPathUnits(repo.grammarContentRepository),
+    listLearningPathUnits({ grammarContentRepository: repo.grammarContentRepository }),
     repo.learningPathRepository.findCompletions(input.userId, PRIMARY_READ),
   ])
   if (!activityFacts) return []
