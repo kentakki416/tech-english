@@ -168,7 +168,7 @@ export const createPortalSession = async (
  * 処理を終えたイベントは覚え、同じイベントがまた届いたら何もしない。購読を書き換えないイベントの種類と、
  * 顧客かユーザーが居ない（削除した）イベントは、書き換えずに成功にする（その購読の支払いが続いていれば warn を出す）。
  * ロックを BILLING_USER_LOCK_TIMEOUT_MS より長く待ったときと Stripe から読めないときは throw し、Stripe の再送に任せる。
- * プランの判定と履歴の時刻には、Stripe から読み直した後の getNow() を使う。
+ * プランの判定と履歴の時刻には、Stripe から読み直した後の deps.now() を使う。
  * 決済をつないでいなければ 503、署名が無い・違うなら 400
  */
 export const handleStripeWebhook = async (
@@ -181,7 +181,7 @@ export const handleStripeWebhook = async (
     userRepository: UserRepository
     userSubscriptionRepository: UserSubscriptionRepository
   },
-  deps: { getNow: () => Date, stripeBillingClient: IStripeBillingClient | null },
+  deps: { now: () => Date, stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
@@ -197,7 +197,7 @@ export const handleStripeWebhook = async (
      * 同じイベントが同時に届いたときは、後の方がここで止まる。書き換えと同じトランザクションで覚えるので、
      * 途中で失敗したら覚えたことも巻き戻り、Stripe の再送で処理し直せる
      */
-    const isFirstDelivery = await repo.stripeWebhookEventRepository.record({ eventId: event.id, eventType: event.type }, deps.getNow(), tx)
+    const isFirstDelivery = await repo.stripeWebhookEventRepository.record({ eventId: event.id, eventType: event.type }, deps.now(), tx)
     if (!isFirstDelivery) return
 
     const customer = await repo.stripeCustomerRepository.findByStripeCustomerId(customerId, { tx })
@@ -226,7 +226,7 @@ export const handleStripeWebhook = async (
     /**
      * ロックを待つ間や読み直す間に請求の期間が切り替わっても、読み直した状態をその後の時刻で判定する
      */
-    const syncedAt = deps.getNow()
+    const syncedAt = deps.now()
     /**
      * 行を書き換えない古い購読の知らせでも、体験を使ったことは覚える（最初の知らせの処理に失敗した後に解約された体験など）
      */
