@@ -1,3 +1,3 @@
-export { BullMQJobQueue, startBullMQWorker } from "./bullmq-queue"
+export * from "./bullmq"
 export * from "./jobs"
 export * from "./types"

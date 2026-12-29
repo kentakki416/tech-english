@@ -4,7 +4,7 @@ BullMQ からジョブを取り出して処理する常駐型 worker。本番は
 
 ## 設計の核: Queue 実装を差し替え可能にする
 
-**ジョブハンドラ（`src/jobs/*.ts`）は `@repo/queue` が公開する抽象（`JobProcessor<T>` / `JobMessage<T>`）しか知らない。** BullMQ の `Job` / `Worker` 型を直接 import してよいのは `packages/queue/src/bullmq-queue.ts` と `src/index.ts`（Redis 接続を作る箇所）だけ。
+**ジョブハンドラ（`src/jobs/*.ts`）は `@repo/queue` が公開する抽象（`JobProcessor<T>` / `JobMessage<T>`）しか知らない。** BullMQ の `Job` / `Worker` 型を直接 import してよいのは `packages/queue/src/bullmq/` と `src/index.ts`（Redis 接続を作る箇所）だけ。
 
 SQS / Cloud Tasks / pg-boss 等へ乗り換えるときは `packages/queue` に同じ `JobQueue<T>` を実装した別クラスを足し、`src/index.ts` の結線を差し替えるだけで、ジョブハンドラは無変更で済む。
 
@@ -45,7 +45,7 @@ BullMQ の stalled 検出 / リトライ / ECS deploy 時の SIGKILL で **同�
 - write は upsert / 既処理フラグ / 決定的キーでの dedupe で冪等化する
 - exactly-once が必要なら DB 側で transactional outbox を組む（worker 単体では実現できない）
 
-`src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ データウェアハウス/DB/Redis 切断 → トレース・ログ・メトリクスを送り切る（5 秒まで）→ exit 0。1 ジョブの最大処理時間が、ECS の `stop_timeout_seconds` から送り切るのを待つ 5 秒を引いた時間を超えないよう設計する。
+`src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ queue のジョブの数の記録を止める → データウェアハウス/DB/Redis 切断 → トレース・ログ・メトリクスを送り切る（5 秒まで）→ exit 0。1 ジョブの最大処理時間が、ECS の `stop_timeout_seconds` から送り切るのを待つ 5 秒を引いた時間を超えないよう設計する。
 
 例外は `collect-source`（1 ソースの収集は数分かかり、停止の猶予〈既定 30 秒〉を超えうる）。超えて殺されたら、BullMQ の stalled で次の worker が同じジョブを取り直し、`claim` が `running` の記録を取り直して続きから収集する。収集は冪等（下の「collect-source」）なので、途中で殺されても壊れない。
 
@@ -125,5 +125,6 @@ insert がスキップされる（ジョブは成功扱いで completed にな�
 2. `src/jobs/<name>.ts` に純粋ハンドラを書く（`@repo/queue` の型だけ import）
 3. `src/workers/<name>-worker.ts` で `startBullMQWorker` と結線する
 4. `src/index.ts` の `consumers` 配列に追加する
+5. `src/const/queue.ts` の `QUEUE_NAMES` に queue 名を足す。この一覧の queue だけ、状態ごとのジョブの数（滞留）をメトリクスに記録する。トレースとジョブの完了数・失敗数は `@repo/queue` が記録するので、ほかに足すものは無い
 
 enqueue 側（api 等）は `BullMQJobQueue` を作って `enqueue(data)` するだけ。
