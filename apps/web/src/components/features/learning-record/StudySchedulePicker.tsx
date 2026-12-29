@@ -1,7 +1,7 @@
 import { STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "@repo/api-schema"
 
 import { WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS, HAS_FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
-import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, SELECTED_PRESSABLE_CLASS } from "@/components/ui/pressable-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, SELECTED_PRESSABLE_CLASS, WEEKDAY_GROUP_PRESSABLE_CLASS } from "@/components/ui/pressable-class-name"
 import {
   DAILY_MINUTES_FIELD_NAME,
   STUDY_DAILY_MINUTES_LABELS,
@@ -25,7 +25,7 @@ const WEEKDAY_CHIP_BASE_CLASS = defineClassNames(`relative grid aspect-square w-
  */
 const WEEKDAY_CHIP_STATE_CLASS = defineClassNames({
   checked: `${SELECTED_PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.bright} border-select bg-select text-on-select`,
-  unchecked: `${PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} border-line-strong bg-raised text-fg-muted group-hover/weekday:brightness-110`,
+  unchecked: `${WEEKDAY_GROUP_PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} border-line-strong bg-raised text-fg-muted group-hover/weekday:brightness-110`,
 })
 
 const MINUTES_CARD_BASE_CLASS = defineClassNames(`group/minutes relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-control border-2 px-2 py-2.5 text-fg [--depth:4px] [--wall:var(--color-line-strong)] ${FACE_LIGHT_CLASS.dark} ${HAS_FOCUS_RING_CLASS}`)

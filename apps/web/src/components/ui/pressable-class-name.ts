@@ -37,6 +37,11 @@ export const PRESSABLE_RESTING_CLASS = defineClassNames(`mb-(--depth) shadow-pre
 export const PRESSABLE_CLASS = defineClassNames(`${PRESSABLE_RESTING_CLASS} ${PRESS_MOTION_CLASS} active:after:absolute active:after:inset-x-0 active:after:bottom-0 active:after:top-[calc(var(--depth)_*_-1_-_2px)]`)
 
 /**
+ * PRESSABLE_CLASS の、`group/weekday`（曜日の 1 マス）のどこを押しても、中の別の要素（曜日の丸）を沈める版。押せる範囲はマスなので、透明な広がり（after）は付けない
+ */
+export const WEEKDAY_GROUP_PRESSABLE_CLASS = defineClassNames(`${PRESSABLE_RESTING_CLASS} group-active/weekday:translate-y-(--depth) group-active/weekday:shadow-pressable-pressed group-active/weekday:duration-[80ms] group-active/weekday:ease-out`)
+
+/**
  * 厚みが 10px を超える押せる物（ボードのマス）の立体と押す動き。PRESSABLE_CLASS と同じ立体と押す動きで、戻りの行き過ぎを小さくし（厚みが大きいほど行き過ぎの px が増えるため）、地の色は移さない。
  * 動きを減らす設定では、沈むのを動きにせず押した瞬間に切り替える
  */
