@@ -8,6 +8,7 @@ import {
   readingAttempts,
 } from "@repo/db"
 
+import { env } from "../../src/env"
 import { DrizzleReadingAttemptRepository } from "../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transaction-runner"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
@@ -24,7 +25,11 @@ import {
 } from "../fixture/passage"
 import { buildMissingReplicaUrl } from "../test-connection"
 
-const brokenReplicaDb = createDrizzleClient({ onError: () => undefined, replicaUrl: buildMissingReplicaUrl() })
+const brokenReplicaDb = createDrizzleClient({
+  onError: () => undefined,
+  replicaUrl: buildMissingReplicaUrl(env.DATABASE_URL),
+  url: env.DATABASE_URL,
+})
 
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)

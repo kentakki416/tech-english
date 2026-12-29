@@ -14,6 +14,7 @@ import {
   type TagColor,
 } from "@repo/domain"
 
+import { env } from "../migrate/env"
 import { createDrizzleClient, type DrizzleTransaction } from "../src/drizzle/client"
 import {
   passageGlossaryEntries,
@@ -422,7 +423,7 @@ const verifySampleQuestions = (sample: SamplePassage): void => {
   })
 }
 
-const db = createDrizzleClient()
+const db = createDrizzleClient({ url: env.DATABASE_URL })
 
 /**
  * サンプルのソースにタグを付ける。tags は lower(name) の unique index に当たれば何もしない（既存のタグを使う）
@@ -556,7 +557,7 @@ const seedSamplePassages = async (): Promise<void> => {
  * NODE_ENV が production なら投入を拒んで終了コード 1 にし、それ以外はサンプルの問題を投入する
  */
 const seedSamplePassagesOutsideProduction = async () => {
-  if (process.env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production") {
     console.error("Refuse to seed sample passages: NODE_ENV=production")
     process.exitCode = 1
     return

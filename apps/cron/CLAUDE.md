@@ -24,7 +24,7 @@ pnpm test              # Vitest（DB client を mock するので DB 不要）
 参考実装: `src/task/import-starter-vocabulary.ts` / `src/service/vocabulary/import-starter-vocabulary.ts` / `src/repository/drizzle/starter-vocabulary-repository.ts`。
 
 - **`task/<name>.ts`**: cron 1 本 = 1 ファイル。`runTask` で包み、受け取った DB client（Drizzle）で Repository を生成して service に DI するだけ。**閾値計算や件数集計などのドメインロジックを書かない**。サブディレクトリは切らない
-- **`service/<domain>/`**: 処理の流れ。業務の判定そのもの（依存ゼロの規則）は `@repo/domain` に置き、service はそれを呼んで Repository や client とつなぐ。`export const` のアロー関数で、Repository は単一でも `repo: { xxxRepository }` のオブジェクト引数で受ける（将来増えてもシグネチャを変えずに済む）。**Repository class を service の中に書かない**
+- **`service/<domain>/`**: 処理の流れ。業務の判定そのもの（依存ゼロの規則）は `@repo/domain` に置き、service はそれを呼んで Repository や client とつなぐ。`export const` のアロー関数で書く（引数の受け取り方はルートの `CLAUDE.md` の「関数とコメント」）。**Repository class を service の中に書かない**
 - **`repository/`**: interface は `repository/<name>.ts`、実装は `repository/drizzle/`。interface の引数・戻り値は、`@repo/domain` の型か、それから `Pick` / `Omit` で作った型にする。domain に無い項目だけの入力（更新の入力など）と素の値（id などの数値・文字列）は、その場で書いてよい。書き込み先が形を決めるもの（ClickHouse に入れる行など）は外部が決める形で、domain の型から作らずに書き込み先に合わせて書く（置き場所はルートの `CLAUDE.md` の「型の置き場所」）。Drizzle の型は実装クラスの内側に閉じる（`@repo/eslint-config/db-boundary` が `@repo/db` の直接の import を止めるのは `src/repository/` の外だけ。`repository/<name>.ts` の interface の中の import と、interface の戻り値を通した型の伝わりは lint では止まらないので、レビューで確かめる。限界は `packages/eslint-config/README.md`）
 - **`lib/`**（任意）: 業務に依らない、env も DB も知らない小さな補助の純関数のみ。業務の判定と計算は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - **コメント**: 層の責務や DI の流れ、終了コードの扱いのような cron 全体の決まりはこの CLAUDE.md に書き、各ファイルのコメントで繰り返さない
@@ -189,7 +189,8 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 
 | 変数 | 必須 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | `NODE_ENV !== "test"` で必須 | - | DB の接続文字列 |
+| `DATABASE_URL` | yes | - | DB の接続文字列 |
+| `DATABASE_REPLICA_URL` | no | - | read replica の接続文字列。指定すると read を replica に振る |
 | `ANTHROPIC_API_KEY` | `generate:questions` で必須 | - | Claude API のキー。他のタスクでは不要なのでスキーマでは任意にし、`generate:questions` の起動時に検査する（空文字は未設定と同じ） |
 | `GENERATION_MODEL` | no | `claude-sonnet-5-5` | generate:questions の生成モデル。adaptive thinking と effort を受け付けるモデル（Claude 4.6 以降）にする（生成は両方を明示して送る） |
 | `VERIFICATION_MODEL` | no | `claude-haiku-4-5-20251001` | generate:questions の解答キーを見ない検証のモデル |

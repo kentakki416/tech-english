@@ -27,17 +27,9 @@ const apiEnvSchema = z.object({
    */
   COLLECT_WEB_CONTACT_URL: z.string().url().optional(),
 
-  /**
-   * 未指定時は packages/db 側でローカル開発用デフォルトにフォールバックする
-   */
-  DATABASE_URL: z.string().url().optional(),
+  DATABASE_URL: z.string().url(),
 
   DATABASE_REPLICA_URL: z.string().url().optional(),
-
-  /**
-   * test 時に test DB へ切り替えるためのオーバーライド名
-   */
-  DB_NAME: z.string().optional(),
 
   /**
    * 行動イベントの送出先。queue は Queue に enqueue し、apps/worker が ClickHouse に書き込む。
@@ -129,10 +121,7 @@ const apiEnvSchema = z.object({
 
   PORT: z.coerce.number().int().positive().default(8080),
 
-  /**
-   * 未設定時は @repo/redis が localhost デフォルトを使う
-   */
-  REDIS_URL: z.string().url().optional(),
+  REDIS_URL: z.string().url(),
 
   /**
    * Stripe の月額・年額の Price の ID、秘密の鍵（制限付きの鍵 rk_ も可）、webhook の署名の鍵。4 つとも入れるか、4 つとも入れない。

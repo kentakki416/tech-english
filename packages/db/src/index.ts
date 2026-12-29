@@ -1,5 +1,5 @@
 export { createDrizzleClient } from "./drizzle/client"
-export type { CreateDrizzleClientOptions, DrizzleClient, DrizzleTransaction } from "./drizzle/client"
+export type { DrizzleClient, DrizzleClientConfig, DrizzleTransaction } from "./drizzle/client"
 export * from "./drizzle/schema"
 
 /**

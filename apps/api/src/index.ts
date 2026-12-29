@@ -163,6 +163,8 @@ const db = createDrizzleClient({
   onError: (error) => {
     logger.error("db idle client error", error)
   },
+  replicaUrl: env.DATABASE_REPLICA_URL,
+  url: env.DATABASE_URL,
 })
 /**
  * Redis は refresh token と queue の両方を載せているため、障害は error として残す。
@@ -171,6 +173,7 @@ const redis = createRedisClient({
   onError: (error) => {
     logger.error("redis connection error", error)
   },
+  url: env.REDIS_URL,
 })
 
 const userRepository = new DrizzleUserRepository(db)
@@ -251,24 +254,18 @@ if (audioPublicUrlBase === null) {
 }
 
 const healthLivenessController = new HealthLivenessController()
-const healthReadinessController = new HealthReadinessController(databaseHealthRepository, redisHealthRepository)
+const healthReadinessController = new HealthReadinessController({ databaseHealthRepository, redisHealthRepository })
 
 const authGitHubController = new AuthGitHubController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  gitHubOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { gitHubOAuthClient },
 )
 const authGoogleController = new AuthGoogleController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  googleOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { googleOAuthClient },
 )
-const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
-const authLogoutController = new AuthLogoutController(refreshTokenRepository)
+const authRefreshController = new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository })
+const authLogoutController = new AuthLogoutController({ refreshTokenRepository })
 
 const userDeleteController = new UserDeleteController(
   { refreshTokenRepository, stripeCustomerRepository, transactionRunner, userRepository },
@@ -347,7 +344,7 @@ const userGetReminderController = new UserGetReminderController({ reminderSettin
 const userPutReminderController = new UserPutReminderController({ reminderSettingRepository, userRepository })
 
 const authDevLoginController = process.env.NODE_ENV !== "production"
-  ? new AuthDevLoginController(userRepository, refreshTokenRepository)
+  ? new AuthDevLoginController({ refreshTokenRepository, userRepository })
   : undefined
 
 const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
@@ -357,12 +354,18 @@ const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
 const eventCreateController = new EventCreateController(eventTracker)
 
 const adminAuthDevLoginController = process.env.NODE_ENV !== "production"
-  ? new AdminAuthDevLoginController(adminRepository, adminRefreshTokenRepository)
+  ? new AdminAuthDevLoginController({ adminRepository, refreshTokenRepository: adminRefreshTokenRepository })
   : undefined
-const adminAuthGoogleController = new AdminAuthGoogleController(adminRepository, adminRefreshTokenRepository, googleOAuthClient)
-const adminAuthLogoutController = new AdminAuthLogoutController(adminRefreshTokenRepository)
-const adminAuthRefreshController = new AdminAuthRefreshController(adminRepository, adminRefreshTokenRepository)
-const adminMeGetController = new AdminMeGetController(adminRepository)
+const adminAuthGoogleController = new AdminAuthGoogleController(
+  { adminRepository, refreshTokenRepository: adminRefreshTokenRepository },
+  { googleOAuthClient },
+)
+const adminAuthLogoutController = new AdminAuthLogoutController({ refreshTokenRepository: adminRefreshTokenRepository })
+const adminAuthRefreshController = new AdminAuthRefreshController({
+  refreshTokenRepository: adminRefreshTokenRepository,
+  tokenOwnerRepository: adminRepository,
+})
+const adminMeGetController = new AdminMeGetController({ adminRepository })
 
 /**
  * dev / min / prd はどれも NODE_ENV=production で動くので、ローカルだけが true（サイトのソースと URL から追加はローカルだけ）

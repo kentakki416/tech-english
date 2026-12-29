@@ -26,10 +26,10 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 
 参考実装: `src/jobs/track-event.ts` / `src/workers/track-event-worker.ts` / `src/index.ts`。
 
-- **`jobs/<name>.ts`**: 純粋関数（`(deps) => JobProcessor<T>` の factory）。**BullMQ や ioredis を直接 import しない**
+- **`jobs/<name>.ts`**: 純粋関数で、`JobProcessor<T>` を返す factory。repository は `repo`、それ以外の依存（収集の処理を読み込む関数・時計など）は `deps`、依存でない設定の値（収集の上限・GitHub の token など）は `options` で受け取る（`(repo) => JobProcessor<T>`、すべて使うなら `(repo, deps, options) => JobProcessor<T>`）。**BullMQ や ioredis を直接 import しない**
 - **`workers/<name>-worker.ts`**: Queue 実装とジョブハンドラを結線するだけ。Queue 実装を切り替えるときの唯一の差分対象
 - **`repository/`**: interface は `repository/<name>.ts`、DB の実装は `repository/drizzle/`。interface の引数・戻り値は、`@repo/domain` の型か、それから `Pick` / `Omit` で作った型にする。domain に無い項目だけの入力（更新の入力など）と素の値（id などの数値・文字列）は、その場で書いてよい。書き込み先が形を決めるもの（ClickHouse に入れる行など）は外部が決める形で、domain の型から作らずに書き込み先に合わせて書く（置き場所はルートの `CLAUDE.md` の「型の置き場所」）。Drizzle の型は実装クラスの内側に閉じる（`@repo/eslint-config/db-boundary` が `@repo/db` の直接の import を止めるのは `src/repository/` の外だけ。`repository/<name>.ts` の interface の中の import と、interface の戻り値を通した型の伝わりは lint では止まらないので、レビューで確かめる。限界は `packages/eslint-config/README.md`）
-- **`service/<domain>/`**（任意）: ジョブの手順（取得 → `@repo/domain` の関数で判定・計算 → 保存）。`export const` のアロー関数で、Repository は `repo: { xxxRepository }` のオブジェクト引数で受ける（cron と同じ）
+- **`service/<domain>/`**（任意）: ジョブの手順（取得 → `@repo/domain` の関数で判定・計算 → 保存）。`export const` のアロー関数で書く（引数の受け取り方はルートの `CLAUDE.md` の「関数とコメント」）
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI
 - **`const/`**（任意）: ジョブ横断の定数。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - **`runtime/`**: 起動・終了と、重い依存を使うときに読む仕組み（`runtime/collection.ts`）
@@ -85,13 +85,14 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 
 | 変数 | 必須 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | `NODE_ENV !== "test"` で必須 | - | DB の接続文字列 |
+| `DATABASE_URL` | yes | - | DB の接続文字列 |
+| `DATABASE_REPLICA_URL` | no | - | read replica の接続文字列。指定すると read を replica に振る |
 | `DATA_WAREHOUSE_TYPE` | no | `clickhouse` | `clickhouse` / `none`。`none` は何も書き込まない実装になる |
-| `DATA_WAREHOUSE_URL` | `DATA_WAREHOUSE_TYPE === "clickhouse"` かつ `NODE_ENV !== "test"` で必須 | - | データウェアハウスの接続 URL。**技術名を入れていない**のはバックエンドを差し替えても env を変えずに済ませるため |
+| `DATA_WAREHOUSE_URL` | `DATA_WAREHOUSE_TYPE === "clickhouse"` で必須 | - | データウェアハウスの接続 URL。**技術名を入れていない**のはバックエンドを差し替えても env を変えずに済ませるため |
 | `DATA_WAREHOUSE_DATABASE` | no | `tech_english` | DB 名 |
 | `DATA_WAREHOUSE_USER` | no | `default` | ユーザー名 |
 | `DATA_WAREHOUSE_PASSWORD` | no | `password` | パスワード |
-| `REDIS_URL` | `NODE_ENV !== "test"` で必須 | - | BullMQ 用 Redis |
+| `REDIS_URL` | yes | - | BullMQ 用 Redis |
 | `NODE_ENV` | no | `development` | `development` / `test` / `production` |
 | `LOGGER_TYPE` | no | `pino` | `pino` / `winston` / `console` / `silent` |
 | `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |

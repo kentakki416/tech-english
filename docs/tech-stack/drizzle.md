@@ -155,7 +155,7 @@ CONSTRAINT "user_subscriptions_plan_check" CHECK ("plan" IN ('free', 'pro'))
 
 ### リードレプリカ
 
-`replicaUrl`（または `DATABASE_REPLICA_URL`）を指定すると、Drizzle の `withReplicas` が read / write を自動で振り分ける。**未指定なら replica は使わず、primary が read / write の両方を担う**。
+app が env の `DATABASE_REPLICA_URL` を `createDrizzleClient` の `replicaUrl` に渡すと、Drizzle の `withReplicas` が read / write を自動で振り分ける。**未指定なら replica は使わず、primary が read / write の両方を担う**。
 
 | 操作 | 対象 |
 | --- | --- |

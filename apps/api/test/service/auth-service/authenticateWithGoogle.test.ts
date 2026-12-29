@@ -70,6 +70,8 @@ const mockTokenGenerators = {
   generateRefreshToken: vi.fn((_userId: number) => ({ jti: "uuid-1", token: "refresh.jwt" })),
 }
 
+const mockDeps = { googleOAuthClient: mockGoogleOAuthClient, tokenGenerators: mockTokenGenerators }
+
 const REDIRECT_URI = "http://localhost:3000/api/auth/callback/google"
 
 describe("authenticateWithGoogle", () => {
@@ -112,8 +114,7 @@ describe("authenticateWithGoogle", () => {
     const result = await authenticateWithGoogle(
       { code: "auth-code", redirectUri: REDIRECT_URI },
       mockRepository,
-      mockGoogleOAuthClient,
-      mockTokenGenerators
+      mockDeps
     )
 
     expect(result.ok).toBe(true)
@@ -159,8 +160,7 @@ describe("authenticateWithGoogle", () => {
     const result = await authenticateWithGoogle(
       { code: "auth-code", redirectUri: REDIRECT_URI },
       mockRepository,
-      mockGoogleOAuthClient,
-      mockTokenGenerators
+      mockDeps
     )
 
     expect(result.ok).toBe(true)
@@ -199,8 +199,7 @@ describe("authenticateWithGoogle", () => {
       authenticateWithGoogle(
         { code: "invalid", redirectUri: REDIRECT_URI },
         mockRepository,
-        mockGoogleOAuthClient,
-        mockTokenGenerators
+        mockDeps
       )
     ).rejects.toThrow()
   })

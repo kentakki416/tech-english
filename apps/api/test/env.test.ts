@@ -3,13 +3,15 @@ import { forTesting } from "../src/env"
 const { apiEnvSchema } = forTesting
 
 /**
- * JWT の鍵 4 つがすべて別の値の env。ほかの項目は既定値か任意なので、これだけで通る
+ * DB・Redis の接続先と、すべて別の値の JWT の鍵 4 つの env。ほかの項目は既定値か任意なので、これだけで通る
  */
 const VALID_ENV = {
+  DATABASE_URL: "postgresql://postgres:password@localhost:5433/tech-english_test",
   JWT_ACCESS_SECRET: "access-secret-at-least-32-characters",
   JWT_ADMIN_ACCESS_SECRET: "admin-access-secret-at-least-32-characters",
   JWT_ADMIN_REFRESH_SECRET: "admin-refresh-secret-at-least-32-characters",
   JWT_REFRESH_SECRET: "refresh-secret-at-least-32-characters",
+  REDIS_URL: "redis://localhost:6380/1",
 }
 
 /**
@@ -75,6 +77,13 @@ describe("apiEnvSchema", () => {
   })
 
   describe("異常系", () => {
+    it.each(["DATABASE_URL", "REDIS_URL"] as const)("%s が無ければ失敗する", (key) => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, [key]: undefined })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].path).toEqual([key])
+    })
+
     it("WEB_CLIENT_IP_SECRET が 32 文字未満なら失敗する（境界値）", () => {
       const result = apiEnvSchema.safeParse({ ...VALID_ENV, WEB_CLIENT_IP_SECRET: "a".repeat(31) })
 
