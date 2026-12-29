@@ -27,7 +27,7 @@ export const startJobCountsRecorder = (
       telemetry: createBullMQTelemetry(),
     })
     /**
-     * BullMQJobQueue と同じく、リスナが無いと Redis の瞬断で worker のプロセスが落ちる
+     * BullMQJobQueue と同じく、リスナが無いと Redis の瞬断でプロセスが落ちる
      */
     queue.on("error", (error) => {
       logger.error(
