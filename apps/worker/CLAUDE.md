@@ -80,7 +80,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 `@repo/passage-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:26-slim`。詳細は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md#node-のバージョン)）。
 
 - ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist/service/collection/collect-source-by-id')"`
-- コンテナは `NODE_OPTIONS` で OTel の計装を本体より先に読み、計装は `require` を差し替える。Node のバージョンか `@repo/otel` の計装を変えたときは、SDK を起動した状態でも読めることを確かめる: `NODE_ENV=test OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 node --require ./dist/instrumentation.js -e "require('./dist/service/collection/collect-source-by-id')"`
+- コンテナは `NODE_OPTIONS` で OTel の計装を本体より先に読み、計装は `require` を差し替える。Node のバージョンか `@repo/otel` の計装を変えたときは、SDK を起動した状態でも読めることを確かめる: `pnpm exec dotenvx run -f .env.local -- node --require ./dist/instrumentation.js -e "require('./dist/service/collection/collect-source-by-id')"`（`.env.local` に送り先と接続先が入っている）
 
 ## 環境変数
 

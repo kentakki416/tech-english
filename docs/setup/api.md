@@ -62,6 +62,7 @@ docker compose ps           # postgres / redis が healthy か確認
 | Postgres | `postgresql://postgres:password@localhost:5433/tech-english_dev` |
 | Redis | `redis://localhost:6380` |
 | ClickHouse | `http://localhost:8124`（DB: `tech_english` / user: `default` / password: `password`） |
+| ClickStack（OpenTelemetry の送り先） | UI `http://localhost:8090` / OTLP `http://localhost:4318` |
 
 接続情報は `apps/api/.env.local` の `DATABASE_URL` / `REDIS_URL` と一致している前提。
 

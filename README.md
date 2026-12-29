@@ -229,7 +229,7 @@ graph TB
 
 ### 技術スタック
 
-採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は ClickHouse / OpenTelemetry）。
+採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は Drizzle / ClickHouse / OpenTelemetry）。
 
 #### モノレポ・ビルド
 ![Turborepo](https://img.shields.io/badge/Turborepo-EF4444?style=for-the-badge&logo=turborepo&logoColor=white)
@@ -283,6 +283,7 @@ graph TB
 
 | ドキュメント | 内容 |
 |---|---|
+| [drizzle.md](docs/tech-stack/drizzle.md) | Postgres の ORM（Prisma から移った理由 / マイグレーション / 接続 / CHECK 制約 / リードレプリカ） |
 | [clickhouse/](docs/tech-stack/clickhouse/README.md) | 行動イベントの分析先（採用理由 / 方式の選択 / ホスティング / 集計クエリの注意 / CDC / migration） |
 | [opentelemetry.md](docs/tech-stack/opentelemetry.md) | 運用の観測（採用理由 / 行動イベントとの違い / 2 段の送り方 / 送れないとき・終わるときの挙動 / 負荷） |
 
