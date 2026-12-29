@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react"
+
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
@@ -6,18 +8,29 @@ import { Keycap } from "@/components/ui/Keycap"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
+import type { AdvanceDirection } from "./next-unanswered-question"
 import { QuestionTabs } from "./QuestionTabs"
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
+
+/**
+ * 送られてきた設問の中身を、後ろの設問は右から、前の設問は左から 16px ずらして出す。動きを減らす設定では切り替えるだけにする
+ */
+const ENTER_CLASS: Record<AdvanceDirection, string> = defineClassNames({
+  backward: "motion-safe:animate-question-enter [--question-enter-x:-16px]",
+  forward: "motion-safe:animate-question-enter [--question-enter-x:16px]",
+})
 
 const MOVE_BUTTON_CLASS = defineClassNames(`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} disabled:pointer-events-none disabled:opacity-40 ${TAP_TARGET_CLASS}`)
 
 /**
  * 解答中の設問の区画。今の設問の問いと選択肢 A〜D を表示し、isNavigationVisible のときは設問の番号のボタン（回答済みには印）と前後の設問へのボタンも表示する。
- * 番号と前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation を呼び、和訳を出している設問は問いと選択肢の和訳も表示する
+ * 番号と前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation を呼び、和訳を出している設問は問いと選択肢の和訳も表示する。
+ * enterDirection を渡すと、設問が替わったときに中身をその向きからずらして出し、問いにフォーカスを移す
  */
 export function QuestionPanel({
   answers,
   currentIndex,
+  enterDirection = null,
   isNavigationVisible = true,
   questions,
   translatedQuestionIds,
@@ -30,6 +43,7 @@ export function QuestionPanel({
    */
   answers: Record<number, number>
   currentIndex: number
+  enterDirection?: AdvanceDirection | null
   isNavigationVisible?: boolean
   questions: AttemptQuestion[]
   translatedQuestionIds: Set<number>
@@ -38,11 +52,21 @@ export function QuestionPanel({
   onToggleTranslation: (questionId: number) => void
 }) {
   const question = questions[currentIndex]
+  const questionId = question?.id
+  const promptRef = useRef<HTMLHeadingElement>(null)
+
+  /**
+   * 送ると押した選択肢が消えてフォーカスが失われるので、送った先の問いへ移す
+   */
+  useEffect(() => {
+    if (enterDirection !== null) promptRef.current?.focus()
+  }, [enterDirection, questionId])
+
   if (!question) return null
   const isTranslated = question.prompt_ja !== null && translatedQuestionIds.has(question.id)
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-x-clip">
       {isNavigationVisible && (
         <div className="flex items-center gap-1 border-b border-line px-4 py-3">
           <span className="mr-2 text-xs text-fg-muted">設問</span>
@@ -54,9 +78,15 @@ export function QuestionPanel({
         * 設問を移ったら先頭から読めるよう、設問ごとにスクロールの位置を作り直す。
         * 1024px 未満（下のシート）は上下の余白を詰め、375×667 でも設問と 4 つの選択肢をスクロールせずに見せる
         */}
-      <div key={question.id} className="flex-1 overflow-y-auto px-5 py-4 lg:py-6">
+      <div key={question.id} className={`flex-1 overflow-y-auto px-5 py-4 lg:py-6 ${enterDirection === null ? "" : ENTER_CLASS[enterDirection]}`}>
         <div className="flex items-start gap-3">
-          <h2 className="flex-1 font-reading text-[17px] leading-relaxed text-fg">{question.prompt}</h2>
+          {/**
+            * 送った先でフォーカスを受けたときに、何問目に移ったかも読み上げる
+            */}
+          <h2 ref={promptRef} className={`flex-1 rounded-control font-reading text-[17px] leading-relaxed text-fg ${FOCUS_RING_CLASS}`} tabIndex={-1}>
+            <span className="sr-only">{`Q${currentIndex + 1}（${questions.length} 問中）`}</span>
+            {question.prompt}
+          </h2>
           {question.prompt_ja !== null && (
             <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => onToggleTranslation(question.id)} />
           )}

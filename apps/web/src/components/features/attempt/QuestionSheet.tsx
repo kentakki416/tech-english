@@ -1,8 +1,6 @@
-import { Button } from "@/components/ui/Button"
-
 /**
  * 1024px 未満で画面の下に出す設問のシート。閉じているときは回答数と開くボタンだけを出し、押すと onToggle で開閉する。
- * 開いているときは上の行に設問の番号のボタン（tabs）と閉じるボタン、その下に設問（children）と提出ボタンを出し、提出ボタンで onOpenSubmitConfirm を呼ぶ
+ * 開いているときは上の行に設問の番号のボタン（tabs）と閉じるボタン、その下に設問（children）と提出のボタン（submitButton）を出す
  */
 export function QuestionSheet({
   answeredCount,
@@ -11,8 +9,8 @@ export function QuestionSheet({
   isInert = false,
   isOpen,
   questionCount,
+  submitButton,
   tabs,
-  onOpenSubmitConfirm,
   onToggle,
 }: {
   answeredCount: number
@@ -24,8 +22,8 @@ export function QuestionSheet({
   isInert?: boolean
   isOpen: boolean
   questionCount: number
+  submitButton: React.ReactNode
   tabs: React.ReactNode
-  onOpenSubmitConfirm: () => void
   onToggle: () => void
 }) {
   /**
@@ -66,7 +64,7 @@ export function QuestionSheet({
         <div className="flex min-h-0 flex-1 flex-col border-t border-line" id="question-sheet-body">
           <div className="min-h-0 flex-1">{children}</div>
           <div className="border-t border-line p-3">
-            <Button isBlock onClick={onOpenSubmitConfirm}>提出する</Button>
+            {submitButton}
           </div>
         </div>
       )}

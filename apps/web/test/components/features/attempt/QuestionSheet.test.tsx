@@ -14,7 +14,7 @@ const renderSheet = (overrides: Partial<ComponentProps<typeof QuestionSheet>> = 
       isOpen
       questionCount={4}
       tabs={<button type="button">Q1</button>}
-      onOpenSubmitConfirm={vi.fn()}
+      submitButton={<button type="button">提出する</button>}
       onToggle={vi.fn()}
       {...overrides}
     >
@@ -45,7 +45,7 @@ describe("QuestionSheet", () => {
           isOpen
           questionCount={4}
           tabs={<button type="button">Q1</button>}
-          onOpenSubmitConfirm={vi.fn()}
+          submitButton={<button type="button">提出する</button>}
           onToggle={vi.fn()}
         >
           <p>設問の中身</p>

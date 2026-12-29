@@ -20,7 +20,6 @@ import { useRememberedPassageListPath } from "@/components/features/passage/use-
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
-import { Button } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
@@ -46,10 +45,12 @@ import { QuestionPanel } from "./QuestionPanel"
 import { QuestionSheet } from "./QuestionSheet"
 import { QuestionTabs } from "./QuestionTabs"
 import { ShortcutsDialog } from "./ShortcutsDialog"
+import { SubmitButton } from "./SubmitButton"
 import { SubmitConfirmDialog } from "./SubmitConfirmDialog"
 import { determineTimerPhase, type TimerPhase } from "./timer-phase"
 import { TimerReadout } from "./TimerReadout"
 import { useAttemptShortcuts } from "./use-attempt-shortcuts"
+import { useQuestionNavigation } from "./use-question-navigation"
 
 /**
  * ページが挑戦の ID を bind して渡す提出の Server Action
@@ -199,10 +200,6 @@ function SolvingSession({
     isHydrated ? restoreProgress(attempt, { readable: readableBlockIndexes, translatable: translatableBlockIndexes }) : null
   ))
   const [answers, setAnswers] = useState<Record<number, number>>(savedProgress?.answers ?? {})
-  /**
-   * 再開したときは最初の未回答の設問から
-   */
-  const [currentIndex, setCurrentIndex] = useState(() => Math.max(0, questions.findIndex(question => savedProgress?.answers[question.id] === undefined)))
   const [isPaused, setIsPaused] = useState(false)
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
@@ -323,27 +320,31 @@ function SolvingSession({
     }
   }, [attempt.expires_at, attempt.server_now, isHydrated, stopReadAloud])
 
+  const { advanceAfterAnswer, advanceDirection, clearAdvanceDirection, currentIndex, isSubmitNudged, moveQuestion } = useQuestionNavigation({
+    /**
+     * 再開したときは最初の未回答の設問から
+     */
+    initialIndex: Math.max(0, questions.findIndex(question => savedProgress?.answers[question.id] === undefined)),
+    isRunning,
+    questions,
+  })
+
   const sound = useSoundEffects()
   const { playChoice } = sound
   const isReadAloudPlaying = readAloud.playback?.isPlaying ?? false
 
   /**
-   * 設問の回答に選択肢を記録し、前と違う選択肢を選んだときは選んだ音を鳴らす
+   * 設問の回答に選択肢を記録し、前と違う選択肢を選んだときは選んだ音を鳴らす。まだの設問に答えたときは次のまだの設問へ送る。提出中は何もしない
    */
   const chooseAnswer = useCallback((questionId: number, choiceIndex: number) => {
+    if (isSubmitting) return
     /**
      * 読み上げの再生中は鳴らさない（読み上げと重なって聞き取りにくくなるため）
      */
     if (answers[questionId] !== choiceIndex && !isReadAloudPlaying) playChoice()
     setAnswers(current => ({ ...current, [questionId]: choiceIndex }))
-  }, [answers, isReadAloudPlaying, playChoice])
-
-  /**
-   * 表示する設問を、最初から最後の設問の範囲に収めた添字の設問へ移す
-   */
-  const moveQuestion = useCallback((index: number) => {
-    setCurrentIndex(Math.min(Math.max(index, 0), questions.length - 1))
-  }, [questions.length])
+    advanceAfterAnswer(questionId, choiceIndex, answers)
+  }, [advanceAfterAnswer, answers, isReadAloudPlaying, isSubmitting, playChoice])
 
   /**
    * 本文の段落の和訳を出し入れし、和訳を一度でも見た段落（提出の translated_block_count）に足す
@@ -436,7 +437,7 @@ function SolvingSession({
 
   /**
    * 回答とアシストの記録を Server Action で提出し、読み上げを止める。提出中は何もしない。
-   * 期限切れが返ったら期限切れのダイアログに切り替え、ほかの失敗では確認のダイアログに失敗の文を出す
+   * 期限切れが返ったら期限切れのダイアログに切り替え、ほかの失敗では確認のダイアログを開いて失敗の文を出す
    */
   const submitAttempt = () => {
     if (isSubmitting) return
@@ -465,6 +466,7 @@ function SolvingSession({
          */
         unstable_rethrow(error)
         setSubmitError(SUBMIT_FAILED_MESSAGE)
+        setIsConfirmOpen(true)
         return
       }
       if (result.error === "expired") {
@@ -473,7 +475,16 @@ function SolvingSession({
         return
       }
       setSubmitError(SUBMIT_FAILED_MESSAGE)
+      setIsConfirmOpen(true)
     })
+  }
+
+  /**
+   * 提出を求められたときに、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
+   */
+  const requestSubmit = () => {
+    if (answeredCount === questions.length) submitAttempt()
+    else openSubmitConfirm()
   }
 
   useAttemptShortcuts({
@@ -487,7 +498,7 @@ function SolvingSession({
     onCloseDialog: closeDialogs,
     onMoveQuestion: delta => moveQuestion(currentIndex + delta),
     onOpenShortcuts: () => setIsShortcutsOpen(true),
-    onOpenSubmitConfirm: openSubmitConfirm,
+    onRequestSubmit: requestSubmit,
     onToggleAllTranslations: toggleAllTranslations,
     onToggleReadAloud: toggleReadAloud,
   })
@@ -570,7 +581,7 @@ function SolvingSession({
               )}
             </button>
             <div className="hidden lg:block">
-              <Button size="sm" onClick={openSubmitConfirm}>提出する</Button>
+              <SubmitButton isNudged={isSubmitNudged} isSubmitting={isSubmitting} size="sm" onSubmit={requestSubmit} />
             </div>
           </div>
           <div aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-line">
@@ -632,6 +643,7 @@ function SolvingSession({
             <QuestionPanel
               answers={answers}
               currentIndex={currentIndex}
+              enterDirection={advanceDirection}
               questions={questions}
               translatedQuestionIds={translatedQuestions}
               onChoose={chooseAnswer}
@@ -646,13 +658,20 @@ function SolvingSession({
             isInert={isPaused}
             isOpen={isSheetOpen}
             questionCount={questions.length}
+            submitButton={<SubmitButton isBlock isNudged={isSubmitNudged} isSubmitting={isSubmitting} onSubmit={requestSubmit} />}
             tabs={<QuestionTabs answers={answers} currentIndex={currentIndex} questions={questions} onMove={moveQuestion} />}
-            onOpenSubmitConfirm={openSubmitConfirm}
-            onToggle={() => setIsSheetOpen(value => !value)}
+            onToggle={() => {
+              /**
+               * 開き直したシートで、送った先の中身の動きとフォーカスの移動をもう一度起こさない
+               */
+              clearAdvanceDirection()
+              setIsSheetOpen(value => !value)
+            }}
           >
             <QuestionPanel
               answers={answers}
               currentIndex={currentIndex}
+              enterDirection={advanceDirection}
               isNavigationVisible={false}
               questions={questions}
               translatedQuestionIds={translatedQuestions}
