@@ -21,7 +21,7 @@ describe("redactSensitiveText", () => {
         expect(redactSensitiveText("Authorization: Bearer abc.def")).toBe("Authorization: Bearer [REDACTED]")
       })
 
-      it.each(["4242 4242 4242 4242", "4242-4242-4242-4242", "4242424242424242", "378282246310005", "3782 822463 10005"])(
+      it.each(["4242 4242 4242 4242", "4242-4242-4242-4242", "4242424242424242", "378282246310005", "3782 822463 10005", "3056 930902 5904"])(
         "カード番号 %s を伏せる",
         (cardNumber) => {
           expect(redactSensitiveText(`card: ${cardNumber}.`)).toBe("card: [REDACTED].")
@@ -58,6 +58,7 @@ describe("redactSensitiveText", () => {
         ["Luhn の検査に通らない 16 桁の数字", "4242424242424241"],
         ["一部が Luhn の検査に通る 20 桁の数字", "42424242424242424242"],
         ["数字の並びがカード番号の形になる UUID", "10c2c229-7060-4288-9872-40cb4877d18a"],
+        ["先頭 3 つのグループが数字だけで、つなぐとカード番号になる UUID", "42424242-4242-4242-a716-446655440000"],
         ["英字に続く 16 桁の数字", "card4242424242424242"],
         ["email の形でない @", "@repo/logger"],
         ["stack の pnpm のパス", "at node_modules/.pnpm/drizzle-orm@1.0.0-rc.4_@electric-sql+pglite@0.3.2/node_modules/drizzle-orm/errors.cjs:15"],
