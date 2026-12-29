@@ -73,13 +73,13 @@ describe("buildCheckoutTermsRows", () => {
       { expected: "2028年5月1日", interval: "year", startedAt: "2027-05-01T05:00:00+09:00", title: "年額・1 日 5 時" },
     ] as const)("次の更新日は Stripe と同じく UTC の暦で 1 期間後にし、同じ日が無い月は UTC の月末にする（$title）", ({ expected, interval, startedAt }) => {
       const quote = buildCheckoutQuote({ interval, isYearlyTrialAvailable: false, now: new Date(startedAt) })
-      expect(buildCheckoutTermsRows(interval, quote, "Asia/Tokyo")[1]?.text).toContain(`次の更新日は ${expected} で`)
+      expect(buildCheckoutTermsRows(interval, quote, "Asia/Tokyo")[1]?.text).toContain(`次の更新日は ${expected}で`)
     })
 
     it("次の更新日は利用者のタイムゾーンの日付で出す", () => {
       const quote = buildCheckoutQuote({ interval: "month", isYearlyTrialAvailable: false, now: new Date("2027-01-30T20:00:00.000Z") })
-      expect(buildCheckoutTermsRows("month", quote, "Asia/Tokyo")[1]?.text).toContain("次の更新日は 2027年3月1日 で")
-      expect(buildCheckoutTermsRows("month", quote, "UTC")[1]?.text).toContain("次の更新日は 2027年2月28日 で")
+      expect(buildCheckoutTermsRows("month", quote, "Asia/Tokyo")[1]?.text).toContain("次の更新日は 2027年3月1日で")
+      expect(buildCheckoutTermsRows("month", quote, "UTC")[1]?.text).toContain("次の更新日は 2027年2月28日で")
     })
 
     it("年額で体験ありは、体験の終わる日時に請求することを料金の行の初めに出し、日時を分まで出す", () => {

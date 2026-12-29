@@ -3,9 +3,9 @@ import type { ReactNode } from "react"
 import type { CheckoutTermsRow } from "@/features/billing/checkout"
 
 /**
- * 数字と、その後の単位（「2027年3月29日」「1 回目」「980 円」「1 か月」）のまとまり
+ * 数字と、その後の単位（「2027年3月29日」「1 回目」「980 円」「7 日間」）のまとまり
  */
-const NUMBER_WITH_UNIT_PATTERN = /(?:\d[\d,:]*[ \u00a0]?(?:か月|[年月日時分円回人]))+/g
+const NUMBER_WITH_UNIT_PATTERN = /(?:\d[\d,:]*[ \u00a0]?(?:か月|[年月日時分円回人])[目間]?)+/g
 
 /**
  * 文を、数字と単位のまとまりが行で分かれないように出す。まとまりだけを改行しない span で包み、文字はそのまま出す

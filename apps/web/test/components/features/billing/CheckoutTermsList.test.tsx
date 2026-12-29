@@ -11,7 +11,7 @@ describe("CheckoutTermsList", () => {
 
       expect(screen.getByText("契約の期間").nextElementSibling?.textContent).toBe(`2027年1月8日 14:32 に 7,800\u00a0円${TEXT}`)
       expect([...container.querySelectorAll(".whitespace-nowrap")].map(span => span.textContent))
-        .toEqual(["2027年1月8日", "7,800\u00a0円", "1 か月", "2027年3月29日", "1 回", "980\u00a0円"])
+        .toEqual(["2027年1月8日", "7,800\u00a0円", "1 か月", "2027年3月29日", "1 回目", "980\u00a0円"])
     })
 
     it("数字の無い文と、無い内容（null）はそのまま出す", () => {
