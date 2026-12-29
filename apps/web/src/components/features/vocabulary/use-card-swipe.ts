@@ -55,7 +55,7 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
   useEffect(() => {
     const element = swipeElementRef.current
     if (!element) return
-    let gesture: { isDragging: boolean, pointerId: number, samples: CardSwipeSample[], startX: number } | null = null
+    let gesture: { isDragging: boolean, isTiltDisabled: boolean, pointerId: number, samples: CardSwipeSample[], startX: number } | null = null
     let hasDragged = false
     let returnTimerId: number | null = null
 
@@ -85,7 +85,9 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
     const startGesture = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return
       hasDragged = false
-      gesture = isSwipeEnabled() ? { isDragging: false, pointerId: event.pointerId, samples: [{ time: event.timeStamp, x: event.clientX }], startX: event.clientX } : null
+      gesture = isSwipeEnabled()
+        ? { isDragging: false, isTiltDisabled: readPrefersReducedMotion(), pointerId: event.pointerId, samples: [{ time: event.timeStamp, x: event.clientX }], startX: event.clientX }
+        : null
     }
 
     /**
@@ -114,24 +116,29 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
       }
       const labelOpacity = calculateCardSwipeLabelOpacity(offsetX)
       element.style.setProperty("--swipe-x", `${offsetX}px`)
-      element.style.setProperty("--swipe-tilt", `${readPrefersReducedMotion() ? 0 : calculateCardSwipeTilt(offsetX)}deg`)
+      element.style.setProperty("--swipe-tilt", `${gesture.isTiltDisabled ? 0 : calculateCardSwipeTilt(offsetX)}deg`)
       element.style.setProperty("--swipe-forgot", String(labelOpacity.forgot))
       element.style.setProperty("--swipe-remembered", String(labelOpacity.remembered))
     }
 
     /**
-     * 離したら、動かした量と離す直前の速さで答えるかを決める。答えるなら onSwipe に渡し、答えないなら真ん中へ戻す
+     * 離したら、動かした量と離す直前の速さで答えるかを決める。答えるなら onSwipe に渡し、答えないなら真ん中へ戻す。
+     * 動かしている間に使えなくなっていたら、書き込んだ値を消すだけにする
      */
     const releaseGesture = (event: PointerEvent) => {
       if (!gesture || event.pointerId !== gesture.pointerId) return
       const { isDragging, samples, startX } = gesture
       gesture = null
       if (!isDragging) return
+      if (!isSwipeEnabled()) {
+        clearSwipe()
+        return
+      }
       const grade = decideCardSwipeGrade({
         offsetX: event.clientX - startX,
         speedPxPerMs: calculateCardSwipeSpeed(appendCardSwipeSample(samples, { time: event.timeStamp, x: event.clientX })),
       })
-      if (grade === null || !isSwipeEnabled()) {
+      if (grade === null) {
         returnToCenter()
         return
       }
@@ -175,6 +182,13 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
       if (returnTimerId !== null) window.clearTimeout(returnTimerId)
     }
   }, [])
+
+  /**
+   * 動かしている間・戻る間にキーやボタンで答えた・めくり直したときは、動かしている位置（data-swipe）を外し、要素のクラスの位置へ今の位置から移らせる
+   */
+  useEffect(() => {
+    if (!isEnabled) delete swipeElementRef.current?.dataset.swipe
+  }, [isEnabled])
 
   return swipeElementRef
 }
