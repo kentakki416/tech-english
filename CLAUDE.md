@@ -161,6 +161,9 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 ### 関数とコメント
 
 - **Function style**: api / cron / worker は `const` + アロー関数、web / admin / mobile のコンポーネントは `function`
+- **関数と class の constructor の引数は、3 つまでを目安にし、多くても 5 つまでにする**。4〜5 つになってもよいが、5 つを超えるときは、関係する引数を 1 つのオブジェクトにまとめて減らす
+- **repository を受け取る関数と class の constructor（api・cron・worker の service・controller など）は、repository（とトランザクションを張る `TransactionRunner`）は 1 つでも `repo: { xxxRepository }` に、それ以外の依存（client・`EventTracker` など）は `deps: { … }` にまとめて受け取る**。repository や依存が増えても、引数の形を変えずに済むため。`repo`・`deps` の中の項目は引数の数に数えないので、依存が多いことを理由に class や関数を分けない
+- **関数と constructor には、呼ぶ先が使う値だけを渡す**。受け取った `repo`・`deps` を丸ごと別の関数に渡さず、呼ぶ先の引数の型にある項目だけを取り出して渡す（`issueTokens(user.id, { refreshTokenRepository: repo.refreshTokenRepository }, { tokenGenerators: deps.tokenGenerators })`）。`repo`・`deps` の型にも、その関数と渡す先が使う項目だけを書く。TypeScript は、変数で渡したオブジェクトに引数の型に無い項目があってもエラーにしないので、型チェックでは気づけないため。渡す変数と呼ぶ先の引数の型の項目が同じなら、丸ごと渡してよい
 - **関数には、何のための関数か・何をするか（何を返すか）の説明コメントを付ける**。なぜその実装にしたかと変更の経緯は説明に書かない（理由は対象の行の直前、経緯はコミットか PR）。ほかのコメントに何を書くかは `coding-style` skill
 - **ブロックコメントは `/** */`**（`//` は使わない）。1 行の内容でも複数行形式で書く
 

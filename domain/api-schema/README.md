@@ -42,7 +42,7 @@ async execute(req: AuthRequest, res: Response) {
   /** リクエスト body を検証（戻り値は UpdateUserReminderRequest 型に確定） */
   const body = parseRequest(updateUserReminderRequestSchema, req.body)
 
-  const result = await service.reminder.saveReminderSetting(req.userId!, { /* ... */ }, { /* ... */ })
+  const result = await service.reminder.saveReminderSetting(/* ... */)
   if (!result.ok) return sendError(req, res, result.error)
 
   /** レスポンスも返却前に検証する */
