@@ -57,6 +57,35 @@ const EASE_RISE = "cubic-bezier(0.2, 0.6, 0.35, 1)"
  */
 export const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
 
+const EASE_BACK = "cubic-bezier(0.34, 1.56, 0.64, 1)"
+
+export const TILE_LANDING_SINK_PX = 4
+
+/**
+ * 押したマスと同じく、80ms で沈んで 180ms で戻る
+ */
+const TILE_LANDING_SINK_MS = 80
+
+const TILE_LANDING_RETURN_MS = 180
+
+export const TILE_LANDING_MS = TILE_LANDING_SINK_MS + TILE_LANDING_RETURN_MS
+
+/**
+ * 着いたマスがルミを受け止める動き（TILE_LANDING_MS の 1 つの時計）の keyframes を作る。sink（マスとルミの層）は TILE_LANDING_SINK_PX 沈んでから少し行き過ぎて戻り、
+ * floorShadow（マスの床の影）は同じ量を逆向きに動かして床に残す
+ */
+export const buildTileLandingKeyframes = (): { floorShadow: Keyframe[], sink: Keyframe[] } => {
+  /**
+   * 下向き（direction が 1）か上向き（-1）に TILE_LANDING_SINK_PX 動いて戻る keyframes を作る
+   */
+  const buildDip = (direction: 1 | -1): Keyframe[] => [
+    { easing: "ease-out", offset: 0, transform: "translateY(0px)" },
+    { easing: EASE_BACK, offset: TILE_LANDING_SINK_MS / TILE_LANDING_MS, transform: `translateY(${direction * TILE_LANDING_SINK_PX}px)` },
+    { offset: 1, transform: "translateY(0px)" },
+  ]
+  return { floorShadow: buildDip(-1), sink: buildDip(1) }
+}
+
 /**
  * 飛ぶ区間（踏み切りから着地まで）の中の割合（ratio）を、跳ぶ動き全体の中の offset（0〜1）にする
  */
