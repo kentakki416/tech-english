@@ -150,7 +150,7 @@ export const getRandomPassageId = async (
 
   const anyPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: null })
   if (anyPassageId === null) {
-    logger.debug("PassageService: No published passage matches the filter", { filter: input.filter })
+    logger.debug("PassageService: No published passage matches the filter", { difficulties: input.filter.difficulties })
     return err(notFoundError("No passage matches the filter"))
   }
   return ok({ id: anyPassageId, isAttempted: true })
