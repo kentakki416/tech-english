@@ -1,4 +1,4 @@
-import { User } from "@repo/domain"
+import { AuthAccount, User } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
@@ -44,10 +44,10 @@ const issueTokens = async (
 }
 
 /**
- * 一般ユーザーがログインできたことを、行動イベント user_logged_in として送る。provider はログインに使ったサービス（`auth_accounts` テーブルの `provider` カラムと同じ値）
+ * 一般ユーザーがログインできたことを、ログインに使ったサービス（provider）付きの行動イベント user_logged_in として送る
  */
 const trackUserLoggedIn = (
-  input: { provider: "github" | "google"; userId: number },
+  input: Pick<AuthAccount, "provider" | "userId">,
   deps: { eventTracker: EventTracker },
 ): void => {
   deps.eventTracker.track({ name: "user_logged_in", properties: { provider: input.provider }, source: "api", userId: input.userId })
