@@ -105,6 +105,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | - | OTLP の送り先。無ければ OTel の SDK を起動しない（`@repo/otel`。空文字は未設定と同じ） |
 | `OTEL_SDK_DISABLED` | no | `false` | `true` なら endpoint があっても OTel の SDK を起動しない |
 | `TELEMETRY_LOG_LEVEL` | no | `warn` | OTLP で送るログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない |
+| `SERVICE_VERSION` | no | - | OTel の `service.version` に入れる値。デプロイしたイメージには deploy の workflow がイメージのタグを入れ、ローカルでは無い（空文字は未設定と同じ） |
 
 ### データウェアハウスを持たない環境
 

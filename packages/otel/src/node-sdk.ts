@@ -11,14 +11,19 @@ import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici"
 import { WinstonInstrumentation } from "@opentelemetry/instrumentation-winston"
 import { awsEcsDetector } from "@opentelemetry/resource-detector-aws"
 import {
+  defaultResource,
+  detectResources,
   hostDetector,
   osDetector,
   processDetector,
+  type Resource,
   resourceAttributesEnvDetector,
+  resourceFromAttributes,
   serviceInstanceIdDetector,
 } from "@opentelemetry/resources"
 import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs"
 import { NodeSDK } from "@opentelemetry/sdk-node"
+import { ATTR_SERVICE_VERSION } from "@opentelemetry/semantic-conventions"
 
 import { SeverityFilterLogRecordProcessor } from "./severity-filter-log-record-processor"
 import type { StartTelemetryOptions, TelemetryLogLevel } from "./telemetry"
@@ -51,10 +56,35 @@ const createInstrumentations = () => [
 ]
 
 /**
- * トレース・メトリクス・ログを OTLP（http/protobuf）で `OTEL_EXPORTER_OTLP_ENDPOINT` に送る NodeSDK を作る（起動はしない）。
- * ログは exportLogLevel 以上だけを送る
+ * トレース・メトリクス・ログに付ける resource を作る。serviceVersion があれば `service.version` に入れ、その上にプロセス・ホスト・ECS の
+ * タスクの値と `OTEL_RESOURCE_ATTRIBUTES` の値を重ねる。`OTEL_RESOURCE_ATTRIBUTES` に同じキーがあれば、そちらを使う
  */
-export const createNodeSdk = (options: Pick<StartTelemetryOptions, "exportLogLevel" | "serviceName">): NodeSDK => {
+const createResource = (serviceVersion: string | undefined): Resource => {
+  const serviceVersionResource = resourceFromAttributes(serviceVersion ? { [ATTR_SERVICE_VERSION]: serviceVersion } : {})
+  /**
+   * `OTEL_SERVICE_NAME` を読む detector は、値が NodeSDK の serviceName で上書きされて効かないので並べない。
+   * `OTEL_RESOURCE_ATTRIBUTES` を読む detector は、ほかの detector の値と serviceVersion を env で上書きできるように最後に置く
+   */
+  const detectedResource = detectResources({
+    detectors: [
+      serviceInstanceIdDetector,
+      processDetector,
+      hostDetector,
+      osDetector,
+      awsEcsDetector,
+      resourceAttributesEnvDetector,
+    ],
+  })
+  return defaultResource().merge(serviceVersionResource).merge(detectedResource)
+}
+
+/**
+ * トレース・メトリクス・ログを OTLP（http/protobuf）で `OTEL_EXPORTER_OTLP_ENDPOINT` に送る NodeSDK を作る（起動はしない）。
+ * ログは exportLogLevel 以上だけを送り、resource の `service.version` は serviceVersion があるときだけ付ける
+ */
+export const createNodeSdk = (
+  options: Pick<StartTelemetryOptions, "exportLogLevel" | "serviceName" | "serviceVersion">,
+): NodeSDK => {
   /**
    * NodeSDK は、ログの processor を渡すと `OTEL_BLRP_*` を読まなくなる。トレース・メトリクスと同じく env で変えられるように、ここで読む
    */
@@ -72,20 +102,13 @@ export const createNodeSdk = (options: Pick<StartTelemetryOptions, "exportLogLev
       new SeverityFilterLogRecordProcessor(MIN_SEVERITY_BY_LOG_LEVEL[options.exportLogLevel], logBatchProcessor),
     ],
     /**
-     * 渡すと NodeSDK の既定の detector が外れるので、既定のものも並べる。`OTEL_SERVICE_NAME` を読む detector は、
-     * 値が serviceName で上書きされて効かないので並べない。`OTEL_RESOURCE_ATTRIBUTES` を読む detector は、ほかの detector の値を
-     * env で上書きできるように最後に置く
+     * detector は createResource で動かし、NodeSDK には動かさせない。resource の値を重ねる順を 1 か所に置き、
+     * SDK を起動しなくても確かめられるようにするため
      */
-    resourceDetectors: [
-      serviceInstanceIdDetector,
-      processDetector,
-      hostDetector,
-      osDetector,
-      awsEcsDetector,
-      resourceAttributesEnvDetector,
-    ],
+    autoDetectResources: false,
+    resource: createResource(options.serviceVersion),
     serviceName: options.serviceName,
   })
 }
 
-export const forTesting = { createInstrumentations }
+export const forTesting = { createInstrumentations, createResource }

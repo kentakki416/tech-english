@@ -115,7 +115,7 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 
 `GITHUB_LICENSE_TOKEN`（任意）は admin のソース登録で GitHub（リポジトリの default branch・ライセンスの検出）を呼ぶときに使う。未設定でも動くが、GitHub の rate limit（60 回 / 時）が低くなる。名前は各環境の secret の登録（`scripts/deploy/seed-secrets.sh`）に合わせて変えない。
 
-OpenTelemetry の env（`OTEL_EXPORTER_OTLP_ENDPOINT`・`OTEL_SDK_DISABLED`・`TELEMETRY_LOG_LEVEL`。どれも任意で、endpoint が無ければ SDK を起動しない）は [`packages/otel/README.md`](../../packages/otel/README.md#設定env)。
+OpenTelemetry の env（`OTEL_EXPORTER_OTLP_ENDPOINT`・`OTEL_SDK_DISABLED`・`TELEMETRY_LOG_LEVEL`・`SERVICE_VERSION`。どれも任意で、endpoint が無ければ SDK を起動しない）は [`packages/otel/README.md`](../../packages/otel/README.md#設定env)。
 
 `COLLECT_WEB_CONTACT_URL`（任意）は admin の URL の取り込みでサイトに送る User-Agent に入れるサービスのトップの URL（`TechEnglishBot/1.0 (+{url})`）。未設定なら `FRONTEND_URL`（web のトップ）を使うので、ふつうは設定しなくてよい。
 

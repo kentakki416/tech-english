@@ -37,6 +37,7 @@ startTelemetry({
   exportLogLevel: env.TELEMETRY_LOG_LEVEL,
   sdkDisabled: env.OTEL_SDK_DISABLED,
   serviceName: "api",
+  serviceVersion: env.SERVICE_VERSION,
 })
 ```
 
@@ -56,12 +57,13 @@ startTelemetry({
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | なし（SDK を起動しない） | 送り先。SDK が signal ごとに `/v1/traces`・`/v1/metrics`・`/v1/logs` を足す |
 | `OTEL_SDK_DISABLED` | `false` | `true` なら、endpoint があっても起動しない |
 | `TELEMETRY_LOG_LEVEL` | `warn` | OTLP で送るログの最低のレベル（`debug`・`info`・`warn`・`error`）。stdout に出すログには効かない |
+| `SERVICE_VERSION` | なし（`service.version` を付けない） | すべての signal の `service.version` に入れる値。デプロイしたイメージには、deploy の workflow がイメージのタグを build arg で入れる。空文字は未設定と同じ |
 
 SDK が `process.env` から直接読むもの（OTel の標準の変数なので `env.ts` には書かない）のうち、変えることがありそうなもの:
 
 | 変数 | 既定 | 中身 |
 |---|---|---|
-| `OTEL_RESOURCE_ATTRIBUTES` | なし | すべての signal に付ける属性。環境の名前を `deployment.environment.name=local` のように渡す |
+| `OTEL_RESOURCE_ATTRIBUTES` | なし | すべての signal に付ける属性。環境の名前を `deployment.environment.name=local` のように渡す。`service.version` を書くと、`SERVICE_VERSION` より優先する |
 | `OTEL_LOG_LEVEL` | なし（SDK の warn・error をどこにも出さない） | SDK 自身のログのレベル。`warn` にすると、送るのに失敗したことが stdout・stderr に出る |
 | `OTEL_TRACES_SAMPLER`・`OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` | トレースのサンプリング。10% にするなら `parentbased_traceidratio` と `0.1`。ECS では渡さず、全件を Collector に送って Collector で間引く（[理由](../../docs/tech-stack/opentelemetry.md#トレースは-collector-で間引く)） |
 | `OTEL_BSP_SCHEDULE_DELAY`・`OTEL_BSP_MAX_EXPORT_BATCH_SIZE`・`OTEL_BSP_MAX_QUEUE_SIZE`・`OTEL_BSP_EXPORT_TIMEOUT` | 5000 ms・512 件・2048 件・30000 ms | トレースをまとめて送る間隔・1 回で送る件数・溜めておける件数（超えた分は捨てる）・1 回の送信を待つ時間 |
@@ -75,8 +77,8 @@ SDK が `process.env` から直接読むもの（OTel の標準の変数なの�
 ## Node の app を足すとき
 
 1. `package.json` の `dependencies` に `@repo/otel` を足す
-2. `src/env.ts` に、上の 3 つの変数を足す（api・worker・cron と同じ書き方）
-3. `src/instrumentation.ts` を足し、`serviceName` にその app の名前を渡す
-4. `dev` などのスクリプトに `--import ./src/instrumentation.ts`、Dockerfile の runner に `NODE_OPTIONS` を足す（[使い方](#使い方)の表）
+2. `src/env.ts` に、上の 4 つの変数を足す（api・worker・cron と同じ書き方）
+3. `src/instrumentation.ts` を足し、`serviceName` にその app の名前を、`serviceVersion` に `SERVICE_VERSION` を渡す
+4. `dev` などのスクリプトに `--import ./src/instrumentation.ts`、Dockerfile の runner に `NODE_OPTIONS` を足す（[使い方](#使い方)の表）。Dockerfile の runner の最後（`CMD` の直前）に `ARG SERVICE_VERSION` と `ENV SERVICE_VERSION=${SERVICE_VERSION}` を置き、deploy の workflow のイメージのビルドで、ECR に push するタグと同じ値を `--build-arg SERVICE_VERSION=<タグ>` で渡す（値を書かないと docker はシェルの env から取り、無ければ空文字になって `service.version` が付かない）
 5. プロセスを終えるところで `await shutdownTelemetry()` を呼び、その後に `process.exit` で終える（`process.exit` を呼ばずに終わっていた処理も）
 6. ECS で動かすなら、Terraform の `ecs-workload` に `otel_collector` を渡す（api・worker・cron と同じ書き方）
