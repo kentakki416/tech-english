@@ -79,6 +79,6 @@ SDK が `process.env` から直接読むもの（OTel の標準の変数なの�
 1. `package.json` の `dependencies` に `@repo/otel` を足す
 2. `src/env.ts` に、上の 4 つの変数を足す（api・worker・cron と同じ書き方）
 3. `src/instrumentation.ts` を足し、`serviceName` にその app の名前を、`serviceVersion` に `SERVICE_VERSION` を渡す
-4. `dev` などのスクリプトに `--import ./src/instrumentation.ts`、Dockerfile の runner に `NODE_OPTIONS` を足す（[使い方](#使い方)の表）。Dockerfile の runner の最後（`CMD` の直前）に `ARG SERVICE_VERSION` と `ENV SERVICE_VERSION=${SERVICE_VERSION}` を置き、deploy の workflow のイメージのビルドに `--build-arg SERVICE_VERSION` を足す
+4. `dev` などのスクリプトに `--import ./src/instrumentation.ts`、Dockerfile の runner に `NODE_OPTIONS` を足す（[使い方](#使い方)の表）。Dockerfile の runner の最後（`CMD` の直前）に `ARG SERVICE_VERSION` と `ENV SERVICE_VERSION=${SERVICE_VERSION}` を置き、deploy の workflow のイメージのビルドで、ECR に push するタグと同じ値を `--build-arg SERVICE_VERSION=<タグ>` で渡す（値を書かないと docker はシェルの env から取り、無ければ空文字になって `service.version` が付かない）
 5. プロセスを終えるところで `await shutdownTelemetry()` を呼び、その後に `process.exit` で終える（`process.exit` を呼ばずに終わっていた処理も）
 6. ECS で動かすなら、Terraform の `ecs-workload` に `otel_collector` を渡す（api・worker・cron と同じ書き方）
