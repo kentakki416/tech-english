@@ -2,6 +2,7 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 
 import {
   describeMilestone,
+  describeMilestoneShelfItem,
   describeStreakRewardLines,
   hasLongMilestoneNumber,
   shouldCelebrateMilestone,
@@ -149,6 +150,20 @@ describe("hasLongMilestoneNumber", () => {
     it("3 桁の節目（100・365 日）は true", () => {
       expect(hasLongMilestoneNumber(100)).toBe(true)
       expect(hasLongMilestoneNumber(365)).toBe(true)
+    })
+  })
+})
+
+describe("describeMilestoneShelfItem", () => {
+  describe("正常系", () => {
+    it("取った節目は「達成」で、読み上げに節目の日数を付ける", () => {
+      expect(describeMilestoneShelfItem({ days: 7, is_achieved: true, remaining_days: 0 }))
+        .toEqual({ caption: "達成", label: "連続 7 日のバッジ、達成" })
+    })
+
+    it("まだの節目は、数字の前後に半角スペースを入れて「あと N 日」", () => {
+      expect(describeMilestoneShelfItem({ days: 30, is_achieved: false, remaining_days: 28 }))
+        .toEqual({ caption: "あと 28 日", label: "連続 30 日のバッジ、あと 28 日" })
     })
   })
 })

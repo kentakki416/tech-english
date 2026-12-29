@@ -1,6 +1,8 @@
-import type { LearningActivityRewards } from "@repo/api-schema"
+import type { GetUserStatsResponse, LearningActivityRewards } from "@repo/api-schema"
 
 type ActivityRewards = Pick<LearningActivityRewards, "streak" | "weekly_mission">
+
+type StreakMilestone = GetUserStatsResponse["streak"]["milestones"][number]
 
 export type StreakRewardSummary = {
   current: number
@@ -71,3 +73,11 @@ export const describeMilestone = (milestone: number): string => `${milestone} �
  * 節目の日数が 3 桁以上かを返す
  */
 export const hasLongMilestoneNumber = (milestone: number): boolean => String(milestone).length >= 3
+
+/**
+ * 進捗の棚のバッジ 1 つの下に出す一言（取ったら「達成」、まだなら「あと N 日」）と、読み上げの文（「連続 7 日のバッジ、達成」）を作る
+ */
+export const describeMilestoneShelfItem = (milestone: StreakMilestone): { caption: string, label: string } => {
+  const caption = milestone.is_achieved ? "達成" : `あと ${milestone.remaining_days} 日`
+  return { caption, label: `連続 ${milestone.days} 日のバッジ、${caption}` }
+}
