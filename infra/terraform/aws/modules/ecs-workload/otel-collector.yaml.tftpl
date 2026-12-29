@@ -1,0 +1,107 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: ${otlp_http_endpoint}
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: ${memory_limit_mib}
+
+  tail_sampling:
+    decision_wait: 30s
+    # root の span（api の HTTP の受け）が届いたトレースは、30 秒待たずに 1〜2 秒で決める
+    decision_wait_after_root_received: 1s
+    # 決めたトレースも、押し出されるまでこの数に入る。超えると古いトレースから押し出し、決める前のものは捨てる（ログに出ない）
+    num_traces: ${num_traces}
+    policies:
+      - name: drop-health-check
+        type: drop
+        drop:
+          drop_sub_policy:
+            - name: health-check
+              type: ottl_condition
+              ottl_condition:
+                error_mode: ignore
+                span:
+                  - span.kind == SPAN_KIND_SERVER and IsMatch(span.attributes["url.path"], "^/api/health(/|$)")
+      - name: keep-errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      # api のリクエストの遅さの目安。worker では、1 秒を超えたジョブのトレースもすべて残る
+      - name: keep-slow
+        type: latency
+        latency:
+          threshold_ms: 1000
+      - name: keep-percentage
+        type: probabilistic
+        probabilistic:
+          # api と worker のサイドカーが同じトレースを残すよう、すべてのサービスで同じ値にする
+          hash_salt: tech-english
+          sampling_percentage: ${traces_sampling_percentage}
+
+  # URL のクエリ文字列には、トークンや、ユーザーが入力した値（検索語など）が入りうる。外への HTTP は url.full にも入る
+  transform/strip-url-query:
+    error_mode: ignore
+    trace_statements:
+      - replace_pattern(span.attributes["url.full"], "\\?.*$", "")
+      - delete_key(span.attributes, "url.query")
+
+  # エラーの文には、ユーザーの入力がそのまま入りうる（pg の invalid input syntax など）。形では伏せきれないので span からは消し、
+  # 理由は trace_id で辿れるログで見る。例外の型（exception.type）は残す
+  transform/strip-error-text:
+    error_mode: ignore
+    trace_statements:
+      - statements:
+          - set(span.status.message, "")
+      - statements:
+          - delete_key(spanevent.attributes, "exception.message")
+          - delete_key(spanevent.attributes, "exception.stacktrace")
+          - delete_key(spanevent.attributes, "bullmq.job.failed.reason")
+
+  # ログの属性の入れ子（ロガーの metadata のオブジェクト・配列）は redaction が中を見ないので、平らにしてから伏せる
+  transform/flatten-log-attributes:
+    error_mode: ignore
+    log_statements:
+      - flatten(log.attributes)
+
+  redaction:
+    allow_all_keys: true
+    blocked_key_patterns:
+      - (?i)password|token|secret|authorization|cookie
+    blocked_values:
+%{ for pattern in blocked_value_patterns ~}
+      - ${jsonencode(pattern)}
+%{ endfor ~}
+    summary: info
+
+exporters:
+  # 送り先を決めたら、debug を送り先の exporter（otlphttp など）に替え、その exporter の sending_queue の batch（束ね方）と
+  # retry_on_failure を、送り先の受け取りの上限と課金に合わせて書く。batch processor は非推奨（使うと警告が出て、
+  # 既定の配布物から外れる予定）なので使わない。debug は束ねず、受けたものをその場で出す
+  # 送り先がトレースから件数・エラー率・レイテンシを作るなら、間引いた後の数にならないよう手当てする。
+  # Datadog は、traces の pipeline を tail_sampling の前で分け、Datadog Connector に全件を通して APM のメトリクスを作る。
+  # ClickStack は、件数をアプリのメトリクスで見るか、残した割合を span の SampleRate の属性に書き、トレースの source の
+  # Sample Rate Expression に設定する（エラーと遅いトレースは割合によらず残すので、トレースごとに値を変える）
+  # Collector 自身のメトリクスも、service.telemetry.metrics.readers に送り先を書いて送る。tail_sampling が決める前に捨てた
+  # トレースの数（otelcol_processor_tail_sampling_sampling_trace_dropped_too_early）はログに出ず、これでしか気づけない
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      # 間引いてから伏せ、検査する span を減らす
+      processors: [memory_limiter, tail_sampling, transform/strip-url-query, transform/strip-error-text, redaction]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, redaction]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/flatten-log-attributes, redaction]
+      exporters: [debug]

@@ -128,6 +128,7 @@ flowchart LR
 - AWS を Terraform（`infra/terraform`）で作る。`dev` / `prd` は VPC・ECS・RDS・ALB、`min` は固定費を抑えた本番構成（api は Lambda + API Gateway、DB・Redis は外部サービス、worker は `enable_worker` のときだけ Fargate Spot）
 - api は Lambda でも動かすので、1 リクエストを Lambda のタイムアウト（29 秒。API Gateway の HTTP API の上限 30 秒より短くしている）に収め、レスポンスを返した後に処理を続けない（Lambda は返した時点で実行環境を凍結する）。長い処理は worker に回す
 - 読み上げの音声は S3 + CloudFront で配信する（開発環境は api の `/media`）。bucket と配信は Terraform では作っておらず、cron・api の env で渡す。行動イベントの分析先は ClickHouse（AWS では ClickHouse Cloud）
+- ECS では OTel の Collector を、アプリのタスクのサイドカーとして置く（`ecs-workload` の `otel_collector`。今はどの環境も無効）
 - ClickHouse などの採用理由と挙動は [`docs/tech-stack/`](docs/tech-stack/README.md)
 
 ### 観測（OpenTelemetry）
@@ -137,6 +138,7 @@ flowchart LR
 - ライブラリの計装は `@repo/otel` にまとめる。使うライブラリ（DB・メッセージングなど）を足したら、計装も `@repo/otel` に足す
 - 運用を調べるためのもの（遅い・落ちている・エラー）は OTel、業務の分析に使うもの（誰が何をしたか）は行動イベント（`@repo/events`）に記録する。OTel のデータは捨ててよいが、行動イベントは捨てない
 - stdout のログは今までどおり全レベルを出す。OTLP で送るログは warn 以上だけ
+- トレースを間引くのは Collector（ECS のサイドカー）で、エラーを含むトレースと遅いトレースは残す。SDK では間引かない（リクエストの始まりで決めると、エラーになったトレースも同じ割合で捨てるため）。件数・エラー率・レイテンシは、トレースからではなくメトリクスで見る（トレースは間引くので数がずれる）
 - 採用理由と挙動は [`docs/tech-stack/opentelemetry.md`](docs/tech-stack/opentelemetry.md)
 
 ### 設定（env）

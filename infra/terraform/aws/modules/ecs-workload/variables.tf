@@ -173,6 +173,55 @@ variable "bake_time_in_minutes" {
   default     = 5
 }
 
+# =============================================================================
+# OpenTelemetry の Collector のサイドカー (optional)
+# =============================================================================
+# 設定 (otel-collector.yaml.tftpl) の exporter は debug で、件数を Collector のログに出すだけ。
+# 送り先を決めたら、次の順で有効にする:
+#   1. otel-collector.yaml.tftpl の exporters と service.pipelines の exporters を、debug から送り先の exporter に替える
+#      (書くことは exporters のコメント)
+#   2. 送り先の API キーを Secrets Manager に置き、main.tf の Collector のコンテナ (otel_collector_container) にだけ
+#      secrets で渡す。テンプレートの中では、templatefile が展開しないよう $${env:<変数名>} と書いて読む。
+#      secret の ARN は ecs-cluster の secret_arns_readable に足す
+#   3. env の otel_collector の enabled を true にし、traces_sampling_percentage を送り先の課金に合わせて見直す
+#      タスクの memory を、Collector が使う memory_limit_mib + 約 50 MiB (既定で約 150 MiB) を足して見直す
+#      (api・worker・cron とも今は 512 MB。cpu が 256 なら次は 1024 MB)
+#   4. terraform apply の後、cron を次に RunTask で起動する前に deploy を流す。Terraform が作る task definition のイメージは
+#      :latest (deploy は push しない) で、RunTask は family を指定すると最新の revision で起動するため。
+#      api・worker のサービスは task definition の変更を無視するので、Collector つきで動くのは次の deploy から
+# 有効にした後、ある Collector が受け取りきれなくなったら、そのサービスの module の呼び出しだけで
+# memory_limit_mib を上げ (dev・prd なら merge(local.ecs_common.otel_collector, { memory_limit_mib = 200 }))、
+# そのタスクの memory も上げる (持てるトレースの数も同じ比で増える)。memory_limiter が受け取りを断ると、Collector のログに
+# "Memory usage is above soft limit. Refusing data." が出る。持てるトレースの数を超えて決める前に捨てた分はログに出ず、
+# Collector 自身のメトリクスでだけ数える (送り先に送るときに書くことは exporters のコメント)
+
+variable "otel_collector" {
+  description = "true ならアプリの横に OTel の Collector のコンテナを足し、アプリの SDK が localhost:4318 の Collector に送るようにする。environment_name は deployment.environment.name に入れる環境名 (enabled のとき必須)、traces_sampling_percentage はエラーを含まないトレースを残す割合 (0〜100)、memory_limit_mib は Collector の memory_limiter の上限 (プロセスはこれより約 50 MiB 多く使う)"
+  type = object({
+    enabled                    = bool
+    environment_name           = optional(string)
+    traces_sampling_percentage = optional(number, 100)
+    memory_limit_mib           = optional(number, 100)
+  })
+  default = { enabled = false }
+
+  validation {
+    condition     = !var.otel_collector.enabled || var.otel_collector.environment_name != null
+    error_message = "otel_collector.enabled が true のときは environment_name を渡す"
+  }
+
+  validation {
+    condition     = var.otel_collector.traces_sampling_percentage >= 0 && var.otel_collector.traces_sampling_percentage <= 100
+    error_message = "otel_collector.traces_sampling_percentage は 0 以上 100 以下にする"
+  }
+
+  /** 持てるトレースの数を決めた計測が 100 MiB のため、それより下げない */
+  validation {
+    condition     = var.otel_collector.memory_limit_mib >= 100 && floor(var.otel_collector.memory_limit_mib) == var.otel_collector.memory_limit_mib
+    error_message = "otel_collector.memory_limit_mib は 100 以上の整数にする"
+  }
+}
+
 variable "tags" {
   type    = map(string)
   default = {}

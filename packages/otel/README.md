@@ -2,7 +2,7 @@
 
 OpenTelemetry（OTel）の Node の SDK を起動・終了する package。api・worker・cron は、本体より先にこの package で SDK を起動し、トレース・warn と error のログ・メトリクスを OTLP で送る。HTTP・Express・Postgres・Redis・pino・winston などの記録（計装）は、この package が SDK に組み込む。アプリのコードは計装のことを知らない。
 
-OTel を採用した理由と、行動イベント（`@repo/events`）との違いは [`docs/tech-stack/opentelemetry.md`](../../docs/tech-stack/opentelemetry.md)。
+OTel を採用した理由、行動イベント（`@repo/events`）との違い、Collector で間引く・伏せるときの細かい挙動は [`docs/tech-stack/opentelemetry.md`](../../docs/tech-stack/opentelemetry.md)。
 
 ## 目次
 
@@ -14,6 +14,9 @@ OTel を採用した理由と、行動イベント（`@repo/events`）との違�
 ## 設計思想
 
 - **送り先はアプリの外で決める。** アプリは OTLP（http/protobuf）で `OTEL_EXPORTER_OTLP_ENDPOINT` に送るだけ。ClickStack・Datadog・New Relic などのどれに送るかは、その先の Collector（ローカルは ClickStack の中の Collector）の設定で決める。送り先を替えても、アプリのコードと依存は変わらない
+- **トレースは SDK で間引かない。** 間引くのはアプリの外の Collector で、トレースが終わってから、エラーを含むものと 1 秒を超えたものを残し、ほかを割合で残す。SDK はリクエストの始まりで決めるので、後でエラーになる・遅くなるトレースも同じ割合で捨ててしまうため。件数・エラー率・レイテンシは、間引く前の全件から SDK が作るメトリクスで見る
+- **値を伏せるのはロガーと Collector の 2 か所。** ロガー（`@repo/logger`）が伏せたログを、Collector が送り先に出す前にもう一度伏せる。span とメトリクスはロガーを通らないので、Collector でしか伏せられない
+- **span にはエラーの文と URL のクエリ文字列を残さない。** Collector で、status の message・例外の message とスタック・クエリ文字列を消す（例外の型は残す）。ユーザーの入力がそのまま入りえて、形では伏せきれないため。エラーの理由とスタックは、同じ trace_id の warn・error のログで見る。エラーを受け流すところでは warn のログを書く（書かないと、理由がどこにも残らない）
 - **起動するかは env で決める。** `OTEL_EXPORTER_OTLP_ENDPOINT` があり、`OTEL_SDK_DISABLED` が `true` でないときだけ起動する。起動しないときは、SDK・exporter・計装のモジュールを読み込まない。min の Lambda のコールドスタートを延ばさないため。起動していなくても、`@opentelemetry/api` の呼び出しは何もしないだけで落ちない
 - **起動の条件と SDK の組み立ては、この package の 1 か所に置く。** 3 つの app に書き写すと、計装を足すときに直し漏れるため
 - **OTLP で送るログは warn 以上に絞る。stdout には今までどおり全部出す。** ログの全量を送ると、ログの量に比例して送り先の費用がかかるため。送る前に SDK の中で捨てるので、Collector の設定に依らない
@@ -60,7 +63,7 @@ SDK が `process.env` から直接読むもの（OTel の標準の変数なの�
 |---|---|---|
 | `OTEL_RESOURCE_ATTRIBUTES` | なし | すべての signal に付ける属性。環境の名前を `deployment.environment.name=local` のように渡す |
 | `OTEL_LOG_LEVEL` | なし（SDK の warn・error をどこにも出さない） | SDK 自身のログのレベル。`warn` にすると、送るのに失敗したことが stdout・stderr に出る |
-| `OTEL_TRACES_SAMPLER`・`OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` | トレースのサンプリング。10% にするなら `parentbased_traceidratio` と `0.1` |
+| `OTEL_TRACES_SAMPLER`・`OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` | トレースのサンプリング。10% にするなら `parentbased_traceidratio` と `0.1`。ECS では渡さず、全件を Collector に送って Collector で間引く（[理由](../../docs/tech-stack/opentelemetry.md#トレースは-collector-で間引く)） |
 | `OTEL_BSP_SCHEDULE_DELAY`・`OTEL_BSP_MAX_EXPORT_BATCH_SIZE`・`OTEL_BSP_MAX_QUEUE_SIZE`・`OTEL_BSP_EXPORT_TIMEOUT` | 5000 ms・512 件・2048 件・30000 ms | トレースをまとめて送る間隔・1 回で送る件数・溜めておける件数（超えた分は捨てる）・1 回の送信を待つ時間 |
 | `OTEL_BLRP_SCHEDULE_DELAY`・`OTEL_BLRP_MAX_EXPORT_BATCH_SIZE`・`OTEL_BLRP_MAX_QUEUE_SIZE`・`OTEL_BLRP_EXPORT_TIMEOUT` | 1000 ms・512 件・2048 件・30000 ms | ログの同じ設定 |
 | `OTEL_METRIC_EXPORT_INTERVAL`・`OTEL_METRIC_EXPORT_TIMEOUT` | 60000 ms・30000 ms | メトリクスを送る間隔と、1 回の送信を待つ時間 |
@@ -76,3 +79,4 @@ SDK が `process.env` から直接読むもの（OTel の標準の変数なの�
 3. `src/instrumentation.ts` を足し、`serviceName` にその app の名前を渡す
 4. `dev` などのスクリプトに `--import ./src/instrumentation.ts`、Dockerfile の runner に `NODE_OPTIONS` を足す（[使い方](#使い方)の表）
 5. プロセスを終えるところで `await shutdownTelemetry()` を呼び、その後に `process.exit` で終える（`process.exit` を呼ばずに終わっていた処理も）
+6. ECS で動かすなら、Terraform の `ecs-workload` に `otel_collector` を渡す（api・worker・cron と同じ書き方）

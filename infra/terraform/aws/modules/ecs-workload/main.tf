@@ -20,6 +20,128 @@ resource "aws_cloudwatch_log_group" "this" {
 #   別リビジョンとして再 register する設計。
 # - terraform applyでtask-definition(latest参照)が新しく作られても、ecs-service側のignore_chagesにより、
 #   実行コンテナは変わらない
+# - アプリのコンテナは containerDefinitions[0] に置く。deploy の workflow が [0] を読むため
+#   (cron の image の差し替えと、min の worker の secret のキーの確認)
+
+locals {
+  otel_collector_container_name = "otel-collector"
+  otel_collector_image          = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0"
+  /** Collector が OTLP（HTTP）を待つアドレス。同じタスクのアプリだけが送れるよう、タスクの外からは届かない localhost で待つ */
+  otel_collector_otlp_http_endpoint = "localhost:4318"
+  /**
+   * tail_sampling が持てるトレースの数。12 span のトレースを 1000 持たせても memory_limiter の上限 100 MiB を超えずに
+   * 受け取り続けられたので、上限に比例させる
+   */
+  otel_collector_num_traces = var.otel_collector.memory_limit_mib * 10
+
+  /** 送り先に出す前に Collector で伏せる値の正規表現（RE2） */
+  otel_collector_blocked_value_patterns = [
+    /** email。HTTP の計装は url.query の @ を %40 にする */
+    "[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+    /** JWT */
+    "eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]*",
+    /** Bearer トークン */
+    "(?i)bearer\\s+[A-Za-z0-9._~+/=-]+",
+    /** カード番号（Visa・Mastercard・Amex・JCB・Diners・Discover）。RE2 では Luhn の検査ができないので、先頭の数字と桁数で絞る */
+    "\\b(?:4[0-9]{15}(?:[0-9]{3})?|5[1-5][0-9]{14}|2(?:22[1-9]|2[3-9][0-9]|[3-6][0-9]{2}|7[01][0-9]|720)[0-9]{12}|3[47][0-9]{13}|35(?:2[89]|[3-8][0-9])[0-9]{12}|3(?:0[0-5]|[68][0-9])[0-9]{11}|6(?:011|5[0-9]{2}|4[4-9][0-9])[0-9]{12})\\b",
+  ]
+
+  /** OTEL_TRACES_SAMPLER は渡さず、SDK では間引かない。エラーのトレースを残すため、間引くのは Collector の tail_sampling */
+  otel_app_environment = var.otel_collector.enabled ? {
+    OTEL_EXPORTER_OTLP_ENDPOINT = "http://${local.otel_collector_otlp_http_endpoint}"
+    OTEL_LOG_LEVEL              = "warn"
+    OTEL_RESOURCE_ATTRIBUTES    = "deployment.environment.name=${var.otel_collector.environment_name}"
+  } : {}
+
+  app_container = merge(
+    {
+      name      = var.name
+      image     = var.image
+      essential = true
+
+      environment = [
+        for k, v in merge(var.environment, local.otel_app_environment) : { name = k, value = v }
+      ]
+
+      secrets = concat(
+        var.secrets_arn != null ? [
+          for k in var.secret_keys : {
+            name      = k
+            valueFrom = "${var.secrets_arn}:${k}::"
+          }
+        ] : [],
+        [for k, v in var.additional_secrets : { name = k, valueFrom = v }],
+      )
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.this.name
+          awslogs-region        = data.aws_region.current.id
+          awslogs-stream-prefix = "ecs"
+        }
+      }
+    },
+    var.container_port != null ? {
+      portMappings = [{
+        containerPort = var.container_port
+        protocol      = "tcp"
+      }]
+    } : {},
+    var.command != null ? { command = var.command } : {},
+    /**
+     * HEALTHY ではなく START を待つのは、contrib のイメージにシェルが無く、ヘルスチェックのコマンドを書けないため。
+     * ECS は起動と逆の順に止めるので、アプリが先に止まり、アプリが最後に送った分を受け取ってから Collector が止まる
+     */
+    var.otel_collector.enabled ? {
+      dependsOn = [{
+        containerName = local.otel_collector_container_name
+        condition     = "START"
+      }]
+    } : {},
+  )
+
+  /** Collector が止まっても、アプリは送るのに失敗するだけで動き続ける（essential = false） */
+  otel_collector_container = {
+    name      = local.otel_collector_container_name
+    image     = local.otel_collector_image
+    essential = false
+    command   = ["--config=env:OTEL_COLLECTOR_CONFIG"]
+
+    environment = [
+      /** memory_limiter の README が勧める、memory_limiter の上限の 80% */
+      {
+        name  = "GOMEMLIMIT"
+        value = "${floor(var.otel_collector.memory_limit_mib * 0.8)}MiB"
+      },
+      {
+        name = "OTEL_COLLECTOR_CONFIG"
+        value = templatefile("${path.module}/otel-collector.yaml.tftpl", {
+          blocked_value_patterns     = local.otel_collector_blocked_value_patterns
+          memory_limit_mib           = var.otel_collector.memory_limit_mib
+          num_traces                 = local.otel_collector_num_traces
+          otlp_http_endpoint         = local.otel_collector_otlp_http_endpoint
+          traces_sampling_percentage = var.otel_collector.traces_sampling_percentage
+        })
+      },
+    ]
+
+    /** 落ちたら、タスクを入れ替えずにこのコンテナだけを起こし直す。タスクを止めたとき（SIGTERM）の終了コード 0 では起こし直さない */
+    restartPolicy = {
+      enabled          = true
+      ignoredExitCodes = [0]
+    }
+
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.this.name
+        awslogs-region        = data.aws_region.current.id
+        awslogs-stream-prefix = local.otel_collector_container_name
+      }
+    }
+  }
+}
 
 resource "aws_ecs_task_definition" "this" {
   family                   = var.name
@@ -30,45 +152,10 @@ resource "aws_ecs_task_definition" "this" {
   execution_role_arn       = var.execution_role_arn
   task_role_arn            = var.task_role_arn != null ? var.task_role_arn : var.execution_role_arn
 
-  container_definitions = jsonencode([
-    merge(
-      {
-        name      = var.name
-        image     = var.image
-        essential = true
-
-        environment = [
-          for k, v in var.environment : { name = k, value = v }
-        ]
-
-        secrets = concat(
-          var.secrets_arn != null ? [
-            for k in var.secret_keys : {
-              name      = k
-              valueFrom = "${var.secrets_arn}:${k}::"
-            }
-          ] : [],
-          [for k, v in var.additional_secrets : { name = k, valueFrom = v }],
-        )
-
-        logConfiguration = {
-          logDriver = "awslogs"
-          options = {
-            awslogs-group         = aws_cloudwatch_log_group.this.name
-            awslogs-region        = data.aws_region.current.id
-            awslogs-stream-prefix = "ecs"
-          }
-        }
-      },
-      var.container_port != null ? {
-        portMappings = [{
-          containerPort = var.container_port
-          protocol      = "tcp"
-        }]
-      } : {},
-      var.command != null ? { command = var.command } : {},
-    ),
-  ])
+  container_definitions = jsonencode(concat(
+    [local.app_container],
+    var.otel_collector.enabled ? [local.otel_collector_container] : [],
+  ))
 
   tags = var.tags
 }
