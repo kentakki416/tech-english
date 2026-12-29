@@ -110,6 +110,11 @@ export const buildTileLeft = (offset: number): string =>
   `calc(50% + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 
 /**
+ * ルミが立つ点（足の位置）の横の位置（CSS の left）を、マスのずれ（offset）と、マスの中心から足までの横の差（standX）から作る
+ */
+export const buildLumiStandLeft = (offset: number, standX: number): string => `calc(${buildTileLeft(offset)} + ${standX}px)`
+
+/**
  * マスの横の位置を、buildTileLeft の 50% を 50cqw にした CSS の式で作る。疑似要素の中では % がその要素の幅になるので、カードの三角の中でも同じ値になる
  */
 export const buildTileX = (offset: number): string =>

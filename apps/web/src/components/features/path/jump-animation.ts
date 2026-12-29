@@ -25,9 +25,9 @@ export type JumpCallbacks = {
   onTakeoff: () => void
 }
 
-type LumiPart = "fading" | "hop" | "idle" | "jump" | "layer" | "mover" | "shadow" | "squash"
+type LumiPart = "fading" | "glow" | "hop" | "idle" | "jump" | "layer" | "mover" | "shadow" | "squash"
 
-type LumiParts = Record<Exclude<LumiPart, "fading" | "jump">, HTMLElement> & { jump: HTMLElement | null }
+type LumiParts = Record<Exclude<LumiPart, "fading" | "glow" | "jump">, HTMLElement> & { glow: HTMLElement | null, jump: HTMLElement | null }
 
 const LIGHT_MS = 360
 
@@ -113,7 +113,7 @@ const queryLumiPart = (board: HTMLElement, part: LumiPart): HTMLElement | null =
   board.querySelector<HTMLElement>(`[data-lumi-part="${part}"]`)
 
 /**
- * 跳ぶのに使うルミの部品（重なりの順を持つ箱・動かす箱・跳ねる箱・つぶれる箱・影・idle と jump の絵）をまとめて探す。jump の絵のほかに 1 つでも無ければ null
+ * 跳ぶのに使うルミの部品（重なりの順を持つ箱・動かす箱・跳ねる箱・つぶれる箱・影・idle と jump の絵・床の光の輪）をまとめて探す。jump の絵と光の輪のほかに 1 つでも無ければ null
  */
 const queryLumiParts = (board: HTMLElement): LumiParts | null => {
   const hop = queryLumiPart(board, "hop")
@@ -123,7 +123,7 @@ const queryLumiParts = (board: HTMLElement): LumiParts | null => {
   const shadow = queryLumiPart(board, "shadow")
   const squash = queryLumiPart(board, "squash")
   if (!hop || !idle || !layer || !mover || !shadow || !squash) return null
-  return { hop, idle, jump: queryLumiPart(board, "jump"), layer, mover, shadow, squash }
+  return { glow: queryLumiPart(board, "glow"), hop, idle, jump: queryLumiPart(board, "jump"), layer, mover, shadow, squash }
 }
 
 /**
@@ -369,7 +369,7 @@ export const scrollWindowTo = async ({ isInstant, top }: { isInstant: boolean, t
 }
 
 /**
- * ルミを step の元のマスから次のマスへ跳ばす 1 歩を動かし、踏み切り・着地・終わりで callbacks を呼ぶ。960ms の 1 つの時計で、ルミの部品と、160ms 遅れのマスの塗り・光の輪・点線を同時に動かし、
+ * ルミを step の元のマスから次のマスへ跳ばす 1 歩を動かし、踏み切り・着地・終わりで callbacks を呼ぶ。960ms の 1 つの時計で、ルミの部品（床の光の輪を含む）と、160ms 遅れのマスの塗り・光の輪・点線を同時に動かし、
  * 着地では着いたマスから光の粒を飛ばし、着いたマスとルミを一緒に沈めて戻す。跳ぶ間はルミを縮めた帯より前に出す。部品が見つからなければ動かさずに callbacks だけを順に呼ぶ
  */
 export const playJumpStep = async ({
@@ -409,6 +409,10 @@ export const playJumpStep = async ({
     lumiParts.squash.animate(keyframes.squash, timing),
     lumiParts.shadow.animate(keyframes.shadow, timing),
     ...poseAnimations,
+    /**
+     * 床の光の輪は跳ねず、動かす箱と同じ時間と曲線で床を滑る
+     */
+    ...(lumiParts.glow ? [lumiParts.glow.animate(keyframes.mover, timing)] : []),
   ]
   /**
    * 踏み切り（160ms）と着地（680ms）は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない

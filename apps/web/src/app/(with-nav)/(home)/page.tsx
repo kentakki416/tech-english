@@ -129,7 +129,10 @@ export default async function HomePage() {
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    /**
+     * 横の余白は変数（--page-gutter）で決め、ボードの床の光の輪が同じ幅だけはみ出して、画面の端で切れるようにする
+     */
+    <main className="mx-auto max-w-6xl px-(--page-gutter) py-6 [--page-gutter:--spacing(4)] sm:py-10 sm:[--page-gutter:--spacing(6)]">
       <h1 className="sr-only">ホーム</h1>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         {/**
