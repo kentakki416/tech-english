@@ -4,24 +4,21 @@ import { authGoogleRequestSchema, authGoogleResponseSchema } from "@repo/api-sch
 import { logger } from "@repo/logger"
 
 import { IGoogleOAuthClient } from "../../client/google-oauth"
-import { generateAccessToken, generateRefreshToken } from "../../lib/jwt"
+import { userTokenGenerators } from "../../lib/jwt"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
-import {
-  AuthAccountRepository,
-  RefreshTokenRepository,
-  type TransactionRunner,
-  UserRepository,
-} from "../../repository"
+import { AuthAccountRepository, RefreshTokenRepository, type TransactionRunner, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class AuthGoogleController {
   constructor(
-    private _authAccountRepository: AuthAccountRepository,
-    private _userRepository: UserRepository,
-    private _refreshTokenRepository: RefreshTokenRepository,
-    private _transactionRunner: TransactionRunner,
-    private _googleOAuthClient: IGoogleOAuthClient
+    private _repo: {
+      authAccountRepository: AuthAccountRepository
+      refreshTokenRepository: RefreshTokenRepository
+      transactionRunner: TransactionRunner
+      userRepository: UserRepository
+    },
+    private _deps: { googleOAuthClient: IGoogleOAuthClient },
   ) {}
 
   /**
@@ -34,14 +31,8 @@ export class AuthGoogleController {
 
     const result = await service.auth.authenticateWithGoogle(
       { code, redirectUri },
-      {
-        authAccountRepository: this._authAccountRepository,
-        refreshTokenRepository: this._refreshTokenRepository,
-        transactionRunner: this._transactionRunner,
-        userRepository: this._userRepository,
-      },
-      this._googleOAuthClient,
-      { generateAccessToken, generateRefreshToken }
+      this._repo,
+      { ...this._deps, tokenGenerators: userTokenGenerators },
     )
 
     if (!result.ok) {

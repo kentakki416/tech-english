@@ -27,7 +27,12 @@ const adminRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis,
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  auth: { google: new AdminAuthGoogleController(adminRepository, adminRefreshTokenRepository, mockGoogleOAuthClient) },
+  auth: {
+    google: new AdminAuthGoogleController(
+      { adminRepository, refreshTokenRepository: adminRefreshTokenRepository },
+      { googleOAuthClient: mockGoogleOAuthClient },
+    ),
+  },
 }))
 attachUnhandledExceptionHandler(app)
 

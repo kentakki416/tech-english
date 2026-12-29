@@ -73,6 +73,8 @@ const mockTokenGenerators = {
   generateRefreshToken: vi.fn((_userId: number) => ({ jti: "uuid-1", token: "refresh.jwt" })),
 }
 
+const mockDeps = { gitHubOAuthClient: mockGitHubOAuthClient, tokenGenerators: mockTokenGenerators }
+
 const INPUT = {
   code: "auth-code",
   codeVerifier: "v".repeat(43),
@@ -132,7 +134,7 @@ describe("authenticateWithGitHub", () => {
       mockFindByProvider.mockResolvedValue(buildAuthAccount(existingUser))
       mockUpdateProfile.mockResolvedValue(updatedUser)
 
-      const result = await authenticateWithGitHub(INPUT, mockRepository, mockGitHubOAuthClient, mockTokenGenerators)
+      const result = await authenticateWithGitHub(INPUT, mockRepository, mockDeps)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -165,7 +167,7 @@ describe("authenticateWithGitHub", () => {
       mockFindByProvider.mockResolvedValue(buildAuthAccount(existingUser))
       mockUpdateProfile.mockResolvedValue(buildUser({ name: "octocat" }))
 
-      const result = await authenticateWithGitHub(INPUT, mockRepository, mockGitHubOAuthClient, mockTokenGenerators)
+      const result = await authenticateWithGitHub(INPUT, mockRepository, mockDeps)
 
       expect(result.ok).toBe(true)
       expect(mockUpdateProfile).toHaveBeenCalledWith(existingUser.id, {
@@ -182,7 +184,7 @@ describe("authenticateWithGitHub", () => {
       mockUserCreate.mockResolvedValue(newUser)
       mockAuthAccountCreate.mockResolvedValue(undefined)
 
-      const result = await authenticateWithGitHub(INPUT, mockRepository, mockGitHubOAuthClient, mockTokenGenerators)
+      const result = await authenticateWithGitHub(INPUT, mockRepository, mockDeps)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -228,7 +230,7 @@ describe("authenticateWithGitHub", () => {
       mockUserCreate.mockResolvedValue(newUser)
       mockAuthAccountCreate.mockResolvedValue(undefined)
 
-      const result = await authenticateWithGitHub(INPUT, mockRepository, mockGitHubOAuthClient, mockTokenGenerators)
+      const result = await authenticateWithGitHub(INPUT, mockRepository, mockDeps)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -261,8 +263,7 @@ describe("authenticateWithGitHub", () => {
       const result = await authenticateWithGitHub(
         { ...INPUT, timezone: undefined },
         mockRepository,
-        mockGitHubOAuthClient,
-        mockTokenGenerators,
+        mockDeps,
       )
 
       expect(result.ok).toBe(true)
@@ -283,7 +284,7 @@ describe("authenticateWithGitHub", () => {
     it("getUserInfo が null の場合、401 UNAUTHORIZED を返し Repository とトークン保存は呼ばない", async () => {
       mockGetUserInfo.mockResolvedValue(null)
 
-      const result = await authenticateWithGitHub(INPUT, mockRepository, mockGitHubOAuthClient, mockTokenGenerators)
+      const result = await authenticateWithGitHub(INPUT, mockRepository, mockDeps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -303,7 +304,7 @@ describe("authenticateWithGitHub", () => {
       mockGetUserInfo.mockRejectedValue(new Error("network"))
 
       await expect(
-        authenticateWithGitHub(INPUT, mockRepository, mockGitHubOAuthClient, mockTokenGenerators),
+        authenticateWithGitHub(INPUT, mockRepository, mockDeps),
       ).rejects.toThrow()
       expect(mockFindByProvider).not.toHaveBeenCalled()
       expect(mockRefreshTokenSave).not.toHaveBeenCalled()

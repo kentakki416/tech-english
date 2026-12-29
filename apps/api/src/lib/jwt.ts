@@ -43,6 +43,8 @@ export const generateRefreshToken = (userId: number): { jti: string; token: stri
   return { jti, token }
 }
 
+export const userTokenGenerators = { generateAccessToken, generateRefreshToken }
+
 /**
  * 一般ユーザーの access token の署名と期限を検証して payload を返す。検証できなければ null を返す。payload の形は確かめない
  */

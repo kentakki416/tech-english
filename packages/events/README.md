@@ -64,20 +64,18 @@ web / mobile から `POST /api/events` で送るイベントは、同じファ�
 service 層は `EventTracker` を deps で受け取り、**操作が成功したときだけ**記録する。失敗も記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
 
 ```ts
-/** apps/api/src/service/learning-path-service.ts */
 export const acknowledgePathCelebrations = async (
-  userId: number,
-  tileKeys: string[],
+  input: { tileKeys: string[]; userId: number },
   repo: { learningPathRepository: LearningPathRepository },
   deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<LearningPathCompletion[]>> => {
-  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(userId, [...new Set(tileKeys)], deps.now)
+  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(input.userId, [...new Set(input.tileKeys)], deps.now)
   /** 記録が成功したあとで送出する。await しない */
   deps.eventTracker.trackAll(celebratedCompletions.map((completion) => ({
     name: "path_celebration_viewed",
     properties: { tile_key: completion.tileKey },
     source: "api",
-    userId,
+    userId: input.userId,
   })))
   return ok(celebratedCompletions)
 }

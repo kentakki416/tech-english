@@ -49,6 +49,7 @@ const googleUser: GoogleUserInfo = {
 }
 
 const repo = { adminRepository: mockAdminRepository, refreshTokenRepository: mockRefreshTokenRepository }
+const deps = { googleOAuthClient: mockGoogleOAuthClient, tokenGenerators: mockGenerators }
 const input = { code: "code", redirectUri: "http://localhost:3030/api/auth/callback/google" }
 
 describe("authenticateAdminWithGoogle", () => {
@@ -63,7 +64,7 @@ describe("authenticateAdminWithGoogle", () => {
       const signedIn = { ...admin, lastSignedInAt: new Date(), name: "Admin From Google" }
       mockRecordSignIn.mockResolvedValue(signedIn)
 
-      const result = await authenticateAdminWithGoogle(input, repo, mockGoogleOAuthClient, mockGenerators)
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
 
       expect(result).toEqual({
         ok: true,
@@ -85,7 +86,7 @@ describe("authenticateAdminWithGoogle", () => {
     it("Google で email が未確認なら 403 で、admins を引かずトークンも発行しない", async () => {
       mockGetUserInfo.mockResolvedValue({ ...googleUser, emailVerified: false })
 
-      const result = await authenticateAdminWithGoogle(input, repo, mockGoogleOAuthClient, mockGenerators)
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(403)
@@ -98,7 +99,7 @@ describe("authenticateAdminWithGoogle", () => {
       mockGetUserInfo.mockResolvedValue(googleUser)
       mockFindByEmail.mockResolvedValue(null)
 
-      const result = await authenticateAdminWithGoogle(input, repo, mockGoogleOAuthClient, mockGenerators)
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(403)
