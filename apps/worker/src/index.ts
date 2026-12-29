@@ -25,7 +25,7 @@ const startWorkers = (): void => {
     url: env.DATABASE_URL,
   })
   /**
-   * BullMQ Worker は `maxRetriesPerRequest: null` の Redis 接続が必須 (BullMQ 5.x 要件)
+   * BullMQ の Worker は `maxRetriesPerRequest: null` の Redis 接続が必須
    */
   const redis = createRedisClient({
     onError: (error) => {
@@ -57,23 +57,23 @@ const startWorkers = (): void => {
   }
 
   const consumers = [
-    startCollectSourceWorker({
-      githubToken: env.GITHUB_CONTENT_TOKEN,
-      limits: { maxDocuments: env.COLLECT_MAX_DOCUMENTS_PER_SOURCE, maxPassages: env.COLLECT_MAX_PASSAGES_PER_RUN },
-      loadCollectionRuntime: createCollectionRuntimeLoader({
-        contactUrl: env.COLLECT_WEB_CONTACT_URL,
-        db,
-        token: env.GITHUB_CONTENT_TOKEN,
-      }),
-      now: () => new Date(),
-      redis,
-      sourceCollectionRunRepository,
-    }),
-    startTrackEventWorker({
-      concurrency: env.WORKER_CONCURRENCY,
-      eventRepository,
-      redis,
-    }),
+    startCollectSourceWorker(
+      { sourceCollectionRunRepository },
+      {
+        loadCollectionRuntime: createCollectionRuntimeLoader({
+          contactUrl: env.COLLECT_WEB_CONTACT_URL,
+          db,
+          token: env.GITHUB_CONTENT_TOKEN,
+        }),
+        now: () => new Date(),
+        redis,
+      },
+      {
+        githubToken: env.GITHUB_CONTENT_TOKEN,
+        limits: { maxDocuments: env.COLLECT_MAX_DOCUMENTS_PER_SOURCE, maxPassages: env.COLLECT_MAX_PASSAGES_PER_RUN },
+      },
+    ),
+    startTrackEventWorker({ eventRepository }, { redis }, { concurrency: env.WORKER_CONCURRENCY }),
   ]
 
   setupGracefulShutdown({ consumers, dataWarehouse, db, redis })

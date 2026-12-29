@@ -77,7 +77,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 
 ### ESM 専用の依存（require(esm)）
 
-`@repo/passage-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:20-slim`。詳細は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md#node-のバージョン)）。
+`@repo/passage-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:26-slim`。詳細は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md#node-のバージョン)）。
 
 - ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist/service/collection/collect-source-by-id')"`
 
@@ -104,7 +104,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 
 ### データウェアハウスを持たない環境
 
-`DATA_WAREHOUSE_TYPE=none` にすると `NoopDataWarehouse` が DI され、行動イベントの
+`DATA_WAREHOUSE_TYPE=none` にすると何も書き込まない実装が DI され、行動イベントの
 insert がスキップされる（ジョブは成功扱いで completed になる）。AWS では Terraform の
 `enable_data_warehouse = false` の環境（既定は dev / min）がこの設定になる。分析価値の無い環境の
 ために ClickHouse を持たないための逃げ道。
