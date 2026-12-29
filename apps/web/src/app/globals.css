@@ -226,7 +226,7 @@
   /**
    * 読解の設問を、次のまだの設問へ送ったときの中身の出方。ずらす向きと量は置く側が --question-enter-x で決める
    */
-  --animate-question-enter: question-enter 200ms var(--ease-out-soft) both;
+  --animate-question-enter: question-enter 240ms var(--ease-out-soft) both;
   /**
    * 読解の全問に答えたときに「提出する」が 1 回はねる動きと、周りの光が灯る動き。光は消さずに残し、動きを減らす設定では灯った形で出す
    */

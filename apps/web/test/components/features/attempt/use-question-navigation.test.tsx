@@ -64,28 +64,46 @@ describe("useQuestionNavigation", () => {
       expect(result.current.currentIndex).toBe(0)
       expect(result.current.advanceDirection).toBeNull()
     })
+
+    it("送る待ちの間に同じ選択肢をもう一度選んでも、待ちを残し、最初に選んでから 450ms 後に送る", () => {
+      const { result } = renderNavigation()
+
+      act(() => result.current.advanceAfterAnswer(11, 0, {}))
+      act(() => vi.advanceTimersByTime(200))
+      act(() => result.current.advanceAfterAnswer(11, 0, { 11: 0 }))
+      act(() => vi.advanceTimersByTime(250))
+
+      expect(result.current.currentIndex).toBe(1)
+      expect(result.current.advanceDirection).toBe("forward")
+    })
+
+    it("送る待ちの間に別の選択肢へ選び直すと、選び直してから 450ms 後に送る", () => {
+      const { result } = renderNavigation()
+
+      act(() => result.current.advanceAfterAnswer(11, 0, {}))
+      act(() => vi.advanceTimersByTime(200))
+      act(() => result.current.advanceAfterAnswer(11, 1, { 11: 0 }))
+      act(() => vi.advanceTimersByTime(449))
+      expect(result.current.currentIndex).toBe(0)
+
+      act(() => vi.advanceTimersByTime(1))
+      expect(result.current.currentIndex).toBe(1)
+      expect(result.current.advanceDirection).toBe("forward")
+    })
   })
 
   describe("異常系", () => {
-    it("選び直したときは送らない", () => {
+    it("送った後に戻って選び直したときは送らない", () => {
       const { result } = renderNavigation()
+      act(() => result.current.advanceAfterAnswer(11, 0, {}))
+      act(() => vi.advanceTimersByTime(450))
+      act(() => result.current.moveQuestion(0))
 
       act(() => result.current.advanceAfterAnswer(11, 1, { 11: 0 }))
       act(() => vi.advanceTimersByTime(450))
 
       expect(result.current.currentIndex).toBe(0)
       expect(result.current.advanceDirection).toBeNull()
-    })
-
-    it("送る待ちの間に選び直すと、送る待ちを取り消す", () => {
-      const { result } = renderNavigation()
-
-      act(() => result.current.advanceAfterAnswer(11, 0, {}))
-      act(() => vi.advanceTimersByTime(200))
-      act(() => result.current.advanceAfterAnswer(11, 1, { 11: 0 }))
-      act(() => vi.advanceTimersByTime(450))
-
-      expect(result.current.currentIndex).toBe(0)
     })
 
     it("送る待ちの間に別の設問へ移ると、送らない", () => {
