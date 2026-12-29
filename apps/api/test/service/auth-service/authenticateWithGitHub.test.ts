@@ -1,4 +1,5 @@
 import { User } from "@repo/domain"
+import { FakeEventTracker } from "@repo/events"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import {
@@ -73,7 +74,9 @@ const mockTokenGenerators = {
   generateRefreshToken: vi.fn((_userId: number) => ({ jti: "uuid-1", token: "refresh.jwt" })),
 }
 
-const mockDeps = { gitHubOAuthClient: mockGitHubOAuthClient, tokenGenerators: mockTokenGenerators }
+const eventTracker = new FakeEventTracker()
+
+const mockDeps = { eventTracker, gitHubOAuthClient: mockGitHubOAuthClient, tokenGenerators: mockTokenGenerators }
 
 const INPUT = {
   code: "auth-code",
@@ -124,10 +127,11 @@ const buildAuthAccount = (user: User): AuthAccountWithUser => ({
 describe("authenticateWithGitHub", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    eventTracker.inputs.length = 0
   })
 
   describe("正常系", () => {
-    it("既存アカウントの場合、表示名とアイコンを最新化し isNewUser=false で Token を発行する", async () => {
+    it("既存アカウントの場合、表示名とアイコンを最新化し isNewUser=false で Token を発行し、provider=github の user_logged_in を 1 回送る", async () => {
       const existingUser = buildUser({ avatarUrl: "https://example.com/old.png", name: "Old Name" })
       const updatedUser = buildUser()
       mockGetUserInfo.mockResolvedValue(buildGitHubUser())
@@ -159,6 +163,9 @@ describe("authenticateWithGitHub", () => {
       expect(mockUserCreate).not.toHaveBeenCalled()
       expect(mockAuthAccountCreate).not.toHaveBeenCalled()
       expect(mockRefreshTokenSave).toHaveBeenCalledWith("uuid-1", updatedUser.id, expect.any(Number))
+      expect(eventTracker.inputs).toEqual([
+        { name: "user_logged_in", properties: { provider: "github" }, source: "api", userId: updatedUser.id },
+      ])
     })
 
     it("GitHub の name が null の場合、login を表示名にする", async () => {
@@ -176,7 +183,7 @@ describe("authenticateWithGitHub", () => {
       })
     })
 
-    it("新規の場合、tx 内で email / timezone 付きの User と provider=github の AuthAccount を作成する", async () => {
+    it("新規の場合、tx 内で email / timezone 付きの User と provider=github の AuthAccount を作成し、provider=github の user_logged_in を 1 回送る", async () => {
       const newUser = buildUser({ id: 2, timezone: "America/New_York" })
       mockGetUserInfo.mockResolvedValue(buildGitHubUser())
       mockFindByProvider.mockResolvedValue(null)
@@ -219,6 +226,9 @@ describe("authenticateWithGitHub", () => {
       )
       expect(mockUpdateProfile).not.toHaveBeenCalled()
       expect(mockRefreshTokenSave).toHaveBeenCalledWith("uuid-1", 2, expect.any(Number))
+      expect(eventTracker.inputs).toEqual([
+        { name: "user_logged_in", properties: { provider: "github" }, source: "api", userId: 2 },
+      ])
     })
 
     it("新規でメールが別ユーザーと一致する場合、email を持たないユーザーを作り既存ユーザーには触れない", async () => {
@@ -281,7 +291,7 @@ describe("authenticateWithGitHub", () => {
   })
 
   describe("異常系", () => {
-    it("getUserInfo が null の場合、401 UNAUTHORIZED を返し Repository とトークン保存は呼ばない", async () => {
+    it("getUserInfo が null の場合、401 UNAUTHORIZED を返し Repository とトークン保存は呼ばず、user_logged_in を送らない", async () => {
       mockGetUserInfo.mockResolvedValue(null)
 
       const result = await authenticateWithGitHub(INPUT, mockRepository, mockDeps)
@@ -298,9 +308,10 @@ describe("authenticateWithGitHub", () => {
       expect(mockAuthAccountCreate).not.toHaveBeenCalled()
       expect(mockTokenGenerators.generateAccessToken).not.toHaveBeenCalled()
       expect(mockRefreshTokenSave).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toHaveLength(0)
     })
 
-    it("getUserInfo が throw した場合、そのまま reject する", async () => {
+    it("getUserInfo が throw した場合、そのまま reject し、user_logged_in を送らない", async () => {
       mockGetUserInfo.mockRejectedValue(new Error("network"))
 
       await expect(
@@ -308,6 +319,33 @@ describe("authenticateWithGitHub", () => {
       ).rejects.toThrow()
       expect(mockFindByProvider).not.toHaveBeenCalled()
       expect(mockRefreshTokenSave).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
+
+    it("既存アカウントで refresh token の保存が失敗した場合、そのまま reject し、user_logged_in を送らない", async () => {
+      mockGetUserInfo.mockResolvedValue(buildGitHubUser())
+      mockFindByProvider.mockResolvedValue(buildAuthAccount(buildUser()))
+      mockUpdateProfile.mockResolvedValue(buildUser())
+      mockRefreshTokenSave.mockRejectedValueOnce(new Error("redis down"))
+
+      await expect(
+        authenticateWithGitHub(INPUT, mockRepository, mockDeps),
+      ).rejects.toThrow()
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
+
+    it("新規で refresh token の保存が失敗した場合、そのまま reject し、user_logged_in を送らない", async () => {
+      mockGetUserInfo.mockResolvedValue(buildGitHubUser())
+      mockFindByProvider.mockResolvedValue(null)
+      mockFindByEmail.mockResolvedValue(null)
+      mockUserCreate.mockResolvedValue(buildUser({ id: 2 }))
+      mockAuthAccountCreate.mockResolvedValue(undefined)
+      mockRefreshTokenSave.mockRejectedValueOnce(new Error("redis down"))
+
+      await expect(
+        authenticateWithGitHub(INPUT, mockRepository, mockDeps),
+      ).rejects.toThrow()
+      expect(eventTracker.inputs).toHaveLength(0)
     })
   })
 })

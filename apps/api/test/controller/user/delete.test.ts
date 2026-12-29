@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { and, authAccounts, eq, stripeCustomers, userPlanChanges, users } from "@repo/db"
+import { NoopEventTracker } from "@repo/events"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import { AuthGitHubController } from "../../../src/controller/auth/github"
@@ -44,7 +45,7 @@ const app = createTestApp()
 app.use("/api/auth", authRouter({
   github: new AuthGitHubController(
     { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
-    { gitHubOAuthClient: mockGitHubOAuthClient },
+    { eventTracker: new NoopEventTracker(), gitHubOAuthClient: mockGitHubOAuthClient },
   ),
   refresh: new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository }),
 }))

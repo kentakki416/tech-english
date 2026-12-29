@@ -169,7 +169,7 @@ describe("POST /api/events", () => {
       expect(eventTracker.inputs).toHaveLength(0)
     })
 
-    it.each(["path_tile_completed", "streak_rescue_used"])("server が確かめてから記録するイベント名（%s）の場合 400 を返す", async (name) => {
+    it.each(["path_tile_completed", "streak_rescue_used", "user_logged_in"])("server が記録するイベント名（%s）の場合 400 を返す", async (name) => {
       const { token } = await createTestUser()
 
       const res = await request(app)
