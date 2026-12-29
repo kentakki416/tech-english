@@ -11,7 +11,7 @@ import * as service from "../../service"
 import { convertInProgressAttemptListToResponse } from "./mapper"
 
 export class AttemptInProgressListController {
-  constructor(private _readingAttemptRepository: ReadingAttemptRepository) {}
+  constructor(private _repo: { readingAttemptRepository: ReadingAttemptRepository }) {}
 
   /**
    * 自分の期限内の挑戦中の一覧を、問題の題名・設問の数・期限と合わせて返す
@@ -19,7 +19,7 @@ export class AttemptInProgressListController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.attempt.listInProgressAttempts(
       { now: new Date(), userId: req.userId! },
-      { readingAttemptRepository: this._readingAttemptRepository },
+      this._repo,
     )
 
     if (!result.ok) {

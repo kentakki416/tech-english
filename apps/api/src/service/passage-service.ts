@@ -28,8 +28,6 @@ import type {
 
 import { findDailyNewPassageUsage } from "./plan-service"
 
-type PassageRepo = { passageRepository: PassageRepository; readingAttemptRepository: ReadingAttemptRepository }
-
 /**
  * ユーザーが指定する絞り込み（未挑戦の絞り込みは service が userId から作る）
  */
@@ -100,7 +98,7 @@ export const getPassageList = async (
     unattemptedOnly: boolean
     userId: number
   },
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository; readingAttemptRepository: ReadingAttemptRepository },
 ): Promise<Result<PassageListView>> => {
   const cursor = input.cursor === undefined ? null : decodePassageCursor(input.cursor, input.sort)
   if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
@@ -145,7 +143,7 @@ export const getPassageList = async (
  */
 export const getRandomPassageId = async (
   input: { filter: PassageFilterInput; userId: number },
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<Result<Pick<Passage, "id"> & { isAttempted: boolean }>> => {
   const unattemptedPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: input.userId })
   if (unattemptedPassageId !== null) return ok({ id: unattemptedPassageId, isAttempted: false })
@@ -158,15 +156,13 @@ export const getRandomPassageId = async (
   return ok({ id: anyPassageId, isAttempted: true })
 }
 
-type OverviewRepo = PassageRepo & { userRepository: UserRepository; userSubscriptionRepository: UserSubscriptionRepository }
-
 /**
  * ユーザー（user）が問題（passageId）を今日新しく始めると 1 日の新しい問題の上限に当たるか（isReached）と、上限・残り・数え直す時刻（ユーザーのタイムゾーンの次の日の始まり）を返す。
  * 上限の無いプランは null
  */
 const findDailyNewPassageLimit = async (
   input: { now: Date; passageId: number; user: Pick<User, "id" | "timezone"> },
-  repo: Omit<OverviewRepo, "passageRepository" | "userRepository">,
+  repo: { readingAttemptRepository: ReadingAttemptRepository; userSubscriptionRepository: UserSubscriptionRepository },
   deps: { promoProUntil: Date | null },
 ): Promise<DailyNewPassageLimitView | null> => {
   const usage = await findDailyNewPassageUsage(input, repo, deps)
@@ -187,7 +183,12 @@ const findDailyNewPassageLimit = async (
  */
 export const getPassageOverview = async (
   input: { now: Date; passageId: number; userId: number },
-  repo: OverviewRepo,
+  repo: {
+    passageRepository: PassageRepository
+    readingAttemptRepository: ReadingAttemptRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
   deps: { promoProUntil: Date | null },
 ): Promise<Result<PassageOverviewView>> => {
   const [publishedSummary, aliveInProgressAttempt, user] = await Promise.all([
@@ -203,9 +204,10 @@ export const getPassageOverview = async (
     ? { expiresAt: calculateExpiresAt(aliveInProgressAttempt.startedAt), id: aliveInProgressAttempt.id, startedAt: aliveInProgressAttempt.startedAt }
     : null
   const limitInput = { now: input.now, passageId: input.passageId, user }
+  const limitRepo = { readingAttemptRepository: repo.readingAttemptRepository, userSubscriptionRepository: repo.userSubscriptionRepository }
 
   if (publishedSummary) {
-    const dailyNewPassageLimit = await findDailyNewPassageLimit(limitInput, repo, deps)
+    const dailyNewPassageLimit = await findDailyNewPassageLimit(limitInput, limitRepo, deps)
     return ok({
       attribution: buildAttribution(publishedSummary.source, publishedSummary.passage),
       canStart: true,
@@ -227,7 +229,7 @@ export const getPassageOverview = async (
 
   const [attemptContent, dailyNewPassageLimit] = await Promise.all([
     repo.passageRepository.findAttemptContentById(input.passageId),
-    findDailyNewPassageLimit(limitInput, repo, deps),
+    findDailyNewPassageLimit(limitInput, limitRepo, deps),
   ])
   /**
    * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある

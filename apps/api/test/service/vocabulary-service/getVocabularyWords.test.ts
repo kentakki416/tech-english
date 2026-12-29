@@ -19,8 +19,7 @@ describe("getVocabularyWords", () => {
       vocabularyRepository.findWords.mockResolvedValue(buildLearningWords(["escape hatch", "logic", "opt out of"]))
 
       const result = await getVocabularyWords(
-        USER.id,
-        { cursor: "deprecate", limit: 2, status: "learning" },
+        { cursor: "deprecate", limit: 2, status: "learning", userId: USER.id },
         { userRepository: createMockUserRepository(), vocabularyRepository },
       )
 
@@ -33,8 +32,7 @@ describe("getVocabularyWords", () => {
       vocabularyRepository.findWords.mockResolvedValue([{ card: null, encounter: buildEncounter("opt out of") }])
 
       const result = await getVocabularyWords(
-        USER.id,
-        { cursor: "deprecate", lemmaPrefix: " OpT ", limit: 2, status: "new" },
+        { cursor: "deprecate", lemmaPrefix: " OpT ", limit: 2, status: "new", userId: USER.id },
         { userRepository: createMockUserRepository(), vocabularyRepository },
       )
 
@@ -47,8 +45,7 @@ describe("getVocabularyWords", () => {
       vocabularyRepository.findWords.mockResolvedValue(buildLearningWords(["escape hatch", "logic"]))
 
       const result = await getVocabularyWords(
-        USER.id,
-        { limit: 2, status: "learning" },
+        { limit: 2, status: "learning", userId: USER.id },
         { userRepository: createMockUserRepository(), vocabularyRepository },
       )
 
@@ -63,8 +60,7 @@ describe("getVocabularyWords", () => {
       ])
 
       const result = await getVocabularyWords(
-        USER.id,
-        { limit: 20, status: "new" },
+        { limit: 20, status: "new", userId: USER.id },
         { userRepository: createMockUserRepository(), vocabularyRepository },
       )
 
@@ -88,7 +84,7 @@ describe("getVocabularyWords", () => {
       userRepository.findById.mockResolvedValue(null)
       const vocabularyRepository = createMockVocabularyRepository()
 
-      const result = await getVocabularyWords(USER.id, { limit: 20, status: "mastered" }, { userRepository, vocabularyRepository })
+      const result = await getVocabularyWords({ limit: 20, status: "mastered", userId: USER.id }, { userRepository, vocabularyRepository })
 
       expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
       expect(vocabularyRepository.findWords).not.toHaveBeenCalled()
@@ -99,7 +95,7 @@ describe("getVocabularyWords", () => {
       vocabularyRepository.findWords.mockRejectedValue(new Error("Database connection failed"))
 
       await expect(
-        getVocabularyWords(USER.id, { limit: 20, status: "mastered" }, { userRepository: createMockUserRepository(), vocabularyRepository }),
+        getVocabularyWords({ limit: 20, status: "mastered", userId: USER.id }, { userRepository: createMockUserRepository(), vocabularyRepository }),
       ).rejects.toThrow()
     })
   })

@@ -12,9 +12,8 @@ import { convertAttemptAudioToResponse } from "./mapper"
 
 export class AttemptAudioController {
   constructor(
-    private _passageAudioRepository: PassageAudioRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-    private _audioPublicUrlBase: string | null,
+    private _repo: { passageAudioRepository: PassageAudioRepository; readingAttemptRepository: ReadingAttemptRepository },
+    private _deps: { audioPublicUrlBase: string | null },
   ) {}
 
   /**
@@ -25,8 +24,8 @@ export class AttemptAudioController {
 
     const result = await service.attempt.getAttemptAudio(
       { attemptId: id, userId: req.userId! },
-      { passageAudioRepository: this._passageAudioRepository, readingAttemptRepository: this._readingAttemptRepository },
-      { audioPublicUrlBase: this._audioPublicUrlBase },
+      this._repo,
+      this._deps,
     )
 
     if (!result.ok) {

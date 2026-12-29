@@ -38,24 +38,23 @@ export const getUserById = async (
  * ユーザーのタイムゾーンを変えて、変えた後のユーザーを返す。ユーザーが居なければ 401。タイムゾーン名は検証しない
  */
 export const updateUserTimezone = async (
-  userId: number,
-  input: { timezone: string },
+  input: { timezone: string; userId: number },
   repo: { userRepository: UserRepository }
 ): Promise<Result<User>> => {
   /**
    * 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
    */
-  const user = await repo.userRepository.findById(userId)
+  const user = await repo.userRepository.findById(input.userId)
   if (!user) {
     logger.debug("UserService: User not found", {
-      userId,
+      userId: input.userId,
     })
     return err(unauthorizedError("User not found"))
   }
 
-  const updatedUser = await repo.userRepository.updateTimezone(userId, input.timezone)
+  const updatedUser = await repo.userRepository.updateTimezone(input.userId, input.timezone)
   logger.info("UserService: Timezone updated", {
-    userId,
+    userId: input.userId,
   })
   return ok(updatedUser)
 }
@@ -66,17 +65,16 @@ export const updateUserTimezone = async (
  * Stripe の呼び出しに失敗したら throw して削除しない。顧客があるのに決済をつないでいない（解約できない）環境では 503 を返して削除しない
  */
 export const deleteUser = async (
-  userId: number,
-  input: { refreshToken?: string },
+  input: { refreshToken?: string; userId: number },
   repo: {
     refreshTokenRepository: RefreshTokenRepository
     stripeCustomerRepository: StripeCustomerRepository
     transactionRunner: TransactionRunner
     userRepository: UserRepository
   },
-  verifier: RefreshVerifier,
-  deps: { stripeBillingClient: IStripeBillingClient | null },
+  deps: { refreshVerifier: RefreshVerifier; stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
+  const { userId } = input
   /**
    * 既に無いユーザーでも成功にする（二重送信・削除済みの端末から呼ばれても同じ結果になる）。
    * DB の削除を先に行う。Redis の失敗で 500 になっても、再送すれば（ユーザーは消えているので）jti の失効だけが行われる
@@ -109,7 +107,7 @@ export const deleteUser = async (
   /**
    * 他人の refresh token を消させないよう、本人のものだけ失効させる
    */
-  const refreshTokenPayload = input.refreshToken ? verifier(input.refreshToken) : null
+  const refreshTokenPayload = input.refreshToken ? deps.refreshVerifier(input.refreshToken) : null
   if (refreshTokenPayload && refreshTokenPayload.userId === userId) {
     await repo.refreshTokenRepository.delete(refreshTokenPayload.jti)
   }

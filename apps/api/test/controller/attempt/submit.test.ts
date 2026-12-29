@@ -44,15 +44,17 @@ app.use(
 app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
-    new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-    new DrizzleGrammarProgressRepository(testDb),
-    learningRecordRepository,
-    streakRescueRepository,
-    new DrizzleUserGoalRepository(testDb),
-    userRepository,
-    new DrizzleUserSubscriptionRepository(testDb),
-    new DrizzleWeeklyMissionRepository(testDb),
-    null,
+    {
+      grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+      grammarProgressRepository: new DrizzleGrammarProgressRepository(testDb),
+      learningRecordRepository,
+      streakRescueRepository,
+      userGoalRepository: new DrizzleUserGoalRepository(testDb),
+      userRepository,
+      userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      weeklyMissionRepository: new DrizzleWeeklyMissionRepository(testDb),
+    },
+    { promoProUntil: null },
   ) }),
 )
 attachUnhandledExceptionHandler(app)

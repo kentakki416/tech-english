@@ -13,7 +13,10 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
+app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(
+  { learningPathRepository: new DrizzleLearningPathRepository(testDb) },
+  { eventTracker: new NoopEventTracker() },
+) }))
 attachUnhandledExceptionHandler(app)
 
 /**

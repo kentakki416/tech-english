@@ -12,9 +12,11 @@ import { convertUserCalendarToResponse } from "./learning-record-mapper"
 
 export class UserCalendarController {
   constructor(
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userGoalRepository: UserGoalRepository,
-    private _userRepository: UserRepository,
+    private _repo: {
+      learningRecordRepository: LearningRecordRepository
+      userGoalRepository: UserGoalRepository
+      userRepository: UserRepository
+    },
   ) {}
 
   /**
@@ -24,13 +26,8 @@ export class UserCalendarController {
     const query = parseRequest(getUserCalendarQueryStringSchema, req.query)
 
     const result = await service.learningRecord.getUserCalendar(
-      req.userId!,
-      { from: query.from, to: query.to },
-      {
-        learningRecordRepository: this._learningRecordRepository,
-        userGoalRepository: this._userGoalRepository,
-        userRepository: this._userRepository,
-      },
+      { from: query.from, to: query.to, userId: req.userId! },
+      this._repo,
       { now: new Date() },
     )
 

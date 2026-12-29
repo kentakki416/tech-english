@@ -66,12 +66,6 @@ import type {
 import { recordStreakRescue, recordWeeklyMission } from "./learning-activity-service"
 import { findDailyNewPassageUsage } from "./plan-service"
 
-type AttemptRepo = {
-  passageRepository: PassageRepository
-  readingAttemptRepository: ReadingAttemptRepository
-  userRepository: UserRepository
-}
-
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
 
 /**
@@ -410,16 +404,15 @@ const buildSubmittedView = (
  * 挑戦の回答と調べた単語を読み、提出済みの挑戦の結果画面に返す内容を作る
  */
 const loadSubmittedView = async (
-  attempt: ReadingAttempt,
-  content: AttemptContent,
-  readingAttemptRepository: ReadingAttemptRepository,
+  input: { attempt: ReadingAttempt; content: AttemptContent },
+  repo: { readingAttemptRepository: ReadingAttemptRepository },
   options?: ReadOptions,
 ): Promise<SubmittedAttemptView> => {
   const [answers, lookups] = await Promise.all([
-    readingAttemptRepository.findAnswersByAttemptId(attempt.id, options),
-    readingAttemptRepository.findWordLookupsWithMeaning(attempt.id, options),
+    repo.readingAttemptRepository.findAnswersByAttemptId(input.attempt.id, options),
+    repo.readingAttemptRepository.findWordLookupsWithMeaning(input.attempt.id, options),
   ])
-  return buildSubmittedView(attempt, content, answers, lookups)
+  return buildSubmittedView(input.attempt, input.content, answers, lookups)
 }
 
 /**
@@ -468,13 +461,18 @@ export const listInProgressAttempts = async (
  */
 export const startAttempt = async (
   input: { now: Date; passageId: number; userId: number },
-  repo: AttemptRepo & { userSubscriptionRepository: UserSubscriptionRepository },
+  repo: {
+    passageRepository: PassageRepository
+    readingAttemptRepository: ReadingAttemptRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
   deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<{ isCreated: boolean; view: InProgressAttemptView }>> => {
   /**
    * 1 日の上限を数える今日もユーザーのタイムゾーンで決めるので、学習の記録の日付と同じく primary から読む
    */
-  const user = await findUserForStudyDate(input.userId, repo)
+  const user = await findUserForStudyDate(input.userId, { userRepository: repo.userRepository })
   /**
    * 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
    */
@@ -513,7 +511,7 @@ export const startAttempt = async (
    */
   const usage = await findDailyNewPassageUsage(
     { now: input.now, passageId: input.passageId, user },
-    repo,
+    { readingAttemptRepository: repo.readingAttemptRepository, userSubscriptionRepository: repo.userSubscriptionRepository },
     { promoProUntil: deps.promoProUntil },
     PRIMARY_READ,
   )
@@ -564,7 +562,7 @@ export const startAttempt = async (
  */
 export const getAttempt = async (
   input: { attemptId: number; now: Date; userId: number },
-  repo: Omit<AttemptRepo, "userRepository">,
+  repo: { passageRepository: PassageRepository; readingAttemptRepository: ReadingAttemptRepository },
 ): Promise<Result<AttemptView>> => {
   await repo.readingAttemptRepository.expireStale(input.userId, calculateAliveSince(input.now))
 
@@ -587,7 +585,7 @@ export const getAttempt = async (
     /**
      * 挑戦を primary から読んだので、回答・調べた単語も primary から読む（提出の直後は read replica にまだ届いていないことがある）
      */
-    return ok(await loadSubmittedView(attempt, content, repo.readingAttemptRepository, PRIMARY_READ))
+    return ok(await loadSubmittedView({ attempt, content }, { readingAttemptRepository: repo.readingAttemptRepository }, PRIMARY_READ))
   }
   /**
    * expireStale と同じ now で判定するので in_progress のまま読めるのは期限内のはずだが、念のため開始時刻でも期限を判定する
@@ -656,13 +654,16 @@ export const submitAttempt = async (
     userId: number
     wordLookups: WordLookupInput[]
   },
-  repo: AttemptRepo & {
+  repo: {
     grammarContentRepository: GrammarContentRepository
     grammarProgressRepository: GrammarProgressRepository
     learningRecordRepository: LearningRecordRepository
+    passageRepository: PassageRepository
+    readingAttemptRepository: ReadingAttemptRepository
     streakRescueRepository: StreakRescueRepository
     transactionRunner: TransactionRunner
     userGoalRepository: UserGoalRepository
+    userRepository: UserRepository
     userSubscriptionRepository: UserSubscriptionRepository
     weeklyMissionRepository: WeeklyMissionRepository
   },
@@ -671,7 +672,7 @@ export const submitAttempt = async (
   /**
    * 削除済みユーザーの access token が残っている場合
    */
-  const user = await findUserForStudyDate(input.userId, repo)
+  const user = await findUserForStudyDate(input.userId, { userRepository: repo.userRepository })
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))
@@ -697,7 +698,7 @@ export const submitAttempt = async (
    */
   if (attempt.status === "submitted") {
     logger.debug("AttemptService: Attempt is already submitted", { attemptId: attempt.id })
-    return ok(await loadSubmittedView(attempt, content, repo.readingAttemptRepository, PRIMARY_READ))
+    return ok(await loadSubmittedView({ attempt, content }, { readingAttemptRepository: repo.readingAttemptRepository }, PRIMARY_READ))
   }
   if (attempt.status === "expired") {
     logger.debug("AttemptService: Attempt is expired", { attemptId: attempt.id })
@@ -775,15 +776,28 @@ export const submitAttempt = async (
       })),
       tx,
     )
-    const rescue = await recordStreakRescue(repo, { today: studyDate, tx, userId: input.userId })
-    const weeklyMission = await recordWeeklyMission(repo, {
-      activity: { attemptId: attempt.id, kind: "reading_submission" },
-      now: input.now,
-      promoProUntil: deps.promoProUntil,
-      today: studyDate,
-      tx,
-      userId: input.userId,
-    })
+    const rescue = await recordStreakRescue(
+      { today: studyDate, tx, userId: input.userId },
+      {
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userRepository: repo.userRepository,
+      },
+    )
+    const weeklyMission = await recordWeeklyMission(
+      { activity: { attemptId: attempt.id, kind: "reading_submission" }, now: input.now, today: studyDate, tx, userId: input.userId },
+      {
+        grammarContentRepository: repo.grammarContentRepository,
+        grammarProgressRepository: repo.grammarProgressRepository,
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userGoalRepository: repo.userGoalRepository,
+        userRepository: repo.userRepository,
+        userSubscriptionRepository: repo.userSubscriptionRepository,
+        weeklyMissionRepository: repo.weeklyMissionRepository,
+      },
+      { promoProUntil: deps.promoProUntil },
+    )
     return { events: [...rescue.events, ...weeklyMission.events], marked }
   })
 
@@ -791,7 +805,11 @@ export const submitAttempt = async (
     const latestAttempt = await repo.readingAttemptRepository.findByIdForUser(attempt.id, input.userId, PRIMARY_READ)
     if (latestAttempt?.status === "submitted") {
       logger.debug("AttemptService: Attempt was submitted concurrently", { attemptId: attempt.id })
-      return ok(await loadSubmittedView(latestAttempt, content, repo.readingAttemptRepository, PRIMARY_READ))
+      return ok(await loadSubmittedView(
+        { attempt: latestAttempt, content },
+        { readingAttemptRepository: repo.readingAttemptRepository },
+        PRIMARY_READ,
+      ))
     }
     /**
      * 提出の間に期限切れにされた（アカウントごと削除されたなら 404）
@@ -807,7 +825,11 @@ export const submitAttempt = async (
     elapsedSeconds: submitResult.marked.elapsedSeconds,
     userId: input.userId,
   })
-  return ok(await loadSubmittedView(submitResult.marked, content, repo.readingAttemptRepository, PRIMARY_READ))
+  return ok(await loadSubmittedView(
+    { attempt: submitResult.marked, content },
+    { readingAttemptRepository: repo.readingAttemptRepository },
+    PRIMARY_READ,
+  ))
 }
 
 /**

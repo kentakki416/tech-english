@@ -56,16 +56,6 @@ export type LearningProgress = {
   xpWeeks: WeeklyXp[]
 }
 
-type LearningProgressRepo = {
-  grammarContentRepository: GrammarContentRepository
-  grammarProgressRepository: GrammarProgressRepository
-  learningRecordRepository: LearningRecordRepository
-  userGoalRepository: UserGoalRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-  vocabularyRepository: VocabularyRepository
-}
-
 /**
  * ユーザーを引いて返す。無ければ 401
  */
@@ -84,10 +74,18 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
  */
 export const getLearningProgress = async (
   userId: number,
-  repo: LearningProgressRepo,
+  repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
+    learningRecordRepository: LearningRecordRepository
+    userGoalRepository: UserGoalRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    vocabularyRepository: VocabularyRepository
+  },
   deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<LearningProgress>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const user = userResult.value
 
@@ -101,7 +99,7 @@ export const getLearningProgress = async (
     repo.learningRecordRepository.findPathCompletions(userId),
     repo.grammarContentRepository.getCatalog(),
     repo.userGoalRepository.findByUserId(userId),
-    findCurrentPlan(userId, repo, deps),
+    findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const pathProgress = resolveLearningPathProgress({
     completions: pathCompletions,

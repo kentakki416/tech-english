@@ -14,7 +14,9 @@ const app = createTestApp()
 
 app.use(
   "/api/vocabulary",
-  vocabularyRouter({ words: new VocabularyWordsController(new DrizzleUserRepository(testDb), new DrizzleVocabularyRepository(testDb)) }),
+  vocabularyRouter({ words: new VocabularyWordsController(
+    { userRepository: new DrizzleUserRepository(testDb), vocabularyRepository: new DrizzleVocabularyRepository(testDb) },
+  ) }),
 )
 attachUnhandledExceptionHandler(app)
 

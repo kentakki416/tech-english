@@ -25,15 +25,16 @@ import { convertGrammarAnswerFromRequest, convertGrammarAnswerResultToResponse, 
 
 export class GrammarAnswerController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _streakRescueRepository: StreakRescueRepository,
-    private _transactionRunner: TransactionRunner,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _eventTracker: EventTracker,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      learningRecordRepository: LearningRecordRepository
+      streakRescueRepository: StreakRescueRepository
+      transactionRunner: TransactionRunner
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { eventTracker: EventTracker; promoProUntil: Date | null },
   ) {}
 
   /**
@@ -45,16 +46,16 @@ export class GrammarAnswerController {
     const body = parseRequest(answerGrammarExerciseRequestSchema, req.body)
 
     const result = await service.grammarProgress.answerGrammarExercise(
-      req.userId!,
-      params.section_key,
       {
         activeSeconds: body.active_seconds,
         answer: convertGrammarAnswerFromRequest(body.answer),
         clientActivityId: body.client_activity_id,
         exerciseKey: body.exercise_key,
+        sectionKey: params.section_key,
+        userId: req.userId!,
       },
-      this._buildAnswerRepositories(),
-      { eventTracker: this._eventTracker, now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { eventTracker: this._deps.eventTracker, now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)
@@ -65,20 +66,5 @@ export class GrammarAnswerController {
       result: convertGrammarAnswerResultToResponse(result.value),
     })
     return res.status(200).json(response)
-  }
-
-  /**
-   * 確認問題の答えの記録に使う Repository とトランザクションをまとめる
-   */
-  private _buildAnswerRepositories() {
-    return {
-      grammarContentRepository: this._grammarContentRepository,
-      grammarProgressRepository: this._grammarProgressRepository,
-      learningRecordRepository: this._learningRecordRepository,
-      streakRescueRepository: this._streakRescueRepository,
-      transactionRunner: this._transactionRunner,
-      userRepository: this._userRepository,
-      userSubscriptionRepository: this._userSubscriptionRepository,
-    }
   }
 }

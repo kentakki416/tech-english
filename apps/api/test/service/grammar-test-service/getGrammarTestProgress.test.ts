@@ -7,7 +7,7 @@ describe("getGrammarTestProgress", () => {
     it("採点が無ければ、最高点 null・今の問題の数・不合格・最後の採点 null・0 回", async () => {
       const repo = createGrammarTestRepo()
 
-      const result = await getGrammarTestProgress(USER.id, "alpha", repo)
+      const result = await getGrammarTestProgress({ chapterKey: "alpha", userId: USER.id }, repo)
 
       expect(repo.grammarProgressRepository.findTestSubmissions).toHaveBeenCalledWith(USER.id, "alpha.test", { fromPrimary: true })
       expect(result).toEqual({
@@ -21,7 +21,7 @@ describe("getGrammarTestProgress", () => {
       const last = buildTestSubmission(3, 1, { exerciseCount: 4 })
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2), buildTestSubmission(2, 3), last])
 
-      const result = await getGrammarTestProgress(USER.id, "alpha", repo)
+      const result = await getGrammarTestProgress({ chapterKey: "alpha", userId: USER.id }, repo)
 
       expect(result).toEqual({
         ok: true,
@@ -47,7 +47,7 @@ describe("getGrammarTestProgress", () => {
     it("章末テストが無ければ（下書き・存在しない）NOT_FOUND（404）", async () => {
       const repo = createGrammarTestRepo()
 
-      const result = await getGrammarTestProgress(USER.id, "beta", repo)
+      const result = await getGrammarTestProgress({ chapterKey: "beta", userId: USER.id }, repo)
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
     })

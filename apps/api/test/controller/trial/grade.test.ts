@@ -15,7 +15,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/trial", trialRouter({ grade: new TrialGradeController(passageRepository) }))
+app.use("/api/trial", trialRouter({ grade: new TrialGradeController({ passageRepository }) }))
 attachUnhandledExceptionHandler(app)
 
 /**

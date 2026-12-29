@@ -9,10 +9,7 @@ import * as service from "../../../service"
 import { convertUserAttemptsToResponse } from "../../user/learning-record-mapper"
 
 export class AdminUserAttemptsController {
-  constructor(
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userRepository: UserRepository,
-  ) {}
+  constructor(private _repo: { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository }) {}
 
   /**
    * admin が見るユーザーの挑戦の記録を、日付で絞り込み、cursor で区切って返す。ユーザーが居なければ 404 を返す
@@ -22,9 +19,8 @@ export class AdminUserAttemptsController {
     const query = parseRequest(getAdminUserAttemptsQueryStringSchema, req.query)
 
     const result = await service.adminUser.getAdminUserAttempts(
-      id,
-      { cursor: query.cursor, date: query.date, limit: query.limit },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      { cursor: query.cursor, date: query.date, limit: query.limit, userId: id },
+      this._repo,
     )
 
     if (!result.ok) {

@@ -15,7 +15,9 @@ const SWITCH_MEANING_JA = "(特にむち打ち用の)『しなやかな小枝』
 
 const app = createTestApp()
 
-app.use("/api/dictionary", dictionaryRouter({ lookup: new DictionaryLookupController(new DrizzleDictionaryRepository(testDb)) }))
+app.use("/api/dictionary", dictionaryRouter({ lookup: new DictionaryLookupController(
+  { dictionaryRepository: new DrizzleDictionaryRepository(testDb) },
+) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

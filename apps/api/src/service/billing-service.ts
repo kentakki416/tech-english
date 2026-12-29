@@ -56,8 +56,7 @@ const checkoutBlockedError = (reason: CheckoutBlockReason) =>
  * 決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か手で付けた Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
  */
 export const createCheckoutSession = async (
-  userId: number,
-  input: { interval: BillingInterval },
+  input: { interval: BillingInterval; userId: number },
   repo: {
     stripeCustomerRepository: StripeCustomerRepository
     transactionRunner: TransactionRunner
@@ -66,6 +65,7 @@ export const createCheckoutSession = async (
   },
   deps: { frontendUrl: string, now: Date, promoProUntil: Date | null, stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<{ hasTrial: boolean, trialEndsAt: Date | null, url: string }>> => {
+  const { userId } = input
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
 
@@ -125,18 +125,17 @@ export const createCheckoutSession = async (
  * 決済をつないでいなければ 503、Stripe の顧客が無い・Session が無い・完了していない・自分の顧客の Session でないなら 404
  */
 export const getCompletedCheckoutSession = async (
-  userId: number,
-  sessionId: string,
+  input: { sessionId: string; userId: number },
   repo: { stripeCustomerRepository: StripeCustomerRepository },
   deps: { stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<StripeCompletedCheckoutSession["subscription"]>> => {
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
 
-  const customer = await repo.stripeCustomerRepository.findByUserId(userId)
+  const customer = await repo.stripeCustomerRepository.findByUserId(input.userId)
   if (!customer) return err(notFoundError("Stripe customer not found"))
 
-  const session = await stripeBillingClient.retrieveCompletedCheckoutSession(sessionId)
+  const session = await stripeBillingClient.retrieveCompletedCheckoutSession(input.sessionId)
   /**
    * ほかの人の Session の ID を渡されても、無いときと同じ 404 にして、あることを知らせない
    */
@@ -163,28 +162,26 @@ export const createPortalSession = async (
   return ok({ url })
 }
 
-type StripeWebhookRepo = {
-  stripeCustomerRepository: StripeCustomerRepository
-  stripeWebhookEventRepository: StripeWebhookEventRepository
-  transactionRunner: TransactionRunner
-  userPlanChangeRepository: UserPlanChangeRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-}
-
 /**
  * Stripe の webhook を受け、イベントの購読の今の状態を Stripe から読み直して、利用者の購読の行を書き換える。
  * プランか期限が変わったときだけ user_plan_changes に 1 行足し、無料体験のある購読なら体験を使ったことを覚える。
  * 処理を終えたイベントは覚え、同じイベントがまた届いたら何もしない。購読を書き換えないイベントの種類と、
  * 顧客かユーザーが居ない（削除した）イベントは、書き換えずに成功にする（その購読の支払いが続いていれば warn を出す）。
  * ロックを BILLING_USER_LOCK_TIMEOUT_MS より長く待ったときと Stripe から読めないときは throw し、Stripe の再送に任せる。
- * プランの判定と履歴の時刻には、Stripe から読み直した後の getNow() を使う。
+ * プランの判定と履歴の時刻には、Stripe から読み直した後の deps.now() を使う。
  * 決済をつないでいなければ 503、署名が無い・違うなら 400
  */
 export const handleStripeWebhook = async (
   input: { payload: Buffer, signature: string | undefined },
-  repo: StripeWebhookRepo,
-  deps: { getNow: () => Date, stripeBillingClient: IStripeBillingClient | null },
+  repo: {
+    stripeCustomerRepository: StripeCustomerRepository
+    stripeWebhookEventRepository: StripeWebhookEventRepository
+    transactionRunner: TransactionRunner
+    userPlanChangeRepository: UserPlanChangeRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
+  deps: { now: () => Date, stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
@@ -200,7 +197,7 @@ export const handleStripeWebhook = async (
      * 同じイベントが同時に届いたときは、後の方がここで止まる。書き換えと同じトランザクションで覚えるので、
      * 途中で失敗したら覚えたことも巻き戻り、Stripe の再送で処理し直せる
      */
-    const isFirstDelivery = await repo.stripeWebhookEventRepository.record({ eventId: event.id, eventType: event.type }, deps.getNow(), tx)
+    const isFirstDelivery = await repo.stripeWebhookEventRepository.record({ eventId: event.id, eventType: event.type }, deps.now(), tx)
     if (!isFirstDelivery) return
 
     const customer = await repo.stripeCustomerRepository.findByStripeCustomerId(customerId, { tx })
@@ -229,7 +226,7 @@ export const handleStripeWebhook = async (
     /**
      * ロックを待つ間や読み直す間に請求の期間が切り替わっても、読み直した状態をその後の時刻で判定する
      */
-    const syncedAt = deps.getNow()
+    const syncedAt = deps.now()
     /**
      * 行を書き換えない古い購読の知らせでも、体験を使ったことは覚える（最初の知らせの処理に失敗した後に解約された体験など）
      */
