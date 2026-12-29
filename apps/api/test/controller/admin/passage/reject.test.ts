@@ -13,7 +13,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ passage: { reject: new AdminPassageRejectController(passageRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { reject: new AdminPassageRejectController({ passageRepository }) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

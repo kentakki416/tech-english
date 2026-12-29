@@ -11,7 +11,7 @@ import { PassageRepository } from "../../../repository"
 import * as service from "../../../service"
 
 export class AdminPassageResolveAttentionController {
-  constructor(private _passageRepository: PassageRepository) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * 問題の要確認の印と理由を外し、外した後の要確認の状態を返す。問題が無ければ 404 を返す
@@ -19,7 +19,7 @@ export class AdminPassageResolveAttentionController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(resolveAdminPassageAttentionPathParamSchema, req.params)
 
-    const result = await service.adminPassage.resolveAdminPassageAttention(id, { passageRepository: this._passageRepository })
+    const result = await service.adminPassage.resolveAdminPassageAttention(id, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)
