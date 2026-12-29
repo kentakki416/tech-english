@@ -194,20 +194,6 @@ export type UserStudyHistory = {
   nextCursor: string | null
 }
 
-type LearningRecordRepo = {
-  learningRecordRepository: LearningRecordRepository
-  userGoalRepository: UserGoalRepository
-  userRepository: UserRepository
-}
-
-type UserStatsRepo = LearningRecordRepo & {
-  grammarContentRepository: GrammarContentRepository
-  grammarProgressRepository: GrammarProgressRepository
-  streakRescueRepository: StreakRescueRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-  weeklyMissionRepository: WeeklyMissionRepository
-}
-
 /**
  * ユーザーを引いて返す。無ければ 401
  */
@@ -291,18 +277,31 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
- * 今週（deps.week）の週のミッションの課題と進み・全部の課題に届いたかを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（deps.schedule）から決めた数で、進みは今週の活動の数。
+ * 今週（input.week）の週のミッションの課題と進み・全部の課題に届いたかを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（input.schedule）から決めた数で、進みは今週の活動の数。
  * 行も予定も無ければ null。行は作らない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
  */
 const resolveWeeklyMissionView = async (
-  userId: number,
-  mission: WeeklyMission | null,
-  repo: UserStatsRepo,
-  deps: { now: Date; promoProUntil: Date | null; schedule: StudySchedule | null; week: WeekRange },
+  input: { mission: WeeklyMission | null; schedule: StudySchedule | null; userId: number; week: WeekRange },
+  repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
+    learningRecordRepository: LearningRecordRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<WeeklyMissionView | null> => {
-  if (!mission && !deps.schedule) return null
-  const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(userId, { from: deps.week.start, to: deps.week.end })
-  const targets = mission?.targets ?? await resolveWeeklyMissionTargets(userId, repo, { ...deps, completedGrammarCount: counts.grammar })
+  const { mission } = input
+  if (!mission && !input.schedule) return null
+  const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(input.userId, { from: input.week.start, to: input.week.end })
+  const targets = mission?.targets ?? await resolveWeeklyMissionTargets(
+    { completedGrammarCount: counts.grammar, schedule: input.schedule, userId: input.userId },
+    {
+      grammarContentRepository: repo.grammarContentRepository,
+      grammarProgressRepository: repo.grammarProgressRepository,
+      userSubscriptionRepository: repo.userSubscriptionRepository,
+    },
+    deps,
+  )
   if (!targets) return null
   return {
     isCompleted: mission !== null && mission.completedAt !== null,
@@ -318,10 +317,19 @@ const resolveWeeklyMissionView = async (
  */
 export const getUserStats = async (
   userId: number,
-  repo: UserStatsRepo,
+  repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
+    learningRecordRepository: LearningRecordRepository
+    streakRescueRepository: StreakRescueRepository
+    userGoalRepository: UserGoalRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    weeklyMissionRepository: WeeklyMissionRepository
+  },
   deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<UserStats>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const user = userResult.value
 
@@ -356,7 +364,16 @@ export const getUserStats = async (
     repo.streakRescueRepository.findByUserId(userId),
     repo.weeklyMissionRepository.findByWeek(userId, week.start),
   ])
-  const weeklyMissionView = await resolveWeeklyMissionView(userId, weeklyMission, repo, { ...deps, schedule: goal?.studySchedule ?? null, week })
+  const weeklyMissionView = await resolveWeeklyMissionView(
+    { mission: weeklyMission, schedule: goal?.studySchedule ?? null, userId, week },
+    {
+      grammarContentRepository: repo.grammarContentRepository,
+      grammarProgressRepository: repo.grammarProgressRepository,
+      learningRecordRepository: repo.learningRecordRepository,
+      userSubscriptionRepository: repo.userSubscriptionRepository,
+    },
+    deps,
+  )
   const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress({ completions: pathCompletions, units: pathUnits }) })
   const savedSchedule = resolveSavedStudySchedule(goal, user.timezone)
 
@@ -432,27 +449,27 @@ const resolveDefaultCalendarRange = (today: string): { from: string; to: string 
  * 期間を省略すれば年表示の範囲にする。from・to の片方だけ・from が to より後・366 日を超える期間は 400、ユーザーが無ければ 401
  */
 export const getUserCalendar = async (
-  userId: number,
-  range: { from?: string; to?: string },
-  repo: LearningRecordRepo,
+  input: { from?: string; to?: string; userId: number },
+  repo: { learningRecordRepository: LearningRecordRepository; userGoalRepository: UserGoalRepository; userRepository: UserRepository },
   deps: { now: Date },
 ): Promise<Result<UserCalendar>> => {
-  if ((range.from === undefined) !== (range.to === undefined)) {
+  const { userId } = input
+  if ((input.from === undefined) !== (input.to === undefined)) {
     return err(badRequestError("from and to must be specified together"))
   }
-  if (range.from !== undefined && range.to !== undefined) {
-    const dayCount = countDaysBetween(range.from, range.to) + 1
+  if (input.from !== undefined && input.to !== undefined) {
+    const dayCount = countDaysBetween(input.from, input.to) + 1
     if (dayCount < 1) return err(badRequestError("from must be on or before to"))
     if (dayCount > CALENDAR_MAX_DAYS) return err(badRequestError(`The range must be at most ${CALENDAR_MAX_DAYS} days`))
   }
 
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const user = userResult.value
   const today = formatDateInTimeZone(deps.now, user.timezone)
 
-  const { from, to } = range.from !== undefined && range.to !== undefined
-    ? { from: range.from, to: range.to }
+  const { from, to } = input.from !== undefined && input.to !== undefined
+    ? { from: input.from, to: input.to }
     : resolveDefaultCalendarRange(today)
   const [summaries, goal] = await Promise.all([
     repo.learningRecordRepository.summarizeByDate(userId, { from, to }),
@@ -491,21 +508,20 @@ export const getUserCalendar = async (
  * ユーザーの提出済みの挑戦を新しい順に limit 件（date を渡せばその学習日だけ、cursor を渡せばその続き）返し、続きがあれば次の cursor（返した最後の挑戦の ID）も返す。ユーザーが無ければ 401
  */
 export const getUserAttempts = async (
-  userId: number,
-  query: { cursor?: number; date?: string; limit: number },
+  input: { cursor?: number; date?: string; limit: number; userId: number },
   repo: { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository },
 ): Promise<Result<UserAttempts>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(input.userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const user = userResult.value
 
-  const submittedAttempts = await repo.learningRecordRepository.findSubmittedAttempts(userId, {
-    cursor: query.cursor,
-    date: query.date,
-    limit: query.limit + 1,
+  const submittedAttempts = await repo.learningRecordRepository.findSubmittedAttempts(input.userId, {
+    cursor: input.cursor,
+    date: input.date,
+    limit: input.limit + 1,
   })
-  const page = submittedAttempts.slice(0, query.limit)
-  const hasNext = submittedAttempts.length > query.limit
+  const page = submittedAttempts.slice(0, input.limit)
+  const hasNext = submittedAttempts.length > input.limit
 
   return ok({
     attempts: page.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
@@ -564,17 +580,17 @@ const convertStudyHistoryEntryToView = (
  * 渡さなければ before より前の学習した日を limit 日ずつ返し、続きがあれば次の cursor（返した最後の日）も返す。ユーザーが無ければ 401
  */
 export const getUserStudyHistory = async (
-  userId: number,
-  query: { before?: string; date?: string; limit: number },
+  input: { before?: string; date?: string; limit: number; userId: number },
   repo: { grammarContentRepository: GrammarContentRepository; learningRecordRepository: LearningRecordRepository; userRepository: UserRepository },
 ): Promise<Result<UserStudyHistory>> => {
-  const userResult = await findUser(userId, repo)
+  const { userId } = input
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const user = userResult.value
 
-  const page = query.date === undefined
-    ? selectStudyHistoryDates(await repo.learningRecordRepository.findStudyDates(userId), { before: query.before, limit: query.limit })
-    : { dates: [query.date], hasNext: false }
+  const page = input.date === undefined
+    ? selectStudyHistoryDates(await repo.learningRecordRepository.findStudyDates(userId), { before: input.before, limit: input.limit })
+    : { dates: [input.date], hasNext: false }
   if (page.dates.length === 0) return ok({ days: [], nextCursor: null })
   /**
    * 選んだ日は学習した日の連続した並びなので、最初と最後の日の範囲にある活動は選んだ日のものだけ

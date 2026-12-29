@@ -51,9 +51,7 @@ export class GrammarCompleteController {
     const now = new Date()
 
     const completion = await service.grammarProgress.completeGrammarSection(
-      req.userId!,
-      params.section_key,
-      { activeSeconds: body.active_seconds, clientActivityId: body.client_activity_id },
+      { activeSeconds: body.active_seconds, clientActivityId: body.client_activity_id, sectionKey: params.section_key, userId: req.userId! },
       this._repo,
       { eventTracker: this._deps.eventTracker, now, promoProUntil: this._deps.promoProUntil },
     )
@@ -62,8 +60,7 @@ export class GrammarCompleteController {
     }
 
     const rewards = await service.learningActivity.getGrammarPathActivityRewards(
-      req.userId!,
-      { clientActivityId: body.client_activity_id, kind: "grammar_section_completion" },
+      { activity: { clientActivityId: body.client_activity_id, kind: "grammar_section_completion" }, userId: req.userId! },
       {
         grammarContentRepository: this._repo.grammarContentRepository,
         learningPathRepository: this._repo.learningPathRepository,

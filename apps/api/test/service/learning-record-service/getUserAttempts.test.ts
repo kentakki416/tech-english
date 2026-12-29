@@ -22,7 +22,7 @@ describe("getUserAttempts", () => {
         buildSubmittedAttempt({ id: 303 }),
       ])
 
-      const result = await getUserAttempts(USER.id, { cursor: 306, date: "2026-10-10", limit: 2 }, repo)
+      const result = await getUserAttempts({ cursor: 306, date: "2026-10-10", limit: 2, userId: USER.id }, repo)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -46,7 +46,7 @@ describe("getUserAttempts", () => {
         [buildSubmittedAttempt({ id: 305 }), buildSubmittedAttempt({ id: 304 })].slice(0, count),
       )
 
-      const result = await getUserAttempts(USER.id, { limit: 2 }, repo)
+      const result = await getUserAttempts({ limit: 2, userId: USER.id }, repo)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -66,7 +66,7 @@ describe("getUserAttempts", () => {
         buildSubmittedAttempt({ id: 301, submittedAt: new Date("2026-10-09T19:05:00.000Z") }),
       ])
 
-      const result = await getUserAttempts(USER.id, { limit: 20 }, repo)
+      const result = await getUserAttempts({ limit: 20, userId: USER.id }, repo)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -99,7 +99,7 @@ describe("getUserAttempts", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getUserAttempts(999, { limit: 20 }, repo)
+      const result = await getUserAttempts({ limit: 20, userId: 999 }, repo)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {

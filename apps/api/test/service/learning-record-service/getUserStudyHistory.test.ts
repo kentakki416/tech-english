@@ -37,7 +37,7 @@ describe("getUserStudyHistory", () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-05", "2026-10-07", "2026-10-08", "2026-10-10", "2026-10-11"])
 
-      const result = await getUserStudyHistory(USER.id, { before: "2026-10-11", limit: 2 }, repo)
+      const result = await getUserStudyHistory({ before: "2026-10-11", limit: 2, userId: USER.id }, repo)
 
       expect(result).toEqual({ ok: true, value: { days: [], nextCursor: "2026-10-08" } })
       expect(repo.learningRecordRepository.findSubmittedAttempts).toHaveBeenCalledWith(USER.id, { range: { from: "2026-10-08", to: "2026-10-10" } })
@@ -52,7 +52,7 @@ describe("getUserStudyHistory", () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(studyDates)
 
-      const result = await getUserStudyHistory(USER.id, { before, limit: 2 }, repo)
+      const result = await getUserStudyHistory({ before, limit: 2, userId: USER.id }, repo)
 
       expect(result.ok && result.value.nextCursor).toBeNull()
       expect(repo.learningRecordRepository.findGrammarStudyRecords).toHaveBeenCalledWith(USER.id, range)
@@ -61,7 +61,7 @@ describe("getUserStudyHistory", () => {
     it("date を渡すとその日だけを読み、学習した日の一覧は読まない", async () => {
       const repo = setup()
 
-      const result = await getUserStudyHistory(USER.id, { date: "2026-10-10", limit: 10 }, repo)
+      const result = await getUserStudyHistory({ date: "2026-10-10", limit: 10, userId: USER.id }, repo)
 
       expect(result).toEqual({ ok: true, value: { days: [], nextCursor: null } })
       expect(repo.learningRecordRepository.findStudyDates).not.toHaveBeenCalled()
@@ -93,7 +93,7 @@ describe("getUserStudyHistory", () => {
         { cardCount: 6, lastReviewedAt: new Date("2026-10-10T10:03:00.000Z"), rememberedCount: 4, studyDate: "2026-10-10", studySeconds: 84 },
       ])
 
-      const result = await getUserStudyHistory(USER.id, { date: "2026-10-10", limit: 10 }, repo)
+      const result = await getUserStudyHistory({ date: "2026-10-10", limit: 10, userId: USER.id }, repo)
 
       expect(result).toEqual({
         ok: true,
@@ -165,7 +165,7 @@ describe("getUserStudyHistory", () => {
     it("学習した日が無ければ 0 日で、活動を読まない", async () => {
       const repo = setup()
 
-      const result = await getUserStudyHistory(USER.id, { limit: 10 }, repo)
+      const result = await getUserStudyHistory({ limit: 10, userId: USER.id }, repo)
 
       expect(result).toEqual({ ok: true, value: { days: [], nextCursor: null } })
       expect(repo.learningRecordRepository.findSubmittedAttempts).not.toHaveBeenCalled()
@@ -175,7 +175,7 @@ describe("getUserStudyHistory", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getUserStudyHistory(999, { limit: 10 }, repo)
+      const result = await getUserStudyHistory({ limit: 10, userId: 999 }, repo)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -189,7 +189,7 @@ describe("getUserStudyHistory", () => {
       const repo = setup()
       repo.learningRecordRepository.findGrammarStudyRecords.mockRejectedValue(new Error("db down"))
 
-      await expect(getUserStudyHistory(USER.id, { date: "2026-10-10", limit: 10 }, repo)).rejects.toThrow("db down")
+      await expect(getUserStudyHistory({ date: "2026-10-10", limit: 10, userId: USER.id }, repo)).rejects.toThrow("db down")
     })
   })
 })

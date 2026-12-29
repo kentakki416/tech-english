@@ -46,13 +46,13 @@ export class GrammarAnswerController {
     const body = parseRequest(answerGrammarExerciseRequestSchema, req.body)
 
     const result = await service.grammarProgress.answerGrammarExercise(
-      req.userId!,
-      params.section_key,
       {
         activeSeconds: body.active_seconds,
         answer: convertGrammarAnswerFromRequest(body.answer),
         clientActivityId: body.client_activity_id,
         exerciseKey: body.exercise_key,
+        sectionKey: params.section_key,
+        userId: req.userId!,
       },
       this._repo,
       { eventTracker: this._deps.eventTracker, now: new Date(), promoProUntil: this._deps.promoProUntil },

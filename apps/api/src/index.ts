@@ -454,7 +454,7 @@ const passageDetailController = new PassageDetailController(
   { promoProUntil: planPromoProUntil },
 )
 const passageListController = new PassageListController({ passageRepository, readingAttemptRepository })
-const passageRandomController = new PassageRandomController({ passageRepository, readingAttemptRepository })
+const passageRandomController = new PassageRandomController({ passageRepository })
 
 const attemptAudioController = new AttemptAudioController({ passageAudioRepository, readingAttemptRepository }, { audioPublicUrlBase })
 const attemptDetailController = new AttemptDetailController(

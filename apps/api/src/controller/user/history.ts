@@ -26,8 +26,7 @@ export class UserHistoryController {
     const query = parseRequest(getUserHistoryQueryStringSchema, req.query)
 
     const result = await service.learningRecord.getUserStudyHistory(
-      req.userId!,
-      { before: query.before, date: query.date, limit: query.limit },
+      { before: query.before, date: query.date, limit: query.limit, userId: req.userId! },
       this._repo,
     )
 

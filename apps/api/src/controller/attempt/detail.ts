@@ -57,8 +57,7 @@ export class AttemptDetailController {
     }
 
     const rewards = await service.learningActivity.getLearningActivityRewards(
-      req.userId!,
-      { attemptId: attempt.id, kind: "reading_submission" },
+      { activity: { attemptId: attempt.id, kind: "reading_submission" }, userId: req.userId! },
       {
         grammarContentRepository: this._repo.grammarContentRepository,
         learningRecordRepository: this._repo.learningRecordRepository,

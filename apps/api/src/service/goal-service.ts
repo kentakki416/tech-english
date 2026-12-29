@@ -4,8 +4,6 @@ import { logger } from "@repo/logger"
 
 import type { UserGoalRepository, UserRepository } from "../repository"
 
-type GoalRepo = { userGoalRepository: UserGoalRepository; userRepository: UserRepository }
-
 export type SaveUserGoalInput = Pick<UserGoal, "goalText" | "studySchedule" | "targetDate">
 
 /**
@@ -24,10 +22,10 @@ export const getUserGoal = async (
  * ユーザーの目標を作るか上書きして、保存した目標を返す。予定の曜日は月曜からの順に並べて保存する。ユーザーが居なければ 401
  */
 export const saveUserGoal = async (
-  userId: number,
-  data: SaveUserGoalInput,
-  repo: GoalRepo,
+  input: { data: SaveUserGoalInput; userId: number },
+  repo: { userGoalRepository: UserGoalRepository; userRepository: UserRepository },
 ): Promise<Result<UserGoal>> => {
+  const { data, userId } = input
   /**
    * 削除済みユーザーの access token（JWT なので最長 15 分は残る）で書き込まれないよう、先にユーザーの存在を確かめて 401 にする
    * （外部キー違反の 500 にしない）

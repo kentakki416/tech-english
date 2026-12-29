@@ -19,7 +19,10 @@ export class GrammarSectionProgressController {
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(getGrammarSectionProgressPathParamSchema, req.params)
 
-    const result = await service.grammarProgress.getGrammarSectionProgress(req.userId!, params.section_key, this._repo)
+    const result = await service.grammarProgress.getGrammarSectionProgress(
+      { sectionKey: params.section_key, userId: req.userId! },
+      this._repo,
+    )
     if (!result.ok) {
       return sendError(req, res, result.error)
     }

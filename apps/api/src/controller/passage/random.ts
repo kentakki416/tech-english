@@ -5,11 +5,11 @@ import { getRandomPassageQueryStringSchema, getRandomPassageResponseSchema } fro
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { PassageRepository, ReadingAttemptRepository } from "../../repository"
+import { PassageRepository } from "../../repository"
 import * as service from "../../service"
 
 export class PassageRandomController {
-  constructor(private _repo: { passageRepository: PassageRepository; readingAttemptRepository: ReadingAttemptRepository }) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * 難易度・タグで絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選んで ID を返す。無ければ提出済みも含めて選んで is_attempted を true にし、

@@ -20,13 +20,15 @@ export class UserPutGoalController {
     const body = parseRequest(updateUserGoalRequestSchema, req.body)
 
     const result = await service.goal.saveUserGoal(
-      req.userId!,
       {
-        goalText: body.goal_text,
-        studySchedule: body.study_schedule === null
-          ? null
-          : { dailyMinutes: body.study_schedule.daily_minutes, weekdays: body.study_schedule.weekdays },
-        targetDate: body.target_date,
+        data: {
+          goalText: body.goal_text,
+          studySchedule: body.study_schedule === null
+            ? null
+            : { dailyMinutes: body.study_schedule.daily_minutes, weekdays: body.study_schedule.weekdays },
+          targetDate: body.target_date,
+        },
+        userId: req.userId!,
       },
       this._repo,
     )

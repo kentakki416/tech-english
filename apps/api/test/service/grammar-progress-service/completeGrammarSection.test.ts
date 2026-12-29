@@ -39,7 +39,7 @@ describe("completeGrammarSection", () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(
@@ -82,7 +82,7 @@ describe("completeGrammarSection", () => {
       repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
@@ -96,7 +96,7 @@ describe("completeGrammarSection", () => {
         buildProgress({ completedActivityId: 50, completedAt: FIXED_NOW, completedStudyDate: TODAY, correctCount: 2 }),
       )
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: false } })
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledTimes(1)
@@ -113,7 +113,7 @@ describe("completeGrammarSection", () => {
       )
       repo.grammarProgressRepository.findProgress.mockResolvedValue(buildProgress({ completedActivityId, completedAt: FIXED_NOW, completedStudyDate: TODAY, correctCount: 2 }))
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion } })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -126,7 +126,7 @@ describe("completeGrammarSection", () => {
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
       repo.grammarProgressRepository.markCompleted.mockResolvedValue(false)
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: false } })
     })
@@ -141,7 +141,7 @@ describe("completeGrammarSection", () => {
       const occurredAt = new Date("2026-10-10T15:00:00.000Z")
       repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(now)
 
-      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, { ...DEPS, now })
+      await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, { ...DEPS, now })
 
       expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.userRepository.lockUser.mock.invocationCallOrder[0])
@@ -163,7 +163,7 @@ describe("completeGrammarSection", () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(answers)
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 409, type: "CONFLICT" }, ok: false })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -174,7 +174,7 @@ describe("completeGrammarSection", () => {
     it("節が無ければ NOT_FOUND（404）", async () => {
       const repo = createGrammarProgressRepo()
 
-      const result = await completeGrammarSection(USER.id, "beta.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "beta.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
       expect(repo.transactionRunner.run).not.toHaveBeenCalled()
@@ -187,7 +187,7 @@ describe("completeGrammarSection", () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(existing)
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 409, type: "CONFLICT" }, ok: false })
     })
@@ -196,7 +196,7 @@ describe("completeGrammarSection", () => {
       const repo = createGrammarProgressRepo()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
     })
@@ -222,7 +222,7 @@ describe("completeGrammarSection（連続日数の救済）", () => {
     it("完了を記録した後、同じトランザクションで完了の日の救済を処理する", async () => {
       const repo = setupRescue()
 
-      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-10" }], TX)
       expect(repo.grammarProgressRepository.insertActivity.mock.invocationCallOrder[0])
@@ -237,7 +237,7 @@ describe("completeGrammarSection（連続日数の救済）", () => {
         buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
       )
 
-      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+      await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, DEPS)
 
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
@@ -267,7 +267,7 @@ describe("completeGrammarSection（行動イベント）", () => {
     it("現在地の節のマスを埋めたら、コミットの後に path_tile_completed を送る", async () => {
       const { deps, eventTracker, repo } = setupEvents()
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
       expect(eventTracker.inputs).toEqual([TILE_EVENT])
@@ -278,7 +278,7 @@ describe("completeGrammarSection（行動イベント）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
 
-      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(eventTracker.inputs).toEqual([
         TILE_EVENT,
@@ -291,7 +291,7 @@ describe("completeGrammarSection（行動イベント）", () => {
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({ targets: { grammar: 1, reading: 1, vocabulary: 1 }, weekStart: "2026-10-05" }))
       repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 1, reading: 1, vocabulary: 1 })
 
-      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, "2026-10-05", { tx: TX })
       expect(repo.weeklyMissionRepository.markCompleted).toHaveBeenCalledWith(
@@ -314,7 +314,7 @@ describe("completeGrammarSection（行動イベント）", () => {
         buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
       )
 
-      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(eventTracker.inputs).toEqual([])
     })
@@ -323,7 +323,7 @@ describe("completeGrammarSection（行動イベント）", () => {
       const { deps, eventTracker, repo } = setupEvents()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue([])
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(result).toMatchObject({ error: { statusCode: 409 }, ok: false })
       expect(eventTracker.inputs).toEqual([])
@@ -333,7 +333,7 @@ describe("completeGrammarSection（行動イベント）", () => {
       const { deps, eventTracker, repo } = setupEvents()
       repo.streakRescueRepository.findByUserId.mockRejectedValue(new Error("db down"))
 
-      await expect(completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)).rejects.toThrow("db down")
+      await expect(completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)).rejects.toThrow("db down")
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalled()
       expect(eventTracker.inputs).toEqual([])
     })
@@ -371,7 +371,7 @@ describe("completeGrammarSection（Pro の章の鍵）", () => {
       const { deps, repo } = setupLocked()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER.id }))
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith(
@@ -389,7 +389,7 @@ describe("completeGrammarSection（Pro の章の鍵）", () => {
         buildProgress({ completedActivityId: 100, completedAt: FIXED_NOW, completedStudyDate: TODAY, correctCount: 3 }),
       )
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -401,7 +401,7 @@ describe("completeGrammarSection（Pro の章の鍵）", () => {
     it("Free で Pro の章の節を完了しようとすると FORBIDDEN（403）で、何も記録せず plan_limit_reached を送る", async () => {
       const { deps, eventTracker, repo } = setupLocked()
 
-      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+      const result = await completeGrammarSection({ ...INPUT, sectionKey: "alpha.one", userId: USER.id }, repo, deps)
 
       expect(result).toMatchObject(LOCKED_ERROR)
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()

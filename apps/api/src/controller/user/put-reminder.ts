@@ -18,8 +18,7 @@ export class UserPutReminderController {
     const body = parseRequest(updateUserReminderRequestSchema, req.body)
 
     const result = await service.reminder.saveReminderSetting(
-      req.userId!,
-      { isEnabled: body.is_enabled, time: body.time, weekdays: body.weekdays },
+      { data: { isEnabled: body.is_enabled, time: body.time, weekdays: body.weekdays }, userId: req.userId! },
       this._repo,
     )
 

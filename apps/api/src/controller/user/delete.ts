@@ -34,14 +34,9 @@ export class UserDeleteController {
     const { refresh_token: refreshToken } = parseRequest(deleteUserRequestSchema, req.body)
 
     const result = await service.user.deleteUser(
-      req.userId!,
-      { refreshToken },
+      { refreshToken, userId: req.userId! },
       this._repo,
-      (token) => {
-        const payload = verifyRefreshToken(token)
-        return payload ? { jti: payload.jti, userId: payload.userId } : null
-      },
-      this._deps,
+      { refreshVerifier: verifyRefreshToken, stripeBillingClient: this._deps.stripeBillingClient },
     )
 
     if (!result.ok) {

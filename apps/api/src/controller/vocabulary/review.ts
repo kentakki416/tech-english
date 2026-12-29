@@ -47,8 +47,7 @@ export class VocabularyReviewController {
     const now = new Date()
 
     const reviewedCard = await service.vocabulary.reviewVocabularyCard(
-      req.userId!,
-      { activeSeconds: body.active_seconds, clientReviewId: body.client_review_id, grade: body.grade, lemma: body.lemma },
+      { activeSeconds: body.active_seconds, clientReviewId: body.client_review_id, grade: body.grade, lemma: body.lemma, userId: req.userId! },
       this._repo,
       { eventTracker: this._deps.eventTracker, now, promoProUntil: this._deps.promoProUntil },
     )
@@ -57,8 +56,7 @@ export class VocabularyReviewController {
     }
 
     const rewards = await service.learningActivity.getLearningActivityRewards(
-      req.userId!,
-      { clientReviewId: body.client_review_id, kind: "vocabulary_review" },
+      { activity: { clientReviewId: body.client_review_id, kind: "vocabulary_review" }, userId: req.userId! },
       {
         grammarContentRepository: this._repo.grammarContentRepository,
         learningRecordRepository: this._repo.learningRecordRepository,

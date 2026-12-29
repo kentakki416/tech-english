@@ -35,7 +35,7 @@ app.use(
       { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
       { promoProUntil: null },
     ),
-    random: new PassageRandomController({ passageRepository, readingAttemptRepository }),
+    random: new PassageRandomController({ passageRepository }),
   }),
 )
 attachUnhandledExceptionHandler(app)

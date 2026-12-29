@@ -19,7 +19,7 @@ export class GrammarTestGetController {
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(getGrammarTestProgressPathParamSchema, req.params)
 
-    const result = await service.grammarTest.getGrammarTestProgress(req.userId!, params.chapter_key, this._repo)
+    const result = await service.grammarTest.getGrammarTestProgress({ chapterKey: params.chapter_key, userId: req.userId! }, this._repo)
     if (!result.ok) {
       return sendError(req, res, result.error)
     }

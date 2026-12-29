@@ -19,8 +19,7 @@ export class AdminUserAttemptsController {
     const query = parseRequest(getAdminUserAttemptsQueryStringSchema, req.query)
 
     const result = await service.adminUser.getAdminUserAttempts(
-      id,
-      { cursor: query.cursor, date: query.date, limit: query.limit },
+      { cursor: query.cursor, date: query.date, limit: query.limit, userId: id },
       this._repo,
     )
 

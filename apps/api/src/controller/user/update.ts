@@ -23,8 +23,7 @@ export class UserUpdateController {
     const { timezone } = parseRequest(updateUserRequestSchema, req.body)
 
     const result = await service.user.updateUserTimezone(
-      req.userId!,
-      { timezone },
+      { timezone, userId: req.userId! },
       this._repo,
     )
 

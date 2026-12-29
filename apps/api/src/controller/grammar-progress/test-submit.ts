@@ -54,12 +54,12 @@ export class GrammarTestSubmitController {
     const now = new Date()
 
     const submission = await service.grammarTest.submitGrammarTest(
-      req.userId!,
       {
         activeSeconds: body.active_seconds,
         answers: body.answers.map((item) => ({ answer: convertGrammarAnswerFromRequest(item.answer), exerciseKey: item.exercise_key })),
         chapterKey: params.chapter_key,
         clientActivityId: body.client_activity_id,
+        userId: req.userId!,
       },
       this._repo,
       { eventTracker: this._deps.eventTracker, now, promoProUntil: this._deps.promoProUntil },
@@ -69,8 +69,7 @@ export class GrammarTestSubmitController {
     }
 
     const rewards = await service.learningActivity.getGrammarPathActivityRewards(
-      req.userId!,
-      { clientActivityId: body.client_activity_id, kind: "grammar_test_submission" },
+      { activity: { clientActivityId: body.client_activity_id, kind: "grammar_test_submission" }, userId: req.userId! },
       {
         grammarContentRepository: this._repo.grammarContentRepository,
         learningPathRepository: this._repo.learningPathRepository,

@@ -22,8 +22,7 @@ export class BillingGetCheckoutSessionController {
     const { id } = parseRequest(getCheckoutSessionPathParamSchema, req.params)
 
     const result = await service.billing.getCompletedCheckoutSession(
-      req.userId!,
-      id,
+      { sessionId: id, userId: req.userId! },
       this._repo,
       this._deps,
     )

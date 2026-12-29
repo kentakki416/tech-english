@@ -25,8 +25,7 @@ export class AdminUserCalendarController {
     const query = parseRequest(getAdminUserCalendarQueryStringSchema, req.query)
 
     const result = await service.adminUser.getAdminUserCalendar(
-      id,
-      { from: query.from, to: query.to },
+      { from: query.from, to: query.to, userId: id },
       this._repo,
       { now: new Date() },
     )

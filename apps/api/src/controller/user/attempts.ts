@@ -20,8 +20,7 @@ export class UserAttemptsController {
     const query = parseRequest(getUserAttemptsQueryStringSchema, req.query)
 
     const result = await service.learningRecord.getUserAttempts(
-      req.userId!,
-      { cursor: query.cursor, date: query.date, limit: query.limit },
+      { cursor: query.cursor, date: query.date, limit: query.limit, userId: req.userId! },
       this._repo,
     )
 

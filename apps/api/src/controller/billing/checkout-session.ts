@@ -27,8 +27,7 @@ export class BillingCheckoutSessionController {
     const body = parseRequest(createCheckoutSessionRequestSchema, req.body)
 
     const result = await service.billing.createCheckoutSession(
-      req.userId!,
-      { interval: body.interval },
+      { interval: body.interval, userId: req.userId! },
       this._repo,
       { ...this._deps, now: new Date() },
     )

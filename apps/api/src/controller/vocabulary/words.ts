@@ -39,8 +39,7 @@ export class VocabularyWordsController {
     const query = parseRequest(getVocabularyWordsQueryStringSchema, req.query)
 
     const result = await service.vocabulary.getVocabularyWords(
-      req.userId!,
-      { cursor: query.cursor, lemmaPrefix: query.q, limit: query.limit, status: query.status },
+      { cursor: query.cursor, lemmaPrefix: query.q, limit: query.limit, status: query.status, userId: req.userId! },
       this._repo,
     )
     if (!result.ok) {

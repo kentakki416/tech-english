@@ -56,8 +56,7 @@ const checkoutBlockedError = (reason: CheckoutBlockReason) =>
  * 決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か手で付けた Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
  */
 export const createCheckoutSession = async (
-  userId: number,
-  input: { interval: BillingInterval },
+  input: { interval: BillingInterval; userId: number },
   repo: {
     stripeCustomerRepository: StripeCustomerRepository
     transactionRunner: TransactionRunner
@@ -66,6 +65,7 @@ export const createCheckoutSession = async (
   },
   deps: { frontendUrl: string, now: Date, promoProUntil: Date | null, stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<{ hasTrial: boolean, trialEndsAt: Date | null, url: string }>> => {
+  const { userId } = input
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
 
@@ -125,18 +125,17 @@ export const createCheckoutSession = async (
  * 決済をつないでいなければ 503、Stripe の顧客が無い・Session が無い・完了していない・自分の顧客の Session でないなら 404
  */
 export const getCompletedCheckoutSession = async (
-  userId: number,
-  sessionId: string,
+  input: { sessionId: string; userId: number },
   repo: { stripeCustomerRepository: StripeCustomerRepository },
   deps: { stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<StripeCompletedCheckoutSession["subscription"]>> => {
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
 
-  const customer = await repo.stripeCustomerRepository.findByUserId(userId)
+  const customer = await repo.stripeCustomerRepository.findByUserId(input.userId)
   if (!customer) return err(notFoundError("Stripe customer not found"))
 
-  const session = await stripeBillingClient.retrieveCompletedCheckoutSession(sessionId)
+  const session = await stripeBillingClient.retrieveCompletedCheckoutSession(input.sessionId)
   /**
    * ほかの人の Session の ID を渡されても、無いときと同じ 404 にして、あることを知らせない
    */
@@ -163,15 +162,6 @@ export const createPortalSession = async (
   return ok({ url })
 }
 
-type StripeWebhookRepo = {
-  stripeCustomerRepository: StripeCustomerRepository
-  stripeWebhookEventRepository: StripeWebhookEventRepository
-  transactionRunner: TransactionRunner
-  userPlanChangeRepository: UserPlanChangeRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-}
-
 /**
  * Stripe の webhook を受け、イベントの購読の今の状態を Stripe から読み直して、利用者の購読の行を書き換える。
  * プランか期限が変わったときだけ user_plan_changes に 1 行足し、無料体験のある購読なら体験を使ったことを覚える。
@@ -183,7 +173,14 @@ type StripeWebhookRepo = {
  */
 export const handleStripeWebhook = async (
   input: { payload: Buffer, signature: string | undefined },
-  repo: StripeWebhookRepo,
+  repo: {
+    stripeCustomerRepository: StripeCustomerRepository
+    stripeWebhookEventRepository: StripeWebhookEventRepository
+    transactionRunner: TransactionRunner
+    userPlanChangeRepository: UserPlanChangeRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
   deps: { getNow: () => Date, stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
   const { stripeBillingClient } = deps

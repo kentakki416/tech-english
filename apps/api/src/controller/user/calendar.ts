@@ -26,8 +26,7 @@ export class UserCalendarController {
     const query = parseRequest(getUserCalendarQueryStringSchema, req.query)
 
     const result = await service.learningRecord.getUserCalendar(
-      req.userId!,
-      { from: query.from, to: query.to },
+      { from: query.from, to: query.to, userId: req.userId! },
       this._repo,
       { now: new Date() },
     )

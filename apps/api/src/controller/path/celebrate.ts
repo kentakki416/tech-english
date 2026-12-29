@@ -22,8 +22,7 @@ export class PathCelebrateController {
     const body = parseRequest(acknowledgePathCelebrationsRequestSchema, req.body)
 
     const result = await service.learningPath.acknowledgePathCelebrations(
-      req.userId!,
-      body.tile_keys,
+      { tileKeys: body.tile_keys, userId: req.userId! },
       this._repo,
       { eventTracker: this._deps.eventTracker, now: new Date() },
     )
