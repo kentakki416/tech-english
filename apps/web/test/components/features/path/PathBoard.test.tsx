@@ -163,6 +163,29 @@ describe("PathBoard", () => {
       unmount()
     })
 
+    it("ルミの立つマスの下の床に、ルミの足元から 10px 手前を中心にした光の輪を 1 つ出し、マスより先に描く", () => {
+      renderBoard()
+
+      const glows = document.querySelectorAll<HTMLElement>("[data-lumi-part='glow']")
+      const lumiLayer = document.querySelector<HTMLElement>("[data-lumi-part='layer']")
+      const currentTile = document.querySelector("[data-tile-key='passive-voice.by-and-phrases']")
+      expect(glows).toHaveLength(1)
+      expect(Number.parseFloat(glows[0].style.top)).toBe(Number.parseFloat(lumiLayer?.style.top ?? "") + 10)
+      expect(currentTile?.parentElement?.contains(glows[0])).toBe(true)
+      expect(glows[0].compareDocumentPosition(currentTile as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("全部の章を終えたときも、最後のマスに立つルミの足元に光の輪を出す", () => {
+      renderBoard({
+        currentTileKey: null,
+        isCompleted: true,
+        units: [buildUnit(["completed", "completed", "completed", "completed", "completed"])],
+      })
+
+      const glow = document.querySelector("[data-lumi-part='glow']")
+      expect(document.querySelector("[data-tile-key='passive-voice.test']")?.parentElement?.contains(glow)).toBe(true)
+    })
+
     it("カードの下の段を渡すと、カードの中に出す", () => {
       renderBoard({ cardFooter: <section aria-label="挑戦中の読解">知らせ</section> })
 
@@ -456,6 +479,12 @@ describe("PathBoard", () => {
       renderBoard()
 
       expect(screen.queryByText("次の章を準備しています")).toBeNull()
+    })
+
+    it("ルミがボードに居ない（マスが 1 つも無い）ときは、床の光の輪を出さない", () => {
+      renderBoard({ currentTileKey: null, units: [] })
+
+      expect(document.querySelector("[data-lumi-part='glow']")).toBeNull()
     })
   })
 })
