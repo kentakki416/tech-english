@@ -127,7 +127,7 @@ describe("VocabularySummaryPanel", () => {
       expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_click", properties: { ...CARD_LIMIT_UPSELL_PROPERTIES, cta: "plan_page" } })
     })
 
-    it("今日の分は 768px（md）から 2 列にし、640〜767px はカードの束を下に置く 1 列のままにする。骨組みも同じ幅で並びを替える", () => {
+    it("今日の分は 768px（md）から 2 列にし、骨組みも同じ幅で 2 列にする", () => {
       const panel = render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
       const todaySection = within(panel.container).getByRole("heading", { name: "今日の分" }).closest("section")
       const skeleton = render(<VocabularyLoading />)
