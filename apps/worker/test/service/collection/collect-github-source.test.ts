@@ -1,4 +1,5 @@
 import { SUPERSEDED_PASSAGE_REJECT_REASON } from "@repo/domain"
+import { logger } from "@repo/logger"
 import { extractDocument, EXTRACTION_VERSION } from "@repo/passage-extractor"
 
 import { GitHubRateLimitError } from "../../../src/client/github"
@@ -22,12 +23,6 @@ import {
   type FakeGitHubOptions,
   NOW,
 } from "./helpers"
-
-/**
- * commit SHA を書けなかったときの warn を確かめるため logger を差し替える（@repo/logger の logger は Proxy で spyOn できない）
- */
-const { warnMock } = vi.hoisted(() => ({ warnMock: vi.fn() }))
-vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: warnMock } }))
 
 /**
  * collectGitHubSource の入力（上限は文書 100・本文候補 200、rate limit の閾値は 100）を作る。overrides で項目を上書きする
@@ -61,6 +56,10 @@ const buildGitHubOptions = (paths: string[], overrides: Partial<FakeGitHubOption
 describe("collectGitHubSource", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   describe("正常系", () => {
@@ -257,6 +256,7 @@ describe("collectGitHubSource", () => {
       ["未収集（null）", null],
       ["前回の SHA", "commit-sha-previous"],
     ])("全件処理すると completed で、収集を始めたときの SHA（%s）を条件に commit SHA と抽出の版を更新する", async (_label, previousSha) => {
+      const warn = vi.spyOn(logger, "warn")
       const client = createFakeGitHubClient(buildGitHubOptions(["docs/a.md", "docs/b.md"]))
       const repo = createFakeRepo()
 
@@ -271,10 +271,11 @@ describe("collectGitHubSource", () => {
         lastCollectedAt: NOW,
         lastCollectedCommit: { expectedSha: previousSha, extractionVersion: EXTRACTION_VERSION, nextSha: COMMIT_SHA },
       })
-      expect(warnMock).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
     })
 
     it("収集の途中で admin が last_collected_commit_sha を変えて markCollected が false を返したら、warn を出して completed で終える", async () => {
+      const warn = vi.spyOn(logger, "warn")
       const client = createFakeGitHubClient(buildGitHubOptions(["docs/a.md"]))
       const repo = createFakeRepo()
       repo.sourceRepository.markCollected.mockResolvedValue(false)
@@ -286,7 +287,7 @@ describe("collectGitHubSource", () => {
       )
 
       expect(result.status).toBe("completed")
-      expect(warnMock).toHaveBeenCalledWith(
+      expect(warn).toHaveBeenCalledWith(
         "last_collected_commit_sha was changed during the collection; the commit SHA is not recorded",
         { commitSha: COMMIT_SHA, expectedCommitSha: "commit-sha-previous", sourceId: 1 },
       )

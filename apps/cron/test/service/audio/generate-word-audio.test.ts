@@ -11,11 +11,6 @@ import type {
 } from "../../../src/repository"
 import { generateWordAudio, type GenerateWordAudioInput } from "../../../src/service/audio"
 
-/**
- * 1 語ごとのログを捨てる（@repo/logger の logger は Proxy で spyOn できない）
- */
-vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
-
 const NOW = new Date("2026-10-14T03:00:00.000Z")
 
 const VOICE_ID = "Joanna"

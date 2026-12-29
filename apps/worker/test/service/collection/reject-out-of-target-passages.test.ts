@@ -3,8 +3,6 @@ import { rejectOutOfTargetPassages } from "../../../src/service/collection"
 
 import { buildSourceDocument, createFakeRepo } from "./helpers"
 
-vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
-
 describe("rejectOutOfTargetPassages", () => {
   beforeEach(() => {
     vi.clearAllMocks()
