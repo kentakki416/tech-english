@@ -70,9 +70,6 @@ export const authenticateWithGoogle = async (
   logger.info("AuthService: Starting Google authentication")
 
   const googleUser: GoogleUserInfo = await deps.googleOAuthClient.getUserInfo(input.code, input.redirectUri)
-  /**
-   * email (PII) はログに残さず、突合に必要な googleId のみ出力する。
-   */
   logger.debug("AuthService: Retrieved Google user info", {
     googleId: googleUser.id,
   })
@@ -157,9 +154,6 @@ export const authenticateWithGitHub = async (
   if (!gitHubUser) {
     return err(unauthorizedError("GitHub authorization code is invalid"))
   }
-  /**
-   * email (PII) はログに残さず、突合に必要な githubId のみ出力する。
-   */
   logger.debug("AuthService: Retrieved GitHub user info", {
     githubId: gitHubUser.id,
   })
