@@ -57,7 +57,7 @@ package ごとの説明は各 package の README にある。package の名前�
    - 実装を差し替える前提の interface（`DataWarehouse`・`Storage`・`EventTracker`・`JobQueue` など）を返す factory は、実装が 1 つでも config を `type` で分けた union にし、factory の中で実装を選ぶ。app は `type` と、その `type` に要る値だけを渡す
    - package の `src/` は `process.env` を読まない。app は `src/env.ts` で検証した値を factory に渡し、package のコマンド（db・data-warehouse の migrate、db の seed など）はコマンドの `env.ts` で検証した値を使う
    - 実装の class・関数は export しない。export するのは、factory・interface と config の型・interface が受け渡す型・その package が正本の定義（queue のジョブの定義・db のテーブル定義など）
-   - 例外: otel は factory ではなく、SDK を起動・終了する関数を export し、`OTEL_*` の env を直接読む。redis・db はライブラリの client をそのまま返し、config に `type` が無く、ライブラリの型（db はクエリの演算子も）を export する。logger は factory が無く、package の中で作ったもの（`logger`・`logContext`）を import して使い、env を直接読む。errors・eslint-config・typescript-config は factory が無い。package のコマンドは env を読む（値を読むのはコマンドの `env.ts` だけで、drizzle-kit・clickhouse-migrations の CLI などの子プロセスには親の env を引き継ぐ）
+   - 例外: otel は factory ではなく、SDK を起動・終了する関数と、起動したかを返す関数を export し、`OTEL_*` の env を直接読む。redis・db はライブラリの client をそのまま返し、config に `type` が無く、ライブラリの型（db はクエリの演算子も）を export する。logger は factory が無く、package の中で作ったもの（`logger`・`logContext`）を import して使い、env を直接読む。errors・eslint-config・typescript-config は factory が無い。package のコマンドは env を読む（値を読むのはコマンドの `env.ts` だけで、drizzle-kit・clickhouse-migrations の CLI などの子プロセスには親の env を引き継ぐ）
    - env を読まないことと実装を export しないことは、lint では止めていないので、レビューで確かめる
 
 迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
