@@ -45,6 +45,34 @@
 | 13 | feat(api): ログインの成功を `user_logged_in` で送る | #164 | 6 |
 | 14〜 | #174・#175・#171・#172・#167 | 同 | マージ後 |
 
+### 結果（2026-12-30）
+
+元の PR はすべて tech-english にマージした。分け方は上の表から次のように変えた。
+
+| tech-english の PR | 元の PR | 作ったもの |
+|---|---|---|
+| #432 | #158 | Node 26 |
+| #433 | #159 | BullMQ 6 |
+| #434 | #168 | worker・cron の job と service を `repo`/`deps` に |
+| #435 | #169 | data-warehouse・storage・logger の実装の class を export しない |
+| #436 | #165・#168 | 引数の決まりと、auth の `repo`/`deps` |
+| #437 | #173 | redis・db の url を必須にし、package で env を読まない |
+| #438 | #168 | admin の教材を `repo`/`deps` に |
+| #439 | #160 | OTel の SDK と ClickStack |
+| #440 | #168 | 学習の機能（admin の user・課金を含む）を `repo`/`deps` に |
+| #441 | #161 | BullMQ のトレースとジョブのメトリクス |
+| #442 | #167 | Collector のサイドカー（どの環境も無効） |
+| #443 | #164 | `user_logged_in`（Google・GitHub の両方） |
+| #444 | #170 | `issueTokens` にまとめ、入力値をログから外す |
+| #445 | #172 | ログの email・JWT・Bearer・カード番号を伏せる（カード番号は印字の並びのときだけ） |
+| #446 | #166 | queue の factory |
+| #447 | #171 | resource に `service.version` |
+| #448 | #174 | events の factory |
+| #449 | #175 | packages の決まりの文書 |
+| #450 | — | #445 の時間のテストを CPU の時間の比で確かめる |
+
+残したこと（オーナーの判断待ち）: カード番号の並びの判定と時間のテストを project-template に戻すか、ログの文字列の長さの上限、AWS でトレースを送る前に URL のクエリを消すか、Collector を有効にする前の `terraform plan`。
+
 ## 質問
 
 推奨案で進めるよう依頼にあるため、上の推奨で進める。
