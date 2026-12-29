@@ -56,7 +56,7 @@ describe("VocabularyWordList", () => {
       expect(lemma.className).toContain("break-words")
       expect(lemma.className).not.toContain("[overflow-wrap:anywhere]")
       expect(lemma.parentElement?.className).toContain("flex-wrap")
-      expect(screen.getByText("段階 3/4").className).toContain("max-[359px]:sr-only")
+      expect(screen.getByText("段階 3/4").className).toContain("max-[360px]:sr-only")
     })
 
     it("単語を押すと意味と出会った 1 文を開き、もう一度押すと閉じる。自作の例文は「オリジナルの例文」と出す", async () => {
