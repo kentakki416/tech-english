@@ -12,6 +12,14 @@ describe("XpChip", () => {
       expect(screen.getByText("4")).toBeTruthy()
     })
 
+    it("レベルの輪を、今のレベルで貯めた XP の割合（20 / 60）だけ満たす", () => {
+      const { container } = render(<XpChip level={{ current: 4, progress_xp: 20, remaining_xp: 40 }} total={120} />)
+
+      const circles = container.querySelectorAll("circle")
+      expect(circles).toHaveLength(2)
+      expect(circles[1]?.getAttribute("stroke-dasharray")).toBe("33 100")
+    })
+
     it("縦に積んでも同じ文で読み上げる", () => {
       render(<XpChip isStacked level={{ current: 1, progress_xp: 0, remaining_xp: 20 }} total={0} />)
 

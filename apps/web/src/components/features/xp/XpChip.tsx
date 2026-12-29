@@ -10,7 +10,7 @@ function LevelRing({ level }: { level: XpLevel }) {
   return (
     <span aria-hidden className="inline-flex items-center gap-0.5">
       {/**
-        * 幅が 360px 未満の画面では、ほかの札と横に並べると収まらないので「Lv」を出さず、輪と数だけにする
+        * 幅 360px 未満では「Lv」を出さず、輪と数だけにして札を詰める
         */}
       <span className="text-[11px] font-bold text-fg-muted max-[359px]:hidden">Lv</span>
       <ProgressRing ratio={calculateLevelProgress(level)} size="sm" tone="select">

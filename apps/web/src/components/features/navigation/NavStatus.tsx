@@ -75,6 +75,9 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
       </div>
     )
   case "top":
+    /**
+     * 320px でもロゴの押せる範囲に掛からず 2 つの札とアバターが 1 行に並ぶよう、XP の札は幅 360px 未満で「Lv」を外して詰まる
+     */
     return (
       <div className="flex items-center gap-1.5">
         {streakProps && <StreakIndicatorButton {...streakProps} layout="top" />}

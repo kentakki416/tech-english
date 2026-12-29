@@ -2,7 +2,7 @@ import { RescuePips, type StreakRescueCount } from "@/components/features/streak
 import { describeRescuesLeft } from "@/features/streak/streak-rescue"
 
 /**
- * 連続学習日数を、明かりの点と「N 日」で出し、今日学習していれば点を灯す（灯ったときに 1 回ふくらんで光る）。0 日の数字は、まだ灯っていない印として淡くする。
+ * 連続学習日数を、明かりの点と「N 日」で出し、今日学習していれば点を灯す（動かさずに灯った形で出す）。0 日の数字は、まだ灯っていない印として淡くする。
  * 救済があれば残りの数を印で出し、isRescueBelow なら印を日数の下に詰めて置く。
  * 点と数字と救済の印は読み上げず、「連続学習 N 日。今日は学習済み。救済は残り N つです」のように同じ意味を 1 つの文で読み上げる
  */
@@ -27,7 +27,7 @@ export function StreakIndicator({
         {/**
           * 炎は Duolingo の印として知られているので使わず、明かりの点で示す
           */}
-        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${hasStudiedToday ? "bg-primary shadow-glow-primary-sm motion-safe:animate-lamp-on" : "bg-line-strong"}`} />
+        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${hasStudiedToday ? "bg-primary shadow-glow-primary-sm" : "bg-line-strong"}`} />
         {/**
           * 数字は Rubik（font-display）にしない。ナビは全ページに出るので、Rubik を使わないページでも字形のファイルを読み込み、
           * 最初の表示が遅れる（Lighthouse のモバイルで Performance が 3 点ほど下がる）
