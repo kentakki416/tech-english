@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 
 import { playJumpStep } from "@/components/features/path/jump-animation"
-import { buildTileLandingKeyframes, LUMI_LANDING_MS, TILE_LANDING_MS } from "@/features/path/lumi-jump-keyframes"
+import { buildTileLandingKeyframes, LUMI_LANDING_MS, TILE_LANDING_SINK_MS } from "@/features/path/lumi-jump-keyframes"
 
 type AnimateCall = {
   animation: { startTime: CSSNumberish | null }
@@ -84,11 +84,11 @@ describe("playJumpStep", () => {
       const { floorShadow, sink } = buildTileLandingKeyframes()
       const landingStartTime = JUMP_START_TIME + LUMI_LANDING_MS
       expect(animateCalls.filter(call => call.target === toTile)).toEqual([
-        { animation: expect.objectContaining({ startTime: landingStartTime }), keyframes: sink, options: { duration: TILE_LANDING_MS }, target: toTile },
-        { animation: expect.objectContaining({ startTime: landingStartTime }), keyframes: floorShadow, options: { duration: TILE_LANDING_MS, pseudoElement: "::after" }, target: toTile },
+        { animation: expect.objectContaining({ startTime: landingStartTime }), keyframes: sink, options: { duration: TILE_LANDING_SINK_MS }, target: toTile },
+        { animation: expect.objectContaining({ startTime: landingStartTime }), keyframes: floorShadow, options: { duration: TILE_LANDING_SINK_MS, pseudoElement: "::after" }, target: toTile },
       ])
-      expect(animateCalls.filter(call => call.target === lumiLayer && call.options.duration === TILE_LANDING_MS)).toEqual([
-        { animation: expect.objectContaining({ startTime: landingStartTime }), keyframes: sink, options: { duration: TILE_LANDING_MS }, target: lumiLayer },
+      expect(animateCalls.filter(call => call.target === lumiLayer && call.options.duration === TILE_LANDING_SINK_MS)).toEqual([
+        { animation: expect.objectContaining({ startTime: landingStartTime }), keyframes: sink, options: { duration: TILE_LANDING_SINK_MS }, target: lumiLayer },
       ])
     })
   })
@@ -101,7 +101,7 @@ describe("playJumpStep", () => {
       await playStep(board)
 
       expect(animateCalls.filter(call => call.target === toTile)).toEqual([])
-      expect(animateCalls.filter(call => call.target === lumiLayer).map(call => call.options.duration)).not.toContain(TILE_LANDING_MS)
+      expect(animateCalls.filter(call => call.target === lumiLayer).map(call => call.options.duration)).not.toContain(TILE_LANDING_SINK_MS)
     })
   })
 })

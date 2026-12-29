@@ -10,7 +10,7 @@ import {
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
-  TILE_LANDING_MS,
+  TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
 import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
@@ -229,7 +229,7 @@ const emitLandingSparks = (tile: HTMLElement) => {
  */
 const animateLandingSink = ({ lumiLayer, startTime, tile }: { lumiLayer: HTMLElement | null, startTime: CSSNumberish | null, tile: HTMLElement }) => {
   const keyframes = buildTileLandingKeyframes()
-  const timing: KeyframeAnimationOptions = { duration: TILE_LANDING_MS }
+  const timing: KeyframeAnimationOptions = { duration: TILE_LANDING_SINK_MS }
   startTogether([
     tile.animate(keyframes.sink, timing),
     tile.animate(keyframes.floorShadow, { ...timing, pseudoElement: "::after" }),

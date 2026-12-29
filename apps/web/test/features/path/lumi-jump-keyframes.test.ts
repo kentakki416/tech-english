@@ -6,7 +6,7 @@ import {
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
-  TILE_LANDING_MS,
+  TILE_LANDING_SINK_MS,
   TILE_LANDING_SINK_PX,
 } from "@/features/path/lumi-jump-keyframes"
 
@@ -174,7 +174,7 @@ describe("buildTileLandingKeyframes", () => {
 
   describe("境界値", () => {
     it("着地（680ms）から沈んで戻り終わる（940ms）までが、跳ぶ時計（960ms）の中に収まり、演出の長さを延ばさない", () => {
-      expect(LUMI_LANDING_MS + TILE_LANDING_MS).toBeLessThanOrEqual(LUMI_JUMP_MS)
+      expect(LUMI_LANDING_MS + TILE_LANDING_SINK_MS).toBeLessThanOrEqual(LUMI_JUMP_MS)
     })
 
     it("沈む深さは 3〜4px（マスの壁 12px より浅く、押したときと見分けられる）", () => {

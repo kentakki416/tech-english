@@ -64,14 +64,14 @@ export const TILE_LANDING_SINK_PX = 4
 /**
  * 押したマスと同じく、80ms で沈んで 180ms で戻る
  */
-const TILE_LANDING_SINK_MS = 80
+const TILE_LANDING_SINK_DOWN_MS = 80
 
-const TILE_LANDING_RETURN_MS = 180
+const TILE_LANDING_SINK_RETURN_MS = 180
 
-export const TILE_LANDING_MS = TILE_LANDING_SINK_MS + TILE_LANDING_RETURN_MS
+export const TILE_LANDING_SINK_MS = TILE_LANDING_SINK_DOWN_MS + TILE_LANDING_SINK_RETURN_MS
 
 /**
- * 着いたマスがルミを受け止める動き（TILE_LANDING_MS の 1 つの時計）の keyframes を作る。sink（マスとルミの層）は TILE_LANDING_SINK_PX 沈んでから少し行き過ぎて戻り、
+ * 着いたマスがルミを受け止める動き（TILE_LANDING_SINK_MS の 1 つの時計）の keyframes を作る。sink（マスとルミの層）は TILE_LANDING_SINK_PX 沈んでから少し行き過ぎて戻り、
  * floorShadow（マスの床の影）は同じ量を逆向きに動かして床に残す
  */
 export const buildTileLandingKeyframes = (): { floorShadow: Keyframe[], sink: Keyframe[] } => {
@@ -80,7 +80,7 @@ export const buildTileLandingKeyframes = (): { floorShadow: Keyframe[], sink: Ke
    */
   const buildDip = (direction: 1 | -1): Keyframe[] => [
     { easing: "ease-out", offset: 0, transform: "translateY(0px)" },
-    { easing: EASE_BACK, offset: TILE_LANDING_SINK_MS / TILE_LANDING_MS, transform: `translateY(${direction * TILE_LANDING_SINK_PX}px)` },
+    { easing: EASE_BACK, offset: TILE_LANDING_SINK_DOWN_MS / TILE_LANDING_SINK_MS, transform: `translateY(${direction * TILE_LANDING_SINK_PX}px)` },
     { offset: 1, transform: "translateY(0px)" },
   ]
   return { floorShadow: buildDip(-1), sink: buildDip(1) }
