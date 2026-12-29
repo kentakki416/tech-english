@@ -4,12 +4,8 @@ import { Queue, UnrecoverableError, Worker } from "bullmq"
 import { logger } from "@repo/logger"
 import type { Redis } from "@repo/redis"
 
-import type {
-  EnqueueOptions,
-  JobConsumer,
-  JobQueue,
-  StartWorkerOptions,
-} from "../types"
+import type { JobConsumer, StartWorkerOptions } from "../types/job-consumer"
+import type { EnqueueOptions, JobQueue } from "../types/job-queue"
 
 import { createBullMQTelemetry } from "./telemetry"
 

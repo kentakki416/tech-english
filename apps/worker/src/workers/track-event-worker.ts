@@ -1,18 +1,18 @@
-import { type JobConsumer, startBullMQWorker, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
-import type { Redis } from "@repo/redis"
+import { createJobConsumer, type JobConsumer, type QueueConnection, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
 
 import { trackEvent } from "../jobs/track-event"
 import type { EventRepository } from "../repository"
 
 /**
- * track-event の queue のジョブを、concurrency 件まで同時に処理する BullMQ の worker を起動し、consumer を返す
+ * track-event の queue のジョブを、concurrency 件まで同時に処理する worker を、queueConnection の実装で起動し、consumer を返す
  */
 export const startTrackEventWorker = (
   repo: { eventRepository: EventRepository },
-  deps: { redis: Redis },
+  deps: { queueConnection: QueueConnection },
   options: { concurrency: number },
 ): JobConsumer =>
-  startBullMQWorker(deps.redis, {
+  createJobConsumer({
+    ...deps.queueConnection,
     concurrency: options.concurrency,
     processor: trackEvent(repo),
     queueName: TRACK_EVENT_QUEUE_NAME,

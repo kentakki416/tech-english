@@ -9,7 +9,7 @@ import { type EventTracker, NoopEventTracker, QueueEventTracker } from "@repo/ev
 import { loadGrammarCatalog } from "@repo/grammar-content"
 import { logger } from "@repo/logger"
 import { shutdownTelemetry } from "@repo/otel"
-import { BullMQJobQueue, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
+import { COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, createJobQueue, type QueueConnection, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
 import { GitHubOAuthClient } from "./client/github-oauth"
@@ -176,6 +176,7 @@ const redis = createRedisClient({
   },
   url: env.REDIS_URL,
 })
+const queueConnection: QueueConnection = { redis, type: "bullmq" }
 
 const userRepository = new DrizzleUserRepository(db)
 const authAccountRepository = new DrizzleAuthAccountRepository(db)
@@ -255,7 +256,7 @@ if (audioPublicUrlBase === null) {
 }
 
 const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
-  ? new QueueEventTracker(new BullMQJobQueue(redis, TRACK_EVENT_QUEUE_NAME))
+  ? new QueueEventTracker(createJobQueue({ ...queueConnection, queueName: TRACK_EVENT_QUEUE_NAME }))
   : new NoopEventTracker()
 
 const healthLivenessController = new HealthLivenessController()
@@ -388,7 +389,7 @@ const adminSourceUpdateController = new AdminSourceUpdateController({ sourceRepo
 const adminSourceCollectController = env.SOURCE_COLLECTION_TYPE === "queue"
   ? new AdminSourceCollectController(
     { sourceCollectionRunRepository, sourceRepository },
-    { collectSourceQueue: new BullMQJobQueue<CollectSourceJobData>(redis, COLLECT_SOURCE_QUEUE_NAME) },
+    { collectSourceQueue: createJobQueue<CollectSourceJobData>({ ...queueConnection, queueName: COLLECT_SOURCE_QUEUE_NAME }) },
   )
   : undefined
 

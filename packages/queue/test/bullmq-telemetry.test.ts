@@ -8,7 +8,7 @@ import { Queue, UnrecoverableError, Worker } from "bullmq"
 import type { Redis } from "@repo/redis"
 
 import { BullMQJobQueue, startBullMQWorker, startJobCountsRecorder } from "../src/bullmq"
-import type { JobConsumer } from "../src/types"
+import type { JobConsumer } from "../src/types/job-consumer"
 
 import { cleanupQueueKeys, createTestRedis, waitUntil } from "./helper"
 
