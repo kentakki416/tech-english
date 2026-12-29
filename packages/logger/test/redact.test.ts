@@ -2,6 +2,42 @@ import { redactMetadata, redactSensitiveText } from "../src/redact"
 
 const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjF9.c2lnbmF0dXJl_-x"
 
+/**
+ * 使う CPU の時間を比べる 2 つの文字列の、短いほうの長さ。短すぎると、長さの 2 乗で増える実装でも長さに比例する部分が効いて比が 16 倍から下がり、
+ * MAX_CPU_TIME_RATIO を超えにくくなる
+ */
+const SHORT_TEXT_LENGTH = 15_000
+
+const LONG_TEXT_LENGTH = SHORT_TEXT_LENGTH * 4
+
+/**
+ * 長さを 4 倍にしたときの、使う CPU の時間の比の上限。長さに比例すれば約 4 倍、長さの 2 乗なら約 16 倍になるので、間の 8 倍で分ける
+ */
+const MAX_CPU_TIME_RATIO = 8
+
+/**
+ * 1 回だけ計ると GC などが入って延びることがあるので、何回か計って最も短い時間を使う
+ */
+const MEASURE_ROUNDS = 3
+
+/**
+ * CI で CPU を取り合うと、6 万文字の文字列 1 回で経過時間が 1 秒近くになる。1 つのテストで 4 回分ほど流すので、既定の 5 秒では足りないことがある
+ */
+const CPU_TIME_RATIO_TEST_TIMEOUT_MS = 20_000
+
+/**
+ * redactSensitiveText に text を渡して返るまでに、このプロセスが使った CPU の時間（ミリ秒）を返す
+ */
+const measureRedactCpuMilliseconds = (text: string): number => {
+  /**
+   * 経過時間（performance.now）は、CI で CPU を取り合うと CPU を待つ時間が入って何倍にも延びる。CPU の時間は待つ時間を含まない
+   */
+  const cpuUsageBefore = process.cpuUsage()
+  redactSensitiveText(text)
+  const cpuUsage = process.cpuUsage(cpuUsageBefore)
+  return (cpuUsage.user + cpuUsage.system) / 1000
+}
+
 describe("redactSensitiveText", () => {
   describe("正常系", () => {
     describe("伏せる", () => {
@@ -96,17 +132,35 @@ describe("redactSensitiveText", () => {
   })
 
   describe("異常系", () => {
+    /**
+     * 入力ごとに、長さの 2 乗で遅くなりうる処理のどれに当たるかが違う。`@` の前の英数字は EMAIL_PATTERN、`eyJ` の並びは JWT_PATTERN と
+     * EMAIL_PATTERN、ハイフンを挟む数字はカード番号を探す処理（redactCardNumbersInDigitRun）と EMAIL_PATTERN に当たる。空白を挟む数字は、
+     * 空白が EMAIL_PATTERN の文字でないのでカード番号を探す処理にだけ当たり、そこが遅くなったときの比が EMAIL_PATTERN の分で薄まらない
+     */
     it.each([
-      ["@ の前に英数字が長く続く", `${"a".repeat(64_000)}@`],
-      ["eyJ が長く続く", "eyJ".repeat(21_000)],
-      ["1 桁の数字が空白を挟んで長く続く", "4 ".repeat(32_000)],
-      ["1 桁の数字がハイフンを挟んで長く続く", "1-".repeat(32_000)],
-    ])("%s 6 万文字ほどの文字列でも、500ms 以内に返す", (_label, text) => {
-      const startedAt = performance.now()
-      redactSensitiveText(text)
+      ["@ の前に英数字が長く続く", (length: number) => `${"a".repeat(length)}@`],
+      ["eyJ が長く続く", (length: number) => "eyJ".repeat(length / 3)],
+      ["1 桁の数字が空白を挟んで長く続く", (length: number) => "4 ".repeat(length / 2)],
+      ["1 桁の数字がハイフンを挟んで長く続く", (length: number) => "1-".repeat(length / 2)],
+    ])(`%s文字列は、長さを ${LONG_TEXT_LENGTH / SHORT_TEXT_LENGTH} 倍の ${LONG_TEXT_LENGTH} 文字にしても、使う CPU の時間が ${MAX_CPU_TIME_RATIO} 倍未満（長さの 2 乗では増えない）`, (_label, buildText) => {
+      const shortText = buildText(SHORT_TEXT_LENGTH)
+      const longText = buildText(LONG_TEXT_LENGTH)
+      /**
+       * 1 回目は正規表現のコンパイルなどが入って延びるので、計る前に 1 回流す
+       */
+      redactSensitiveText(shortText)
+      const shortTextCpuMilliseconds: number[] = []
+      const longTextCpuMilliseconds: number[] = []
+      /**
+       * 短い文字列と長い文字列を交互に計り、途中で CPU の速さが変わっても両方に同じように効くようにする
+       */
+      for (let round = 0; round < MEASURE_ROUNDS; round += 1) {
+        shortTextCpuMilliseconds.push(measureRedactCpuMilliseconds(shortText))
+        longTextCpuMilliseconds.push(measureRedactCpuMilliseconds(longText))
+      }
 
-      expect(performance.now() - startedAt).toBeLessThan(500)
-    })
+      expect(Math.min(...longTextCpuMilliseconds) / Math.min(...shortTextCpuMilliseconds)).toBeLessThan(MAX_CPU_TIME_RATIO)
+    }, CPU_TIME_RATIO_TEST_TIMEOUT_MS)
   })
 })
 
