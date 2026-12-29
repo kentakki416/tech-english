@@ -7,11 +7,13 @@ describe("GrammarInlineText", () => {
     it.each([
       ["暗い地", false],
       ["紙の上", true],
-    ])("%s：空白を含むコードは、行に収まらないときに縁で切れないよう語の間で折り返し、折り返した行にも地と余白を付ける", (_ground, isOnPaper) => {
+    ])("%s：空白を含むコードは、行に入るなら丸ごと次の行へ送り、行より長いときは縁で切れないよう行の幅の中で折り返して、折り返した行にも地と余白を付ける", (_ground, isOnPaper) => {
       render(<p><GrammarInlineText isOnPaper={isOnPaper} text="説明の `the value returned by the function` を読む" /></p>)
 
       const code = screen.getByText("the value returned by the function")
       expect(code.closest(".whitespace-nowrap")).toBeNull()
+      expect(code.parentElement?.classList).toContain("inline-block")
+      expect(code.parentElement?.classList).toContain("max-w-full")
       expect(code.classList).toContain("box-decoration-clone")
     })
 
