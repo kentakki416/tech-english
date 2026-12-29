@@ -133,7 +133,7 @@ const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQ
     {
       label: "契約の期間",
       strongText: null,
-      text: `${isMonthly ? "1 か月" : "1 年"}ごとの自動更新。次の更新日は ${formatDateInTimeZone(findStripeRenewalAt(quote.quotedAt, interval), timeZone)} で、`
+      text: `${isMonthly ? "1 か月" : "1 年"}ごとの自動更新。次の更新日は ${formatDateInTimeZone(findStripeRenewalAt(quote.quotedAt, interval), timeZone)}で、`
         + "以後も解約するまで同じ条件で更新されます",
     },
     {
@@ -165,7 +165,7 @@ const buildTrialCheckoutTermsRows = (quote: CheckoutQuote, trialEndsAt: string, 
     {
       label: "契約の期間",
       strongText: null,
-      text: `${YEARLY_TRIAL_DAYS} 日間の無料体験の後、1 年ごとの自動更新。体験の終わる ${formatDateInTimeZone(trialEndsAt, timeZone)} から、解約するまで同じ条件で更新されます`,
+      text: `${YEARLY_TRIAL_DAYS} 日間の無料体験の後、1 年ごとの自動更新。体験の終わる ${formatDateInTimeZone(trialEndsAt, timeZone)}から、解約するまで同じ条件で更新されます`,
     },
     {
       label: "料金",

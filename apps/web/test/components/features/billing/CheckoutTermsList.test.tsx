@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 
 import { CheckoutTermsList } from "@/components/features/billing/CheckoutTermsList"
 
-const TEXT = "1 か月ごとの自動更新。次の更新日は 2027年3月29日 で、今日 1 回目の 980\u00a0円を支払います"
+const TEXT = "1 か月ごとの自動更新。次の更新日は 2027年3月29日で、今日 1 回目の 980\u00a0円を支払います"
 
 describe("CheckoutTermsList", () => {
   describe("正常系", () => {

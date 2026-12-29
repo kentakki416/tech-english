@@ -52,7 +52,7 @@ describe("buildCheckoutTermsRows", () => {
       const quote = buildCheckoutQuote({ interval: "month", isYearlyTrialAvailable: true, now: new Date("2026-12-16T03:00:00.000Z") })
       expect(buildCheckoutTermsRows("month", quote, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（月額）" },
-        { label: "契約の期間", strongText: null, text: "1 か月ごとの自動更新。次の更新日は 2027年1月16日 で、以後も解約するまで同じ条件で更新されます" },
+        { label: "契約の期間", strongText: null, text: "1 か月ごとの自動更新。次の更新日は 2027年1月16日で、以後も解約するまで同じ条件で更新されます" },
         { label: "料金", strongText: "月額 980\u00a0円（税込）", text: "1 年間続けた場合の合計の目安：11,760\u00a0円（税込）" },
         { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 980\u00a0円を支払い、以後は更新日ごとに自動で請求します" },
         { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
@@ -86,7 +86,7 @@ describe("buildCheckoutTermsRows", () => {
       const quote = buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: true, now: new Date("2027-01-01T05:32:10.000Z") })
       expect(buildCheckoutTermsRows("year", quote, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（年額・7 日間の無料体験つき）" },
-        { label: "契約の期間", strongText: null, text: "7 日間の無料体験の後、1 年ごとの自動更新。体験の終わる 2027年1月8日 から、解約するまで同じ条件で更新されます" },
+        { label: "契約の期間", strongText: null, text: "7 日間の無料体験の後、1 年ごとの自動更新。体験の終わる 2027年1月8日から、解約するまで同じ条件で更新されます" },
         { label: "料金", strongText: "2027年1月8日 14:32 に 7,800\u00a0円（税込）を請求します", text: "無料体験の間（2027年1月1日〜2027年1月8日 14:32）は 0\u00a0円です。以後は 1 年ごとに 7,800\u00a0円（税込）" },
         { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日はカードを登録するだけで、請求はありません。2027年1月8日 14:32 に 1 回目の 7,800\u00a0円を支払い、以後は更新日ごとに自動で請求します" },
         { label: "使い始め", strongText: null, text: "申し込みが終わると、すぐに Pro を使えます" },
@@ -104,7 +104,7 @@ describe("buildCheckoutTermsRows", () => {
       const quote = buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: false, now: new Date("2027-01-01T05:32:10.000Z") })
       expect(buildCheckoutTermsRows("year", quote, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（年額）" },
-        { label: "契約の期間", strongText: null, text: "1 年ごとの自動更新。次の更新日は 2028年1月1日 で、以後も解約するまで同じ条件で更新されます" },
+        { label: "契約の期間", strongText: null, text: "1 年ごとの自動更新。次の更新日は 2028年1月1日で、以後も解約するまで同じ条件で更新されます" },
         { label: "料金", strongText: "年額 7,800\u00a0円（税込）", text: "無料体験は 1 人 1 回までのため、今日のお申し込みから請求します" },
         { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 7,800\u00a0円を支払い、以後は更新日ごとに自動で請求します" },
         { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
