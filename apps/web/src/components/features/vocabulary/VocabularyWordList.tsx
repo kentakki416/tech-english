@@ -44,9 +44,9 @@ function StageMeter({ stage }: { stage: VocabularyWordResponse["stage"] }) {
         ))}
       </span>
       {/**
-        * 文字の長さが行で違っても、棒の位置を行の間でそろえる
+        * 文字の長さが行で違っても、棒の位置を行の間でそろえる。360px 未満は見出し語を語の途中で折らない幅を空けるため、文字は読み上げだけに残す
         */}
-      <span className="w-[4.5em] text-xs text-fg-muted tabular-nums">{label}</span>
+      <span className="w-[4.5em] text-xs text-fg-muted tabular-nums max-[359px]:sr-only">{label}</span>
     </span>
   )
 }
@@ -79,8 +79,8 @@ function WordRow({ word }: { word: VocabularyWordResponse }) {
     <li>
       <button aria-controls={detailId} aria-expanded={isOpen} className={ROW_BUTTON_CLASS} type="button" onClick={() => setIsOpen(current => !current)}>
         <span className="min-w-0">
-          <span className="flex items-baseline gap-2">
-            <span className="min-w-0 font-reading text-[17px] font-semibold text-fg [overflow-wrap:anywhere]">{word.lemma}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="min-w-0 font-reading text-[17px] font-semibold break-words text-fg">{word.lemma}</span>
             {word.part_of_speech && <span className="shrink-0 text-[11px] text-fg-faint">{word.part_of_speech}</span>}
           </span>
           <span className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{word.short_meaning_ja}</span>
