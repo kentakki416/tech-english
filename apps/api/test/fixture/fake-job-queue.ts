@@ -2,7 +2,7 @@ import type { EnqueueOptions, JobQueue } from "@repo/queue"
 
 /**
  * 積んだジョブを配列に持つだけの Queue。Queue の抽象（JobQueue）の外側だけを差し替え、Redis 自体はモックしない
- * （@repo/events の FakeEventTracker と同じ扱い）
+ * （FakeEventTracker と同じ扱い）
  */
 export class FakeJobQueue<T> implements JobQueue<T> {
   public readonly enqueued: { data: T; options: EnqueueOptions | undefined }[] = []

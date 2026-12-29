@@ -1,7 +1,8 @@
-import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import { submitGrammarTest } from "../../../src/service/grammar-test-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { buildPathCompletion } from "../../fixture/learning-path-repository-mock"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 import { buildWeeklyMission } from "../../fixture/weekly-mission-repository-mock"
@@ -22,7 +23,7 @@ import {
   USER,
 } from "./fixtures"
 
-const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW, promoProUntil: null }
+const DEPS = { eventTracker: createEventTracker({ type: "none" }), now: FIXED_NOW, promoProUntil: null }
 
 /**
  * 章 alpha の章末テストに、先頭の correctCount 問を正解にして答えた提出の入力を作る

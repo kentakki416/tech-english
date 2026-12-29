@@ -1,5 +1,4 @@
 import { User } from "@repo/domain"
-import { FakeEventTracker } from "@repo/events"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import {
@@ -12,6 +11,7 @@ import {
   UserRepository,
 } from "../../../src/repository"
 import { authenticateWithGitHub } from "../../../src/service/auth-service"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 
 const mockGetUserInfo = vi.fn<(_0: GetGitHubUserInfoInput) => Promise<GitHubUserInfo | null>>()
 const mockGitHubOAuthClient: IGitHubOAuthClient = {

@@ -1,7 +1,8 @@
-import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import { answerGrammarExercise } from "../../../src/service/grammar-progress-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 import { buildUserSubscription } from "../plan-service/fixtures"
 
@@ -18,7 +19,7 @@ import {
   USER,
 } from "./fixtures"
 
-const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW, promoProUntil: null }
+const DEPS = { eventTracker: createEventTracker({ type: "none" }), now: FIXED_NOW, promoProUntil: null }
 
 const CHOICE_INPUT = {
   activeSeconds: 42,

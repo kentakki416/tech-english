@@ -1,6 +1,6 @@
 # @repo/events
 
-ユーザー行動イベントの **送出抽象** を提供する共通パッケージ。送出の入力の型（`TrackEventInput`）と `EventTracker` interface を定義し（イベント名の集合 `EVENT_NAMES` と型 `EventName` は `@repo/domain`）、実装として Queue 経由の `QueueEventTracker`、イベントを捨てる `NoopEventTracker`（worker を動かさない環境用。api の `EVENT_TRACKER_TYPE=none`）、テスト用の `FakeEventTracker` を持つ。
+ユーザー行動イベントの **送出抽象** を提供する共通パッケージ。送出の入力の型（`TrackEventInput`）と `EventTracker` interface を定義し（イベント名の集合 `EVENT_NAMES` と型 `EventName` は `@repo/domain`）、`createEventTracker` で実装を作る。`type: "queue"` なら Queue 経由で送出し、`type: "none"` ならイベントを捨てる（worker を動かさない環境用。api の `EVENT_TRACKER_TYPE=none`）。
 
 書き込み先（ClickHouse）は knows しない。それは `@repo/data-warehouse` と `apps/worker` の責務。
 
@@ -40,7 +40,7 @@ export interface EventTracker {
 - `TrackEventInput` の `name` を `@repo/domain` の `EventName`（文字列リテラルの union）にし、未定義のイベント名をコンパイル時に弾く
 - `EventTracker` interface で送出を抽象化し、api / web / worker が transport を knows しないようにする
 - `eventId` / `occurredAt` を実装側で埋め、呼び出し元に書かせない
-- テスト用に `FakeEventTracker` を提供し、**service 層のユニットテストで Redis も ClickHouse も要らない**ようにする
+- 実装は `createEventTracker` で作り、app に実装の class を見せない
 
 ## 重複排除は eventId の採番場所で決まる
 
@@ -61,7 +61,7 @@ web / mobile から `POST /api/events` で送るイベントは、同じファ�
 
 ## 使い方
 
-service 層は `EventTracker` を deps で受け取り、**操作が成功したときだけ**記録する。失敗も記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
+tracker は app の起動の処理で `createEventTracker` に `type` を渡して作る（`queue` なら `createJobQueue` で作った queue も渡す）。service 層は `EventTracker` を deps で受け取り、**操作が成功したときだけ**記録する。失敗も記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
 
 ```ts
 export const acknowledgePathCelebrations = async (
@@ -81,7 +81,7 @@ export const acknowledgePathCelebrations = async (
 }
 ```
 
-テストでは `FakeEventTracker` を DI して `inputs` を検証する。
+テストでは、送出を貯めるだけの fake（`EventTracker` を実装したもの）を DI して検証する。送出を確かめないテストには `createEventTracker({ type: "none" })` を渡す。**service 層のユニットテストに Redis も ClickHouse も要らない**。
 
 ## 関連
 

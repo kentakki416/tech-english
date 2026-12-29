@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import { eq, passages } from "@repo/db"
-import { NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptInProgressListController } from "../../../src/controller/attempt/in-progress"
@@ -49,7 +49,7 @@ app.use(
         userRepository,
         userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
       },
-      { eventTracker: new NoopEventTracker(), promoProUntil: null },
+      { eventTracker: createEventTracker({ type: "none" }), promoProUntil: null },
     ),
   }),
 )

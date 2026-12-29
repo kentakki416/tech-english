@@ -5,7 +5,7 @@ import express from "express"
 import helmet from "helmet"
 
 import { createDrizzleClient } from "@repo/db"
-import { type EventTracker, NoopEventTracker, QueueEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 import { logger } from "@repo/logger"
 import { shutdownTelemetry } from "@repo/otel"
@@ -255,9 +255,12 @@ if (audioPublicUrlBase === null) {
   logger.warn("AUDIO_PUBLIC_URL_BASE is not set; read-aloud audio is reported as pending")
 }
 
-const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
-  ? new QueueEventTracker(createJobQueue({ ...queueConnection, queueName: TRACK_EVENT_QUEUE_NAME }))
-  : new NoopEventTracker()
+const eventTracker = env.EVENT_TRACKER_TYPE === "none"
+  ? createEventTracker({ type: "none" })
+  : createEventTracker({
+    queue: createJobQueue({ ...queueConnection, queueName: TRACK_EVENT_QUEUE_NAME }),
+    type: "queue",
+  })
 
 const healthLivenessController = new HealthLivenessController()
 const healthReadinessController = new HealthReadinessController({ databaseHealthRepository, redisHealthRepository })
