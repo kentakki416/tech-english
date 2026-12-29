@@ -20,8 +20,8 @@ resource "aws_cloudwatch_log_group" "this" {
 #   別リビジョンとして再 register する設計。
 # - terraform applyでtask-definition(latest参照)が新しく作られても、ecs-service側のignore_chagesにより、
 #   実行コンテナは変わらない
-# - アプリのコンテナは containerDefinitions[0] に置く。deploy の workflow が [0] を読むため
-#   (cron の image の差し替えと、min の worker の secret のキーの確認)
+# - アプリのコンテナは containerDefinitions[0] に置く。deploy の workflow と .github/actions が、image の差し替えなどで
+#   [0] を読むため
 
 locals {
   otel_collector_container_name = "otel-collector"

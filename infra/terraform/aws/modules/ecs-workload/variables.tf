@@ -186,8 +186,9 @@ variable "bake_time_in_minutes" {
 #   3. env の otel_collector の enabled を true にし、traces_sampling_percentage を送り先の課金に合わせて見直す
 #      タスクの memory を、Collector が使う memory_limit_mib + 約 50 MiB (既定で約 150 MiB) を足して見直す
 #      (api・worker・cron とも今は 512 MB。cpu が 256 なら次は 1024 MB)
-#   4. terraform apply の後、cron を次に RunTask で起動する前に deploy を流す。Terraform が作る task definition のイメージは
-#      :latest (deploy は push しない) で、RunTask は family を指定すると最新の revision で起動するため。
+#   4. terraform apply の後、cron を次に起動する前 (手で RunTask する前。ecs-schedule-task でスケジュールを足していれば、
+#      次の実行の前) に deploy を流す。Terraform が作る task definition のイメージは :latest (deploy は push しない) で、
+#      RunTask も ecs-schedule-task のスケジュールも、family を指定して最新の revision で起動するため。
 #      api・worker のサービスは task definition の変更を無視するので、Collector つきで動くのは次の deploy から
 # 有効にした後、ある Collector が受け取りきれなくなったら、そのサービスの module の呼び出しだけで
 # memory_limit_mib を上げ (dev・prd なら merge(local.ecs_common.otel_collector, { memory_limit_mib = 200 }))、
