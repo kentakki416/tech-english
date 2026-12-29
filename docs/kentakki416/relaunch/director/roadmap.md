@@ -1894,6 +1894,7 @@ O5 のとおり、web のサブスクを Stripe Checkout（申し込み）・Cus
   - migration が空の DB と seed 済みの DB の両方で流れ、既存の行の `status` カラムに既定値がある（E5）
   - `GET /api/user/plan` は項目を足すだけで、mobile の型チェックが通る（B7）
 - 依存：M2-3（マージ済み）、Q22・Q23（O18 で決まった） ／ 並行：△（migration を作る PR と同時に開かない）。**#319 でマージ済み（2026-12-13 19:50。合格。D175）**。ただし、Stripe のテスト環境の鍵を入れて D5（Stripe CLI で webhook を流した記録）を取るまで完了にしない
+- **鍵は #415 で入った（O27）**：api の `.env.local` に sandbox の 4 つの値（dotenvx で暗号化）。D282
 
 ### M8-2 申し込みと解約の画面
 
