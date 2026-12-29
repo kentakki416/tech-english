@@ -31,7 +31,7 @@ const issueAdminTokens = async (
 
 /**
  * Google の認可コードで admin をログインさせ、ログインの日時と Google のプロフィール（名前・アイコン）を記録して、トークンと admin を返す。
- * email が Google で未確認か、admins に登録されていなければ 403 で、admins の行は作らない
+ * email が Google で未確認か、`admins` テーブルに無ければ 403 で、`admins` テーブルの行は作らない
  */
 export const authenticateAdminWithGoogle = async (
   input: { code: string; redirectUri: string },
@@ -51,7 +51,7 @@ export const authenticateAdminWithGoogle = async (
 
   const admin = await repo.adminRepository.findByEmail(normalizeEmail(googleUser.email))
   /**
-   * admin は事前登録制（admin:create コマンドで作る）なので、ここでは admins の行を作らない
+   * admin は事前登録制（admin:create コマンドで作る）なので、ここでは `admins` テーブルの行を作らない
    */
   if (!admin) {
     logger.info("AdminAuthService: Google account is not an admin", { googleId: googleUser.id })
