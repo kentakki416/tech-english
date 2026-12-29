@@ -3,9 +3,10 @@ import { hasLongMilestoneNumber } from "@/features/streak/streak-rewards"
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * コインの面。黄緑の面に白の光を重ね、縁の内側を濃い黄緑で囲んで浮き彫りに見せ、下に 5px の厚みを出す
+ * コインの面。黄緑の面に白の光を重ね、縁の内側を濃い黄緑で囲んで浮き彫りに見せ、下に 5px の厚みを出す。
+ * 強制カラー（forced-colors）では面の色と影が消えるので、実線の枠で丸の形を出し、まだ取っていない節目の点線の枠と見分ける
  */
-export const MILESTONE_BADGE_FACE_CLASS = defineClassNames(`grid place-items-center overflow-hidden rounded-full bg-primary ${FACE_LIGHT_CLASS.bright} text-on-primary shadow-[0_5px_0_var(--color-primary-deep),inset_0_0_0_5px_var(--color-primary-deep),inset_0_7px_0_rgb(255_255_255/0.35)]`)
+export const MILESTONE_BADGE_FACE_CLASS = defineClassNames(`grid place-items-center overflow-hidden rounded-full bg-primary ${FACE_LIGHT_CLASS.bright} text-on-primary shadow-[0_5px_0_var(--color-primary-deep),inset_0_0_0_5px_var(--color-primary-deep),inset_0_7px_0_rgb(255_255_255/0.35)] forced-colors:border-2 forced-colors:border-[Highlight]`)
 
 /**
  * まだ取っていない節目の、コインを置く場所。地より暗い丸を点線で囲み、節目の数を薄く出す

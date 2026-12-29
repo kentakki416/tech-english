@@ -16,7 +16,7 @@ export function MilestoneBadgeShelf({ milestones }: { milestones: GetUserStatsRe
       <h2 className="text-sm text-fg-muted" id="milestone-shelf-heading">節目のバッジ</h2>
       <div className="relative mt-4">
         {/**
-          * 棚板はコインの下の端の後ろに置き、コインが板の上に立って見えるようにする
+          * 棚板は 60px（size-15）のコインの下の 10px の後ろに置き、コインが板の上に立って見えるようにする。コインの大きさを変えたら top も直す
           */}
         <span aria-hidden className="absolute -inset-x-1 top-12.5 h-3.5 rounded-sm border border-line bg-overlay shadow-slab" />
         <ol className="relative grid grid-cols-4 gap-1.5">
