@@ -1,7 +1,7 @@
 import { normalizePassageTitle, type PassageChunk, SUPERSEDED_PASSAGE_REJECT_REASON } from "@repo/domain"
 import { logger } from "@repo/logger"
 
-import type { CollectionRepo } from "./types"
+import type { PassageRepository } from "../../repository"
 
 /**
  * 文書の未生成（collected）の本文候補を、新しく切り分けた塊で置き換え、挿入した件数を返す。
@@ -19,7 +19,7 @@ export const replacePassageCandidates = async (
     sourceId: number
     sourcePath: string
   },
-  repo: CollectionRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<number> => {
   const generatedTitles = await repo.passageRepository.findGeneratedOrGeneratingTitles(input.documentId)
   const normalizedGeneratedTitles = new Set(generatedTitles.map(normalizePassageTitle))
