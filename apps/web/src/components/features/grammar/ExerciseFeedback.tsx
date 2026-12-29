@@ -1,54 +1,52 @@
-"use client"
-
-import { useEffect, useRef } from "react"
+import type { Ref } from "react"
 
 import type { GrammarPublicExercise } from "@repo/api-schema"
 
-import { Button } from "@/components/ui/Button"
-import { Keycap } from "@/components/ui/Keycap"
 import type { ExerciseFeedback as Feedback } from "@/features/grammar/exercise-flow"
+import { defineClassNames } from "@/libs/class-names"
 
 import { ExerciseResultDetails } from "./ExerciseResultDetails"
 
+type FeedbackTone = "correct" | "wrong"
+
+const BAND_TONE_CLASS: Record<FeedbackTone, string> = defineClassNames({
+  correct: "border-correct bg-correct-wash",
+  wrong: "border-wrong bg-wrong-wash",
+})
+
 /**
- * 答えた直後の正誤の帯に、1 問の正誤・正しい答え・解説（不正解ならよくある間違いも）と、nextLabel の「次へ」のボタンを出す。
- * 出たときにフォーカスを「次へ」へ移して帯の下端までスクロールし、「次へ」を押すと onNext を呼ぶ
+ * 640px 以上で、帯の下に続く「次へ」の区画を帯の続き（帯の下の余白と角）に見せる。640px 未満は区画を下のタブの上に張り付かせるので、帯とは別の箱にする
+ */
+const FOOT_TONE_CLASS: Record<FeedbackTone, string> = defineClassNames({
+  correct: "sm:rounded-b-control sm:border-l-4 sm:border-correct sm:bg-correct-wash sm:px-4 sm:motion-safe:animate-feedback-rise",
+  wrong: "sm:rounded-b-control sm:border-l-4 sm:border-wrong sm:bg-wrong-wash sm:px-4 sm:motion-safe:animate-feedback-rise",
+})
+
+/**
+ * 正誤の帯の下に続ける「次へ」の区画のクラスを、正誤（isCorrect）で返す
+ */
+export const resolveFeedbackFootClassName = (isCorrect: boolean): string => FOOT_TONE_CLASS[isCorrect ? "correct" : "wrong"]
+
+/**
+ * 答えた直後の正誤の帯に、1 問の正誤・正しい答え・解説（不正解ならよくある間違いも）を出す。
+ * 640px 以上は帯の下の余白と角を持たず、resolveFeedbackFootClassName の区画を下に続けて 1 つの帯に見せる
  */
 export function ExerciseFeedback({
+  bandRef,
   choiceOrder,
   exercise,
   feedback,
-  nextLabel,
-  onNext,
 }: {
+  bandRef?: Ref<HTMLDivElement>
   choiceOrder: readonly number[]
   exercise: GrammarPublicExercise
   feedback: Feedback
-  nextLabel: string
-  onNext: () => void
 }) {
-  const nextButtonRef = useRef<HTMLButtonElement>(null)
-  const nextAreaRef = useRef<HTMLDivElement>(null)
   const { result } = feedback
 
-  useEffect(() => {
-    nextButtonRef.current?.focus({ preventScroll: true })
-    /**
-     * 640px 未満で下のタブに隠れないよう、帯の下端（「次へ」と下の余白・枠の角）まで見せる。帯の外枠を送らないのは、
-     * 解説が長く帯が画面より高いと、外枠の上端に合わせて送られ「次へ」が画面の外に出るため
-     */
-    nextAreaRef.current?.scrollIntoView({ block: "nearest" })
-  }, [])
-
   return (
-    <div className={`mt-5 rounded-control border-l-4 px-4 pt-4 motion-safe:animate-feedback-rise ${result.is_correct ? "border-correct bg-correct-wash" : "border-wrong bg-wrong-wash"}`}>
+    <div ref={bandRef} className={`mt-5 rounded-control border-l-4 px-4 pt-4 max-sm:pb-4 sm:rounded-b-none motion-safe:animate-feedback-rise ${BAND_TONE_CLASS[result.is_correct ? "correct" : "wrong"]}`}>
       <ExerciseResultDetails choiceOrder={choiceOrder} exercise={exercise} result={result} />
-      <div ref={nextAreaRef} className="mt-4 pb-4">
-        <Button ref={nextButtonRef} className="w-full sm:w-auto" size="md" variant="primary" onClick={onNext}>
-          {nextLabel}
-          <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
-        </Button>
-      </div>
     </div>
   )
 }

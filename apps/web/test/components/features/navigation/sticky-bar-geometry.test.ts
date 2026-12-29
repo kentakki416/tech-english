@@ -1,4 +1,4 @@
-import { calculateFocusScroll, forTesting, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+import { calculateFocusScroll, calculateRevealScroll, forTesting, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
 
 const { FOCUS_CLEARANCE } = forTesting
 
@@ -67,6 +67,32 @@ describe("resolveCoverTop", () => {
     it("区画が下のタブより下（画面の外）や画面の上の外にあれば、下のタブの上端", () => {
       expect(resolveCoverTop({ barBottom: 773, barHeight: 73, barTop: 700, tabTop: 610 })).toBe(610)
       expect(resolveCoverTop({ barBottom: -127, barHeight: 73, barTop: -200, tabTop: 610 })).toBe(610)
+    })
+  })
+})
+
+describe("calculateRevealScroll", () => {
+  describe("正常系", () => {
+    it("区画の下端が線の裏にあれば、下端が線に来るまで送る", () => {
+      expect(calculateRevealScroll({ coverTop: 533, keepTop: 400, revealBottom: 700, topEdge: 104 })).toBe(167)
+    })
+
+    it("区画を全部入れると残したい要素が上の線の裏に入るときは、残したい要素の上端が上の線に来るところで止める", () => {
+      expect(calculateRevealScroll({ coverTop: 533, keepTop: 294, revealBottom: 960, topEdge: 104 })).toBe(190)
+    })
+
+    it("小数は切り上げる（境界値）", () => {
+      expect(calculateRevealScroll({ coverTop: 533, keepTop: 400, revealBottom: 533.2, topEdge: 104 })).toBe(1)
+    })
+  })
+
+  describe("異常系", () => {
+    it("区画の下端が線より上にあれば送らない", () => {
+      expect(calculateRevealScroll({ coverTop: 533, keepTop: 400, revealBottom: 520, topEdge: 104 })).toBe(0)
+    })
+
+    it("残したい要素がもう上の線の裏にあれば送らない（上へは戻さない）", () => {
+      expect(calculateRevealScroll({ coverTop: 533, keepTop: 80, revealBottom: 700, topEdge: 104 })).toBe(0)
     })
   })
 })
