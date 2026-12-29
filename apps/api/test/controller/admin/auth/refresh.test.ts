@@ -59,7 +59,7 @@ describe("POST /api/admin/auth/refresh", () => {
       expect(await adminRefreshTokenRepository.findUserId(oldJti)).toBeNull()
       const newPayload = verifyAdminRefreshToken(res.body.refresh_token)
       expect(await testRedis.get(`admin_refresh_token:${newPayload!.jti}`)).toBe(String(admin.id))
-      expect(JSON.parse((await testRedis.get(`admin_refresh_token_rotated:${oldJti}`)))).toEqual({
+      expect(JSON.parse((await testRedis.get(`admin_refresh_token_rotated:${oldJti}`))!)).toEqual({
         accessToken: res.body.access_token,
         refreshToken: res.body.refresh_token,
       })
