@@ -4,6 +4,7 @@ import { healthReadinessResponseSchema } from "@repo/api-schema"
 import { logger } from "@repo/logger"
 
 import { parseResponse } from "../../lib/parse-schema"
+import { sendError } from "../../lib/send-error"
 import { DatabaseHealthRepository, RedisHealthRepository } from "../../repository"
 import * as service from "../../service"
 
@@ -13,11 +14,11 @@ export class HealthReadinessController {
   /**
    * DB と Redis に繋がるかを確かめ、両方 ok なら 200、どちらかが落ちていれば warn を残して 503 で、サービスごとの状態を返す
    */
-  public async execute(_req: Request, res: Response) {
+  public async execute(req: Request, res: Response) {
     const result = await service.health.checkReadiness(this._repo)
 
     if (!result.ok) {
-      return res.status(503).json({ error: result.error.message, status_code: 503 })
+      return sendError(req, res, result.error)
     }
 
     const { database, redis } = result.value
