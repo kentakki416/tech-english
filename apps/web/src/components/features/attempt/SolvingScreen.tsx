@@ -595,12 +595,14 @@ function SolvingSession({
         <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px]">
           {/**
             * ミニプレーヤーは本文の列の下端に sticky で固定する。止まる位置はスクロール領域の padding の内側なので、
-            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。一時停止中は main が inert なので押せない。
+            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。高さ 500px 以下は本文を広く見せるため、固定せず本文の後に置く。
+            * 一時停止中は main が inert なので押せない。
             * 1024px 未満で設問シートを開いている間は、シートの裏に隠れた本文に Tab と読み上げで移らないよう見えなくする。
-            * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする
+            * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする。
+            * 閉じたシートの分（pb-20）はスクロールの余白にも取り、Tab で移った本文の「訳」などがシートの裏に入らないようにする
             */}
           <main
-            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
+            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 max-lg:scroll-pb-20 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
             inert={isPaused}
             {...autoScroll.scrollHandlers}
           >
@@ -618,7 +620,7 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14">
+            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 [@media(max-height:500px)]:static">
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar
@@ -684,7 +686,7 @@ function SolvingSession({
           {isPaused && <PauseOverlay onResume={() => setIsPaused(false)} />}
         </div>
 
-        <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] text-fg-muted lg:flex">
+        <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-fg-muted lg:flex">
           <span className="flex items-center gap-1.5">
             <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : STATUS_DOT_CLASS[timerPhase]}`} />
             {statusLabel}
@@ -693,17 +695,22 @@ function SolvingSession({
           <span className="tabular-nums">{attempt.passage.word_count} 語</span>
           <span aria-hidden className="h-3 w-px bg-line-strong" />
           <span className="tabular-nums">回答 {answeredCount} / {questions.length}</span>
-          <span aria-hidden className="h-3 w-px bg-line-strong" />
-          <span className="tabular-nums">和訳 {viewedTranslationBlocks.size} 段落</span>
-          <span className="tabular-nums">設問訳 {viewedTranslationQuestions.size} 問</span>
-          <span className="tabular-nums">単語 {wordLookups.length} 回</span>
-          <span className="tabular-nums">読み上げ {listenedBlocks.size} 段落</span>
+          {/**
+            * 1280px 未満では 1 行に入らないので隠す。同じ数は結果の画面の「アシストの使用」に出る
+            */}
+          <span className="hidden items-center gap-4 xl:flex">
+            <span aria-hidden className="h-3 w-px bg-line-strong" />
+            <span className="tabular-nums">和訳 {viewedTranslationBlocks.size} 段落</span>
+            <span className="tabular-nums">設問訳 {viewedTranslationQuestions.size} 問</span>
+            <span className="tabular-nums">単語 {wordLookups.length} 回</span>
+            <span className="tabular-nums">読み上げ {listenedBlocks.size} 段落</span>
+          </span>
           <div className="ml-auto flex items-center gap-4">
             <span className="flex items-center gap-1.5"><Keycap>T</Keycap>全文訳</span>
             <span className="flex items-center gap-1.5"><Keycap>R</Keycap>読み上げ</span>
             <span className="flex items-center gap-1.5"><Keycap>J</Keycap><Keycap>K</Keycap>設問</span>
             <span className="flex items-center gap-1.5"><Keycap>⌘</Keycap><Keycap>↵</Keycap>提出</span>
-            <button className={`flex items-center gap-1.5 rounded hover:text-fg ${FOCUS_RING_CLASS}`} onClick={() => setIsShortcutsOpen(true)} type="button">
+            <button className={`flex items-center gap-1.5 rounded hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} onClick={() => setIsShortcutsOpen(true)} type="button">
               <Keycap>?</Keycap>ショートカット
             </button>
           </div>

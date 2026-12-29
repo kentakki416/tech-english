@@ -76,9 +76,10 @@ export function QuestionPanel({
 
       {/**
         * 設問を移ったら先頭から読めるよう、設問ごとにスクロールの位置を作り直す。
-        * 1024px 未満（下のシート）は上下の余白を詰め、375×667 でも設問と 4 つの選択肢をスクロールせずに見せる
+        * 1024px 未満（下のシート）は上の余白を詰め、375×667 でも設問と選択肢をなるべく多く見せる。下は、シートが提出の区画の上に
+        * 重ねる淡い地（24px）の分を余白とスクロールの余白に取り、最後の選択肢と Tab で移った選択肢が淡い地の裏に入らないようにする
         */}
-      <div key={question.id} className={`flex-1 overflow-y-auto px-5 py-4 lg:py-6 ${enterDirection === null ? "" : ENTER_CLASS[enterDirection]}`}>
+      <div key={question.id} className={`flex-1 overflow-y-auto px-5 pt-4 pb-6 max-lg:scroll-pb-6 lg:py-6 ${enterDirection === null ? "" : ENTER_CLASS[enterDirection]}`}>
         <div className="flex items-start gap-3">
           {/**
             * 送った先でフォーカスを受けたときに、何問目に移ったかも読み上げる
