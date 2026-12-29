@@ -103,6 +103,16 @@ const apiEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
   /**
+   * OpenTelemetry の送り先（OTLP）。無ければ SDK を起動しない。空文字は未設定と同じ
+   */
+  OTEL_EXPORTER_OTLP_ENDPOINT: optionalNonEmptyString(z.string().url()),
+
+  OTEL_SDK_DISABLED: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /**
    * 全員を Pro 相当にする期間の終わり（時差の付いた ISO 8601。例 2027-01-31T00:00:00+09:00）。未設定なら全員 Pro の期間は無い。
    * ユーザーごとの行は作らない（期間が終わったときに行を消して回らずに済むため）。空文字は未設定と同じ。
    * production では必須で、全員 Pro の期間を設けないときは過去の日時を入れる
@@ -134,6 +144,11 @@ const apiEnvSchema = z.object({
   STRIPE_SECRET_KEY: optionalNonEmptyString(z.string().regex(/^(sk|rk)_(test|live)_/)),
 
   STRIPE_WEBHOOK_SECRET: optionalNonEmptyString(z.string().startsWith("whsec_")),
+
+  /**
+   * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
+   */
+  TELEMETRY_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("warn"),
 
   /**
    * web と共有する秘密（web の `WEB_CLIENT_IP_SECRET` と同じ値）。あれば、web のサーバーが同じ秘密と一緒に header で渡した利用者の IP で

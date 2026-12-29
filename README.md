@@ -89,7 +89,7 @@ done
 
 - Node.js `^22.15.0 || >=24.0.0`
 - pnpm >= 9
-- Docker（Postgres / Redis / ClickHouse をローカルで起動するため）
+- Docker（Postgres / Redis / ClickHouse / ClickStack をローカルで起動するため）
 
 ### 手順
 
@@ -100,7 +100,7 @@ pnpm install
 # 2. 管理者から受け取った .env.keys をプロジェクトルートに置く
 #    （各 app の .env.keys はルートへの symlink として git 管理されている）
 
-# 3. Postgres / Redis / ClickHouse を起動する
+# 3. Postgres / Redis / ClickHouse / ClickStack（OpenTelemetry の送り先）を起動する
 docker compose up -d
 
 # 4. Drizzle の migration を適用する
@@ -126,8 +126,10 @@ app 単体で起動するときは `pnpm --filter <app> dev`（例: `pnpm --filt
 | Postgres | `localhost:5433` |
 | Redis | `localhost:6380` |
 | ClickHouse | `localhost:8124`（HTTP）/ `localhost:9003`（native） |
+| ClickStack（トレース・ログ・メトリクスの UI） | http://localhost:8090 |
+| ClickStack（OTLP の受け口） | `localhost:4318`（HTTP）/ `localhost:4317`（gRPC） |
 
-ミドルウェアのポートは、他プロジェクトとの衝突を避けるため既定値からずらしています。変えたい場合は `POSTGRES_PORT` などの環境変数で上書きできます（`docker-compose.yaml` を参照）。
+ミドルウェアのポートは、他プロジェクトとの衝突を避けるため既定値からずらしています（ClickStack の OTLP の受け口は、アプリが送る先の既定値に合わせて既定値のままです）。変えたい場合は `POSTGRES_PORT` などの環境変数で上書きできます（`docker-compose.yaml` を参照）。
 
 ### よく使うコマンド
 
@@ -206,7 +208,7 @@ graph TB
     DWH --> ClickHouse
 ```
 
-矢印は「左が右を使う」の向きです。`logger` はすべての server-side app と大半の package が使うため省略しています。`storage` は現時点ではどの app からも使われていません（必要になった app で DI して使います）。
+矢印は「左が右を使う」の向きです。`logger` はすべての server-side app と大半の package が、`otel` はすべての server-side app が使うため省略しています。`storage` は現時点ではどの app からも使われていません（必要になった app で DI して使います）。
 
 | パッケージ | 役割 |
 |---|---|
@@ -222,11 +224,12 @@ graph TB
 | [packages/events](packages/events/README.md) | 行動イベントの型と `EventTracker`（fire-and-forget で送出） |
 | [packages/data-warehouse](packages/data-warehouse/README.md) | `DataWarehouse` 抽象と ClickHouse 実装。ClickHouse のテーブル・view の migration |
 | [packages/storage](packages/storage/README.md) | `createStorage` と local / S3 実装 |
+| [packages/otel](packages/otel/README.md) | OpenTelemetry の SDK の起動と終了。トレース・warn 以上のログ・メトリクスを OTLP で送る |
 | [packages/eslint-config](packages/eslint-config/README.md) / [packages/typescript-config](packages/typescript-config/README.md) | 共有 lint / tsconfig |
 
 ### 技術スタック
 
-採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は ClickHouse）。
+採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は Drizzle / ClickHouse / OpenTelemetry）。
 
 #### モノレポ・ビルド
 ![Turborepo](https://img.shields.io/badge/Turborepo-EF4444?style=for-the-badge&logo=turborepo&logoColor=white)
@@ -262,6 +265,7 @@ graph TB
 
 #### ロギング・環境変数
 ![Pino](https://img.shields.io/badge/Pino-687634?style=for-the-badge&logo=pino&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-000000?style=for-the-badge&logo=opentelemetry&logoColor=white)
 ![dotenvx](https://img.shields.io/badge/dotenvx-000000?style=for-the-badge&logo=dotenv&logoColor=white)
 
 #### インフラ・CI/CD
@@ -279,7 +283,9 @@ graph TB
 
 | ドキュメント | 内容 |
 |---|---|
+| [drizzle.md](docs/tech-stack/drizzle.md) | Postgres の ORM（Prisma から移った理由 / マイグレーション / 接続 / CHECK 制約 / リードレプリカ） |
 | [clickhouse/](docs/tech-stack/clickhouse/README.md) | 行動イベントの分析先（採用理由 / 方式の選択 / ホスティング / 集計クエリの注意 / CDC / migration） |
+| [opentelemetry.md](docs/tech-stack/opentelemetry.md) | 運用の観測（採用理由 / 行動イベントとの違い / 2 段の送り方 / 送れないとき・終わるときの挙動 / 負荷） |
 
 ### セットアップ・運用
 

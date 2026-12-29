@@ -1,6 +1,6 @@
 import { UnrecoverableError } from "bullmq"
 
-import { forTesting } from "../src/bullmq-queue"
+import { forTesting } from "../src/bullmq/queue"
 
 const { isTerminalJobFailure } = forTesting
 

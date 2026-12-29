@@ -115,6 +115,8 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 
 `GITHUB_LICENSE_TOKEN`（任意）は admin のソース登録で GitHub（リポジトリの default branch・ライセンスの検出）を呼ぶときに使う。未設定でも動くが、GitHub の rate limit（60 回 / 時）が低くなる。名前は各環境の secret の登録（`scripts/deploy/seed-secrets.sh`）に合わせて変えない。
 
+OpenTelemetry の env（`OTEL_EXPORTER_OTLP_ENDPOINT`・`OTEL_SDK_DISABLED`・`TELEMETRY_LOG_LEVEL`。どれも任意で、endpoint が無ければ SDK を起動しない）は [`packages/otel/README.md`](../../packages/otel/README.md#設定env)。
+
 `COLLECT_WEB_CONTACT_URL`（任意）は admin の URL の取り込みでサイトに送る User-Agent に入れるサービスのトップの URL（`TechEnglishBot/1.0 (+{url})`）。未設定なら `FRONTEND_URL`（web のトップ）を使うので、ふつうは設定しなくてよい。
 
 決済（Stripe）の env：`STRIPE_SECRET_KEY`・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE_ID_MONTHLY`・`STRIPE_PRICE_ID_YEARLY` は 4 つとも入れるか、4 つとも入れない（一部だけなら `src/env.ts` が起動を止める）。入れない環境（CI など）では決済の API（`/api/billing/*`）だけが 503 を返し、ほかは動く。production 以外ではテスト環境の鍵（`sk_test_` / `rk_test_`）だけを受ける。`.env.local` には Stripe の sandbox の値が入っていて、`STRIPE_WEBHOOK_SECRET` は Stripe CLI の署名の鍵なので、手元で webhook を受けるときは `stripe listen --api-key <STRIPE_SECRET_KEY> --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed --forward-to localhost:<api のポート>/api/billing/webhook` を動かしておく。`stripe listen` は 1 つだけ動かす（ユーザーの ID が同じ DB の写しが 2 つの api で同じイベントを受けると、両方に購読が書かれる）。署名の鍵が変わったら（api が webhook に 400 を返す）、`stripe listen --print-secret` で取り直して `dotenvx set` で入れ直し、api を起動し直す（起動中の api は起動したときの鍵のまま）。Stripe の API はテストでモックする（webhook の署名の検証だけは本物で、`test/fixture/stripe-billing.ts` が署名を作る）。
@@ -135,7 +137,7 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 - サイトの取得（`WebPageClient`）は api だけが使うので、package にせず api の client に置く（ルートの `CLAUDE.md` の「packages/ の決まり」）。robots.txt・取得先の制限（SSRF 対策。`safe-lookup.ts` が名前解決したアドレスを接続のときに検査する）・リクエストの間隔・HTML の大きさの上限は `web-page-client.ts` と `const.ts`。User-Agent と robots.txt で照らす名前は `@repo/domain`
 - fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は `engines` の下限（Node 22.15）で動く v7 に固定している（v8 は Node 22.19 以上が必要）
 - `@repo/passage-extractor`（jsdom）と `web-page/`（undici）は、`page-fetcher.ts` の中で使うときに `import()` で読む。重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
-- `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:26-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
+- `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:26-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンか `@repo/otel` の計装を変えるときは、ビルドした dist で読めることを、OTel の SDK を起動した状態（`--require ./dist/instrumentation.js` と `OTEL_EXPORTER_OTLP_ENDPOINT`。計装が `require` を差し替える）でも確かめる
 - 取得は始めてから 15 秒で打ち切る（Lambda のタイムアウトの 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
 - 取得・抽出したページは Redis（`url_import_page:*`、10 分）に置き、確認と保存で使い回す（`IoRedisUrlImportPageCacheRepository`）。キャッシュの読み書きに失敗しても取得して進める
 - テストは実在のサイトにリクエストを送らない（`fetch`・`sleep`・`now` を差し替える。`localhost` を名前解決で弾くテストだけは実物の undici を使い、外部には接続しない）

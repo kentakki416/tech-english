@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { and, authAccounts, eq, users } from "@repo/db"
+import { FakeEventTracker } from "@repo/events"
 
 import { GoogleUserInfo, IGoogleOAuthClient } from "../../../src/client/google-oauth"
 import { AuthGoogleController } from "../../../src/controller/auth/google"
@@ -29,12 +30,13 @@ const authAccountRepository = new DrizzleAuthAccountRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
+const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
 
 const authGoogleController = new AuthGoogleController(
   { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
-  { googleOAuthClient: mockGoogleOAuthClient },
+  { eventTracker, googleOAuthClient: mockGoogleOAuthClient },
 )
 
 app.use("/api/auth", authRouter({ google: authGoogleController }))
@@ -46,6 +48,7 @@ beforeEach(async () => {
   await cleanupTestData()
   await cleanupTestRedis()
   vi.clearAllMocks()
+  eventTracker.inputs.length = 0
 })
 
 afterAll(async () => {
@@ -56,127 +59,140 @@ afterAll(async () => {
 })
 
 describe("POST /api/auth/google", () => {
-  it("新規ユーザーの場合、200 と Access/Refresh Token を返し、DB にユーザーが作成され Redis に Refresh Token が保存される", async () => {
-    mockGetUserInfo.mockResolvedValue({
-      email: "new@example.com",
-      emailVerified: true,
-      id: "google-456",
-      name: "New User",
-      picture: "https://example.com/new-avatar.jpg",
-    })
-
-    const res = await request(app)
-      .post("/api/auth/google")
-      .send({ code: "auth-code", redirect_uri: REDIRECT_URI })
-
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({
-      access_token: expect.any(String),
-      is_new_user: true,
-      refresh_token: expect.any(String),
-      user: {
-        avatar_url: "https://example.com/new-avatar.jpg",
-        created_at: expect.any(String),
+  describe("正常系", () => {
+    it("新規ユーザーの場合、200 と Access/Refresh Token を返し、DB にユーザーが作成され Redis に Refresh Token が保存され、provider=google の user_logged_in が 1 件記録される", async () => {
+      mockGetUserInfo.mockResolvedValue({
         email: "new@example.com",
-        id: expect.any(Number),
+        emailVerified: true,
+        id: "google-456",
         name: "New User",
-      },
-    })
-
-    const [createdUser] = await testDb.select().from(users).where(eq(users.email, "new@example.com"))
-    expect(createdUser).toMatchObject({
-      avatarUrl: "https://example.com/new-avatar.jpg",
-      email: "new@example.com",
-      name: "New User",
-    })
-
-    const [createdAuthAccount] = await testDb
-      .select()
-      .from(authAccounts)
-      .where(and(eq(authAccounts.provider, "google"), eq(authAccounts.providerAccountId, "google-456")))
-    expect(createdAuthAccount).toMatchObject({
-      provider: "google",
-      providerAccountId: "google-456",
-      userId: createdUser.id,
-    })
-
-    const payload = verifyRefreshToken(res.body.refresh_token)
-    expect(payload).not.toBeNull()
-    expect(await refreshTokenRepository.findUserId(payload!.jti)).toBe(createdUser.id)
-  })
-
-  it("既存ユーザーの場合、200 と is_new_user=false で Token を返し Redis に新しい Refresh Token が保存される", async () => {
-    const [user] = await testDb
-      .insert(users)
-      .values({
-        avatarUrl: "https://example.com/avatar.jpg",
-        email: "test@example.com",
-        name: "Test User",
+        picture: "https://example.com/new-avatar.jpg",
       })
-      .returning()
-    await testDb.insert(authAccounts).values({
-      provider: "google",
-      providerAccountId: "google-123",
-      userId: user.id,
+
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ code: "auth-code", redirect_uri: REDIRECT_URI })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        access_token: expect.any(String),
+        is_new_user: true,
+        refresh_token: expect.any(String),
+        user: {
+          avatar_url: "https://example.com/new-avatar.jpg",
+          created_at: expect.any(String),
+          email: "new@example.com",
+          id: expect.any(Number),
+          name: "New User",
+        },
+      })
+
+      const [createdUser] = await testDb.select().from(users).where(eq(users.email, "new@example.com"))
+      expect(createdUser).toMatchObject({
+        avatarUrl: "https://example.com/new-avatar.jpg",
+        email: "new@example.com",
+        name: "New User",
+      })
+
+      const [createdAuthAccount] = await testDb
+        .select()
+        .from(authAccounts)
+        .where(and(eq(authAccounts.provider, "google"), eq(authAccounts.providerAccountId, "google-456")))
+      expect(createdAuthAccount).toMatchObject({
+        provider: "google",
+        providerAccountId: "google-456",
+        userId: createdUser.id,
+      })
+
+      const payload = verifyRefreshToken(res.body.refresh_token)
+      expect(payload).not.toBeNull()
+      expect(await refreshTokenRepository.findUserId(payload!.jti)).toBe(createdUser.id)
+      expect(eventTracker.inputs).toEqual([
+        { name: "user_logged_in", properties: { provider: "google" }, source: "api", userId: createdUser.id },
+      ])
     })
 
-    mockGetUserInfo.mockResolvedValue({
-      email: "test@example.com",
-      emailVerified: true,
-      id: "google-123",
-      name: "Test User",
-      picture: "https://example.com/avatar.jpg",
-    })
+    it("既存ユーザーの場合、200 と is_new_user=false で Token を返し Redis に新しい Refresh Token が保存され、provider=google の user_logged_in が 1 件記録される", async () => {
+      const [user] = await testDb
+        .insert(users)
+        .values({
+          avatarUrl: "https://example.com/avatar.jpg",
+          email: "test@example.com",
+          name: "Test User",
+        })
+        .returning()
+      await testDb.insert(authAccounts).values({
+        provider: "google",
+        providerAccountId: "google-123",
+        userId: user.id,
+      })
 
-    const res = await request(app)
-      .post("/api/auth/google")
-      .send({ code: "auth-code", redirect_uri: REDIRECT_URI })
-
-    expect(res.status).toBe(200)
-    expect(res.body).toEqual({
-      access_token: expect.any(String),
-      is_new_user: false,
-      refresh_token: expect.any(String),
-      user: {
-        avatar_url: "https://example.com/avatar.jpg",
-        created_at: expect.any(String),
+      mockGetUserInfo.mockResolvedValue({
         email: "test@example.com",
-        id: user.id,
+        emailVerified: true,
+        id: "google-123",
         name: "Test User",
-      },
+        picture: "https://example.com/avatar.jpg",
+      })
+
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ code: "auth-code", redirect_uri: REDIRECT_URI })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        access_token: expect.any(String),
+        is_new_user: false,
+        refresh_token: expect.any(String),
+        user: {
+          avatar_url: "https://example.com/avatar.jpg",
+          created_at: expect.any(String),
+          email: "test@example.com",
+          id: user.id,
+          name: "Test User",
+        },
+      })
+
+      const payload = verifyRefreshToken(res.body.refresh_token)
+      expect(payload).not.toBeNull()
+      expect(await refreshTokenRepository.findUserId(payload!.jti)).toBe(user.id)
+      expect(eventTracker.inputs).toEqual([
+        { name: "user_logged_in", properties: { provider: "google" }, source: "api", userId: user.id },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("code が無い場合、400 を返し、user_logged_in を記録しない", async () => {
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ redirect_uri: REDIRECT_URI })
+
+      expect(res.status).toBe(400)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 400 })
+      expect(eventTracker.inputs).toHaveLength(0)
     })
 
-    const payload = verifyRefreshToken(res.body.refresh_token)
-    expect(payload).not.toBeNull()
-    expect(await refreshTokenRepository.findUserId(payload!.jti)).toBe(user.id)
-  })
+    it("redirect_uri が URL でない場合、400 を返し、user_logged_in を記録しない", async () => {
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ code: "auth-code", redirect_uri: "not-a-url" })
 
-  it("code が無い場合、400 を返す", async () => {
-    const res = await request(app)
-      .post("/api/auth/google")
-      .send({ redirect_uri: REDIRECT_URI })
+      expect(res.status).toBe(400)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 400 })
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
 
-    expect(res.status).toBe(400)
-    expect(res.body).toEqual({ error: expect.any(String), status_code: 400 })
-  })
+    it("Google 認証エラー時、グローバルエラーハンドラが 500 を返し、user_logged_in を記録しない", async () => {
+      mockGetUserInfo.mockRejectedValue(new Error("Google authentication failed"))
 
-  it("redirect_uri が URL でない場合、400 を返す", async () => {
-    const res = await request(app)
-      .post("/api/auth/google")
-      .send({ code: "auth-code", redirect_uri: "not-a-url" })
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ code: "invalid-code", redirect_uri: REDIRECT_URI })
 
-    expect(res.status).toBe(400)
-    expect(res.body).toEqual({ error: expect.any(String), status_code: 400 })
-  })
-
-  it("Google 認証エラー時、グローバルエラーハンドラが 500 を返す", async () => {
-    mockGetUserInfo.mockRejectedValue(new Error("Google authentication failed"))
-
-    const res = await request(app)
-      .post("/api/auth/google")
-      .send({ code: "invalid-code", redirect_uri: REDIRECT_URI })
-
-    expect(res.status).toBe(500)
-    expect(res.body).toEqual({ error: expect.any(String), status_code: 500 })
+      expect(res.status).toBe(500)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 500 })
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
   })
 })

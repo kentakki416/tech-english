@@ -15,11 +15,12 @@
 - **Queue 名・payload の型・jobId の作り方は、ジョブごとにこの package で持つ。** producer と worker が同じ名前と型を使い、食い違わないようにするため。jobId は payload から決まる値にし、同じジョブを 2 回積んでも 1 つになるようにする
 - **Redis の障害でプロセスを落とさない。** BullMQ の Queue・Worker は障害時に `error` を出し、受ける処理が無いとプロセスが落ちるので、この package の中で必ず受けてログに出す
 - **アラートは、もうリトライされない失敗だけにする。** リトライの余地がある失敗は warn、試行回数を使い切った失敗と、リトライしない失敗（`UnrecoverableError`）だけを error でログに出す
+- **BullMQ の OTel の計装は、`@repo/otel` ではなくこの package に置く。** BullMQ の計装は SDK に登録できず、Queue・Worker を作るときに渡すものだから。app は何もしなくてよい（記録するものは [`docs/tech-stack/opentelemetry.md`](../../docs/tech-stack/opentelemetry.md#bullmq-のジョブは積んだリクエストと同じトレースになる)）
 
 ## 分け方
 
 - 実装に依らない interface と型
-- BullMQ の実装（producer の `BullMQJobQueue` と、worker を起動する `startBullMQWorker`）
+- BullMQ の実装（`bullmq/`）。producer の `BullMQJobQueue` と worker を起動する `startBullMQWorker`、queue の状態ごとのジョブの数を記録する `startJobCountsRecorder`、それらに渡す OTel の計装を、ファイルを分けて置く
 - ジョブごとの定義（Queue 名・payload の型・jobId の作り方）
 
 ## 使い方
