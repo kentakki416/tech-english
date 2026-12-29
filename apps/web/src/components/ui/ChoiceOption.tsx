@@ -3,20 +3,8 @@ import type { ReactNode } from "react"
 import { defineClassNames } from "@/libs/class-names"
 import { formatChoiceLetter } from "@/libs/format"
 
+import { buildChoiceOptionClassName } from "./choice-option-class-name"
 import type { ChoiceOptionState } from "./choice-option-state"
-import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
-
-const BASE_CLASS = defineClassNames(`relative mb-[3px] flex min-h-14 w-full items-start gap-3 rounded-control border-2 px-3.5 py-3 text-left shadow-[0_3px_0_var(--lip-color)] transition-colors motion-reduce:transition-none ${FOCUS_RING_CLASS}`)
-
-const STATE_CLASS: Record<ChoiceOptionState, string> = defineClassNames({
-  correct: "border-correct bg-correct-wash [--lip-color:var(--color-correct-deep)]",
-  default: "border-line-strong bg-raised [--lip-color:var(--color-line-strong)]",
-  muted: "border-line bg-raised [--lip-color:var(--color-line)]",
-  selected: "border-select bg-select-wash [--lip-color:var(--color-select-deep)]",
-  wrong: "border-wrong bg-wrong-wash [--lip-color:var(--color-wrong-deep)]",
-})
-
-const INTERACTIVE_CLASS = defineClassNames("cursor-pointer hover:bg-overlay active:translate-y-[3px] active:shadow-none motion-reduce:active:translate-y-0")
 
 const LETTER_CLASS: Record<ChoiceOptionState, string> = defineClassNames({
   correct: "bg-correct text-on-correct",
@@ -84,12 +72,13 @@ function ChoiceMarks({ isUserChoice, state }: { isUserChoice: boolean, state: Ch
 }
 
 /**
- * 4 択の選択肢を、記号（index から A〜）・文・正誤の印と、state の色で描く。translation を渡すと文の下に和訳を添える。
- * onSelect を渡すと押せるボタンになり、押すと onSelect を呼ぶ。渡さないと押せない表示（採点の後・結果）になる
+ * 4 択の選択肢を、記号（index から A〜）・文・正誤の印と、state の色の立体で描く。translation を渡すと文の下に和訳を添える。
+ * onSelect を渡すと押せるボタンになり、押すと onSelect を呼ぶ。選んだ選択肢は沈んだままにする。渡さないと押せない表示（採点の後・結果）になる
  */
 export function ChoiceOption({
   children,
   index,
+  isJustGraded = false,
   isUserChoice = false,
   lang,
   state,
@@ -98,6 +87,10 @@ export function ChoiceOption({
 }: {
   children: ReactNode
   index: number
+  /**
+   * 採点が返った直後（正誤の帯と一緒）に出すときに true にする。自分の答えが正解なら、沈んでいた選択肢が 1 回はねて戻る
+   */
+  isJustGraded?: boolean
   isUserChoice?: boolean
   lang: "en" | "ja"
   state: ChoiceOptionState
@@ -120,11 +113,12 @@ export function ChoiceOption({
       <ChoiceMarks isUserChoice={isUserChoice} state={state} />
     </>
   )
-  if (!onSelect) return <div className={`${BASE_CLASS} ${STATE_CLASS[state]}`}>{content}</div>
+  const className = buildChoiceOptionClassName({ isInteractive: onSelect !== undefined, isJustGraded, isUserChoice, state })
+  if (!onSelect) return <div className={className}>{content}</div>
   return (
     <button
       aria-pressed={state === "selected"}
-      className={`${BASE_CLASS} ${STATE_CLASS[state]} ${INTERACTIVE_CLASS}`}
+      className={className}
       onClick={onSelect}
       type="button"
     >

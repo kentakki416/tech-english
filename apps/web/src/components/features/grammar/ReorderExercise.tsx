@@ -6,6 +6,7 @@ import type { GrammarPublicExercise } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, PRESSABLE_RESTING_CLASS } from "@/components/ui/pressable-class-name"
 import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
 import { listRemainingReorderTokens, placeReorderToken, removeReorderToken } from "@/features/grammar/exercise-text"
 import { defineClassNames } from "@/libs/class-names"
@@ -17,7 +18,15 @@ type ReorderExerciseData = Extract<GrammarPublicExercise, { type: "reorder" }>
 /**
  * 置いたチップを押すと残りへ戻るので、置いた後のチップも押せる大きさ（44px 四方以上）にする
  */
-const CHIP_CLASS = defineClassNames(`inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border-2 border-line-strong bg-raised px-3 font-reading text-[16px] text-fg shadow-[0_3px_0_var(--color-line-strong)] hover:bg-overlay disabled:cursor-default disabled:hover:bg-raised ${FOCUS_RING_CLASS}`)
+const CHIP_BASE_CLASS = defineClassNames(`relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border-2 border-line-strong bg-raised px-3 font-reading text-[16px] text-fg [--depth:4px] [--wall:var(--color-line-strong)] ${FACE_LIGHT_CLASS.dark} ${FOCUS_RING_CLASS}`)
+
+/**
+ * 押せない間（送信中・採点の後）は、立体のまま押す動きを付けない
+ */
+const CHIP_STATE_CLASS = defineClassNames({
+  locked: `${PRESSABLE_RESTING_CLASS} cursor-default`,
+  pressable: `${PRESSABLE_CLASS} hover:bg-overlay`,
+})
 
 const SLOT_CLASS = defineClassNames({
   correct: "border-correct bg-correct-wash",
@@ -118,7 +127,7 @@ export function ReorderExercise({
               placedRefs.current[position] = element
             }}
             aria-label={isLocked ? exercise.tokens[tokenIndex] : `${exercise.tokens[tokenIndex]}（押すと戻す）`}
-            className={CHIP_CLASS}
+            className={`${CHIP_BASE_CLASS} ${CHIP_STATE_CLASS[isLocked ? "locked" : "pressable"]}`}
             disabled={isLocked}
             onClick={() => removeToken(position)}
             type="button"
@@ -137,7 +146,7 @@ export function ReorderExercise({
               ref={element => {
                 remainingRefs.current[position] = element
               }}
-              className={CHIP_CLASS}
+              className={`${CHIP_BASE_CLASS} ${CHIP_STATE_CLASS[isLocked ? "locked" : "pressable"]}`}
               disabled={isLocked}
               onClick={() => placeToken(tokenIndex, position)}
               type="button"

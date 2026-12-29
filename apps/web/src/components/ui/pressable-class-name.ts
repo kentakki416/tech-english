@@ -31,9 +31,10 @@ export const PRESSABLE_RESTING_CLASS = defineClassNames(`mb-(--depth) shadow-pre
 
 /**
  * 押せる物（ボタン・選択肢・ナビの札など、厚み 4〜6px）の立体と押す動き。押すと厚み（--depth）の分だけ沈み、離すと PRESSABLE_TRANSITION_CLASS の動きで戻る。
- * 押している間は、透明な広がり（after）で押せる範囲を上へ厚みの分だけ足す。沈んだ面の上の帯で押した指を離しても、click が届くようにするため
+ * 押している間は、透明な広がり（after）で押せる範囲を上へ厚みの分だけ足す。沈んだ面の上の帯で押した指を離しても、click が届くようにするため。
+ * after の位置は枠の内側から測るので、枠（2px まで）のある物でも上端の枠を覆うよう、枠の分も足す
  */
-export const PRESSABLE_CLASS = defineClassNames(`${PRESSABLE_RESTING_CLASS} ${PRESS_MOTION_CLASS} active:after:absolute active:after:inset-x-0 active:after:bottom-0 active:after:-top-(--depth)`)
+export const PRESSABLE_CLASS = defineClassNames(`${PRESSABLE_RESTING_CLASS} ${PRESS_MOTION_CLASS} active:after:absolute active:after:inset-x-0 active:after:bottom-0 active:after:top-[calc(var(--depth)_*_-1_-_2px)]`)
 
 /**
  * 厚みが 10px を超える押せる物（ボードのマス）の立体と押す動き。PRESSABLE_CLASS と同じ立体と押す動きで、戻りの行き過ぎを小さくし（厚みが大きいほど行き過ぎの px が増えるため）、地の色は移さない。
@@ -45,6 +46,12 @@ export const DEEP_PRESSABLE_CLASS = defineClassNames(`${PRESS_MOTION_CLASS} mb-(
  * 押している間の形を、押していなくても出す（見本・選んだまま沈めておく選択肢）
  */
 export const PRESSED_CLASS = defineClassNames("mb-(--depth) translate-y-(--depth) shadow-pressable-pressed")
+
+/**
+ * 選んだまま沈めておく押せる物。PRESSED_CLASS の形で止め、強制カラーでは枠を Highlight にする。
+ * 地の状態から沈む向きは、押したときと同じ 80ms の ease-out で移す（行き過ぎる曲線だと、選んだ深さを越えて沈んでから戻るため）。選ぶのを外すと、行き先の PRESSABLE_CLASS の戻りではねて戻る
+ */
+export const SELECTED_PRESSABLE_CLASS = defineClassNames(`${PRESSED_CLASS} cursor-pointer transition-[translate,box-shadow,background-color] duration-[80ms] ease-out motion-reduce:transition-[background-color] forced-colors:border-[Highlight]`)
 
 /**
  * 押せる物の面の光。地の色（`bg-*`）に白の縦のグラデーションを重ねて上ほど明るくし、上の縁の光（--rim）の強さを面の明るさに合わせる。
