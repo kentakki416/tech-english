@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { defineClassNames } from "@/libs/class-names"
 
 import { CompletionSparks } from "./CompletionSparks"
-import { FACE_LIGHT_CLASS } from "./pressable-class-name"
+import { ENGRAVED_CLASS, FACE_LIGHT_CLASS } from "./pressable-class-name"
 import { convertProgressToPercent } from "./progress-percent"
 
 type ProgressBarSize = "lg" | "md" | "sm"
@@ -13,12 +13,6 @@ const TRACK_SIZE_CLASS: Record<ProgressBarSize, string> = defineClassNames({
   md: "h-3.5",
   sm: "h-2",
 })
-
-/**
- * 板に彫り込んだ形。暗く彫り、下の縁にだけ細い光を入れる。溝と、右端の着く先の受け皿に使う。
- * 強制カラー（Windows のハイコントラスト）では影が消えるので、枠で輪郭を残す
- */
-const ENGRAVED_CLASS = defineClassNames("bg-canvas shadow-[inset_0_3px_4px_rgb(0_0_0/0.6),0_1px_0_rgb(255_255_255/0.06)] forced-colors:border")
 
 /**
  * 値の棒。面の光と下の縁の濃い黄緑で丸い管に見せ、先の端（after）を光らせる。溝と同じ長さの棒を左へずらして値の分だけ見せ、ずらす量（translate）を動かして伸ばす。

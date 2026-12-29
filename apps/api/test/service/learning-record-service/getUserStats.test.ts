@@ -160,6 +160,12 @@ describe("getUserStats", () => {
           streak: {
             current: 3,
             longest: 4,
+            milestones: [
+              { days: 7, isAchieved: false, remainingDays: 4 },
+              { days: 30, isAchieved: false, remainingDays: 27 },
+              { days: 100, isAchieved: false, remainingDays: 97 },
+              { days: 365, isAchieved: false, remainingDays: 362 },
+            ],
             recentDays: [
               { date: "2026-09-28", hasStudied: false, isRescued: false },
               { date: "2026-09-29", hasStudied: false, isRescued: false },
@@ -521,11 +527,31 @@ describe("getUserStats（連続日数の救済）", () => {
       expect(result.ok).toBe(true)
       if (!result.ok) return
       expect(result.value.streak).toMatchObject({ current: 3, longest: 3, rescuesAvailable: 0, rescuesMax: 2 })
+      expect(result.value.streak.milestones[0]).toEqual({ days: 7, isAchieved: false, remainingDays: 4 })
       expect(findRecentDay(result.value.streak.recentDays, "2026-10-10")).toEqual({ date: "2026-10-10", hasStudied: false, isRescued: true })
       expect(findRecentDay(result.value.streak.recentDays, "2026-10-11")).toEqual({ date: "2026-10-11", hasStudied: false, isRescued: false })
       expect(repo.streakRescueRepository.findByUserId).toHaveBeenCalledWith(USER.id)
       expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
       expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
+    })
+
+    it("取った節目は最長の連続日数から決め、連続が切れても取ったまま。まだの節目の残りは今の連続日数から数える", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue([
+        "2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-10", "2026-10-11",
+      ])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.streak).toMatchObject({ current: 2, longest: 7 })
+      expect(result.value.streak.milestones).toEqual([
+        { days: 7, isAchieved: true, remainingDays: 0 },
+        { days: 30, isAchieved: false, remainingDays: 28 },
+        { days: 100, isAchieved: false, remainingDays: 98 },
+        { days: 365, isAchieved: false, remainingDays: 363 },
+      ])
     })
 
     it("使った救済の日は isRescued、学んだ日は isRescued にしない", async () => {

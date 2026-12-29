@@ -2,7 +2,7 @@ import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 進捗を読み込む間に出す骨組み。見出し・学習カレンダー・設問の種類別の正答率・連続日数と目標のパネルの形を灰色で並べ、待ちのルミを出す
+ * 進捗を読み込む間に出す骨組み。見出し・学習カレンダー・設問の種類別の正答率・連続日数と節目のバッジの棚と目標のパネルの形を灰色で並べ、待ちのルミを出す
  */
 export default function ProgressLoading() {
   return (
@@ -22,6 +22,12 @@ export default function ProgressLoading() {
             <Skeleton className="h-5 w-24" />
             <Skeleton className="mt-2 h-9 w-20" />
             <Skeleton className="mt-3 h-6 w-full" />
+          </div>
+          <div className="h-[173px] p-5">
+            <Skeleton className="h-5 w-24" />
+            <div className="mt-4 grid grid-cols-4 justify-items-center gap-1.5">
+              {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="size-15" radius="full" />)}
+            </div>
           </div>
           <div className="h-[122px] p-5">
             <Skeleton className="h-5 w-16" />
