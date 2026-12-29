@@ -1,12 +1,13 @@
 import type { DataWarehouse } from "@repo/data-warehouse"
 import type { DrizzleClient } from "@repo/db"
 import { logger } from "@repo/logger"
+import { shutdownTelemetry } from "@repo/otel"
 import type { JobConsumer } from "@repo/queue"
 import type { Redis } from "@repo/redis"
 
 /**
  * SIGTERM・SIGINT を受けたら、全 queue の consumer を閉じて（処理中のジョブの完了を待つ）データウェアハウス・DB・Redis を切断し、
- * exit 0 で終えるように登録する。閉じる・切断するのに失敗したら exit 1
+ * 溜めたトレース・ログ・メトリクスを送り切って exit 0 で終えるように登録する。閉じる・切断するのに失敗したら、送り切ってから exit 1
  */
 export const setupGracefulShutdown = (
   deps: {
@@ -18,7 +19,7 @@ export const setupGracefulShutdown = (
 ): void => {
   let isShuttingDown = false
   /**
-   * consumer を閉じて接続を切り、exit する。シグナルを何度受けても 1 回しか動かない
+   * consumer を閉じて接続を切り、溜めたトレース・ログ・メトリクスを送り切って exit する。シグナルを何度受けても 1 回しか動かない
    */
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
     if (isShuttingDown) return
@@ -27,7 +28,7 @@ export const setupGracefulShutdown = (
     try {
       /**
        * ECS は SIGTERM から `stop_timeout_seconds` 以内に終了しないと SIGKILL を送るので、
-       * 1 ジョブの最大処理時間がこの値を超えないようにする。超えて止められたジョブは
+       * 1 ジョブの最大処理時間が、この値から後で送り切るのを待つ 5 秒を引いた時間を超えないようにする。超えて止められたジョブは
        * BullMQ の stalled 検出で別の worker がもう一度実行する（ジョブが冪等なら問題ない）。
        */
       await Promise.all(deps.consumers.map(async (consumer) => consumer.close()))
@@ -37,12 +38,14 @@ export const setupGracefulShutdown = (
         deps.redis.quit(),
       ])
       logger.info("worker shutdown completed")
+      await shutdownTelemetry()
       process.exit(0)
     } catch (err) {
       logger.error(
         "worker shutdown failed",
         err instanceof Error ? err : new Error(String(err)),
       )
+      await shutdownTelemetry()
       process.exit(1)
     }
   }

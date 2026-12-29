@@ -7,6 +7,7 @@
 |---|---|
 | [drizzle.md](./drizzle.md) | Postgres の ORM。スキーマを TS で書き、`@repo/domain` の定数から `CHECK` 制約を作るために Prisma から移った |
 | [clickhouse/](./clickhouse/README.md) | 行動イベントの分析先。追記と集計に強い列指向 DB。AWS では ClickHouse Cloud で動かし、分析クエリは view を経由する |
+| [opentelemetry.md](./opentelemetry.md) | 運用の観測（トレース・ログ・メトリクス）の仕組み。送り先に依らない形で記録し、送り先は Collector の設定で決める。`@repo/otel` で起動する |
 
 ここに無い技術の一覧はルートの [README.md](../../README.md#技術スタック) を見る。
 

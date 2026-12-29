@@ -56,6 +56,9 @@ COPY --chown=node:node --from=installer-builder /app/deploy/node_modules ./node_
 COPY --chown=node:node --from=installer-builder /app/deploy/package.json ./package.json
 COPY --chown=node:node --from=installer-builder /app/apps/worker/dist ./dist
 
+# OTel の計装を本体より先に読み込む。CMD ではなく NODE_OPTIONS に置く理由は packages/otel/README.md
+ENV NODE_OPTIONS="--require /app/dist/instrumentation.js"
+
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
 USER node
