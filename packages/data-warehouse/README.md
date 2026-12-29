@@ -17,7 +17,7 @@ packages/data-warehouse/
 
 ## 使い方
 
-- worker の `src/index.ts` で `createDataWarehouse` を 1 回呼び、Repository に DI する
+- worker の `src/index.ts` で `createDataWarehouse` を 1 回呼び、Repository に DI する。実装の class は export しないので、app は factory と `DataWarehouse` の型だけを使う
 - 実装は worker の `DATA_WAREHOUSE_TYPE` で選ぶ。`clickhouse` か、何も書き込まない `none`（[`apps/worker/CLAUDE.md`](../../apps/worker/CLAUDE.md#環境変数)）
 - interface は書き込み専用で、**クエリは持たない。** 分析クエリは BI ツールや管理画面側の責務
 - `insertAll` は失敗を `logger.error` に出してから re-throw する。リトライは worker（BullMQ）に任せる

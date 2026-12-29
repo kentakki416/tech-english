@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken"
 import request from "supertest"
 
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { UserGetController } from "../../../src/controller/user/get"
 import { generateAdminRefreshToken } from "../../../src/lib/admin-jwt"
@@ -113,7 +113,7 @@ describe("/api/admin/*（mountAdminApi の adminAuthMiddleware）", () => {
     )
 
     it("拒否したときは method と path を warn に残し、送られたトークンはログに出さない", async () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
       const wrongToken = "wrong-admin-token-that-must-not-be-logged"
 
       const res = await request(app)

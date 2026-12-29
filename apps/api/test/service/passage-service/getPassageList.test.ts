@@ -1,4 +1,4 @@
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { decodePassageCursor, encodePassageCursor } from "../../../src/lib/passage-cursor"
 import { getPassageList } from "../../../src/service/passage-service"
@@ -126,7 +126,7 @@ describe("getPassageList", () => {
 
   describe("異常系", () => {
     it("公開中なら必ずある列が NULL の行が DB にあっても一覧を返し、除いた行の id を warn に出す", async () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
       passageRepository.findPublishedPage.mockResolvedValue([buildPublishedSummary(3)])
       passageRepository.countPublished.mockResolvedValue(1)
       passageRepository.findIncompletePublishedIds.mockResolvedValue([9, 12])

@@ -29,14 +29,13 @@ runTask("generate-word-audio", async ({ db }) => {
     {
       maxWordsPerRun: env.WORD_AUDIO_MAX_PER_RUN,
       monthlyCharacterLimit: env.AUDIO_MONTHLY_CHARACTER_LIMIT,
-      now: () => new Date(),
       voiceId,
     },
     {
       audioSynthesisUsageRepository: new DrizzleAudioSynthesisUsageRepository(db),
       wordAudioRepository: new DrizzleWordAudioRepository(db),
     },
-    { audioStorage: createAudioStorage(), ttsClient },
+    { audioStorage: createAudioStorage(), now: () => new Date(), ttsClient },
   )
   logger.info("generate-word-audio completed", wordAudioRunResult)
   if (wordAudioRunResult.isMonthlyLimitReached) {
