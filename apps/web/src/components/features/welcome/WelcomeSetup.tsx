@@ -94,7 +94,7 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
         <div className="flex-1 pb-8">
           <section hidden={isWeekdayStep}>
             <LumiQuestion headingId="welcome-minutes-heading" headingRef={minutesHeadingRef} pose="cheer">
-              ようこそ！ 1 日に何分くらい学びますか？
+              ようこそ！ <span className="whitespace-nowrap">1 日</span>に何分くらい学びますか？
             </LumiQuestion>
             <p className="mt-6 mb-4 text-sm text-fg-muted">あとから設定の画面でいつでも変えられます。</p>
             <StudyDailyMinutesPicker labelledBy="welcome-minutes-heading" value={plan.dailyMinutes} onChange={dailyMinutes => setPlan({ ...plan, dailyMinutes })} />

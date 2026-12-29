@@ -10,7 +10,10 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { UnresolvedMark } from "./UnresolvedMark"
 
-const LINK_CLASS = `${defineClassNames("rounded-sm text-primary underline underline-offset-4 hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
+/**
+ * リンクの文字は文書の名前なので、行の途中で 2 つに分かれないよう折り返さない
+ */
+const LINK_CLASS = `${defineClassNames("rounded-sm text-primary underline underline-offset-4 whitespace-nowrap hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
 
 const COMPONENTS: Components = {
   a: ({ children, href = "" }) => href.startsWith("/")

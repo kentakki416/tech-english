@@ -5,8 +5,8 @@ import type { GrammarRun } from "@repo/api-schema"
 /**
  * 紙の上に出すインラインコードを、生成りの地・墨色の文字で描く
  */
-export function InkCode({ children }: { children: string }) {
-  return <code className="rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.88em] text-ink">{children}</code>
+export function InkCode({ children, className = "" }: { children: string, className?: string }) {
+  return <code className={`rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.88em] text-ink ${className}`}>{children}</code>
 }
 
 /**

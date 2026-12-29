@@ -33,7 +33,7 @@ export function FallbackScreen({ children, description, digest, notice, statusCo
       <Panel className="w-full max-w-md">
         <div className="flex flex-col items-center gap-3 py-2 text-center sm:px-4 sm:py-5">
           {statusCode && <p className="font-display text-5xl font-extrabold tracking-tight text-fg-muted">{statusCode}</p>}
-          <h1 className="text-xl font-bold text-fg">{title}</h1>
+          <h1 className="text-xl font-bold text-fg [word-break:auto-phrase]">{title}</h1>
           <p className="text-sm leading-relaxed text-balance text-fg-muted [word-break:auto-phrase]">{description}</p>
           {notice}
           {digest && <p className="font-code text-xs text-fg-faint">エラーID: {digest}</p>}
