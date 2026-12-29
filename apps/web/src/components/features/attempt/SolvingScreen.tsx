@@ -516,9 +516,11 @@ function SolvingSession({
   return (
     <>
       {/**
-        * 全画面共通の背景の光（`.app-backdrop`）は本文の後ろにあると読みにくいため、画面全体を `canvas` の単色で覆う
+        * 全画面共通の背景の光（`.app-backdrop`）は本文の後ろにあると読みにくいため、画面全体を `canvas` の単色で覆う。
+        * 下の段の「?」の押せる範囲は画面の下へはみ出す。`overflow-hidden` ではこの箱がその分スクロールでき、
+        * 本文の `scrollIntoView` で画面ごと上へずれるので、スクロールできない `overflow-clip` で切る
         */}
-      <div className="flex h-dvh flex-col overflow-hidden bg-canvas" inert={isModalOpen}>
+      <div className="flex h-dvh flex-col overflow-clip bg-canvas" inert={isModalOpen}>
         <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-3 sm:px-4">
           <Link
             className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_BUTTON_CLASS}`}
