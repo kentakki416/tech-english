@@ -34,7 +34,7 @@ import { logger } from "@repo/logger"
 
 logger.info("user created", { userId: 42 })
 logger.warn("rate limit close", { remaining: 5 })
-logger.error("payment failed", { orderId: 100, error: e })
+logger.error("payment failed", error, { orderId: 100 })
 ```
 
 ### テスト
