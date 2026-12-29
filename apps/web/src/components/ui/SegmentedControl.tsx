@@ -1,7 +1,7 @@
 import { defineClassNames } from "@/libs/class-names"
 
 import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
-import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, SELECTED_PRESSABLE_CLASS } from "./pressable-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS } from "./pressable-class-name"
 
 type SegmentedOption<T extends string> = {
   label: string
@@ -9,17 +9,18 @@ type SegmentedOption<T extends string> = {
 }
 
 /**
- * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする。強制カラーでは厚みと影が消えるので、輪郭を枠で残す。
- * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 以下では左右の余白を詰める
+ * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする。
+ * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 未満では左右の余白を詰める
  */
-const OPTION_BASE_CLASS = defineClassNames(`relative h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] [--wall:var(--color-line-strong)] ${FACE_LIGHT_CLASS.dark} before:absolute before:inset-x-0 before:-inset-y-1.5 forced-colors:border-2 ${FOCUS_RING_CLASS}`)
+const OPTION_BASE_CLASS = defineClassNames(`relative h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] before:absolute before:inset-x-0 before:-inset-y-1.5 ${FOCUS_RING_CLASS}`)
 
 /**
- * 選んだ項目は、沈めた形と地の色に加えて太字でも示し、形と色だけで伝えない
+ * 分割ボタンはタブの仲間なので、選んだ項目は値を選ぶカードのように沈めず、暗い面のキーキャップで立てて、形（厚み）と太字で示す。強制カラーでは厚みと床の影が消えるので、輪郭を Highlight の枠で残す。
+ * 選んでいない項目は溝の中の平らな文字にし、溝の高さが選んだ項目と同じになるよう、厚みの分の余白だけ取る
  */
 const OPTION_STATE_CLASS = defineClassNames({
-  selected: `${SELECTED_PRESSABLE_CLASS} bg-overlay font-bold text-fg`,
-  unselected: `${PRESSABLE_CLASS} bg-raised font-medium text-fg-muted hover:bg-overlay hover:text-fg`,
+  selected: `${PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} bg-raised font-bold text-fg [--wall:var(--color-line-strong)] hover:bg-overlay forced-colors:border-2 forced-colors:border-[Highlight]`,
+  unselected: "mb-(--depth) cursor-pointer font-medium text-fg-muted transition-[color,background-color] duration-[160ms] hover:bg-raised/60 hover:text-fg",
 })
 
 /**

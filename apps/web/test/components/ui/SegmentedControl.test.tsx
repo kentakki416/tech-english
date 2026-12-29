@@ -19,6 +19,13 @@ describe("SegmentedControl", () => {
       expect(screen.getByRole("button", { name: "今月", pressed: false })).toBeTruthy()
     })
 
+    it("選んだ項目だけを厚みのあるキーキャップにし、ほかは平らな文字にする", () => {
+      render(<SegmentedControl label="表示の期間" options={RANGE_OPTIONS} value="year" onChange={vi.fn()} />)
+
+      expect(screen.getByRole("button", { name: "1 年" }).className.split(" ")).toContain("shadow-pressable")
+      expect(screen.getByRole("button", { name: "今月" }).className).not.toMatch(/shadow-pressable/)
+    })
+
     it("押した項目の値を onChange に渡す", async () => {
       const user = userEvent.setup()
       const onChange = vi.fn()
