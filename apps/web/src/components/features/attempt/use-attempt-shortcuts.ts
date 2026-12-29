@@ -19,7 +19,10 @@ type AttemptShortcutOptions = {
   onCloseDialog: () => void
   onMoveQuestion: (delta: number) => void
   onOpenShortcuts: () => void
-  onOpenSubmitConfirm: () => void
+  /**
+   * 提出する（まだの設問があるときは確認のダイアログを開く）
+   */
+  onRequestSubmit: () => void
   onToggleAllTranslations: () => void
   /**
    * 読み上げの再生・一時停止（準備中・失敗・取得中は呼ばれた側が何もしない）
@@ -37,7 +40,7 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
 
 /**
  * 解答画面のキーボードショートカットを window の keydown に登録し、押したキーに応じて options のコールバックを呼ぶ。
- * `1`〜`4` 回答、`J` / `K` 設問の移動、`T` 全文訳、`R` 読み上げ、`?` ショートカット一覧、`Ctrl` / `⌘` + `Enter` 提出の確認、`Esc` ダイアログを閉じる
+ * `1`〜`4` 回答、`J` / `K` 設問の移動、`T` 全文訳、`R` 読み上げ、`?` ショートカット一覧、`Ctrl` / `⌘` + `Enter` 提出、`Esc` ダイアログを閉じる
  */
 export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
   /**
@@ -55,7 +58,7 @@ export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
 
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault()
-      options.onOpenSubmitConfirm()
+      options.onRequestSubmit()
       return
     }
     /**

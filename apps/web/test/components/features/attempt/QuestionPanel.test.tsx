@@ -59,6 +59,29 @@ describe("QuestionPanel", () => {
       expect(screen.getByText("エラーを記録する")).toBeTruthy()
     })
 
+    it("問いの見出しで、何問目かも読み上げる", () => {
+      renderPanel()
+
+      expect(screen.getByRole("heading", { name: /^Q1（1 問中）What does the client do/ })).toBeTruthy()
+    })
+
+    it("次のまだの設問へ送られて設問が替わったら、問いにフォーカスを移す", () => {
+      const nextQuestion: AttemptQuestion = { ...QUESTION, id: 12, prompt: "Which status code does the server return?" }
+      const props = {
+        answers: { 11: 2 },
+        questions: [QUESTION, nextQuestion],
+        translatedQuestionIds: new Set<number>(),
+        onChoose: vi.fn(),
+        onMove: vi.fn(),
+        onToggleTranslation: vi.fn(),
+      }
+      const { rerender } = render(<QuestionPanel {...props} currentIndex={0} />)
+
+      rerender(<QuestionPanel {...props} currentIndex={1} enterDirection="forward" />)
+
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: /Which status code/ }))
+    })
+
     it("isNavigationVisible が false のときは、設問の番号のボタンと前後の設問へのボタンを出さない", () => {
       renderPanel({ isNavigationVisible: false })
 
@@ -72,6 +95,12 @@ describe("QuestionPanel", () => {
       renderPanel()
 
       expect(screen.queryByText("エラーを記録する")).toBeNull()
+    })
+
+    it("番号や前後のボタンで移ったとき（enterDirection が null）は、フォーカスを動かさない", () => {
+      renderPanel()
+
+      expect(document.activeElement).toBe(document.body)
     })
   })
 })
