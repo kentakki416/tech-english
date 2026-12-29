@@ -74,7 +74,6 @@
    * 提出前に選んだ状態。正解の青緑と、進捗の黄緑のどちらとも紛れないように藤色にする
    */
   --color-select: #9ca1f8;
-  --color-select-deep: #5b5cb7;
   --color-select-wash: rgb(156 161 248 / 0.14);
   --color-on-select: #15163a;
 
