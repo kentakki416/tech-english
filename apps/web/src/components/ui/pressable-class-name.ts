@@ -59,12 +59,27 @@ export const PRESSED_CLASS = defineClassNames("mb-(--depth) translate-y-(--depth
 export const SELECTED_PRESSABLE_CLASS = defineClassNames(`${PRESSED_CLASS} cursor-pointer transition-[translate,box-shadow,background-color] duration-[80ms] ease-out motion-reduce:transition-[background-color] forced-colors:border-[Highlight]`)
 
 /**
+ * 暗い面に合わせた、上の縁の光（--rim）の強さ
+ */
+const DARK_RIM_CLASS = "[--rim:rgb(255_255_255/0.1)]"
+
+/**
  * 押せる物の面の光。地の色（`bg-*`）に白の縦のグラデーションを重ねて上ほど明るくし、上の縁の光（--rim）の強さを面の明るさに合わせる。
  * bright は黄緑などの明るい面、dark は暗い面に使う
  */
 export const FACE_LIGHT_CLASS = defineClassNames({
   bright: "bg-linear-to-b from-white/30 to-white/0 to-60% [--rim:rgb(255_255_255/0.6)]",
-  dark: "bg-linear-to-b from-white/[0.07] to-white/0 to-60% [--rim:rgb(255_255_255/0.1)]",
+  dark: `bg-linear-to-b from-white/[0.07] to-white/0 to-60% ${DARK_RIM_CLASS}`,
+})
+
+/**
+ * タブの仲間（並びの中で今の項目を 1 つ示すもの）の項目の立体と文字。今の項目（current）は暗い面のキーキャップで立てて太字にし、押すと沈んで戻る。強制カラーでは厚みと床の影が消えるので、輪郭を Highlight の枠で残す。
+ * 今でない項目（idle）は、今の項目と同じ色の影を見えない形（shadow-pressable-flat）で持つ平らな文字にする。今の項目になると厚みが ease-spring で立ち上がり、外れると 180ms の ease-out で平らに戻る（行き過ぎる曲線だと、厚みが面の上へはみ出すため）。
+ * idle の transition は性質を並べて書く。`transition-colors` は outline-color も含み、フォーカスの輪が文字の色から遅れて変わるため。動きを減らす設定では、影を動かさずに切り替える
+ */
+export const TAB_KEYCAP_CLASS = defineClassNames({
+  current: `${PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} bg-raised font-bold text-fg [--wall:var(--color-line-strong)] hover:bg-overlay forced-colors:border-2 forced-colors:border-[Highlight]`,
+  idle: `shadow-pressable-flat ${DARK_RIM_CLASS} text-fg-muted [--wall:var(--color-line-strong)] transition-[color,background-color,box-shadow] duration-[160ms,160ms,180ms] ease-out hover:text-fg motion-reduce:transition-[color,background-color]`,
 })
 
 /**

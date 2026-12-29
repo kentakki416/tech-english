@@ -165,6 +165,11 @@
    */
   --shadow-pressable-disabled: inset 0 1.5px 0 transparent, inset 0 -2px 0 transparent, 0 2px 0 var(--wall), 0 calc(var(--depth) + 5px) 12px -4px transparent;
   /**
+   * 押せる物の立体を見せない形。shadow-pressable と同じ 4 層を同じ色のまま、ずれと広がりを 0 以下にして見えなくする。
+   * 立体との切り替えで色を変えずに、厚みと床の影だけを伸び縮みさせるため。影の無い状態（none）から移すと、透明からの色の補間が ease-spring で行き過ぎ、厚みの色が一瞬明るくなる
+   */
+  --shadow-pressable-flat: inset 0 0 0 var(--rim), inset 0 0 0 rgb(0 0 0 / 0.14), 0 0 0 var(--wall), 0 0 0 -4px rgb(0 0 0 / 0.75);
+  /**
    * 押せないが立体に見せる札。面は平らで、下に枠と同じ色（line）の 4px の厚みと、遠くへ柔らかく落ちる影。
    * 厚みを地（canvas）より暗くすると地と見分けられないので、枠の色にして地から浮かせる。枠の色が違う札は、要素に置いた --slab-wall で厚みの色を替える
    */
