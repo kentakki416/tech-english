@@ -55,6 +55,19 @@ const FEEDBACK: ExerciseFeedback = {
   },
 }
 
+const FILL_BLANK_FEEDBACK: ExerciseFeedback = {
+  answer: { text: "calls", type: "fill_blank" },
+  exerciseKey: "handler-called",
+  phase: "first_pass",
+  result: {
+    correct_answer: { text: "is called", type: "fill_blank" },
+    explanation_ja: "ハンドラは呼ばれる側",
+    is_correct: false,
+    mistake_ja: "calls は能動態",
+    other_answers: [],
+  },
+}
+
 /**
  * jsdom は matchMedia を持たない。640px 未満か（isNarrow）と、動きを減らす設定か（isReduced）を返す偽物に差し替える
  */
@@ -81,13 +94,18 @@ const stubScrollMargins = ({ bottom, top }: { bottom: number, top: number }) => 
   }))
 }
 
+type VerticalRect = { bottom: number, top: number }
+
 /**
- * 正誤の帯（不正解の見出しを持つ箱）と、答えた選択肢の行の画面の上での位置を置く。ほかの要素は 0
+ * 正誤の帯（不正解の見出しを持つ箱）と、答えた選択肢の行（4 択）か答えの欄（空所の入力欄を持つ文の外側）の画面の上での位置を置く。ほかの要素は 0
  */
-const stubRects = ({ band, userChoice }: { band: { bottom: number, top: number }, userChoice: { bottom: number, top: number } }) => {
+const stubRects = ({ answerArea, band, userChoice }: { answerArea?: VerticalRect, band: VerticalRect, userChoice?: VerticalRect }) => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const bandElement = screen.queryByText("もう一度見てみましょう")?.closest("div")?.parentElement
-    const position = this.matches("[data-user-choice]") ? userChoice : this === bandElement ? band : { bottom: 0, top: 0 }
+    const answerAreaElement = screen.queryByRole("textbox")?.closest("p")?.parentElement
+    const position = (userChoice && this.matches("[data-user-choice]") ? userChoice : undefined)
+      ?? (answerArea && this === answerAreaElement ? answerArea : undefined)
+      ?? (this === bandElement ? band : { bottom: 0, top: 0 })
     return { ...position, height: position.bottom - position.top, left: 0, right: 0, width: 0, x: 0, y: position.top, toJSON: () => ({}) }
   })
 }
@@ -230,6 +248,19 @@ describe("ExerciseView", () => {
       renderView({ feedback: FEEDBACK })
 
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 196 })
+    })
+
+    it("640px 未満で 4 択でない問題の帯が長いときは、答えの欄の上端が上のバーと目次の帯の下に来るところで止める", () => {
+      stubMatchMedia({ isNarrow: true })
+      stubScrollMargins({ bottom: 134, top: 104 })
+      stubRects({ answerArea: { bottom: 340, top: 260 }, band: { bottom: 1000, top: 380 } })
+
+      renderView({ exercise: FILL_BLANK, feedback: FILL_BLANK_FEEDBACK })
+
+      /**
+       * 帯を全部入れる量は 1000 − 634 = 366。答えの欄の上端 260 を 104 より上へは送らないので 156 で止める
+       */
+      expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 156 })
     })
 
     it("640px 未満で動きを減らす設定なら、帯へは一度に送る", () => {

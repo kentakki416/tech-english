@@ -29,7 +29,7 @@ export const resolveFeedbackFootClassName = (isCorrect: boolean): string => FOOT
 
 /**
  * 答えた直後の正誤の帯に、1 問の正誤・正しい答え・解説（不正解ならよくある間違いも）を出す。
- * 640px 以上は帯の下の余白と角を持たず、resolveFeedbackFootClassName の区画を下に続けて 1 つの帯に見せる
+ * 640px 以上は帯の下の余白と下の角を持たない
  */
 export function ExerciseFeedback({
   bandRef,
