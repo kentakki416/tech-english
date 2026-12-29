@@ -58,6 +58,11 @@ export class PinoLogger implements ILogger {
             translateTime: "yyyy-mm-dd HH:MM:ss",
           },
           target: "pino-pretty",
+          /**
+           * worker thread は本体の起動フラグ（`--import` で先に読むファイル）を引き継ぐが、tsx は worker thread では
+           * TypeScript を読めるようにしないため、引き継ぐと worker thread が起動時に落ちる。pino-pretty はどのフラグも要らない
+           */
+          worker: { execArgv: [] },
         })
         : process.stdout
     )

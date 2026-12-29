@@ -90,6 +90,23 @@ services:
     networks:
       - app-network
 
+  # OpenTelemetry の送り先（Collector・ClickHouse・UI が 1 つのコンテナに入ったローカル用の ClickStack）。
+  # 運用のデータを行動イベントの ClickHouse に入れないように、clickhouse とは別のコンテナにする
+  clickstack:
+    image: docker.clickhouse.com/clickhouse/clickstack-local:2.49.0
+    container_name: tech-english-clickstack
+    restart: unless-stopped
+    # ClickStack のローカル版は認証が無いので、ほかの端末から見られないように、どのポートも 127.0.0.1 にだけ開ける
+    ports:
+      # UI。コンテナの 8080 をそのまま出すと api の 8080 とぶつかるため、ホスト側を 8090 にする
+      - '127.0.0.1:${CLICKSTACK_UI_PORT:-8090}:8080'
+      # OTLP（HTTP）。アプリはここに送る
+      - '127.0.0.1:${OTEL_HTTP_PORT:-4318}:4318'
+      # OTLP（gRPC）。アプリは使わないが、ほかのツールから送れるように開ける
+      - '127.0.0.1:${OTEL_GRPC_PORT:-4317}:4317'
+    networks:
+      - app-network
+
 volumes:
   postgres_data:
     driver: local

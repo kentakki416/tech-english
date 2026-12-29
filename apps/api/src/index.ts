@@ -8,6 +8,7 @@ import { createDrizzleClient } from "@repo/db"
 import { type EventTracker, NoopEventTracker, QueueEventTracker } from "@repo/events"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 import { logger } from "@repo/logger"
+import { shutdownTelemetry } from "@repo/otel"
 import { BullMQJobQueue, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
@@ -819,7 +820,8 @@ app.use(unhandledExceptionHandler)
 const server = app.listen(env.PORT, (error) => {
   if (error) {
     logger.error("API server failed to start", error, { port: env.PORT })
-    process.exit(1)
+    void shutdownTelemetry().then(() => process.exit(1))
+    return
   }
   logger.info("API server running", {
     environment: env.NODE_ENV,
@@ -828,11 +830,17 @@ const server = app.listen(env.PORT, (error) => {
   })
 })
 
+let isShuttingDown = false
+let isExitingOnFatalError = false
+
 /**
- * API サーバーを止める。新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じて、
- * exit 0 でプロセスを終える。受けた signal はログに残す
+ * API サーバーを止める。新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じ、
+ * 溜めたトレース・ログ・メトリクスを送り切って、exit 0 でプロセスを終える。待つ間に致命的なエラーが来ていたら exit 1 にする。受けた signal はログに残す。
+ * シグナルを何度受けても 1 回しか動かない
  */
 const shutdown = async (signal: string): Promise<void> => {
+  if (isShuttingDown) return
+  isShuttingDown = true
   logger.info("Shutdown initiated", { signal })
   server.close(async () => {
     await Promise.all([
@@ -840,24 +848,38 @@ const shutdown = async (signal: string): Promise<void> => {
       redis.quit(),
     ])
     logger.info("Shutdown completed")
-    process.exit(0)
+    await shutdownTelemetry()
+    process.exit(isExitingOnFatalError ? 1 : 0)
   })
 }
 process.on("SIGTERM", () => void shutdown("SIGTERM"))
 process.on("SIGINT", () => void shutdown("SIGINT"))
 
 /**
+ * どこでも catch されなかった例外・reject を error のログに出し、接続をすべて切って、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。
+ * 何度呼ばれても、ログを出して終えるのは 1 回目だけ
+ */
+const exitOnFatalError = (message: string, error: Error): void => {
+  /**
+   * 送り切るのを待つ間に来た例外は捨てる。ログの書き込みが例外を起こす壊れ方だと、ログを出すたびに次の例外が来て、待つ間ずっと止まらないため
+   */
+  if (isExitingOnFatalError) return
+  isExitingOnFatalError = true
+  logger.error(message, error)
+  /**
+   * 送り切るのを待つ間に、壊れているかもしれない状態でリクエストを処理しないため。close だけでは、keep-alive の接続で来る次のリクエストを受けてしまう
+   */
+  server.close()
+  server.closeAllConnections()
+  void shutdownTelemetry().then(() => process.exit(1))
+}
+
+/**
  * setTimeout やイベントのコールバックの中など、リクエストの処理の外で投げられ、どこでも catch されなかった例外が来る（unhandledExceptionHandler には届かない）
  */
-process.on("uncaughtException", (error) => {
-  logger.error("Uncaught exception", error)
-  process.exit(1)
-})
+process.on("uncaughtException", (error) => exitOnFatalError("Uncaught exception", error))
 
 /**
  * await していない Promise など、リクエストの処理の await のつながりの外で reject され、どこでも catch されなかったものが来る（unhandledExceptionHandler には届かない）
  */
-process.on("unhandledRejection", (reason) => {
-  logger.error("Unhandled rejection", reason as Error)
-  process.exit(1)
-})
+process.on("unhandledRejection", (reason) => exitOnFatalError("Unhandled rejection", reason as Error))
