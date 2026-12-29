@@ -6,7 +6,9 @@ type PanelPadding = "compact" | "normal"
 
 type PanelVariant = "flat" | "slab"
 
-const SURFACE_CLASS = defineClassNames("rounded-card border border-line bg-surface")
+const FACE_CLASS = defineClassNames("border border-line bg-surface")
+
+const SURFACE_CLASS = `rounded-card ${FACE_CLASS}`
 
 /**
  * normal は四方に 20px。compact は縦だけ 14px に詰め、横は normal と同じ 20px にする
@@ -25,9 +27,14 @@ const VARIANT_CLASS: Record<PanelVariant, string> = defineClassNames({
 })
 
 /**
+ * slab の Panel の面から角丸も除いた、枠・地・厚みと影。札の大きさに合わせて角丸を変える小さな札を、同じ面で描くときに使う
+ */
+export const SLAB_FACE_CLASS = `${FACE_CLASS} ${VARIANT_CLASS.slab}`
+
+/**
  * slab の Panel から内側の余白を除いた札の面（角丸・枠・地・厚みと影）。Panel の余白に収まらない小さな札を、同じ面で描くときに使う
  */
-export const SLAB_SURFACE_CLASS = `${SURFACE_CLASS} ${VARIANT_CLASS.slab}`
+export const SLAB_SURFACE_CLASS = `rounded-card ${SLAB_FACE_CLASS}`
 
 /**
  * ref は受けない。section の ref の型（HTMLElement）が、as で選べる div の ref の型（HTMLDivElement）と合わず、型が通らないため
