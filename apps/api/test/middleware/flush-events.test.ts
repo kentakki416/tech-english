@@ -2,7 +2,7 @@ import express from "express"
 import request from "supertest"
 
 import type { EventTracker } from "@repo/events"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { flushEventsBeforeResponse, forTesting } from "../../src/middleware/flush-events"
 
@@ -84,7 +84,7 @@ describe("flushEventsBeforeResponse", () => {
 
   describe("異常系", () => {
     it("flush が reject してもレスポンスを返し、warn を残す", async () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
       const tracker = buildTracker(async () => {
         throw new Error("unexpected")
       })
@@ -101,7 +101,7 @@ describe("flushEventsBeforeResponse", () => {
 describe("waitForFlush", () => {
   describe("正常系", () => {
     it("上限より前に flush が終われば warn を出さずに resolve する", async () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
       const tracker = buildTracker(async () => undefined)
 
       await waitForFlush(tracker)
@@ -113,7 +113,7 @@ describe("waitForFlush", () => {
   describe("異常系", () => {
     it("flush が終わらないと、上限ちょうどで warn を出して resolve する（境界値）", async () => {
       vi.useFakeTimers()
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
       const tracker = buildTracker(async () => new Promise<void>(() => undefined))
 
       let settled = false

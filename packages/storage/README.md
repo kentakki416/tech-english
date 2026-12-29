@@ -1,6 +1,6 @@
 # @repo/storage
 
-バイナリ（PNG / SVG 等）を保存して公開 URL を返す **汎用ストレージ抽象 + 実装 + factory** を提供する共有パッケージ。**全 app（api / worker / cron 等）で利用する**。
+バイナリ（PNG / SVG 等）を保存して公開 URL を返す **汎用ストレージ抽象 + 実装 + factory** を提供する共有パッケージ。server-side の app（api / worker / cron）から使う。
 
 ## 目次
 
@@ -11,7 +11,7 @@
 
 ## 設計の意図
 
-**抽象（`Storage`）+ 実装（`LocalStorage` / `S3Storage`）+ factory（`createStorage` = strategy）。** 利用側は `Storage` interface だけに依存し、env から組み立てた config を factory に渡して実装を選ぶ。
+**抽象（`Storage`）+ local・S3 の実装 + factory（`createStorage` = strategy）。** 利用側は `Storage` interface だけに依存し、env から組み立てた config を factory に渡して実装を選ぶ。実装の class は export しない。
 
 > 💡 **1 インスタンス = 1 保存先（bucket / baseDir）**
 > `Storage` インスタンスは生成時に保存先（S3 の bucket / local の baseDir）を束ねる。保存先が複数あるなら **保存先ごとに `createStorage` を呼んで別インスタンスを作る**（変数名 `avatarStorage` / `docStorage` 等でドメインを表す）。こうすることで interface は `save(key, body)` のまま **backend 非依存**に保て、bucket のような実装固有の概念を `save` 引数に漏らさずに済む。
@@ -25,7 +25,7 @@
 ## 役割
 
 - `Storage` インターフェース（`save` / `delete`）のみに責務を絞った generic な抽象
-- ローカル開発用の `LocalStorage`（filesystem）と本番用の `S3Storage`（S3）を実装として提供
+- ローカル開発用の filesystem と本番用の S3 の実装を持つ
 - `createStorage(config)` factory で env 由来の設定から実装を 1 つ選択（strategy）
 - 「達成カード画像」等のドメイン的な意味は **呼び出し側が持つ**（変数名 `cardStorage` 等）。本パッケージは特定用途に依存しない
 
@@ -33,28 +33,22 @@
 
 ### factory 経由
 
-各 app の `src/index.ts` で env から `StorageConfig` を組み立て、factory を 1 回呼んで Repository / Service に DI する。
+使う app の `src/env.ts` で保存先の env を検証し、その値から `StorageConfig` を組み立てて factory を呼び、作った `Storage` を Repository / Service に渡す。env の名前は使う app で決める（下の `env.*` は例）。
 
 ```ts
-// apps/worker/src/index.ts
 import { createStorage } from "@repo/storage"
 
-const storage =
-  env.STORAGE_TYPE === "s3"
-    ? createStorage({
-        type: "s3",
-        bucket: env.S3_BUCKET,
-        publicUrlBase: env.S3_PUBLIC_URL_BASE,
-        region: env.AWS_REGION,
-      })
-    : createStorage({
-        type: "local",
-        baseDir: env.STORAGE_LOCAL_DIR,
-        publicUrlPrefix: env.STORAGE_LOCAL_URL_PREFIX,
-      })
+const cardStorage = createStorage({
+  bucket: env.CARD_STORAGE_BUCKET,
+  publicUrlBase: env.CARD_STORAGE_PUBLIC_URL_BASE,
+  region: env.AWS_REGION,
+  type: "s3",
+})
 
-const url = await storage.save("badges/123.png", pngBuffer)
+const url = await cardStorage.save("badges/123.png", pngBuffer)
 ```
+
+ローカルの filesystem に保存するときは、`type: "local"` と `baseDir`・`publicUrlPrefix` を渡す。
 
 S3 の `Cache-Control` は既定で `public, max-age=86400`。キーに内容のハッシュを含めて「内容が変わればキーも変わる」保存先は、`cacheControl` で長期にできる（例: cron の読み上げの音声 `audioStorage` は `public, max-age=31536000, immutable`）。`Content-Type` はキーの拡張子から決める（png / jpg / svg / webp / mp3）。
 

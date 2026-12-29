@@ -1,12 +1,12 @@
 # ==============================================================================
 # Stage 1: base - pnpm をインストールしたベースイメージ
 # ==============================================================================
-# Node 20.19 以上: CommonJS でビルドした dist から、@repo/passage-extractor が使う ESM 専用の
-# unified / remark / rehype を require(esm) で読む（22 系なら、同じく使う jsdom 29 の engines で 22.13 以上）。
+# CommonJS でビルドした dist から、@repo/passage-extractor が使う ESM 専用の unified / remark / rehype を
+# require(esm) で読むので、Node 20.19 以上が要る（版はルートの package.json の engines に合わせる）。
 # runner も同じバージョンにそろえる。
-FROM node:20-slim AS base
+FROM node:26-slim AS base
 
-RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+RUN npm install -g corepack@0.37.0 && corepack enable && corepack prepare pnpm@9.0.0 --activate
 
 # ==============================================================================
 # Stage 2: pruner - turbo prune で worker に必要な workspace だけを抽出
@@ -44,7 +44,7 @@ RUN pnpm deploy --filter worker --prod /app/deploy
 # ==============================================================================
 # Stage 4: runner - 本番実行用の軽量イメージ
 # ==============================================================================
-FROM node:20-slim AS runner
+FROM node:26-slim AS runner
 
 # tini: ECS Fargate では docker --init が使えないため軽量 init として必須
 RUN apt-get update && apt-get install -y --no-install-recommends tini \

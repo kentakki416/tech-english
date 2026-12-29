@@ -193,7 +193,7 @@ pnpm test         # テスト
 pnpm typecheck    # 型チェック（tsc --noEmit。web / admin は next typegen、mobile は expo customize tsconfig.json で route の型を作ってから）。vitest は型を見ないので、CI はこれを別に流す
 ```
 
-各アプリ固有のコマンドは対応サブディレクトリの `CLAUDE.md` を参照。前提は Node.js `^20.19.4 || ^22.13.0 || >=24.0.0`（依存の `engines` に合わせた範囲。20 系の下限 20.19.4 は mobile の React Native 0.81 / Metro 0.83 の、22 系の下限 22.13 と 21・23 系を外すのは jsdom 29 と Vitest 4 の `engines` による。jsdom 29 は web のテストのほか、api・worker が実行時に読む `@repo/passage-extractor` も使う）/ pnpm >=9（インフラ作業時は Terraform + AWS CLI）。
+各アプリ固有のコマンドは対応サブディレクトリの `CLAUDE.md` を参照。前提は Node.js `^22.15.0 || >=24.0.0`（依存の `engines` に合わせた範囲。下限 22.15 は OpenTelemetry の SDK の、23 系を外すのは jsdom 29 と Vitest 4 の `engines` による。jsdom 29 は web のテストのほか、api・worker が実行時に読む `@repo/passage-extractor` も使う）/ pnpm >=9（インフラ作業時は Terraform + AWS CLI）。
 
 ### 作業時に参照するドキュメント
 
