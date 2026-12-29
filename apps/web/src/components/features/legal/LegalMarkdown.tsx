@@ -11,9 +11,10 @@ import { defineClassNames } from "@/libs/class-names"
 import { UnresolvedMark } from "./UnresolvedMark"
 
 /**
- * リンクの文字は文書の名前なので、行の途中で 2 つに分かれないよう折り返さない
+ * 文書の名前のリンク（「外部送信について」）が行の途中で 2 つに分かれないよう、和文の字の間では折らない。
+ * 空白では折れるので、空白を含むリンクの文字は行からはみ出さない
  */
-const LINK_CLASS = `${defineClassNames("rounded-sm text-primary underline underline-offset-4 whitespace-nowrap hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
+const LINK_CLASS = `${defineClassNames("rounded-sm text-primary underline underline-offset-4 break-keep hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
 
 const COMPONENTS: Components = {
   a: ({ children, href = "" }) => href.startsWith("/")
