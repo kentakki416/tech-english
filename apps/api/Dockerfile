@@ -81,4 +81,8 @@ ENTRYPOINT ["/usr/bin/tini", "--"]
 # root で実行すると脆弱性を突かれた際にホストへの影響が大きいため、非特権ユーザーで実行
 USER node
 
+# デプロイごとに値が変わるので、ほかの層のキャッシュを外さないよう最後に置く
+ARG SERVICE_VERSION
+ENV SERVICE_VERSION=${SERVICE_VERSION}
+
 CMD ["node", "dist/index.js"]

@@ -28,6 +28,7 @@ describe("startTelemetry（起動する条件）", () => {
     exportLogLevel: "warn",
     sdkDisabled: false,
     serviceName: "test",
+    serviceVersion: "abc123def456",
   } as const
 
   it("endpoint があり sdkDisabled が false なら SDK を起動し、2 回目の呼び出しでは作り直さない", () => {
@@ -38,6 +39,16 @@ describe("startTelemetry（起動する条件）", () => {
     expect(isTelemetryStarted()).toBe(true)
     expect(getStartedSdk()).toBe(firstSdk)
     expect(trace.getTracer("test").startSpan("recorded").isRecording()).toBe(true)
+  })
+
+  it("serviceVersion を、送る span の resource の service.version に入れる", () => {
+    startTelemetry(options)
+    /**
+     * SDK が作る span は resource を持つが、API の Span の型には無いので、SDK の span の形として読む
+     */
+    const span = trace.getTracer("test").startSpan("with-version") as unknown as { resource: { attributes: Record<string, unknown> } }
+
+    expect(span.resource.attributes["service.version"]).toBe("abc123def456")
   })
 
   it("shutdownTelemetry を同時に呼んでも、後から呼んでも、SDK を止めるのは 1 回だけ", async () => {

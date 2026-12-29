@@ -60,5 +60,9 @@ ENTRYPOINT ["/usr/bin/tini", "--"]
 
 USER node
 
+# デプロイごとに値が変わるので、ほかの層のキャッシュを外さないよう最後に置く
+ARG SERVICE_VERSION
+ENV SERVICE_VERSION=${SERVICE_VERSION}
+
 # 既定の CMD は置かない。起動する task は ECS の command (例: ["node", "dist/task/generate-audio.js"]) か
 # docker run の引数で必ず指定する。指定し忘れたら tini が起動できずに失敗し、何もしないまま成功にはならない。

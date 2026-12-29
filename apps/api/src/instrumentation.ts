@@ -7,4 +7,5 @@ startTelemetry({
   exportLogLevel: env.TELEMETRY_LOG_LEVEL,
   sdkDisabled: env.OTEL_SDK_DISABLED,
   serviceName: "api",
+  serviceVersion: env.SERVICE_VERSION,
 })

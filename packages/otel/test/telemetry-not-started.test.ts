@@ -8,7 +8,7 @@ describe("startTelemetry（起動しない条件）", () => {
     ["endpoint が空文字", { endpoint: "", sdkDisabled: false }],
     ["sdkDisabled が true", { endpoint: "http://localhost:4318", sdkDisabled: true }],
   ])("%s とき、SDK を起動しない", (_name, condition) => {
-    startTelemetry({ ...condition, exportLogLevel: "warn", serviceName: "test" })
+    startTelemetry({ ...condition, exportLogLevel: "warn", serviceName: "test", serviceVersion: undefined })
 
     expect(isTelemetryStarted()).toBe(false)
   })

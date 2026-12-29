@@ -63,4 +63,8 @@ ENTRYPOINT ["/usr/bin/tini", "--"]
 
 USER node
 
+# デプロイごとに値が変わるので、ほかの層のキャッシュを外さないよう最後に置く
+ARG SERVICE_VERSION
+ENV SERVICE_VERSION=${SERVICE_VERSION}
+
 CMD ["node", "dist/index.js"]

@@ -53,6 +53,11 @@ const workerEnvSchema = z
       .default("false"),
     REDIS_URL: z.string().url(),
     /**
+     * デプロイしたイメージのタグ。OTel の resource の `service.version` に入れる。
+     * build arg を渡さずにビルドしたイメージでは空文字になるので、空文字は未設定と同じ
+     */
+    SERVICE_VERSION: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+    /**
      * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
      */
     TELEMETRY_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("warn"),

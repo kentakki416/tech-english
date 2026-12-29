@@ -17,6 +17,7 @@ api・worker・cron は [`@repo/otel`](../../packages/otel/README.md) で SDK �
   - [終わるときは送り切ってから exit する](#終わるときは送り切ってから-exit-する)
   - [stdout のログに trace_id が付く](#stdout-のログに-trace_id-が付く)
   - [BullMQ のジョブは積んだリクエストと同じトレースになる](#bullmq-のジョブは積んだリクエストと同じトレースになる)
+  - [どの app のどのデプロイのデータかを resource で見分ける](#どの-app-のどのデプロイのデータかを-resource-で見分ける)
   - [記録する分だけ CPU とメモリを使う](#記録する分だけ-cpu-とメモリを使う)
   - [ローカルで worker thread を足すとき](#ローカルで-worker-thread-を足すとき)
 - [関連ドキュメント](#関連ドキュメント)
@@ -172,6 +173,19 @@ sequenceDiagram
 | `bullmq.queue.jobs` | queue の状態（waiting・active・delayed・failed など）ごとのジョブの数。滞留に気付くため | worker（SDK を起動しているときだけ、worker が処理するすべての queue について 30 秒ごとに Redis に問い合わせる） |
 
 どのメトリクスにも、queue の名前（`bullmq.queue.name`）が付く。worker のタスクが複数あると、`bullmq.queue.jobs` は同じ queue の同じ値を台数分記録するので、送り先では max か最後の値を見る。
+
+### どの app のどのデプロイのデータかを resource で見分ける
+
+トレース・ログ・メトリクスのすべてに、送り元を表す属性（resource）が付く。
+
+| 属性 | 値 | 入れるところ |
+|---|---|---|
+| `service.name` | `api`・`worker`・`cron` | 各 app の `instrumentation.ts` |
+| `service.version` | デプロイしたイメージのタグ（コミットの SHA の先頭 12 桁）。ローカルでは付かない | deploy の workflow が build arg で入れ、`SERVICE_VERSION` として読む |
+| `deployment.environment.name` | 環境の名前 | `OTEL_RESOURCE_ATTRIBUTES` |
+| `host.*`・`process.*`・`aws.ecs.*` など | 動いているホスト・プロセス・ECS のタスク | SDK が起動時に調べる |
+
+`service.version` で、デプロイの前後でエラーや所要時間が変わったかを比べる。`OTEL_RESOURCE_ATTRIBUTES` に `service.name` 以外の同じ属性を書くと、そちらが優先する（`service.name` は `instrumentation.ts` で渡した値のまま）。
 
 ### 記録する分だけ CPU とメモリを使う
 

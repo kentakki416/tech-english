@@ -134,6 +134,12 @@ const apiEnvSchema = z.object({
   REDIS_URL: z.string().url(),
 
   /**
+   * デプロイしたイメージのタグ。OTel の resource の `service.version` に入れる。
+   * build arg を渡さずにビルドしたイメージでは空文字になるので、空文字は未設定と同じ
+   */
+  SERVICE_VERSION: optionalNonEmptyString(z.string()),
+
+  /**
    * Stripe の月額・年額の Price の ID、秘密の鍵（制限付きの鍵 rk_ も可）、webhook の署名の鍵。4 つとも入れるか、4 つとも入れない。
    * 入れない環境では、決済の API（/api/billing/*）だけが 503 を返し、ほかの API は動く。production 以外ではテスト環境の鍵だけを受ける
    */
