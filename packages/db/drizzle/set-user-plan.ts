@@ -8,6 +8,7 @@ import { eq, sql } from "drizzle-orm"
 
 import type { Plan, ResolvedPlan } from "@repo/domain"
 
+import { env } from "../migrate/env"
 import { createDrizzleClient } from "../src/drizzle/client"
 import { userPlanChanges, users, userSubscriptions } from "../src/drizzle/schema"
 
@@ -40,7 +41,7 @@ const setUserPlan = async () => {
     process.exit(1)
   }
 
-  const db = createDrizzleClient()
+  const db = createDrizzleClient({ url: env.DATABASE_URL })
   try {
     const outcome = await db.transaction(async (tx): Promise<SetUserPlanOutcome> => {
       /**

@@ -5,8 +5,7 @@ import path from "node:path"
 
 import { Client } from "pg"
 
-import { buildConnectionString } from "../src/connection-string"
-
+import { env } from "./env"
 import { type MigrationFolder, readMigrationFolders, selectFoldersThrough } from "./migration-folders"
 import { MIGRATIONS_DIR } from "./paths"
 import { runDrizzleKit } from "./run-drizzle-kit"
@@ -52,7 +51,7 @@ const migrateDatabase = async (): Promise<void> => {
     return
   }
 
-  const client = new Client({ connectionString: buildConnectionString() })
+  const client = new Client({ connectionString: env.DATABASE_URL })
   await client.connect()
   try {
     const appliedFolderNames = await runMigrations(

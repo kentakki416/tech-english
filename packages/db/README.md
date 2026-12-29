@@ -10,9 +10,9 @@ DB のテーブル定義・マイグレーション・client の factory をま�
 
 ## ディレクトリの分け方
 
-- **`src/`**：app が実行時に読むもの。テーブル定義（1 テーブル 1 ファイル）・client の factory・接続文字列の組み立て
+- **`src/`**：app が実行時に読むもの。テーブル定義（1 テーブル 1 ファイル）・client の factory。接続先は env を読まずに引数で受け取る
 - **`drizzle/`**：マイグレーションのファイルと、seed・運用のスクリプト（開発用のユーザー・英和辞書の投入・プランの切り替えなど）。app は読まない
-- **`migrate/`**：マイグレーションを作る・流すコマンドの実体（drizzle-kit の前後の処理）
+- **`migrate/`**：マイグレーションを作る・流すコマンドの実体（drizzle-kit の前後の処理）と、db のコマンドが読む env の検証
 
 テーブル定義の列の値の集合と JSON の中身の型は、`@repo/domain` の定数・型から作る（値の集合の正本は domain）。
 
@@ -33,6 +33,7 @@ DB のテーブル定義・マイグレーション・client の factory をま�
 
 - **factory だけを export し、singleton は持たない。** 接続は各 app の起動の入口（cron はタスクの実行の入口）で 1 回だけ生成し、Repository に DI する。
 - テーブル定義（`users` / `passages` …）とクエリ演算子（`eq` / `and` …）も `@repo/db` から import する。使ってよいのは各 app の `src/repository/**` だけ（`@repo/eslint-config/db-boundary` が lint で強制）。
+- 接続先は各 app の `src/env.ts` で検証した値を `url`（read replica は `replicaUrl`）で渡す。package は env を読まない。
 - `onError` に各 app の logger を渡す。
 
 ```ts
@@ -43,6 +44,8 @@ const db = createDrizzleClient({
   onError: (error) => {
     logger.error("db idle client error", error)
   },
+  replicaUrl: env.DATABASE_REPLICA_URL,
+  url: env.DATABASE_URL,
 })
 const userRepository = new DrizzleUserRepository(db)
 

@@ -163,6 +163,8 @@ const db = createDrizzleClient({
   onError: (error) => {
     logger.error("db idle client error", error)
   },
+  replicaUrl: env.DATABASE_REPLICA_URL,
+  url: env.DATABASE_URL,
 })
 /**
  * Redis は refresh token と queue の両方を載せているため、障害は error として残す。
@@ -171,6 +173,7 @@ const redis = createRedisClient({
   onError: (error) => {
     logger.error("redis connection error", error)
   },
+  url: env.REDIS_URL,
 })
 
 const userRepository = new DrizzleUserRepository(db)

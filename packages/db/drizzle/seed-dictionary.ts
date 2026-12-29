@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 import { sql } from "drizzle-orm"
 
+import { env } from "../migrate/env"
 import { createDrizzleClient } from "../src/drizzle/client"
 /**
  * schema/index.ts ではなくファイルを直接 import する。index は @repo/domain を import するテーブル定義を含み、
@@ -32,7 +33,7 @@ const EJDICT_FILE_LETTERS = "abcdefghijklmnopqrstuvwxyz".split("")
 
 const BATCH_SIZE = 1000
 
-const db = createDrizzleClient()
+const db = createDrizzleClient({ url: env.DATABASE_URL })
 
 /**
  * EJDict-hand のコミットの、letter で始まる見出し語のファイル（src/{letter}.txt）の raw の URL を作る
