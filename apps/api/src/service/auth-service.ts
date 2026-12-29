@@ -11,10 +11,13 @@ import {
   UserRepository,
 } from "../repository"
 
-export type AuthenticateWithGoogleSuccess = {
+export type IssuedTokens = {
   accessToken: string
-  isNewUser: boolean
   refreshToken: string
+}
+
+export type AuthenticateWithGoogleSuccess = IssuedTokens & {
+  isNewUser: boolean
   user: User
 }
 
@@ -26,19 +29,16 @@ export type TokenGenerators = {
 export const REFRESH_TTL_SECONDS = 60 * 60 * 24 * 7
 
 /**
- * ユーザーの access token と refresh token を発行し、refresh token の jti を有効期限（REFRESH_TTL_SECONDS）付きで保存する
+ * access token と refresh token を発行し、refresh token の jti を持ち主の ID と有効期限（REFRESH_TTL_SECONDS）付きで保存して、2 つの token を返す
  */
-const issueTokens = async (
+export const issueTokens = async (
   userId: number,
   repo: { refreshTokenRepository: RefreshTokenRepository },
   deps: { tokenGenerators: TokenGenerators }
-): Promise<{ accessToken: string; refreshToken: string }> => {
+): Promise<IssuedTokens> => {
   const accessToken = deps.tokenGenerators.generateAccessToken(userId)
   const { jti, token: refreshToken } = deps.tokenGenerators.generateRefreshToken(userId)
   await repo.refreshTokenRepository.save(jti, userId, REFRESH_TTL_SECONDS)
-
-  logger.debug("AuthService: Tokens issued", { userId })
-
   return { accessToken, refreshToken }
 }
 
@@ -116,10 +116,8 @@ export const authenticateWithGoogle = async (
   })
 }
 
-export type AuthenticateWithGitHubSuccess = {
-  accessToken: string
+export type AuthenticateWithGitHubSuccess = IssuedTokens & {
   isNewUser: boolean
-  refreshToken: string
   user: User
 }
 
@@ -213,9 +211,7 @@ export const authenticateWithGitHub = async (
   return ok({ accessToken, isNewUser: true, refreshToken, user })
 }
 
-export type LoginAsDevUserSuccess = {
-  accessToken: string
-  refreshToken: string
+export type LoginAsDevUserSuccess = IssuedTokens & {
   user: User
 }
 
@@ -227,29 +223,22 @@ export const loginAsDevUser = async (
   repo: { refreshTokenRepository: RefreshTokenRepository; userRepository: UserRepository },
   deps: { tokenGenerators: TokenGenerators }
 ): Promise<Result<LoginAsDevUserSuccess>> => {
-  /**
-   * dev-login は dev 専用（seed 済みテストユーザー）だが、email を既定の info
-   * レベルには残さず debug に下げる。
-   */
-  logger.debug("AuthService: dev-login attempt", { email: input.email })
+  logger.debug("AuthService: dev-login attempt")
 
   const user = await repo.userRepository.findByEmail(input.email)
   if (!user) {
     return err(notFoundError("Dev user not found"))
   }
 
-  const accessToken = deps.tokenGenerators.generateAccessToken(user.id)
-  const { jti, token: refreshToken } = deps.tokenGenerators.generateRefreshToken(user.id)
-  await repo.refreshTokenRepository.save(jti, user.id, REFRESH_TTL_SECONDS)
+  const { accessToken, refreshToken } = await issueTokens(
+    user.id,
+    { refreshTokenRepository: repo.refreshTokenRepository },
+    { tokenGenerators: deps.tokenGenerators },
+  )
 
   logger.info("AuthService: dev-login success", { userId: user.id })
 
   return ok({ accessToken, refreshToken, user })
-}
-
-export type RefreshTokensSuccess = {
-  accessToken: string
-  refreshToken: string
 }
 
 export type RefreshVerifier = (token: string) => { jti: string; userId: number } | null
@@ -278,7 +267,7 @@ const reuseRotatedTokens = async (
   payload: { jti: string; userId: number },
   repo: { refreshTokenRepository: RefreshTokenRepository; tokenOwnerRepository: TokenOwnerRepository },
   deps: { refreshVerifier: RefreshVerifier }
-): Promise<Result<RefreshTokensSuccess>> => {
+): Promise<Result<IssuedTokens>> => {
   const rotatedTokens = await repo.refreshTokenRepository.findRotatedTokens(payload.jti)
   if (!rotatedTokens) {
     return err(unauthorizedError("Refresh token has been revoked"))
@@ -308,7 +297,7 @@ export const refreshTokens = async (
   input: { refreshToken: string },
   repo: { refreshTokenRepository: RefreshTokenRepository; tokenOwnerRepository: TokenOwnerRepository },
   deps: { refreshVerifier: RefreshVerifier; tokenGenerators: TokenGenerators }
-): Promise<Result<RefreshTokensSuccess>> => {
+): Promise<Result<IssuedTokens>> => {
   logger.info("AuthService: Starting refresh token rotation")
 
   const payload = deps.refreshVerifier(input.refreshToken)
@@ -342,9 +331,11 @@ export const refreshTokens = async (
     return err(unauthorizedError("User not found"))
   }
 
-  const accessToken = deps.tokenGenerators.generateAccessToken(userId)
-  const { jti, token: refreshToken } = deps.tokenGenerators.generateRefreshToken(userId)
-  await repo.refreshTokenRepository.save(jti, userId, REFRESH_TTL_SECONDS)
+  const { accessToken, refreshToken } = await issueTokens(
+    userId,
+    { refreshTokenRepository: repo.refreshTokenRepository },
+    { tokenGenerators: deps.tokenGenerators },
+  )
 
   /**
    * 先に残すので、旧 jti が消えて見えるリクエストは（猶予の間なら）必ず猶予の記録を見つける
