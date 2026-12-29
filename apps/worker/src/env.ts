@@ -15,7 +15,8 @@ const workerEnvSchema = z
      * 任意。未設定なら `TechEnglishBot/1.0` だけを送る
      */
     COLLECT_WEB_CONTACT_URL: z.string().url().optional(),
-    DATABASE_URL: z.string().url().optional(),
+    DATABASE_REPLICA_URL: z.string().url().optional(),
+    DATABASE_URL: z.string().url(),
     DATA_WAREHOUSE_DATABASE: z.string().default("tech_english"),
     DATA_WAREHOUSE_PASSWORD: z.string().default("password"),
     /**
@@ -50,7 +51,7 @@ const workerEnvSchema = z
       .enum(["true", "false"])
       .transform((v) => v === "true")
       .default("false"),
-    REDIS_URL: z.string().optional(),
+    REDIS_URL: z.string().url(),
     /**
      * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
      */
@@ -61,29 +62,11 @@ const workerEnvSchema = z
     WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "DATABASE_URL is required when NODE_ENV is not 'test'",
-        path: ["DATABASE_URL"],
-      })
-    }
-    if (
-      env.NODE_ENV !== "test"
-      && env.DATA_WAREHOUSE_TYPE === "clickhouse"
-      && !env.DATA_WAREHOUSE_URL
-    ) {
+    if (env.DATA_WAREHOUSE_TYPE === "clickhouse" && !env.DATA_WAREHOUSE_URL) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "DATA_WAREHOUSE_URL is required when DATA_WAREHOUSE_TYPE is 'clickhouse'",
         path: ["DATA_WAREHOUSE_URL"],
-      })
-    }
-    if (env.NODE_ENV !== "test" && !env.REDIS_URL) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "REDIS_URL is required when NODE_ENV is not 'test'",
-        path: ["REDIS_URL"],
       })
     }
   })

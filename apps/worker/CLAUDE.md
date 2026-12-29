@@ -86,13 +86,14 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 
 | 変数 | 必須 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | `NODE_ENV !== "test"` で必須 | - | DB の接続文字列 |
+| `DATABASE_URL` | yes | - | DB の接続文字列 |
+| `DATABASE_REPLICA_URL` | no | - | read replica の接続文字列。指定すると read を replica に振る |
 | `DATA_WAREHOUSE_TYPE` | no | `clickhouse` | `clickhouse` / `none`。`none` は何も書き込まない実装になる |
-| `DATA_WAREHOUSE_URL` | `DATA_WAREHOUSE_TYPE === "clickhouse"` かつ `NODE_ENV !== "test"` で必須 | - | データウェアハウスの接続 URL。**技術名を入れていない**のはバックエンドを差し替えても env を変えずに済ませるため |
+| `DATA_WAREHOUSE_URL` | `DATA_WAREHOUSE_TYPE === "clickhouse"` で必須 | - | データウェアハウスの接続 URL。**技術名を入れていない**のはバックエンドを差し替えても env を変えずに済ませるため |
 | `DATA_WAREHOUSE_DATABASE` | no | `tech_english` | DB 名 |
 | `DATA_WAREHOUSE_USER` | no | `default` | ユーザー名 |
 | `DATA_WAREHOUSE_PASSWORD` | no | `password` | パスワード |
-| `REDIS_URL` | `NODE_ENV !== "test"` で必須 | - | BullMQ 用 Redis |
+| `REDIS_URL` | yes | - | BullMQ 用 Redis |
 | `NODE_ENV` | no | `development` | `development` / `test` / `production` |
 | `LOGGER_TYPE` | no | `pino` | `pino` / `winston` / `console` / `silent` |
 | `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |
@@ -107,7 +108,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 
 ### データウェアハウスを持たない環境
 
-`DATA_WAREHOUSE_TYPE=none` にすると `NoopDataWarehouse` が DI され、行動イベントの
+`DATA_WAREHOUSE_TYPE=none` にすると何も書き込まない実装が DI され、行動イベントの
 insert がスキップされる（ジョブは成功扱いで completed になる）。AWS では Terraform の
 `enable_data_warehouse = false` の環境（既定は dev / min）がこの設定になる。分析価値の無い環境の
 ために ClickHouse を持たないための逃げ道。

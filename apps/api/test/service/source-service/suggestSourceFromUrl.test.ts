@@ -27,7 +27,7 @@ const RELEASE_BRANCH_URL = "https://github.com/reactjs/react.dev/tree/release/v2
  * GitHub のリポジトリの取得方法で、本番のソースの書き込みの方針（PRODUCTION_POLICY）で suggestSourceFromUrl を呼ぶ
  */
 const suggestGitHub = async (url: string) =>
-  suggestSourceFromUrl({ fetchType: "github_repository", url }, { githubRepositoryClient }, PRODUCTION_POLICY)
+  suggestSourceFromUrl({ fetchType: "github_repository", url }, { githubRepositoryClient, sourceWritePolicy: PRODUCTION_POLICY })
 
 /**
  * 結果が 400 で、details が code と path（url）の 1 件だけであることを確かめる
@@ -267,7 +267,7 @@ describe("suggestSourceFromUrl", () => {
     })
 
     it("サイトの URL は、ローカルならサイトの URL・対象パス・個人の学習用を返し、GitHub を呼ばない", async () => {
-      const result = await suggestSourceFromUrl({ fetchType: "website", url: "http://go.dev/doc/" }, { githubRepositoryClient }, LOCAL_POLICY)
+      const result = await suggestSourceFromUrl({ fetchType: "website", url: "http://go.dev/doc/" }, { githubRepositoryClient, sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({
         ok: true,
@@ -305,14 +305,14 @@ describe("suggestSourceFromUrl", () => {
     })
 
     it("サイトで github.com の URL なら github_url の 400 を返し、GitHub を呼ばない", async () => {
-      const result = await suggestSourceFromUrl({ fetchType: "website", url: LEARN_URL }, { githubRepositoryClient }, LOCAL_POLICY)
+      const result = await suggestSourceFromUrl({ fetchType: "website", url: LEARN_URL }, { githubRepositoryClient, sourceWritePolicy: LOCAL_POLICY })
 
       expectSuggestionError(result, "github_url")
       expect(mockFindRepository).not.toHaveBeenCalled()
     })
 
     it("サイトでローカル以外なら website_unavailable の 400 を返し、GitHub を呼ばない", async () => {
-      const result = await suggestSourceFromUrl({ fetchType: "website", url: "https://github.com/reactjs/react.dev" }, { githubRepositoryClient }, PRODUCTION_POLICY)
+      const result = await suggestSourceFromUrl({ fetchType: "website", url: "https://github.com/reactjs/react.dev" }, { githubRepositoryClient, sourceWritePolicy: PRODUCTION_POLICY })
 
       expectSuggestionError(result, "website_unavailable")
       expect(mockFindRepository).not.toHaveBeenCalled()

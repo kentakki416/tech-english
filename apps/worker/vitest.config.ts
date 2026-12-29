@@ -5,6 +5,12 @@ import { defineConfig } from "vitest/config"
  */
 export default defineConfig({
   test: {
+    /**
+     * テスト中のログを止める（出たままだと、アサーションの失敗がログに埋もれる）
+     */
+    env: {
+      LOGGER_TYPE: "silent",
+    },
     environment: "node",
     globals: true,
     include: ["test/**/*.test.ts"],

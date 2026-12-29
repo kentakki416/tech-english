@@ -2,6 +2,10 @@ import { forTesting, isTestDatabaseName, overrideTestConnectionEnv, parseConnect
 
 const { resolveTestDbName, resolveTestRedisDb } = forTesting
 
+const DEV_DATABASE_URL = "postgresql://postgres:password@localhost:5433/tech-english_dev"
+
+const TEST_DATABASE_URL = "postgresql://postgres:password@localhost:5433/tech-english_test"
+
 const captureThrown = (run: () => void): unknown => {
   try {
     run()
@@ -116,16 +120,27 @@ describe("resolveTestRedisDb", () => {
 describe("resolveTestConnection", () => {
   describe("正常系", () => {
     it.each([
-      [{}, { dbName: "tech-english_test", redisDb: 1, redisUrl: "redis://localhost:6380/1" }],
-      [{ TEST_DB_NAME: "tech-english_test" }, { dbName: "tech-english_test", redisDb: 1, redisUrl: "redis://localhost:6380/1" }],
+      [{}, { databaseUrl: TEST_DATABASE_URL, dbName: "tech-english_test", redisDb: 1, redisUrl: "redis://localhost:6380/1" }],
+      [
+        { TEST_DB_NAME: "tech-english_test" },
+        { databaseUrl: TEST_DATABASE_URL, dbName: "tech-english_test", redisDb: 1, redisUrl: "redis://localhost:6380/1" },
+      ],
       [
         { TEST_DB_NAME: "tech-english_test", TEST_REDIS_DB: "1" },
-        { dbName: "tech-english_test", redisDb: 1, redisUrl: "redis://localhost:6380/1" },
+        { databaseUrl: TEST_DATABASE_URL, dbName: "tech-english_test", redisDb: 1, redisUrl: "redis://localhost:6380/1" },
       ],
-      [{ TEST_REDIS_DB: "3" }, { dbName: "tech-english_test", redisDb: 3, redisUrl: "redis://localhost:6380/3" }],
+      [
+        { TEST_REDIS_DB: "3" },
+        { databaseUrl: TEST_DATABASE_URL, dbName: "tech-english_test", redisDb: 3, redisUrl: "redis://localhost:6380/3" },
+      ],
       [
         { TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "2" },
-        { dbName: "tech-english_grammar_test", redisDb: 2, redisUrl: "redis://localhost:6380/2" },
+        {
+          databaseUrl: "postgresql://postgres:password@localhost:5433/tech-english_grammar_test",
+          dbName: "tech-english_grammar_test",
+          redisDb: 2,
+          redisUrl: "redis://localhost:6380/2",
+        },
       ],
     ])("%j なら %j を返す", (env, expected) => {
       expect(resolveTestConnection(env)).toEqual(expected)
@@ -150,22 +165,34 @@ describe("resolveTestConnection", () => {
         expect(() => resolveTestConnection({ REDIS_URL: redisUrl })).toThrow()
       },
     )
+
+    it.each([
+      "localhost:5433/tech-english_dev",
+      "postgresql:tech-english_dev",
+      "mysql://root:password@localhost:3306/app",
+      "postgresql://:pa#ss@localhost:5433/app",
+    ])(
+      "DATABASE_URL が DB 名を置き換えられない %s なら throw する",
+      (databaseUrl) => {
+        expect(() => resolveTestConnection({ DATABASE_URL: databaseUrl })).toThrow()
+      },
+    )
   })
 })
 
 describe("overrideTestConnectionEnv", () => {
   describe("正常系", () => {
-    it("TEST_DB_NAME・TEST_REDIS_DB が無ければ、開発用の DB_NAME と REDIS_URL を tech-english_test と DB 1 に書き換える", () => {
-      const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", REDIS_URL: "redis://localhost:6380" }
+    it("TEST_DB_NAME・TEST_REDIS_DB が無ければ、開発用の DATABASE_URL の DB 名と REDIS_URL を tech-english_test と DB 1 に書き換える", () => {
+      const env: NodeJS.ProcessEnv = { DATABASE_URL: DEV_DATABASE_URL, REDIS_URL: "redis://localhost:6380" }
 
       overrideTestConnectionEnv(env)
 
-      expect(env).toEqual({ DB_NAME: "tech-english_test", REDIS_URL: "redis://localhost:6380/1" })
+      expect(env).toEqual({ DATABASE_URL: TEST_DATABASE_URL, REDIS_URL: "redis://localhost:6380/1" })
     })
 
-    it("TEST_DB_NAME・TEST_REDIS_DB があれば、DB_NAME と REDIS_URL の DB の番号をその値に書き換える", () => {
+    it("TEST_DB_NAME・TEST_REDIS_DB があれば、DATABASE_URL の DB 名と REDIS_URL の DB の番号をその値に書き換える", () => {
       const env: NodeJS.ProcessEnv = {
-        DB_NAME: "tech-english_dev",
+        DATABASE_URL: DEV_DATABASE_URL,
         REDIS_URL: "redis://localhost:6380/0",
         TEST_DB_NAME: "tech-english_grammar_test",
         TEST_REDIS_DB: "3",
@@ -174,11 +201,23 @@ describe("overrideTestConnectionEnv", () => {
       overrideTestConnectionEnv(env)
 
       expect(env).toEqual({
-        DB_NAME: "tech-english_grammar_test",
+        DATABASE_URL: "postgresql://postgres:password@localhost:5433/tech-english_grammar_test",
         REDIS_URL: "redis://localhost:6380/3",
         TEST_DB_NAME: "tech-english_grammar_test",
         TEST_REDIS_DB: "3",
       })
+    })
+
+    it.each([
+      [undefined, TEST_DATABASE_URL],
+      [DEV_DATABASE_URL, TEST_DATABASE_URL],
+      ["postgres://postgres:password@db.example.com:5432/app?sslmode=require", "postgres://postgres:password@db.example.com:5432/tech-english_test?sslmode=require"],
+    ])("DATABASE_URL が %s なら、スキームとクエリを残して DB 名を置き換えた %s に書き換える", (databaseUrl, expected) => {
+      const env: NodeJS.ProcessEnv = { DATABASE_URL: databaseUrl }
+
+      overrideTestConnectionEnv(env)
+
+      expect(env.DATABASE_URL).toBe(expected)
     })
 
     it.each([
@@ -200,10 +239,11 @@ describe("overrideTestConnectionEnv", () => {
   })
 
   describe("異常系", () => {
-    it("DB_NAME が開発用でも、TEST_DB_NAME が _test で終わらなければ throw する", () => {
-      const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", TEST_DB_NAME: "tech-english_dev" }
+    it("DATABASE_URL が開発用の DB でも、TEST_DB_NAME が _test で終わらなければ throw し、DATABASE_URL を書き換えない", () => {
+      const env: NodeJS.ProcessEnv = { DATABASE_URL: DEV_DATABASE_URL, TEST_DB_NAME: "tech-english_dev" }
 
       expect(() => overrideTestConnectionEnv(env)).toThrow()
+      expect(env).toEqual({ DATABASE_URL: DEV_DATABASE_URL, TEST_DB_NAME: "tech-english_dev" })
     })
 
     it("TEST_DB_NAME を既定以外にして TEST_REDIS_DB が無ければ throw し、REDIS_URL を書き換えない", () => {
@@ -216,12 +256,34 @@ describe("overrideTestConnectionEnv", () => {
     it.each(["localhost:6380", "redis:6380", "http://localhost:6380/0"])(
       "REDIS_URL が DB の番号を置き換えられない %s なら throw し、REDIS_URL を書き換えない",
       (redisUrl) => {
-        const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", REDIS_URL: redisUrl }
+        const env: NodeJS.ProcessEnv = { DATABASE_URL: DEV_DATABASE_URL, REDIS_URL: redisUrl }
 
         expect(() => overrideTestConnectionEnv(env)).toThrow()
-        expect(env).toEqual({ DB_NAME: "tech-english_dev", REDIS_URL: redisUrl })
+        expect(env).toEqual({ DATABASE_URL: DEV_DATABASE_URL, REDIS_URL: redisUrl })
       },
     )
+
+    it.each(["localhost:5433/tech-english_dev", "mysql://root:password@localhost:3306/app"])(
+      "DATABASE_URL が DB 名を置き換えられない %s なら throw し、DATABASE_URL を書き換えない",
+      (databaseUrl) => {
+        const env: NodeJS.ProcessEnv = { DATABASE_URL: databaseUrl, REDIS_URL: "redis://localhost:6380" }
+
+        expect(() => overrideTestConnectionEnv(env)).toThrow()
+        expect(env).toEqual({ DATABASE_URL: databaseUrl, REDIS_URL: "redis://localhost:6380" })
+      },
+    )
+
+    it.each([
+      { databaseUrl: "localhost:5433/tech-english_dev", secret: "localhost:5433" },
+      { databaseUrl: "mysql://root:mysql-secret@localhost:3306/app", secret: "mysql-secret" },
+      { databaseUrl: "postgresql://postgres:pa#ss@localhost:5433/tech-english_dev", secret: "pa#ss" },
+    ])("DATABASE_URL が DB 名を置き換えられない $databaseUrl なら、値も cause も含めずに throw する", ({ databaseUrl, secret }) => {
+      const thrown = captureThrown(() => overrideTestConnectionEnv({ DATABASE_URL: databaseUrl }))
+
+      expect(thrown).toBeInstanceOf(Error)
+      expect(collectPrintedText(thrown)).not.toContain(secret)
+      expect(Reflect.has(thrown as object, "cause")).toBe(false)
+    })
 
     it.each([
       { redisUrl: "127.0.0.1:6380", secret: "127.0.0.1:6380" },

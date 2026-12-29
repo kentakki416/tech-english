@@ -23,7 +23,7 @@ const urlImportRepository = createMockUrlImportRepository()
 const urlImportPageCacheRepository = createMockUrlImportPageCacheRepository()
 const pageFetcher = createMockPageFetcher()
 const repo = { sourceRepository, transactionRunner, urlImportPageCacheRepository, urlImportRepository }
-const deps = { pageFetcher }
+const deps = { now: NOW, pageFetcher }
 
 describe("importUrl", () => {
   beforeEach(() => {
@@ -59,7 +59,7 @@ describe("importUrl", () => {
       ])
       urlImportRepository.rejectCollected.mockResolvedValue(2)
 
-      const result = await importUrl(PAGE_URL, NOW, repo, deps)
+      const result = await importUrl(PAGE_URL, repo, deps)
 
       expect(result).toEqual({
         ok: true,
@@ -109,7 +109,7 @@ describe("importUrl", () => {
       urlImportPageCacheRepository.find.mockResolvedValue(buildFetchedPage({ chunks: [buildChunk({ contentHash: "hash-cached", title: "Cached" })] }))
       urlImportRepository.insertCandidates.mockResolvedValue([101])
 
-      const result = await importUrl(PAGE_URL, NOW, repo, deps)
+      const result = await importUrl(PAGE_URL, repo, deps)
 
       expect(result.ok).toBe(true)
       expect(pageFetcher.fetchAndExtractPage).not.toHaveBeenCalled()
@@ -128,7 +128,7 @@ describe("importUrl", () => {
         buildImportPassage({ id: 2, contentHash: "hash-old-b", generatedAt: null, status: "rejected", title: "B" }),
       ])
 
-      await importUrl(PAGE_URL, NOW, repo, deps)
+      await importUrl(PAGE_URL, repo, deps)
 
       expect(urlImportRepository.insertCandidates.mock.calls[0][0].map((input) => input.title)).toEqual(["B"])
     })
@@ -144,7 +144,7 @@ describe("importUrl", () => {
         buildImportPassage({ contentHash: "hash-old", status: "draft", title: "EVAL DESIGN" }),
       ])
 
-      await importUrl(PAGE_URL, NOW, repo, deps)
+      await importUrl(PAGE_URL, repo, deps)
 
       expect(urlImportRepository.insertCandidates.mock.calls[0][0].map((input) => input.title)).toEqual(["Examples"])
     })
@@ -156,7 +156,7 @@ describe("importUrl", () => {
       })
       urlImportRepository.rejectCollected.mockResolvedValue(3)
 
-      const result = await importUrl(PAGE_URL, NOW, repo, deps)
+      const result = await importUrl(PAGE_URL, repo, deps)
 
       expect(result).toMatchObject({ ok: true, value: { createdCount: 0, passages: [], rejectedCount: 3 } })
       expect(urlImportRepository.upsertFetchedDocument).toHaveBeenCalledTimes(1)
@@ -173,7 +173,7 @@ describe("importUrl", () => {
     it("ソースが無ければ 400（source_not_found）で、トランザクションを始めない", async () => {
       sourceRepository.findAll.mockResolvedValue([])
 
-      const result = await importUrl(PAGE_URL, NOW, repo, deps)
+      const result = await importUrl(PAGE_URL, repo, deps)
 
       expect(result).toMatchObject({ error: { details: [{ code: "source_not_found" }], statusCode: 400 }, ok: false })
       expect(transactionRunner.run).not.toHaveBeenCalled()
@@ -182,7 +182,7 @@ describe("importUrl", () => {
     it("取得・抽出に失敗したら、その code の 400 を返し、トランザクションを始めない", async () => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ code: "robots_disallowed", detail: null, kind: "failed" })
 
-      const result = await importUrl(PAGE_URL, NOW, repo, deps)
+      const result = await importUrl(PAGE_URL, repo, deps)
 
       expect(result).toMatchObject({ error: { details: [{ code: "robots_disallowed", path: ["url"] }], statusCode: 400 }, ok: false })
       expect(transactionRunner.run).not.toHaveBeenCalled()
@@ -192,7 +192,7 @@ describe("importUrl", () => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
       urlImportRepository.insertCandidates.mockRejectedValue(new Error("db down"))
 
-      await expect(importUrl(PAGE_URL, NOW, repo, deps)).rejects.toThrow()
+      await expect(importUrl(PAGE_URL, repo, deps)).rejects.toThrow()
       expect(urlImportRepository.rejectCollected).not.toHaveBeenCalled()
     })
   })

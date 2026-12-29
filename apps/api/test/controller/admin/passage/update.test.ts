@@ -20,8 +20,8 @@ const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
   passage: {
-    detail: new AdminPassageDetailController(passageRepository),
-    update: new AdminPassageUpdateController(passageRepository),
+    detail: new AdminPassageDetailController({ passageRepository }),
+    update: new AdminPassageUpdateController({ passageRepository }),
   },
 }))
 attachUnhandledExceptionHandler(app)

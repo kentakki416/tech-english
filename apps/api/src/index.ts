@@ -164,6 +164,8 @@ const db = createDrizzleClient({
   onError: (error) => {
     logger.error("db idle client error", error)
   },
+  replicaUrl: env.DATABASE_REPLICA_URL,
+  url: env.DATABASE_URL,
 })
 /**
  * Redis は refresh token と queue の両方を載せているため、障害は error として残す。
@@ -172,6 +174,7 @@ const redis = createRedisClient({
   onError: (error) => {
     logger.error("redis connection error", error)
   },
+  url: env.REDIS_URL,
 })
 
 const userRepository = new DrizzleUserRepository(db)
@@ -220,7 +223,7 @@ logger.info("Grammar content loaded", {
 
 const gitHubOAuthClient = new GitHubOAuthClient(env.GITHUB_OAUTH_CLIENT_ID, env.GITHUB_OAUTH_CLIENT_SECRET)
 const googleOAuthClient = new GoogleOAuthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)
-const gitHubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
+const githubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
 /**
  * 連絡先の URL は、未設定なら web のトップ（どの環境でも設定してある FRONTEND_URL）にする。api の実行環境に env を足さずに済ませるため
  */
@@ -379,64 +382,62 @@ const isLocalEnvironment = env.NODE_ENV !== "production"
 
 const sourceWritePolicy = { isWebsiteSourceAllowed: isLocalEnvironment }
 
-const adminSourceCreateController = new AdminSourceCreateController(sourceRepository, tagRepository, sourceWritePolicy)
-const adminSourceDeleteController = new AdminSourceDeleteController(sourceRepository, sourceCollectionRunRepository)
-const adminSourceDetailController = new AdminSourceDetailController(sourceRepository, sourceCollectionRunRepository)
-const adminSourceListController = new AdminSourceListController(sourceRepository, sourceCollectionRunRepository)
-const adminSourceSuggestController = new AdminSourceSuggestController(gitHubRepositoryClient, sourceWritePolicy)
-const adminSourceUpdateController = new AdminSourceUpdateController(sourceRepository, tagRepository, sourceWritePolicy)
+const adminSourceCreateController = new AdminSourceCreateController({ sourceRepository, tagRepository }, { sourceWritePolicy })
+const adminSourceDeleteController = new AdminSourceDeleteController({ sourceCollectionRunRepository, sourceRepository })
+const adminSourceDetailController = new AdminSourceDetailController({ sourceCollectionRunRepository, sourceRepository })
+const adminSourceListController = new AdminSourceListController({ sourceCollectionRunRepository, sourceRepository })
+const adminSourceSuggestController = new AdminSourceSuggestController({ githubRepositoryClient, sourceWritePolicy })
+const adminSourceUpdateController = new AdminSourceUpdateController({ sourceRepository, tagRepository }, { sourceWritePolicy })
 
 /**
  * 今すぐ収集は worker が収集するので、worker を動かさない環境（SOURCE_COLLECTION_TYPE=none）では Controller を作らない（ルートが無く 404）
  */
 const adminSourceCollectController = env.SOURCE_COLLECTION_TYPE === "queue"
   ? new AdminSourceCollectController(
-    sourceRepository,
-    sourceCollectionRunRepository,
-    new BullMQJobQueue<CollectSourceJobData>(redis, COLLECT_SOURCE_QUEUE_NAME),
+    { sourceCollectionRunRepository, sourceRepository },
+    { collectSourceQueue: new BullMQJobQueue<CollectSourceJobData>(redis, COLLECT_SOURCE_QUEUE_NAME) },
   )
   : undefined
 
-const adminPassageDetailController = new AdminPassageDetailController(passageRepository)
-const adminPassageListController = new AdminPassageListController(passageRepository)
-const adminPassagePublishController = new AdminPassagePublishController(passageRepository, passageAudioRepository, transactionRunner)
-const adminPassageRegenerateController = new AdminPassageRegenerateController(passageRepository)
-const adminPassageRegenerateAudioController = new AdminPassageRegenerateAudioController(passageAudioRepository)
-const adminPassageRejectController = new AdminPassageRejectController(passageRepository)
-const adminPassageResolveAttentionController = new AdminPassageResolveAttentionController(passageRepository)
-const adminPassageRestoreController = new AdminPassageRestoreController(passageRepository)
-const adminPassageRetryAudioController = new AdminPassageRetryAudioController(passageAudioRepository)
-const adminPassageUnpublishController = new AdminPassageUnpublishController(passageRepository)
-const adminPassageUpdateController = new AdminPassageUpdateController(passageRepository)
-const adminTagCreateController = new AdminTagCreateController(tagRepository)
-const adminTagDeleteController = new AdminTagDeleteController(tagRepository)
-const adminTagListController = new AdminTagListController(tagRepository)
-const adminTagUpdateController = new AdminTagUpdateController(tagRepository)
+const adminPassageDetailController = new AdminPassageDetailController({ passageRepository })
+const adminPassageListController = new AdminPassageListController({ passageRepository })
+const adminPassagePublishController = new AdminPassagePublishController({
+  passageAudioRepository,
+  passageRepository,
+  transactionRunner,
+})
+const adminPassageRegenerateController = new AdminPassageRegenerateController({ passageRepository })
+const adminPassageRegenerateAudioController = new AdminPassageRegenerateAudioController({ passageAudioRepository })
+const adminPassageRejectController = new AdminPassageRejectController({ passageRepository })
+const adminPassageResolveAttentionController = new AdminPassageResolveAttentionController({ passageRepository })
+const adminPassageRestoreController = new AdminPassageRestoreController({ passageRepository })
+const adminPassageRetryAudioController = new AdminPassageRetryAudioController({ passageAudioRepository })
+const adminPassageUnpublishController = new AdminPassageUnpublishController({ passageRepository })
+const adminPassageUpdateController = new AdminPassageUpdateController({ passageRepository })
+const adminTagCreateController = new AdminTagCreateController({ tagRepository })
+const adminTagDeleteController = new AdminTagDeleteController({ tagRepository })
+const adminTagListController = new AdminTagListController({ tagRepository })
+const adminTagUpdateController = new AdminTagUpdateController({ tagRepository })
 
 /**
  * ローカルでだけ生成する（router は渡されたものだけを登録するので、production では 404）
  */
 const adminUrlImportCreateController = isLocalEnvironment
   ? new AdminUrlImportCreateController(
-    sourceRepository,
-    urlImportRepository,
-    urlImportPageCacheRepository,
-    transactionRunner,
-    pageFetcher,
+    { sourceRepository, transactionRunner, urlImportPageCacheRepository, urlImportRepository },
+    { pageFetcher },
   )
   : undefined
 const adminUrlImportPreviewController = isLocalEnvironment
   ? new AdminUrlImportPreviewController(
-    sourceRepository,
-    urlImportRepository,
-    urlImportPageCacheRepository,
-    pageFetcher,
+    { sourceRepository, urlImportPageCacheRepository, urlImportRepository },
+    { pageFetcher },
   )
   : undefined
 
-const adminStatsOverviewController = new AdminStatsOverviewController(adminStatsRepository)
-const adminPassageStatsListController = new AdminPassageStatsListController(adminStatsRepository)
-const adminPassageStatsDetailController = new AdminPassageStatsDetailController(adminStatsRepository)
+const adminStatsOverviewController = new AdminStatsOverviewController({ adminStatsRepository })
+const adminPassageStatsListController = new AdminPassageStatsListController({ adminStatsRepository })
+const adminPassageStatsDetailController = new AdminPassageStatsDetailController({ adminStatsRepository })
 const adminUserListController = new AdminUserListController(userRepository)
 const adminUserDetailController = new AdminUserDetailController(
   authAccountRepository,

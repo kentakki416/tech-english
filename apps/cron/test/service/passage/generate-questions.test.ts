@@ -1,6 +1,7 @@
 import { AuthenticationError, InternalServerError, NotFoundError } from "@anthropic-ai/sdk"
 
 import { QUESTION_CHOICE_COUNT, shuffleQuestionChoices } from "@repo/domain"
+import { logger } from "@repo/logger"
 
 import {
   LlmInvalidJsonError,
@@ -14,12 +15,6 @@ import { PROMPT_VERSION } from "../../../src/prompt"
 import type { ClaimedPassage, DraftContent, PassageRepository } from "../../../src/repository"
 import { generateQuestions, type GenerateQuestionsInput } from "../../../src/service/passage"
 import { buildGeneratedOutput, buildQuestion, PASSAGE } from "../../lib/question-generation/helpers"
-
-/**
- * 1 件ごとのログ（捨てた用語集・usage・失敗）を確かめるため logger を差し替える（@repo/logger の logger は Proxy で spyOn できない）
- */
-const { infoMock, warnMock } = vi.hoisted(() => ({ infoMock: vi.fn(), warnMock: vi.fn() }))
-vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: infoMock, warn: warnMock } }))
 
 const NOW = new Date("2026-10-13T03:00:00.000Z")
 
@@ -146,6 +141,10 @@ describe("generateQuestions", () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   describe("正常系", () => {
     it("合格 → 和訳・用語集・並べ替えた後の設問・制限時間・要確認の理由を saveDraft に渡し、draftCount が 1", async () => {
       const repo = createFakeRepo()
@@ -225,12 +224,13 @@ describe("generateQuestions", () => {
     })
 
     it("1 件ごとに結果・usage・捨てた用語集をログに出す", async () => {
+      const info = vi.spyOn(logger, "info")
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([buildGeneratedOutput()])
 
       await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
-      expect(infoMock).toHaveBeenCalledWith("passage processed", expect.objectContaining({
+      expect(info).toHaveBeenCalledWith("passage processed", expect.objectContaining({
         droppedGlossary: [{ blockIndex: 4, surface: "jitters" }],
         generationUsage: USAGE,
         outcome: "draft",
@@ -386,6 +386,7 @@ describe("generateQuestions", () => {
 
   describe("異常系", () => {
     it("出力が max_tokens で切れたら再生成せず、output_tokens と上限を warn に出して一時的な失敗（次の実行に回す）にする", async () => {
+      const warn = vi.spyOn(logger, "warn")
       const repo = createFakeRepo({ claimed: [buildPassage(1), buildPassage(2)], failureStatus: "collected" })
       const llmClient = createFakeLlmClient([new LlmOutputTruncatedError("max_tokens", 16000), buildGeneratedOutput()])
 
@@ -399,7 +400,7 @@ describe("generateQuestions", () => {
           maxAttempts: 3,
         },
       )
-      expect(warnMock).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
+      expect(warn).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
         maxTokens: 16000,
         outcome: "retry_later",
         outputTokens: 16000,
@@ -415,16 +416,18 @@ describe("generateQuestions", () => {
     })
 
     it("出力が max_tokens で切れ、失敗が上限に達したら failedCount が 1", async () => {
+      const warn = vi.spyOn(logger, "warn")
       const repo = createFakeRepo({ failureStatus: "failed" })
       const llmClient = createFakeLlmClient([new LlmOutputTruncatedError("max_tokens", 15998)])
 
       const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.failedCount).toBe(1)
-      expect(warnMock).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({ outcome: "failed", outputTokens: 15998 }))
+      expect(warn).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({ outcome: "failed", outputTokens: 15998 }))
     })
 
     it("2 回とも不合格なら recordGenerationFailure に最後の理由を渡し、collected に戻れば retryLaterCount が 1", async () => {
+      const warn = vi.spyOn(logger, "warn")
       const repo = createFakeRepo({ failureStatus: "collected" })
       const invalid = buildGeneratedOutput({ questions: [buildQuestion(), buildQuestion()] })
       const llmClient = createFakeLlmClient([invalid, invalid])
@@ -438,7 +441,7 @@ describe("generateQuestions", () => {
       )
       expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(2)
       expect(llmClient.listRequestsByModel(VERIFICATION_MODEL)).toEqual([])
-      expect(warnMock).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
+      expect(warn).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
         errors: ["questions: expected 3 questions but got 2"],
         outcome: "retry_later",
         passageId: 1,
@@ -446,6 +449,8 @@ describe("generateQuestions", () => {
     })
 
     it("API エラーで recordGenerationFailure が failed を返せば failedCount が 1。2 件目の処理は続く", async () => {
+      const info = vi.spyOn(logger, "info")
+      const warn = vi.spyOn(logger, "warn")
       const repo = createFakeRepo({ claimed: [buildPassage(1), buildPassage(2)], failureStatus: "failed" })
       const apiError = new InternalServerError(500, buildApiErrorBody("api_error"), "internal", API_ERROR_HEADERS)
       const llmClient = createFakeLlmClient([apiError, buildGeneratedOutput()])
@@ -458,12 +463,12 @@ describe("generateQuestions", () => {
       expect(failure.error).toMatch(/^InternalServerError: /)
       expect(failure.maxAttempts).toBe(3)
       expect(repo.passageRepository.saveDraft.mock.calls[0][0].id).toBe(2)
-      expect(warnMock).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
+      expect(warn).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
         error: expect.stringMatching(/^InternalServerError: /),
         outcome: "failed",
         passageId: 1,
       }))
-      expect(infoMock).not.toHaveBeenCalledWith("passage processed", expect.objectContaining({ passageId: 1 }))
+      expect(info).not.toHaveBeenCalledWith("passage processed", expect.objectContaining({ passageId: 1 }))
     })
 
     it("拒否（LlmRefusalError）は再生成せずに失敗として記録する", async () => {
