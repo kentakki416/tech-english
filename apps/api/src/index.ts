@@ -866,6 +866,6 @@ process.on("uncaughtException", (error) => {
  * await していない Promise など、リクエストの処理の await のつながりの外で reject され、どこでも catch されなかったものが来る（unhandledExceptionHandler には届かない）
  */
 process.on("unhandledRejection", (reason) => {
-  logger.error("Unhandled rejection", reason)
+  logger.error("Unhandled rejection", reason as Error)
   process.exit(1)
 })
