@@ -12,7 +12,7 @@ function LevelRing({ level }: { level: XpLevel }) {
       {/**
         * 幅 360px 未満では「Lv」を出さず、輪と数だけにして札を詰める
         */}
-      <span className="text-[11px] font-bold text-fg-muted max-[359px]:hidden">Lv</span>
+      <span className="text-[11px] font-bold text-fg-muted max-[360px]:hidden">Lv</span>
       <ProgressRing ratio={calculateLevelProgress(level)} size="sm" tone="select">
         <span className="text-[11px] leading-none font-bold text-fg tabular-nums">{level.current}</span>
       </ProgressRing>
