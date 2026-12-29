@@ -2,7 +2,7 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 
 import { describeMilestoneShelfItem } from "@/features/streak/streak-rewards"
 
-import { MilestoneBadge } from "./MilestoneBadge"
+import { MILESTONE_BADGE_FLOOR_SHADOW_CLASS, MilestoneBadge } from "./MilestoneBadge"
 
 /**
  * 連続日数の節目のバッジを 1 枚の棚板に横に並べる。取った節目は厚みのあるコイン（止まった形）と「達成」、まだの節目はコインを置く場所と「あと N 日」を出す。
@@ -16,16 +16,18 @@ export function MilestoneBadgeShelf({ milestones }: { milestones: GetUserStatsRe
       <h2 className="text-sm text-fg-muted" id="milestone-shelf-heading">節目のバッジ</h2>
       <div className="relative mt-4">
         {/**
-          * 棚板は 60px（size-15）のコインの下の 10px の後ろに置き、コインが板の上に立って見えるようにする。コインの大きさを変えたら top も直す
+          * 棚板の上面（48〜68px）に 60px（size-15）のコインの厚みの下端（65px）を乗せ、コインが板の上に立って見えるようにする。コインの大きさを変えたら top と h も直す。
+          * 光は上から当たるので、上面を明るく、前の面（厚み）を暗くする
           */}
-        <span aria-hidden className="absolute -inset-x-1 top-12.5 h-3.5 rounded-sm border border-line bg-overlay shadow-slab" />
+        <span aria-hidden className="absolute -inset-x-1 top-12 h-5 rounded-sm border border-line-strong bg-line-strong shadow-slab [--slab-wall:var(--color-overlay)]" />
         <ol className="relative grid grid-cols-4 gap-1.5">
           {milestones.map((milestone) => {
             const { caption, label } = describeMilestoneShelfItem(milestone)
             return (
               <li key={milestone.days} className="flex flex-col items-center">
-                <span aria-hidden>
-                  <MilestoneBadge className="size-15" isAchieved={milestone.is_achieved} milestone={milestone.days} />
+                <span aria-hidden className="relative grid justify-items-center">
+                  {milestone.is_achieved && <span className={`absolute -bottom-1 h-2 w-[62px] ${MILESTONE_BADGE_FLOOR_SHADOW_CLASS}`} />}
+                  <MilestoneBadge className="relative size-15" isAchieved={milestone.is_achieved} milestone={milestone.days} />
                 </span>
                 <span className="sr-only">{label}</span>
                 <span aria-hidden className={`mt-5 text-xs whitespace-nowrap tabular-nums ${milestone.is_achieved ? "font-semibold text-primary" : "text-fg-muted"}`}>{caption}</span>
