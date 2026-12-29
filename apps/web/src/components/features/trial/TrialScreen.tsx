@@ -89,7 +89,6 @@ function TrialQuestion({
           <li key={choiceIndex}>
             <ChoiceOption
               index={choiceIndex}
-              isJustGraded={result !== null}
               isUserChoice={result?.selected_choice_index === choiceIndex}
               lang="en"
               state={resolveChoiceOptionState({
