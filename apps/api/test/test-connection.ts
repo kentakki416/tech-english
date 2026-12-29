@@ -21,9 +21,21 @@ const TEST_DB_NAME_PATTERN = /^[A-Za-z0-9_-]{1,58}_test$/
  */
 const MAX_TEST_REDIS_DB = 15
 
-const INVALID_DATABASE_URL_MESSAGE = "DATABASE_URL must be a postgres:// or postgresql:// URL so that tests can switch to the test DB name"
+type TestConnectionEnvName = "DATABASE_URL" | "REDIS_URL"
 
-const INVALID_REDIS_URL_MESSAGE = "REDIS_URL must be a redis:// or rediss:// URL so that tests can switch to the test DB number"
+/**
+ * テスト用の接続先に置き換える env ごとの、受け付けるスキームと、置き換えられないときのエラーの文言
+ */
+const TEST_CONNECTION_URL_RULES: Record<TestConnectionEnvName, { invalidMessage: string, protocols: string[] }> = {
+  DATABASE_URL: {
+    invalidMessage: "DATABASE_URL must be a postgres:// or postgresql:// URL so that tests can switch to the test DB name",
+    protocols: ["postgres:", "postgresql:"],
+  },
+  REDIS_URL: {
+    invalidMessage: "REDIS_URL must be a redis:// or rediss:// URL so that tests can switch to the test DB number",
+    protocols: ["redis:", "rediss:"],
+  },
+}
 
 type TestConnection = {
   databaseUrl: string
@@ -81,34 +93,28 @@ export const buildMissingReplicaUrl = (databaseUrl: string): string => {
 }
 
 /**
- * DATABASE_URL（無ければローカルの docker compose の DB）の DB 名を dbName に置き換えた URL を返す。置き換えられない値なら、値を含めずに throw する
+ * envName の接続先の URL の path を pathname（DB 名か Redis の DB の番号）に置き換えた URL を返す。
+ * スキームが envName のものでないか、path が置き換わらない値なら、値を含めずに throw する
  */
-const buildTestDatabaseUrl = (databaseUrl: string | undefined, dbName: string): string => {
-  const testDatabaseUrl = parseConnectionUrl(databaseUrl || DEFAULT_DATABASE_URL, "DATABASE_URL")
-  testDatabaseUrl.pathname = `/${dbName}`
+const replaceConnectionUrlPathname = (envName: TestConnectionEnvName, connectionUrl: string, pathname: string): string => {
+  const { invalidMessage, protocols } = TEST_CONNECTION_URL_RULES[envName]
+  const url = parseConnectionUrl(connectionUrl, envName)
+  url.pathname = pathname
   /**
-   * スキームの後に // の無い値（postgresql:tech-english_dev や、localhost: をスキームとして読むスキームの無い localhost:5433/tech-english_dev）は、
-   * new URL が pathname の代入を無視する。値の形によらず開発用の DB を TRUNCATE しないよう、スキームと、DB 名が置き換わったかを確かめる
+   * スキームの後に // の無い値（postgresql:tech-english_dev や、localhost: をスキームとして読むスキームの無い localhost:6380）は、
+   * new URL が pathname の代入を無視する（ioredis は localhost:6380 に redis:// を補って DB 0 に繋ぐ）。
+   * 値の形によらず開発用の DB を TRUNCATE・FLUSHDB しないよう、スキームと、path が置き換わったかを確かめる
    */
-  if (!["postgres:", "postgresql:"].includes(testDatabaseUrl.protocol) || testDatabaseUrl.pathname !== `/${dbName}`) {
-    throw new Error(INVALID_DATABASE_URL_MESSAGE)
+  if (!protocols.includes(url.protocol) || url.pathname !== pathname) {
+    throw new Error(invalidMessage)
   }
-  return testDatabaseUrl.toString()
+  return url.toString()
 }
 
-const buildTestRedisUrl = (redisUrl: string | undefined, redisDb: number): string => {
-  const testRedisUrl = parseConnectionUrl(redisUrl || DEFAULT_REDIS_URL, "REDIS_URL")
-  testRedisUrl.pathname = `/${redisDb}`
-  /**
-   * スキームの無い値（localhost:6380 など）は、new URL が localhost: をスキームとして読んで pathname の代入を無視し、
-   * ioredis はその値に redis:// を補って DB 0 に繋ぐ。値の形によらず開発用の DB 0 を FLUSHDB しないよう、置き換わったかを確かめる
-   */
-  if (!["redis:", "rediss:"].includes(testRedisUrl.protocol) || testRedisUrl.pathname !== `/${redisDb}`) {
-    throw new Error(INVALID_REDIS_URL_MESSAGE)
-  }
-  return testRedisUrl.toString()
-}
-
+/**
+ * env の TEST_DB_NAME・TEST_REDIS_DB から決めたテスト用の DB 名と Redis の DB の番号と、DATABASE_URL・REDIS_URL
+ * （無ければローカルの docker compose の値）をそれに置き換えた接続先の URL を返す。テスト用にできない値なら throw する
+ */
 export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection => {
   const dbName = resolveTestDbName(env.TEST_DB_NAME)
   const redisDb = resolveTestRedisDb(env.TEST_REDIS_DB)
@@ -122,10 +128,10 @@ export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection =>
     )
   }
   return {
-    databaseUrl: buildTestDatabaseUrl(env.DATABASE_URL, dbName),
+    databaseUrl: replaceConnectionUrlPathname("DATABASE_URL", env.DATABASE_URL || DEFAULT_DATABASE_URL, `/${dbName}`),
     dbName,
     redisDb,
-    redisUrl: buildTestRedisUrl(env.REDIS_URL, redisDb),
+    redisUrl: replaceConnectionUrlPathname("REDIS_URL", env.REDIS_URL || DEFAULT_REDIS_URL, `/${redisDb}`),
   }
 }
 
