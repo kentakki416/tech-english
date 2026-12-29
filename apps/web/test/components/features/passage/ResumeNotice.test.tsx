@@ -32,7 +32,7 @@ describe("ResumeNotice", () => {
 
       expect(screen.getByText("前回の続きから再開できます。")).not.toBeNull()
       expect(screen.getByText("残り 4:12、回答 2 / 4。")).not.toBeNull()
-      expect(screen.getByText("あと 23 時間で期限切れになります。")).not.toBeNull()
+      expect(screen.getByText("あと 23 時間で期限切れになります。").className).not.toContain("text-warning")
     })
 
     it("サーバーの描画では、端末の途中経過を読まずに期限までの時間だけを出す", () => {
@@ -40,6 +40,12 @@ describe("ResumeNotice", () => {
 
       expect(html).toContain("あと 23 時間で期限切れになります。")
       expect(html).not.toContain("残り")
+    })
+
+    it("期限まで 1 時間を切ったら、期限の文を警告の色にする（59 分。境界値）", () => {
+      render(<ResumeNotice {...PROPS} expiresAt="2026-12-04T04:59:00.000Z" />)
+
+      expect(screen.getByText("あと 1 時間以内に期限切れになります。").className).toContain("text-warning")
     })
   })
 

@@ -31,8 +31,8 @@ describe("SignInPage", () => {
       /**
        * jsdom はスタイルを計算しないので、並びを決めるクラスを見る
        */
-      expect(column.className).toContain("[@media(max-height:500px)]:flex-col")
-      expect(features.className).toContain("[@media(max-height:500px)]:order-1")
+      expect(column.className).toContain("short-window:flex-col")
+      expect(features.className).toContain("short-window:order-1")
     })
   })
 })

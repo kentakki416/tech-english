@@ -79,7 +79,7 @@ export default async function SignInPage({ searchParams }: Props) {
           {/**
             * 高さ 500px 以下（スマホの横向き）は、4 つの機能の札を GitHub でログインするボタンと 1 問試すリンクの下へ回し、ボタンを最初の画面に入れる
             */}
-          <div className="[@media(max-height:500px)]:flex [@media(max-height:500px)]:flex-col">
+          <div className="short-window:flex short-window:flex-col">
             {/**
               * 一番長い句「公式ドキュメントの」の横にルミを並べると、左右の余白を含めて幅が 352px 要るので、360px より狭いとルミを見出しの上に回す
               */}
@@ -98,7 +98,7 @@ export default async function SignInPage({ searchParams }: Props) {
             <p className="mt-3 max-w-xl text-sm leading-[1.8] text-fg-muted sm:mt-5 sm:text-[15px]">
               文法のボードを 1 マスずつ進め、公式ドキュメントの英文を読み、出会った単語を復習する。エンジニアのための英語の学習アプリです。
             </p>
-            <section aria-labelledby="landing-features-heading" className="mt-5 sm:mt-8 [@media(max-height:500px)]:order-1">
+            <section aria-labelledby="landing-features-heading" className="mt-5 sm:mt-8 short-window:order-1">
               <h2 className="text-xs font-bold text-fg-muted" id="landing-features-heading">4 つの機能と学び方</h2>
               <LandingFeatureList className="mt-2" />
               {/**
@@ -118,7 +118,7 @@ export default async function SignInPage({ searchParams }: Props) {
             {/**
               * 高さ 500px 以下で列を flex にしても、横いっぱいに伸ばさず文字の幅のままにする
               */}
-            <ButtonLink className="mt-5 [@media(max-height:500px)]:self-start" href="/try" size="md" variant="secondary">ログインせずに 1 問試す</ButtonLink>
+            <ButtonLink className="mt-5 short-window:self-start" href="/try" size="md" variant="secondary">ログインせずに 1 問試す</ButtonLink>
             {!isProduction && (
               <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-faint">
                 <span>Dev Login (NODE_ENV !== &quot;production&quot;)</span>

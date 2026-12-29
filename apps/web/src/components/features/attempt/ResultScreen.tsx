@@ -305,9 +305,9 @@ export function ResultScreen({
           </div>
           {/**
             * 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px）。
-            * 高さ 500px 以下（スマホの横向き）は、上のバー・下の区画と合わせて張り付く所が高さの半分近くになり本文が読みにくいので、張り付かせず本文の後に置く
+            * 1024px 未満の高さ 500px 以下（スマホの横向き）は、上のバー・下の区画と合わせて張り付く所が高さの半分近くになり本文が読みにくいので、張り付かせず本文の後に置く
             */}
-          <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 [@media(max-height:500px)]:static">
+          <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 max-lg:short-window:static">
             <div className="pointer-events-auto">
               {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
