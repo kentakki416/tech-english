@@ -43,13 +43,10 @@ const app = createTestApp()
 
 app.use("/api/auth", authRouter({
   github: new AuthGitHubController(
-    authAccountRepository,
-    userRepository,
-    refreshTokenRepository,
-    transactionRunner,
-    mockGitHubOAuthClient,
+    { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+    { gitHubOAuthClient: mockGitHubOAuthClient },
   ),
-  refresh: new AuthRefreshController(refreshTokenRepository, userRepository),
+  refresh: new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository }),
 }))
 app.use("/api/user", userRouter({
   delete: new UserDeleteController(

@@ -33,11 +33,8 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const app = createTestApp()
 
 const authGoogleController = new AuthGoogleController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  mockGoogleOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { googleOAuthClient: mockGoogleOAuthClient },
 )
 
 app.use("/api/auth", authRouter({ google: authGoogleController }))

@@ -23,7 +23,7 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
-const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
+const authRefreshController = new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository })
 app.use("/api/auth", authRouter({ refresh: authRefreshController }))
 attachUnhandledExceptionHandler(app)
 

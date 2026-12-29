@@ -10,10 +10,10 @@ import { RefreshTokenRepository } from "../../repository"
 import * as service from "../../service"
 
 export class AuthLogoutController {
-  constructor(private _refreshTokenRepository: RefreshTokenRepository) {}
+  constructor(private _repo: { refreshTokenRepository: RefreshTokenRepository }) {}
 
   /**
-   * ユーザーの refresh token を失効させる（Redis から消す）。検証できない token でも 200 を返す
+   * ユーザーの refresh token を失効させる。検証できない token でも 200 を返す
    */
   public async execute(req: Request, res: Response) {
     logger.info("AuthLogoutController: Logging out")
@@ -22,11 +22,8 @@ export class AuthLogoutController {
 
     const result = await service.auth.logout(
       { refreshToken },
-      { refreshTokenRepository: this._refreshTokenRepository },
-      (token) => {
-        const payload = verifyRefreshToken(token)
-        return payload ? { jti: payload.jti, userId: payload.userId } : null
-      }
+      this._repo,
+      { refreshVerifier: verifyRefreshToken },
     )
 
     if (!result.ok) {

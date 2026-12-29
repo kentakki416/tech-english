@@ -33,11 +33,8 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const app = createTestApp()
 
 const authGitHubController = new AuthGitHubController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  mockGitHubOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { gitHubOAuthClient: mockGitHubOAuthClient },
 )
 
 app.use("/api/auth", authRouter({ github: authGitHubController }))

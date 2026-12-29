@@ -8,19 +8,13 @@ import { DatabaseHealthRepository, RedisHealthRepository } from "../../repositor
 import * as service from "../../service"
 
 export class HealthReadinessController {
-  constructor(
-    private _databaseHealthRepository: DatabaseHealthRepository,
-    private _redisHealthRepository: RedisHealthRepository,
-  ) {}
+  constructor(private _repo: { databaseHealthRepository: DatabaseHealthRepository; redisHealthRepository: RedisHealthRepository }) {}
 
   /**
    * DB と Redis に繋がるかを確かめ、両方 ok なら 200、どちらかが落ちていれば warn を残して 503 で、サービスごとの状態を返す
    */
   public async execute(_req: Request, res: Response) {
-    const result = await service.health.checkReadiness({
-      databaseHealthRepository: this._databaseHealthRepository,
-      redisHealthRepository: this._redisHealthRepository,
-    })
+    const result = await service.health.checkReadiness(this._repo)
 
     if (!result.ok) {
       return res.status(503).json({ error: result.error.message, status_code: 503 })

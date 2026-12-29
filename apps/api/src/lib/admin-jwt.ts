@@ -37,6 +37,11 @@ export const generateAdminRefreshToken = (adminId: number): { jti: string; token
   return { jti, token }
 }
 
+export const adminTokenGenerators = {
+  generateAccessToken: generateAdminAccessToken,
+  generateRefreshToken: generateAdminRefreshToken,
+}
+
 /**
  * admin の access token を検証して payload を返す。署名・期限が正しくないか、payload の adminId が数値でない・jti を持つときは null を返す
  */
@@ -66,4 +71,12 @@ export const verifyAdminRefreshToken = (token: string): AdminRefreshTokenPayload
   } catch {
     return null
   }
+}
+
+/**
+ * admin の refresh token を検証し、jti と admin の ID（キーは userId）を返す。検証できなければ null を返す
+ */
+export const adminRefreshVerifier = (token: string): { jti: string; userId: number } | null => {
+  const payload = verifyAdminRefreshToken(token)
+  return payload ? { jti: payload.jti, userId: payload.adminId } : null
 }

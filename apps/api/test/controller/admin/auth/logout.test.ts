@@ -16,7 +16,7 @@ const userRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  auth: { logout: new AdminAuthLogoutController(adminRefreshTokenRepository) },
+  auth: { logout: new AdminAuthLogoutController({ refreshTokenRepository: adminRefreshTokenRepository }) },
 }))
 attachUnhandledExceptionHandler(app)
 
