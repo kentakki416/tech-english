@@ -545,13 +545,15 @@
 
 /**
  * 見出しの各行の長さをそろえ、最後の行に 1〜2 字だけ残らないようにする。画面ごとのクラスより弱い base の層に置き、これから足す見出しにも効かせる。
- * 短縮形の text-wrap は折り返すかどうか（text-wrap-mode）も wrap に戻し、親の nowrap・truncate を打ち消すので、折り方だけを決める text-wrap-style にする
+ * 短縮形の text-wrap は折り返すかどうか（text-wrap-mode）も wrap に戻し、親の nowrap・truncate を打ち消すので、折り方だけを決める text-wrap-style にする。
+ * 行をそろえるだけだと和文が語の途中（「ド / キュメント」）で折れやすいので、文節の切れ目で折る auto-phrase と合わせる
  */
 @layer base {
   h1,
   h2,
   h3 {
     text-wrap-style: balance;
+    word-break: auto-phrase;
   }
 }
 
