@@ -3,7 +3,7 @@ import { createLogger, format, transports } from "winston"
 import { LOG_LEVEL, NODE_ENV } from "./const"
 import { logContext } from "./context"
 import type { ILogger, LogMetadata } from "./interface"
-import { redactMetadata } from "./redact"
+import { redactMetadata, redactSensitiveText } from "./redact"
 
 type NodeEnv = typeof NODE_ENV[keyof typeof NODE_ENV]
 
@@ -55,38 +55,39 @@ export class WinstonLogger implements ILogger {
   }
 
   /**
-   * debug のログを、機密キーをマスクした metadata を付けて winston で出す
+   * debug のログを、message と metadata の機密キーの値・email・JWT などを伏せて winston で出す
    */
   public debug(message: string, metadata?: LogMetadata): void {
-    this._getLogger().debug(message, redactMetadata(metadata))
+    this._getLogger().debug(redactSensitiveText(message), redactMetadata(metadata))
   }
 
   /**
-   * info のログを、機密キーをマスクした metadata を付けて winston で出す
+   * info のログを、message と metadata の機密キーの値・email・JWT などを伏せて winston で出す
    */
   public info(message: string, metadata?: LogMetadata): void {
-    this._getLogger().info(message, redactMetadata(metadata))
+    this._getLogger().info(redactSensitiveText(message), redactMetadata(metadata))
   }
 
   /**
-   * warn のログを、機密キーをマスクした metadata を付けて winston で出す
+   * warn のログを、message と metadata の機密キーの値・email・JWT などを伏せて winston で出す
    */
   public warn(message: string, metadata?: LogMetadata): void {
-    this._getLogger().warn(message, redactMetadata(metadata))
+    this._getLogger().warn(redactSensitiveText(message), redactMetadata(metadata))
   }
 
   /**
-   * error のログを、機密キーをマスクした metadata を付けて winston で出す。error を渡すと、その message と stack も metadata に入れる
+   * error のログを、message と metadata の機密キーの値・email・JWT などを伏せて winston で出す。error を渡すと、その message と stack も
+   * 伏せて metadata に入れる
    */
   public error(message: string, error?: Error, metadata?: LogMetadata): void {
     if (error) {
-      this._getLogger().error(message, redactMetadata({
+      this._getLogger().error(redactSensitiveText(message), redactMetadata({
         error: error.message,
         stack: error.stack,
         ...metadata,
       }))
     } else {
-      this._getLogger().error(message, redactMetadata(metadata))
+      this._getLogger().error(redactSensitiveText(message), redactMetadata(metadata))
     }
   }
 }

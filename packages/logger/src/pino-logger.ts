@@ -3,7 +3,7 @@ import pino from "pino"
 import { LOG_LEVEL, NODE_ENV } from "./const"
 import { logContext } from "./context"
 import type { ILogger, LogMetadata } from "./interface"
-import { buildPinoRedactPaths } from "./redact"
+import { buildPinoRedactPaths, redactMetadata, redactSensitiveText } from "./redact"
 
 type NodeEnv = typeof NODE_ENV[keyof typeof NODE_ENV]
 
@@ -69,43 +69,44 @@ export class PinoLogger implements ILogger {
   }
 
   /**
-   * debug のログを pino で出す
+   * debug のログを、message と metadata の中の email・JWT などを伏せて pino で出す
    */
   public debug(message: string, metadata?: LogMetadata): void {
-    this._logger.debug(metadata || {}, message)
+    this._logger.debug(redactMetadata(metadata) || {}, redactSensitiveText(message))
   }
 
   /**
-   * info のログを pino で出す
+   * info のログを、message と metadata の中の email・JWT などを伏せて pino で出す
    */
   public info(message: string, metadata?: LogMetadata): void {
-    this._logger.info(metadata || {}, message)
+    this._logger.info(redactMetadata(metadata) || {}, redactSensitiveText(message))
   }
 
   /**
-   * warn のログを pino で出す
+   * warn のログを、message と metadata の中の email・JWT などを伏せて pino で出す
    */
   public warn(message: string, metadata?: LogMetadata): void {
-    this._logger.warn(metadata || {}, message)
+    this._logger.warn(redactMetadata(metadata) || {}, redactSensitiveText(message))
   }
 
   /**
-   * error のログを pino で出す。error を渡すと、その message と stack を err に入れる
+   * error のログを、message・metadata・error の message と stack の中の email・JWT などを伏せて pino で出す。
+   * error を渡すと、その message と stack を err に入れる
    */
   public error(message: string, error?: Error, metadata?: LogMetadata): void {
     if (error) {
       this._logger.error(
-        {
+        redactMetadata({
           err: {
             message: error.message,
             stack: error.stack,
           },
           ...metadata,
-        },
-        message
+        }),
+        redactSensitiveText(message)
       )
     } else {
-      this._logger.error(metadata || {}, message)
+      this._logger.error(redactMetadata(metadata) || {}, redactSensitiveText(message))
     }
   }
 }

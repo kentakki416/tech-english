@@ -1,11 +1,12 @@
 /* eslint-disable no-console */
 import { logContext } from "./context"
 import type { ILogger, LogMetadata } from "./interface"
-import { redactMetadata } from "./redact"
+import { redactMetadata, redactSensitiveText } from "./redact"
 
 export class ConsoleLogger implements ILogger {
   /**
-   * ログ 1 件を、レベル・文・時刻・ログのコンテキスト（logContext）と、機密キーをマスクした metadata をまとめた JSON の文字列にする
+   * ログ 1 件を、レベル・文・時刻・ログのコンテキスト（logContext）と metadata をまとめた JSON の文字列にする。
+   * 文と metadata は、機密キーの値と email・JWT などを伏せる
    */
   private _formatLog(level: string, message: string, metadata?: LogMetadata): string {
     const timestamp = new Date().toISOString()
@@ -13,7 +14,7 @@ export class ConsoleLogger implements ILogger {
 
     const baseLog = {
       level,
-      message,
+      message: redactSensitiveText(message),
       timestamp,
       ...context,
     }

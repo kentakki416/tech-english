@@ -22,7 +22,9 @@ server-side app 共通のロガー。**ILogger インターフェース + 複数
 - 全 server-side app (api / cron / worker) で **同じ構造化ログ** を出力
 - 環境変数 `LOGGER_TYPE` で実装を切り替え可能（コードは無変更）
 - リクエスト / ジョブごとの `requestId` / `userId` を `AsyncLocalStorage` で全ログに自動付与
-- `password` / `token` / `authorization` 等の機密キーを **自動マスク（`[REDACTED]`）** し、平文流出を防ぐ（pino は native redact、console / winston は `redactMetadata` で再帰的に置換）
+- 機密キー（`password`・`token`・`authorization` など）の値と、文字列の中の email・JWT・Bearer トークン（`Bearer` の後の部分）・カード番号を **自動で `[REDACTED]` にする**。message・metadata（キーと値。入れ子・配列の中も）・error の message と stack に効き、stdout にも OTLP にも元の値は出ない
+  - カード番号は、区切りの無い 13〜19 桁の数字か、スペース・ハイフンでカードに印字される並び（4 桁ずつ、Amex・Diners の 4-6-5・4-6-4）に区切った数字のうち、主なブランドの先頭の数字で始まり、Luhn の検査に通るものだけを伏せる。英字に接した数字（UUID などの ID の一部）と、カードの並びにならない数の列（英文の中の `80 443 8080 8443` など）は伏せない。ID・時刻（ミリ秒の epoch は 13 桁）・英文の中の数字を伏せないため
+  - 自動で伏せるのは機密キーの値と、email・JWT・Bearer トークン・カード番号の形の値だけで、氏名・ユーザーが入力した文章はそのまま出る
 - Express / Next.js に依存しないため cron / worker からも使える
 
 ## 使い方
