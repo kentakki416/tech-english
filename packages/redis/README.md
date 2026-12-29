@@ -1,6 +1,6 @@
 # @repo/redis
 
-ioredis の接続クライアントを生成する **factory + 型 re-export** を提供する共有パッケージ。**全 server-side app (api / cron / worker) で利用する**。
+ioredis の接続クライアントを生成する **factory + 型 re-export** を提供する共有パッケージ。server-side の app から使う。
 
 ## 目次
 
