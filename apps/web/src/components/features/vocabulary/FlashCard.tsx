@@ -146,12 +146,12 @@ export function FlashCard({
         <CardStackBehind count={remainingCount} />
         <div className="relative motion-safe:animate-card-rise">
           {/**
-            * めくった後だけ、横の動きをはじく操作に使う。縦のスクロールと拡大はブラウザに残し、マウスで動かしたときに文字を選ばない
+            * めくった後だけ、横の動きをはじく操作に使う。縦のスクロールと拡大はブラウザに残す
             */}
           <div
             ref={swipeRef}
             className={`group/swipe relative motion-safe:transition-[translate,rotate,opacity] motion-safe:duration-300 motion-safe:ease-out ${CARD_SWIPE_CLASS} ${
-              isFlipped ? "touch-pan-y touch-pinch-zoom select-none" : ""
+              isFlipped ? "touch-pan-y touch-pinch-zoom" : ""
             } ${
               leaving === "right" ? "translate-x-[115%] rotate-12 opacity-0" : leaving === "left" ? "translate-x-[-115%] -rotate-12 opacity-0" : ""
             }`}
@@ -194,17 +194,23 @@ export function FlashCard({
 
       <div className="mt-14 flex h-24 items-start justify-center gap-3">
         {isFlipped ? (
-          <>
+          <div className="text-center">
+            <div className="flex justify-center gap-3">
+              {/**
+                * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
+                */}
+              <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
+                <Keycap isInButton>←</Keycap>まだ
+              </Button>
+              <Button className="min-w-36" onClick={() => answer("remembered")}>
+                覚えた<Keycap isInButton>→</Keycap>
+              </Button>
+            </div>
             {/**
-              * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
+              * 読み上げでははじけず、上のボタンで答えるので隠す
               */}
-            <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
-              <Keycap isInButton>←</Keycap>まだ
-            </Button>
-            <Button className="min-w-36" onClick={() => answer("remembered")}>
-              覚えた<Keycap isInButton>→</Keycap>
-            </Button>
-          </>
+            <p aria-hidden className="mt-3 text-xs text-fg-faint">カードを左右にはじいても答えられます。</p>
+          </div>
         ) : (
           <div className="text-center">
             <Button className="min-w-44" variant="secondary" onClick={flip}>

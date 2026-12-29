@@ -22,6 +22,15 @@ const CARD: VocabularyCard = {
 const PRONUNCIATION: Pronunciation = { playing: null, preload: () => undefined, stop: () => undefined, toggle: () => undefined }
 
 /**
+ * useCardSwipe の ref を付けた、カードを動かす要素を返す
+ */
+const getSwipeElement = (): HTMLElement => {
+  const swipeElement = document.querySelector<HTMLElement>("[class~=\"group/swipe\"]")
+  if (!swipeElement) throw new Error("カードを動かす要素が無い")
+  return swipeElement
+}
+
+/**
  * 単語カードを 1 枚、1 回分の最初のカードとして出し、出てすぐめくらない時間を過ぎるまで進めて、答えを受け取る関数を返す
  */
 const renderFlashCard = () => {
@@ -84,7 +93,7 @@ describe("FlashCard", () => {
       const onAnswer = renderFlashCard()
       fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
       dragCard(60)
-      fireEvent.click(screen.getByRole("group"))
+      fireEvent.click(screen.getByRole("group"), { detail: 1 })
       expect(onAnswer).not.toHaveBeenCalled()
       expect(screen.getByRole("button", { name: /覚えた/ })).toBeTruthy()
       expect(screen.queryByRole("button", { name: /めくる/ })).toBeNull()
@@ -94,7 +103,16 @@ describe("FlashCard", () => {
       renderFlashCard()
       fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
       dragCard(8)
-      fireEvent.click(screen.getByRole("group"))
+      fireEvent.click(screen.getByRole("group"), { detail: 1 })
+      expect(screen.getByRole("button", { name: /めくる/ })).toBeTruthy()
+    })
+
+    it("めくった後に動かして離した後も、キーボードや読み上げの操作の click（detail が 0）ではめくり直す", () => {
+      renderFlashCard()
+      fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
+      dragCard(60)
+      act(() => vi.advanceTimersByTime(200))
+      fireEvent.click(screen.getByRole("group"), { detail: 0 })
       expect(screen.getByRole("button", { name: /めくる/ })).toBeTruthy()
     })
 
@@ -126,6 +144,31 @@ describe("FlashCard", () => {
       fireEvent.pointerUp(screen.getByRole("group"), { button: 0, buttons: 0, clientX: 260, isPrimary: true, pointerId: 1 })
       expect(onAnswer).toHaveBeenCalledTimes(1)
       expect(onAnswer).toHaveBeenCalledWith("remembered", expect.any(Number))
+    })
+
+    it("カードを動かしている間に Space でめくり直すと、表に札を残さない", () => {
+      renderFlashCard()
+      fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
+      dragCard(60, { release: false })
+      expect(getSwipeElement().style.getPropertyValue("--swipe-remembered")).not.toBe("0")
+      fireEvent.keyDown(window, { key: " " })
+      expect(screen.getByRole("button", { name: /めくる/ })).toBeTruthy()
+      expect(getSwipeElement().dataset.swipe).toBeUndefined()
+      expect(getSwipeElement().style.getPropertyValue("--swipe-remembered")).toBe("0")
+    })
+
+    it("マウスで押して動かし始める前にカードから外れると、外から押したまま入っても動かず答えない", () => {
+      const onAnswer = renderFlashCard()
+      fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
+      const card = screen.getByRole("group")
+      const pointer = { button: 0, buttons: 1, isPrimary: true, pointerId: 1 }
+      fireEvent.pointerDown(card, { ...pointer, clientX: 200 })
+      fireEvent.pointerLeave(getSwipeElement(), { ...pointer, clientX: 200 })
+      act(() => vi.advanceTimersByTime(200))
+      fireEvent.pointerMove(card, { ...pointer, clientX: 320 })
+      expect(getSwipeElement().dataset.swipe).toBeUndefined()
+      fireEvent.pointerUp(card, { ...pointer, buttons: 0, clientX: 320 })
+      expect(onAnswer).not.toHaveBeenCalled()
     })
   })
 })

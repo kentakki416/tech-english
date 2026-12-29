@@ -25,10 +25,10 @@ const RETURN_DURATION_MS = 180
 const SWIPE_STYLE_PROPERTIES = ["--swipe-x", "--swipe-tilt", "--swipe-forgot", "--swipe-remembered"]
 
 /**
- * useCardSwipe の ref を付けた要素のクラス。動かしている間は指に付いて動いて傾き、離して答えなかったときは ease-spring で真ん中へ戻る。
+ * useCardSwipe の ref を付けた要素のクラス。動かしている間は指に付いて動いて傾き、文字を選ばない。離して答えなかったときは ease-back で真ん中へ戻る。
  * 動きを減らす設定では、戻るのを動きにせずに切り替える（傾きは useCardSwipe が 0 にする）
  */
-export const CARD_SWIPE_CLASS = "data-[swipe=dragging]:translate-x-(--swipe-x) data-[swipe=dragging]:rotate-(--swipe-tilt) data-[swipe=dragging]:transition-none motion-safe:data-[swipe=returning]:transition-[translate,rotate] motion-safe:data-[swipe=returning]:duration-180 motion-safe:data-[swipe=returning]:ease-spring"
+export const CARD_SWIPE_CLASS = "data-[swipe=dragging]:translate-x-(--swipe-x) data-[swipe=dragging]:rotate-(--swipe-tilt) data-[swipe=dragging]:transition-none data-[swipe=dragging]:select-none motion-safe:data-[swipe=returning]:transition-[translate,rotate] motion-safe:data-[swipe=returning]:duration-180 motion-safe:data-[swipe=returning]:ease-back"
 
 /**
  * useCardSwipe の ref を付けた要素の中に置く、答えの向きの札の不透明度。真ん中へ戻る間は、戻る動きと同じ時間で消える
@@ -41,7 +41,7 @@ export const CARD_SWIPE_LABEL_CLASS: Record<Grade, string> = {
 /**
  * 返す ref を付けた要素（カード。`group/swipe` と CARD_SWIPE_CLASS を付ける）を、isEnabled の間だけ指やマウスで横に動かせるようにする。
  * 8px を超えて動かすとカードが指に付いて動き、離したときに 96px か 0.5px/ms を超えていれば onSwipe に答え（右は覚えた、左はまだ）を渡し、
- * 超えていなければ真ん中へ戻す。8px を超えて動かした後の click は、要素の中に届けない
+ * 超えていなければ真ん中へ戻す。8px を超えて動かした後に指やマウスで起きた click は、要素の中に届けない
  *
  * - `data-swipe`: 動かしている間は "dragging"、真ん中へ戻る間は "returning"
  * - `--swipe-x` / `--swipe-tilt`: 動かした量（px）と傾き（deg。動きを減らす設定では 0）
@@ -113,6 +113,10 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
          */
         element.setPointerCapture(event.pointerId)
         element.dataset.swipe = "dragging"
+        /**
+         * マウスで 8px までに選び始めた文字を消す（以降は dragging の select-none で選ばない）
+         */
+        window.getSelection()?.removeAllRanges()
       }
       const labelOpacity = calculateCardSwipeLabelOpacity(offsetX)
       element.style.setProperty("--swipe-x", `${offsetX}px`)
@@ -150,6 +154,17 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
     }
 
     /**
+     * 動かし始める前に要素から外れたら、押した位置を忘れる
+     */
+    const forgetUnstartedGesture = (event: PointerEvent) => {
+      if (!gesture || event.pointerId !== gesture.pointerId || gesture.isDragging) return
+      /**
+       * 捕まえる前は、外で離した pointerup が要素に届かない。覚えたままだと、後で外から押したまま入ったときに、押した位置から動いたと数えてしまう
+       */
+      gesture = null
+    }
+
+    /**
      * ブラウザが縦のスクロールに使った（pointercancel）ときは、動かしていたら真ん中へ戻す
      */
     const cancelGesture = (event: PointerEvent) => {
@@ -160,10 +175,13 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
     }
 
     /**
-     * 動かした後に届く click を、要素の中（カードをめくる・発音のボタン）に届く前に止める
+     * 動かした後に指やマウスで起きた click を、要素の中（カードをめくる・発音のボタン）に届く前に止める
      */
     const stopClickAfterDrag = (event: MouseEvent) => {
-      if (!hasDragged) return
+      /**
+       * キーボードや読み上げの操作で起きた click（detail が 0）は止めない。タッチで動かした後は click が来ず、hasDragged が次に押すまで残るため
+       */
+      if (!hasDragged || event.detail === 0) return
       hasDragged = false
       event.stopPropagation()
     }
@@ -171,12 +189,14 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
     element.addEventListener("pointerdown", startGesture)
     element.addEventListener("pointermove", followPointer)
     element.addEventListener("pointerup", releaseGesture)
+    element.addEventListener("pointerleave", forgetUnstartedGesture)
     element.addEventListener("pointercancel", cancelGesture)
     element.addEventListener("click", stopClickAfterDrag, { capture: true })
     return () => {
       element.removeEventListener("pointerdown", startGesture)
       element.removeEventListener("pointermove", followPointer)
       element.removeEventListener("pointerup", releaseGesture)
+      element.removeEventListener("pointerleave", forgetUnstartedGesture)
       element.removeEventListener("pointercancel", cancelGesture)
       element.removeEventListener("click", stopClickAfterDrag, { capture: true })
       if (returnTimerId !== null) window.clearTimeout(returnTimerId)
@@ -184,10 +204,14 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
   }, [])
 
   /**
-   * 動かしている間・戻る間にキーやボタンで答えた・めくり直したときは、動かしている位置（data-swipe）を外し、要素のクラスの位置へ今の位置から移らせる
+   * 動かしている間・戻る間にキーやボタンで答えた・めくり直したときは、動かしている位置（data-swipe）を外して札を消し、要素のクラスの位置へ今の位置から移らせる
    */
   useEffect(() => {
-    if (!isEnabled) delete swipeElementRef.current?.dataset.swipe
+    const element = swipeElementRef.current
+    if (isEnabled || !element?.dataset.swipe) return
+    delete element.dataset.swipe
+    element.style.setProperty("--swipe-forgot", "0")
+    element.style.setProperty("--swipe-remembered", "0")
   }, [isEnabled])
 
   return swipeElementRef
