@@ -34,9 +34,7 @@ describe("AttributionNote", () => {
       const license = screen.getByRole("link", { name: "CC-BY-4.0" })
       expect(license.querySelector(".whitespace-nowrap")?.textContent).toBe("CC-BY-4.0")
     })
-  })
 
-  describe("異常系", () => {
     it("コミットが無いときは、取得した日の時点を出す", () => {
       render(<AttributionNote attribution={{ ...ATTRIBUTION, commit_sha: null, permalink_url: null }} />)
 
