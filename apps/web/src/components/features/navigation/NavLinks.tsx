@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
-import { FACE_LIGHT_CLASS, PRESSABLE_CLASS } from "@/components/ui/pressable-class-name"
+import { TAB_KEYCAP_CLASS } from "@/components/ui/pressable-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
 import { DESIGN_GALLERY_NAV_ITEM, isNavItemActive, NAV_ITEMS } from "./nav-items"
@@ -26,18 +26,9 @@ const LINK_CLASS: Record<NavLinksLayout, string> = defineClassNames({
   side: `relative mb-(--depth) flex h-11 items-center justify-center gap-3 rounded-control px-3 text-[15px] [--depth:4px] ${FOCUS_RING_CLASS} nav-wide:justify-start`,
 })
 
-/**
- * 今いる項目は、暗い面のキーキャップ（面の光・厚み・床の影）にし、押すと沈んで戻る。色だけで示さないよう、形（厚み）と太字で示す。
- * 強制カラーでは厚みと床の影が消えるので、輪郭を枠で残す
- */
-const ACTIVE_CLASS = defineClassNames(`${PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} bg-raised font-bold text-fg [--wall:var(--color-line-strong)] hover:bg-overlay forced-colors:border-2`)
-
-/**
- * transition は色と地だけにする。`transition-colors` は outline-color も含み、フォーカスの輪が文字の色から遅れて変わるため
- */
 const IDLE_CLASS: Record<NavLinksLayout, string> = defineClassNames({
-  bottom: "text-fg-muted transition-[color] duration-[160ms] hover:text-fg",
-  side: "text-fg-muted transition-[color,background-color] duration-[160ms] hover:bg-raised/60 hover:text-fg",
+  bottom: TAB_KEYCAP_CLASS.idle,
+  side: `${TAB_KEYCAP_CLASS.idle} hover:bg-raised/60`,
 })
 
 /**
@@ -74,7 +65,7 @@ export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGal
           <li key={item.key}>
             <Link
               aria-current={isActive ? "page" : undefined}
-              className={`${LINK_CLASS[layout]} ${isActive ? ACTIVE_CLASS : IDLE_CLASS[layout]}`}
+              className={`${LINK_CLASS[layout]} ${isActive ? TAB_KEYCAP_CLASS.current : IDLE_CLASS[layout]}`}
               href={item.href}
               title={item.label}
               onNavigate={() => scrollToTopOnReselect(item.href)}

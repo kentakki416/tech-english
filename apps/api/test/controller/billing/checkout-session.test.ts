@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import { eq, stripeCustomers, userSubscriptions } from "@repo/db"
-import { CHECKOUT_BLOCK_ERROR_CODES, YEARLY_TRIAL_DAYS } from "@repo/domain"
+import { CHECKOUT_BLOCK_ERROR_CODES, CHECKOUT_SESSION_LIFETIME_MINUTES, YEARLY_TRIAL_DAYS } from "@repo/domain"
 
 import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
 import { BillingCheckoutSessionController } from "../../../src/controller/billing/checkout-session"
@@ -66,7 +66,7 @@ describe("POST /api/billing/checkout-session", () => {
 
       const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
 
-      const trialEndsAt = new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000)
+      const trialEndsAt = new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000 + CHECKOUT_SESSION_LIFETIME_MINUTES * 60_000)
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ has_trial: true, trial_ends_at: trialEndsAt.toISOString(), url: CHECKOUT_URL })
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({

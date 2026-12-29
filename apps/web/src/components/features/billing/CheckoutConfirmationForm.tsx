@@ -154,8 +154,7 @@ export function CheckoutConfirmationForm({
           <ButtonLink href="/settings/plan" size="lg" variant="secondary">戻る</ButtonLink>
         </div>
         <p className="mt-4 text-xs text-pretty text-fg-muted">
-          {`次の画面（Stripe の支払い画面）でカード情報を入れ、「申し込む」${shownQuote.hasTrial ? "（または「無料体験を始める」）" : ""}を押すと申し込みが確定します。`}
-          カード情報は Stripe が扱い、tech-english には保存されません。
+          次の画面（Stripe の支払い画面）でカード情報を入れ、「登録」を押すと申し込みが確定します。カード情報は Stripe が扱い、tech-english には保存されません。
         </p>
       </form>
     </>
