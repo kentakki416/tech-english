@@ -65,6 +65,9 @@ COPY --chown=node:node --from=installer-builder /app/deploy/node_modules ./node_
 COPY --chown=node:node --from=installer-builder /app/deploy/package.json ./package.json
 COPY --chown=node:node --from=installer-builder /app/apps/api/dist ./dist
 
+# OTel の計装を本体より先に読み込む。CMD ではなく NODE_OPTIONS に置く理由は packages/otel/README.md
+ENV NODE_OPTIONS="--require /app/dist/instrumentation.js"
+
 # Lambda Web Adapter: minimal 構成（Lambda）で Express をそのまま動かすための extension。
 # Lambda の実行環境だけが /opt/extensions を読むので、ECS では起動せず何もしない。
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1 /lambda-adapter /opt/extensions/lambda-adapter

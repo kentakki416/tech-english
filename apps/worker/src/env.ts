@@ -42,7 +42,19 @@ const workerEnvSchema = z
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
+    /**
+     * OpenTelemetry の送り先（OTLP）。無ければ SDK を起動しない。空文字は未設定と同じ
+     */
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess((value) => (value === "" ? undefined : value), z.string().url().optional()),
+    OTEL_SDK_DISABLED: z
+      .enum(["true", "false"])
+      .transform((v) => v === "true")
+      .default("false"),
     REDIS_URL: z.string().optional(),
+    /**
+     * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
+     */
+    TELEMETRY_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("warn"),
     /**
      * track-event の queue の同時実行ジョブ数（collect-source は 1 固定）
      */

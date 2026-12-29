@@ -19,6 +19,8 @@ pnpm import:passages --file=/abs/passages.json # 取り込みの計画を出す�
 pnpm test              # Vitest（DB client を mock するので DB 不要）
 ```
 
+task を足したら、`package.json` の起動のスクリプトは `tsx --import ./src/instrumentation.ts src/task/<name>.ts` にする（OTel の計装は本体より先に読み込まないと効かないため）。コンテナでは Dockerfile の `NODE_OPTIONS` が読み込むので、ECS の `command` には要らない。
+
 ## レイヤード設計のルール
 
 参考実装: `src/task/import-starter-vocabulary.ts` / `src/service/vocabulary/import-starter-vocabulary.ts` / `src/repository/drizzle/starter-vocabulary-repository.ts`。
@@ -168,7 +170,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 
 run-once モデルなので、**処理の途中でシグナルを受けて終了した場合はタスクが未完了**を意味する。ここで exit 0 を返すと起動した側（RunTask・スケジューラ）が成功と誤認し、処理が途中で止まっても次回まで気付けない。
 
-task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包む。DB client の生成・切断、シグナルの受信、終了コードは `runTask` が持つので、task 側には書かない。
+task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包む。DB client の生成・切断、シグナルの受信、終了コード、exit の前に溜めたトレース・ログ・メトリクスを送り切ること（5 秒まで）は `runTask` が持つので、task 側には書かない。
 
 | 結果 | 終了コード |
 | --- | --- |
@@ -208,6 +210,9 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 | `NODE_ENV` | no | `development` | `development` / `test` / `production` |
 | `LOGGER_TYPE` | no | `pino` | `pino` / `winston` / `console` / `silent` |
 | `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | - | OTLP の送り先。無ければ OTel の SDK を起動しない（`@repo/otel`。空文字は未設定と同じ） |
+| `OTEL_SDK_DISABLED` | no | `false` | `true` なら endpoint があっても OTel の SDK を起動しない |
+| `TELEMETRY_LOG_LEVEL` | no | `warn` | OTLP で送るログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない |
 
 ## テスト戦略
 

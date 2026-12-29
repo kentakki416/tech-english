@@ -29,7 +29,7 @@ Turborepo + pnpm モノレポ。このファイルは「ディレクトリ戦略
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
 | `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査、`starter-vocabulary`：単語帳の最初の束の教材とその検査、`passage-extractor`：英文の文書を本文候補に切り分ける）。使う app が 1 つでもここに置く |
-| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
+| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`otel`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 | `infra/terraform` | AWS のインフラ（Terraform） |
 
@@ -129,6 +129,15 @@ flowchart LR
 - api は Lambda でも動かすので、1 リクエストを Lambda のタイムアウト（29 秒。API Gateway の HTTP API の上限 30 秒より短くしている）に収め、レスポンスを返した後に処理を続けない（Lambda は返した時点で実行環境を凍結する）。長い処理は worker に回す
 - 読み上げの音声は S3 + CloudFront で配信する（開発環境は api の `/media`）。bucket と配信は Terraform では作っておらず、cron・api の env で渡す。行動イベントの分析先は ClickHouse（AWS では ClickHouse Cloud）
 - ClickHouse などの採用理由と挙動は [`docs/tech-stack/`](docs/tech-stack/README.md)
+
+### 観測（OpenTelemetry）
+
+- api・worker・cron は `@repo/otel` で OTel の SDK を起動し、トレース・warn と error のログ・メトリクスを OTLP で `OTEL_EXPORTER_OTLP_ENDPOINT` に送る。endpoint が無い環境（今の dev・prd・min）では SDK を起動しない
+- 送り先（ClickStack・Datadog・New Relic など）は、アプリの外の Collector の設定で決める。アプリに持たせるのは同じホストの Collector の URL（`http://localhost:4318`）までで、送り先の URL・API キーは持たせない
+- ライブラリの計装は `@repo/otel` にまとめる。使うライブラリ（DB・メッセージングなど）を足したら、計装も `@repo/otel` に足す
+- 運用を調べるためのもの（遅い・落ちている・エラー）は OTel、業務の分析に使うもの（誰が何をしたか）は行動イベント（`@repo/events`）に記録する。OTel のデータは捨ててよいが、行動イベントは捨てない
+- stdout のログは今までどおり全レベルを出す。OTLP で送るログは warn 以上だけ
+- 採用理由と挙動は [`docs/tech-stack/opentelemetry.md`](docs/tech-stack/opentelemetry.md)
 
 ### 設定（env）
 

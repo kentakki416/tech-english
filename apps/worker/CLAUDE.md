@@ -45,7 +45,7 @@ BullMQ の stalled 検出 / リトライ / ECS deploy 時の SIGKILL で **同�
 - write は upsert / 既処理フラグ / 決定的キーでの dedupe で冪等化する
 - exactly-once が必要なら DB 側で transactional outbox を組む（worker 単体では実現できない）
 
-`src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ DB/Redis 切断 → exit 0。1 ジョブの最大処理時間が ECS の `stop_timeout_seconds` を超えないよう設計する。
+`src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ データウェアハウス/DB/Redis 切断 → トレース・ログ・メトリクスを送り切る（5 秒まで）→ exit 0。1 ジョブの最大処理時間が、ECS の `stop_timeout_seconds` から送り切るのを待つ 5 秒を引いた時間を超えないよう設計する。
 
 例外は `collect-source`（1 ソースの収集は数分かかり、停止の猶予〈既定 30 秒〉を超えうる）。超えて殺されたら、BullMQ の stalled で次の worker が同じジョブを取り直し、`claim` が `running` の記録を取り直して続きから収集する。収集は冪等（下の「collect-source」）なので、途中で殺されても壊れない。
 
@@ -80,6 +80,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 `@repo/passage-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:26-slim`。詳細は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md#node-のバージョン)）。
 
 - ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist/service/collection/collect-source-by-id')"`
+- コンテナは `NODE_OPTIONS` で OTel の計装を本体より先に読み、計装は `require` を差し替える。Node のバージョンか `@repo/otel` の計装を変えたときは、SDK を起動した状態でも読めることを確かめる: `NODE_ENV=test OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 node --require ./dist/instrumentation.js -e "require('./dist/service/collection/collect-source-by-id')"`
 
 ## 環境変数
 
@@ -100,6 +101,9 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 | `COLLECT_MAX_DOCUMENTS_PER_SOURCE` | no | `100` | collect-source が 1 回の収集（1 ソース）で取得する文書数の上限 |
 | `COLLECT_MAX_PASSAGES_PER_RUN` | no | `200` | collect-source が 1 回の収集（1 ソース）で作る本文候補の上限 |
 | `COLLECT_WEB_CONTACT_URL` | no | - | 収集のリクエスト（GitHub API）の User-Agent に入れるサービスのトップの URL（`TechEnglishBot/1.0 (+{url})`）。未設定なら `TechEnglishBot/1.0` だけを送る |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | - | OTLP の送り先。無ければ OTel の SDK を起動しない（`@repo/otel`。空文字は未設定と同じ） |
+| `OTEL_SDK_DISABLED` | no | `false` | `true` なら endpoint があっても OTel の SDK を起動しない |
+| `TELEMETRY_LOG_LEVEL` | no | `warn` | OTLP で送るログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない |
 
 ### データウェアハウスを持たない環境
 
