@@ -3,9 +3,12 @@ import { redactMetadata, redactSensitiveText } from "../src/redact"
 const JWT = "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjF9.c2lnbmF0dXJl_-x"
 
 /**
- * 使う CPU の時間を比べる 2 つの文字列の、短いほうの長さ
+ * 使う CPU の時間を比べる 2 つの文字列の、短いほうの長さ。短すぎると、長さの 2 乗で増える実装でも長さに比例する部分が効いて比が 16 倍から下がり、
+ * MAX_CPU_TIME_RATIO を超えにくくなる
  */
 const SHORT_TEXT_LENGTH = 15_000
+
+const LONG_TEXT_LENGTH = SHORT_TEXT_LENGTH * 4
 
 /**
  * 長さを 4 倍にしたときの、使う CPU の時間の比の上限。長さに比例すれば約 4 倍、長さの 2 乗なら約 16 倍になるので、間の 8 倍で分ける
@@ -129,14 +132,19 @@ describe("redactSensitiveText", () => {
   })
 
   describe("異常系", () => {
+    /**
+     * 入力ごとに、長さの 2 乗で遅くなりうる処理のどれに当たるかが違う。`@` の前の英数字は EMAIL_PATTERN、`eyJ` の並びは JWT_PATTERN と
+     * EMAIL_PATTERN、ハイフンを挟む数字はカード番号を探す処理（redactCardNumbersInDigitRun）と EMAIL_PATTERN に当たる。空白を挟む数字は、
+     * 空白が EMAIL_PATTERN の文字でないのでカード番号を探す処理にだけ当たり、そこが遅くなったときの比が EMAIL_PATTERN の分で薄まらない
+     */
     it.each([
       ["@ の前に英数字が長く続く", (length: number) => `${"a".repeat(length)}@`],
       ["eyJ が長く続く", (length: number) => "eyJ".repeat(length / 3)],
       ["1 桁の数字が空白を挟んで長く続く", (length: number) => "4 ".repeat(length / 2)],
       ["1 桁の数字がハイフンを挟んで長く続く", (length: number) => "1-".repeat(length / 2)],
-    ])("%s文字列は、長さを 4 倍の 6 万文字にしても、使う CPU の時間が 8 倍未満（長さの 2 乗では増えない）", (_label, buildText) => {
+    ])(`%s文字列は、長さを ${LONG_TEXT_LENGTH / SHORT_TEXT_LENGTH} 倍の ${LONG_TEXT_LENGTH} 文字にしても、使う CPU の時間が ${MAX_CPU_TIME_RATIO} 倍未満（長さの 2 乗では増えない）`, (_label, buildText) => {
       const shortText = buildText(SHORT_TEXT_LENGTH)
-      const longText = buildText(SHORT_TEXT_LENGTH * 4)
+      const longText = buildText(LONG_TEXT_LENGTH)
       /**
        * 1 回目は正規表現のコンパイルなどが入って延びるので、計る前に 1 回流す
        */
