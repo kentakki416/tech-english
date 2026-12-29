@@ -38,7 +38,6 @@ const buildClaim = (overrides: Partial<ClaimedWordAudio> = {}): ClaimedWordAudio
 const buildInput = (overrides: Partial<GenerateWordAudioInput> = {}): GenerateWordAudioInput => ({
   maxWordsPerRun: 300,
   monthlyCharacterLimit: 1_800_000,
-  now: () => NOW,
   voiceId: VOICE_ID,
   ...overrides,
 })
@@ -101,9 +100,9 @@ const createFakeStorage = () => ({
 })
 
 /**
- * generateWordAudio の deps（保存先の偽物と音声合成）を作る。音声合成の既定は FakeTtsClient
+ * generateWordAudio の deps（保存先の偽物・音声合成・NOW を返す時計）を作る。音声合成の既定は FakeTtsClient
  */
-const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), ttsClient })
+const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), now: () => NOW, ttsClient })
 
 /**
  * call 回目の completeClaim に渡された生成の結果を返す。呼ばれていなければ throw する

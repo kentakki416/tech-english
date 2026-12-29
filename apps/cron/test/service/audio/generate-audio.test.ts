@@ -52,7 +52,6 @@ const MONTHLY_CHARACTER_LIMIT = 1_800_000
 const buildInput = (overrides: Partial<GenerateAudioInput> = {}): GenerateAudioInput => ({
   maxPassagesPerRun: 20,
   monthlyCharacterLimit: MONTHLY_CHARACTER_LIMIT,
-  now: () => NOW,
   voiceId: VOICE_ID,
   ...overrides,
 })
@@ -129,9 +128,9 @@ const createFakeStorage = () => ({
 })
 
 /**
- * generateAudio の deps（保存先の偽物と音声合成）を作る。音声合成の既定は FakeTtsClient
+ * generateAudio の deps（保存先の偽物・音声合成・NOW を返す時計）を作る。音声合成の既定は FakeTtsClient
  */
-const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), ttsClient })
+const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), now: () => NOW, ttsClient })
 
 /**
  * call 回目の completeClaim に渡された生成の結果を返す。呼ばれていなければ throw する

@@ -3,13 +3,14 @@ import { convertErrorToMessage } from "@repo/errors"
 import { logger } from "@repo/logger"
 import { type ExtractedDocument, EXTRACTION_VERSION, isTargetPath } from "@repo/passage-extractor"
 
-import type { GitHubTreeEntry } from "../../client/github"
+import type { GitHubTreeEntry, IGitHubContentClient } from "../../client/github"
+import type { PassageRepository, SourceDocumentRepository, SourceRepository } from "../../repository"
 
 import { extractGitHubFile } from "./extract-github-file"
 import { listGitHubTargetFiles } from "./list-github-target-files"
 import { rejectOutOfTargetPassages } from "./reject-out-of-target-passages"
 import { replacePassageCandidates } from "./replace-passage-candidates"
-import type { CollectionDeps, CollectionRepo, SourceCollectionResult, SourceCollectionStatus } from "./types"
+import type { SourceCollectionResult, SourceCollectionStatus } from "./types"
 
 export type CollectGitHubSourceInput = {
   maxDocuments: number
@@ -26,7 +27,7 @@ export type CollectGitHubSourceInput = {
 const findStopStatus = (
   progress: { createdPassageCount: number; fetchedDocumentCount: number },
   input: CollectGitHubSourceInput,
-  deps: CollectionDeps,
+  deps: { githubContentClient: IGitHubContentClient },
 ): Exclude<SourceCollectionStatus, "completed" | "up_to_date"> | null => {
   /**
    * 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
@@ -67,8 +68,8 @@ const shouldExtractFile = (file: GitHubTreeEntry, document: SourceDocument | und
  */
 const collectFile = async (
   input: { commitSha: string; file: GitHubTreeEntry; now: Date; source: GitHubRepositorySource },
-  repo: CollectionRepo,
-  deps: CollectionDeps,
+  repo: { passageRepository: PassageRepository; sourceDocumentRepository: SourceDocumentRepository },
+  deps: { githubContentClient: IGitHubContentClient },
 ): Promise<number> => {
   const { commitSha, file, now, source } = input
   const fileContent = await deps.githubContentClient.getFileContent(source.repository, file.path, commitSha)
@@ -84,7 +85,7 @@ const collectFile = async (
       sourceCommitSha: commitSha,
       sourceId: source.id,
       sourcePath: file.path,
-    }, repo)
+    }, { passageRepository: repo.passageRepository })
   /**
    * 本文候補の保存の後に記録する。途中で落ちても blob SHA・版が古いままなので次回やり直され、
    * 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）
@@ -113,8 +114,12 @@ const collectFile = async (
  */
 export const collectGitHubSource = async (
   input: CollectGitHubSourceInput,
-  repo: CollectionRepo,
-  deps: CollectionDeps,
+  repo: {
+    passageRepository: PassageRepository
+    sourceDocumentRepository: SourceDocumentRepository
+    sourceRepository: SourceRepository
+  },
+  deps: { githubContentClient: IGitHubContentClient },
 ): Promise<SourceCollectionResult> => {
   const { now, source } = input
   const commitSha = await deps.githubContentClient.getLatestCommitSha(source.repository, source.branch)
@@ -131,7 +136,7 @@ export const collectGitHubSource = async (
   await rejectOutOfTargetPassages({
     isOutOfTarget: (document) => !listedPaths.has(document.path) && (isComplete || !isTargetPath(document.path, source)),
     sourceId: source.id,
-  }, repo)
+  }, { passageRepository: repo.passageRepository, sourceDocumentRepository: repo.sourceDocumentRepository })
   const documents = await repo.sourceDocumentRepository.findBySourceId(source.id)
   const documentByPath = new Map(documents.map((document) => [document.path, document]))
   const changedFiles = files.filter((file) => shouldExtractFile(file, documentByPath.get(file.path)))
@@ -149,7 +154,11 @@ export const collectGitHubSource = async (
   for (const file of changedFiles) {
     stopStatus = findStopStatus(progress, input, deps)
     if (stopStatus !== null) break
-    progress.createdPassageCount += await collectFile({ commitSha, file, now, source }, repo, deps)
+    progress.createdPassageCount += await collectFile(
+      { commitSha, file, now, source },
+      { passageRepository: repo.passageRepository, sourceDocumentRepository: repo.sourceDocumentRepository },
+      deps,
+    )
     progress.fetchedDocumentCount += 1
   }
 
