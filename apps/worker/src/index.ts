@@ -24,7 +24,7 @@ const startWorkers = (): void => {
     url: env.DATABASE_URL,
   })
   /**
-   * BullMQ Worker は `maxRetriesPerRequest: null` の Redis 接続が必須 (BullMQ 5.x 要件)
+   * BullMQ Worker は `maxRetriesPerRequest: null` の Redis 接続が必須（BullMQ の要件）
    */
   const redis = createRedisClient({
     onError: (error) => {
