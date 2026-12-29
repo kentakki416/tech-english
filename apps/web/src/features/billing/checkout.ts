@@ -7,7 +7,7 @@ import {
   YEARLY_TRIAL_DAYS,
 } from "@repo/api-schema"
 
-import { formatDateInTimeZone, formatDateTimeInTimeZone, formatMonthDayInTimeZone, formatYen } from "@/libs/format"
+import { formatDateInTimeZone, formatDateTimeInTimeZone, formatYen } from "@/libs/format"
 
 export type CheckoutInterval = CreateCheckoutSessionRequest["interval"]
 
@@ -35,11 +35,6 @@ const MILLISECONDS_PER_MINUTE = 60_000
 const MILLISECONDS_PER_DAY = 86_400_000
 
 const CHECKOUT_PAGE_PATH = "/settings/plan/checkout"
-
-/**
- * Stripe は、月の 29〜31 日に始めた月額を、その日が無い月は月末に請求する
- */
-const FIRST_DAY_MISSING_IN_SOME_MONTHS = 29
 
 export const BILLING_INTERVAL_NAMES: Record<CheckoutInterval, string> = {
   month: "月額",
@@ -113,17 +108,18 @@ export const isSameCheckoutQuote = (
 }
 
 /**
- * 時刻（ISO 8601）の、タイムゾーン（timeZone）での日（1〜31）を返す
+ * Stripe の購読が、始まり（startedAt。ISO 8601）から月額は 1 か月・年額は 1 年たって更新される時刻（ISO 8601）を返す。
+ * Stripe は期間を UTC の暦で数え、始まりと同じ日が無い月は、その月の末日（UTC）の同じ時刻にする
  */
-const findDayOfMonth = (dateTime: string, timeZone: string): number =>
-  Number(new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone }).format(new Date(dateTime)))
-
-/**
- * 毎月の更新の日の文（`16日`）を返す。29〜31 日は、その日が無い月の請求の日を足す
- */
-const formatMonthlyRenewalDay = (dateTime: string, timeZone: string): string => {
-  const day = findDayOfMonth(dateTime, timeZone)
-  return day >= FIRST_DAY_MISSING_IN_SOME_MONTHS ? `${day}日（${day}日が無い月は、その月の末日）` : `${day}日`
+const findStripeRenewalAt = (startedAt: string, interval: CheckoutInterval): string => {
+  const start = new Date(startedAt)
+  const renewalMonthIndex = start.getUTCMonth() + (interval === "month" ? 1 : MONTHS_PER_YEAR)
+  const renewalYear = start.getUTCFullYear() + Math.floor(renewalMonthIndex / MONTHS_PER_YEAR)
+  const renewalMonth = renewalMonthIndex % MONTHS_PER_YEAR
+  const lastDayOfRenewalMonth = new Date(Date.UTC(renewalYear, renewalMonth + 1, 0)).getUTCDate()
+  const renewalAt = new Date(startedAt)
+  renewalAt.setUTCFullYear(renewalYear, renewalMonth, Math.min(start.getUTCDate(), lastDayOfRenewalMonth))
+  return renewalAt.toISOString()
 }
 
 /**
@@ -137,9 +133,8 @@ const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQ
     {
       label: "契約の期間",
       strongText: null,
-      text: isMonthly
-        ? `1 か月ごとの自動更新。解約するまで、毎月 ${formatMonthlyRenewalDay(quote.quotedAt, timeZone)}に同じ条件で更新されます`
-        : `1 年ごとの自動更新。解約するまで、毎年 ${formatMonthDayInTimeZone(quote.quotedAt, timeZone)} に同じ条件で更新されます`,
+      text: `${isMonthly ? "1 か月" : "1 年"}ごとの自動更新。次の更新日は ${formatDateInTimeZone(findStripeRenewalAt(quote.quotedAt, interval), timeZone)} で、`
+        + "以後も解約するまで同じ条件で更新されます",
     },
     {
       label: "料金",
@@ -151,7 +146,7 @@ const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQ
     {
       label: "支払いの時期と方法",
       strongText: null,
-      text: `クレジットカード。今日の申し込みのときに 1 回目の ${price}を支払い、以後は${isMonthly ? "毎月" : "毎年"}の更新日に自動で請求します`,
+      text: `クレジットカード。今日の申し込みのときに 1 回目の ${price}を支払い、以後は更新日ごとに自動で請求します`,
     },
     { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
     { label: "申し込みの期間", strongText: null, text: "定めはありません" },
@@ -170,7 +165,7 @@ const buildTrialCheckoutTermsRows = (quote: CheckoutQuote, trialEndsAt: string, 
     {
       label: "契約の期間",
       strongText: null,
-      text: `${YEARLY_TRIAL_DAYS} 日間の無料体験の後、1 年ごとの自動更新。解約するまで、毎年 ${formatMonthDayInTimeZone(trialEndsAt, timeZone)} に同じ条件で更新されます`,
+      text: `${YEARLY_TRIAL_DAYS} 日間の無料体験の後、1 年ごとの自動更新。体験の終わる ${formatDateInTimeZone(trialEndsAt, timeZone)} から、解約するまで同じ条件で更新されます`,
     },
     {
       label: "料金",
@@ -180,7 +175,7 @@ const buildTrialCheckoutTermsRows = (quote: CheckoutQuote, trialEndsAt: string, 
     {
       label: "支払いの時期と方法",
       strongText: null,
-      text: `クレジットカード。今日はカードを登録するだけで、請求はありません。${trialEndsAtText} に 1 回目の ${price}を支払い、以後は毎年の更新日に自動で請求します`,
+      text: `クレジットカード。今日はカードを登録するだけで、請求はありません。${trialEndsAtText} に 1 回目の ${price}を支払い、以後は更新日ごとに自動で請求します`,
     },
     { label: "使い始め", strongText: null, text: "申し込みが終わると、すぐに Pro を使えます" },
     { label: "申し込みの期間", strongText: null, text: "定めはありません。無料体験は 1 人 1 回までです" },
@@ -227,7 +222,7 @@ export const buildCheckoutOptions = (isYearlyTrialAvailable: boolean): { href: s
     href: buildCheckoutPageHref("month"),
     interval: "month",
     label: "月額で申し込む",
-    note: "毎月自動で更新します",
+    note: "1 か月ごとに自動で更新します",
     price: formatYen(BILLING_PRICES_YEN.month),
     unit: "（税込）/ 月",
   },
@@ -235,7 +230,7 @@ export const buildCheckoutOptions = (isYearlyTrialAvailable: boolean): { href: s
     href: buildCheckoutPageHref("year"),
     interval: "year",
     label: "年額で申し込む",
-    note: isYearlyTrialAvailable ? `初めての方は ${YEARLY_TRIAL_DAYS} 日間の無料体験つき。体験の後に請求します` : "毎年自動で更新します",
+    note: isYearlyTrialAvailable ? `初めての方は ${YEARLY_TRIAL_DAYS} 日間の無料体験つき。体験の後に請求します` : "1 年ごとに自動で更新します",
     price: formatYen(BILLING_PRICES_YEN.year),
     unit: "（税込）/ 年",
   },

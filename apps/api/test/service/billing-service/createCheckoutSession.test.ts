@@ -80,7 +80,11 @@ describe("createCheckoutSession", () => {
       const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { hasTrial: false, trialEndsAt: null, url: CHECKOUT_URL } })
-      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ customerId: "cus_test", trialEndsAt: null }))
+      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
+        customerId: "cus_test",
+        submitMessage: expect.stringContaining("解約するまで 1 年ごとに自動で更新されます"),
+        trialEndsAt: null,
+      }))
     })
 
     it("月額は体験なしで、顧客があれば作らず、開いている Checkout を閉じてから Stripe の購読を見て Session を作る", async () => {
@@ -101,6 +105,7 @@ describe("createCheckoutSession", () => {
         .toBeLessThan(stripeBillingClient.listSubscriptions.mock.invocationCallOrder[0])
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
         interval: "month",
+        submitMessage: expect.stringContaining("解約するまで 1 か月ごとに自動で更新されます"),
         successUrl: `${FRONTEND_URL}/settings/plan/checkout/complete?interval=month&session_id={CHECKOUT_SESSION_ID}`,
         trialEndsAt: null,
       }))

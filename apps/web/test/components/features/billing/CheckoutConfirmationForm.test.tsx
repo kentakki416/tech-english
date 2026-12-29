@@ -57,6 +57,12 @@ describe("CheckoutConfirmationForm", () => {
       expect(terms.compareDocumentPosition(screen.getByRole("checkbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it("申し込みが確定するボタンとして、Stripe の支払い画面のボタンの名前（体験ありでも「登録」）を出す", () => {
+      renderYearlyTrialForm()
+
+      expect(screen.getByText(/「登録」を押すと申し込みが確定します/)).toBeTruthy()
+    })
+
     it("同意は最初は外れていてボタンを押せず、キーボードで同意を入れると押せる", async () => {
       const user = userEvent.setup()
       renderYearlyTrialForm()
