@@ -119,7 +119,7 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 
 `COLLECT_WEB_CONTACT_URL`（任意）は admin の URL の取り込みでサイトに送る User-Agent に入れるサービスのトップの URL（`TechEnglishBot/1.0 (+{url})`）。未設定なら `FRONTEND_URL`（web のトップ）を使うので、ふつうは設定しなくてよい。
 
-決済（Stripe）の env：`STRIPE_SECRET_KEY`・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE_ID_MONTHLY`・`STRIPE_PRICE_ID_YEARLY` は 4 つとも入れるか、4 つとも入れない（一部だけなら `src/env.ts` が起動を止める）。入れない環境（手元・CI）では決済の API（`/api/billing/*`）だけが 503 を返し、ほかは動く。production 以外ではテスト環境の鍵（`sk_test_` / `rk_test_`）だけを受ける。Stripe の API はテストでモックする（webhook の署名の検証だけは本物で、`test/fixture/stripe-billing.ts` が署名を作る）。
+決済（Stripe）の env：`STRIPE_SECRET_KEY`・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE_ID_MONTHLY`・`STRIPE_PRICE_ID_YEARLY` は 4 つとも入れるか、4 つとも入れない（一部だけなら `src/env.ts` が起動を止める）。入れない環境（CI など）では決済の API（`/api/billing/*`）だけが 503 を返し、ほかは動く。production 以外ではテスト環境の鍵（`sk_test_` / `rk_test_`）だけを受ける。`.env.local` には Stripe の sandbox の値が入っていて、`STRIPE_WEBHOOK_SECRET` は Stripe CLI の署名の鍵なので、手元で webhook を受けるときは `stripe listen --api-key <STRIPE_SECRET_KEY> --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed --forward-to localhost:<api のポート>/api/billing/webhook` を動かしておく。`stripe listen` は 1 つだけ動かす（ユーザーの ID が同じ DB の写しが 2 つの api で同じイベントを受けると、両方に購読が書かれる）。署名の鍵が変わったら（api が webhook に 400 を返す）、`stripe listen --print-secret` で取り直して `dotenvx set` で入れ直し、api を起動し直す（起動中の api は起動したときの鍵のまま）。Stripe の API はテストでモックする（webhook の署名の検証だけは本物で、`test/fixture/stripe-billing.ts` が署名を作る）。
 
 読み上げの音声の env:
 
