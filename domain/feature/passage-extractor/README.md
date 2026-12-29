@@ -31,7 +31,7 @@ Markdown / MDX / HTML の文書から本文を取り出し、問題の題材の�
 
 ## Node のバージョン
 
-この package は CommonJS でビルドするが、unified・remark・rehype は ESM だけで配布されているので、Node の `require(esm)` で読む（`tsconfig.json` を `"module": "nodenext"` にしているのは、TypeScript 5.8 以降は CommonJS から ESM の import を許すため）。そのため、使う側（worker・api）は Node 20.19 以上・22.13 以上が要る。jsdom は Node 20 で動く v29 に固定している。
+この package は CommonJS でビルドするが、unified・remark・rehype は ESM だけで配布されているので、Node の `require(esm)` で読む（`tsconfig.json` を `"module": "nodenext"` にしているのは、TypeScript 5.8 以降は CommonJS から ESM の import を許すため）。そのため、使う側（worker・api）は Node 20.19 以上・22.13 以上が要る。jsdom は `engines` の下限（Node 22.15）で動く v29 に固定している（v30 以降は Node 22.22.2 以上が必要）。
 
 ## テスト
 
