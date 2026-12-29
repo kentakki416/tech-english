@@ -221,7 +221,7 @@ O16 でボードは文法の 1 本道になり（D68）、M2-5 の設計書（le
 
 | 部分 | 見た目 |
 | --- | --- |
-| 上の行 | 左「挑戦中の読解」（Rubik 800 10px、`fg-muted`）、右に期限までの残り「期限まであと 5 時間」（11px、`fg-muted`）。1 時間未満は「期限まで 1 時間以内」にして `warning`（色だけに頼らず文字でも伝わる。開始確認の再開の 1 行と同じ数え方。design-system.md の「再開のときの 1 行」） |
+| 上の行 | 左「挑戦中の読解」（Rubik 800 10px、`fg-muted`）、右に期限までの残り「期限まであと 5 時間」（11px、`fg-muted`）。1 時間未満は「期限まで 1 時間以内」にして `warning`（色だけに頼らず文字でも伝わる。開始確認の再開の知らせと同じ数え方。design-system.md の「再開の知らせ」） |
 | 題 | 「Responding to events」（12px 700、1 行で切って末尾を「…」）。英文の題なので鍵括弧で囲む |
 | 下の行 | 左「回答 2 / 4」（11px `fg-muted`）、右に副のボタン「続きを解く」（secondary・sm、高さ 34px、押せる範囲 44px） |
 | カードの下の段（1024px 未満） | カードの中の区切り：上に 1px の `line-strong`、地は `canvas` の 35%、角丸はカードの下の角に合わせる。カードは約 110px 高くなる。開いたときの送り方は今のまま（カードの下端を下のタブの上に入れる） |
@@ -254,7 +254,7 @@ learning-path の step5（M2-5）の仮の部分を、次のとおり直して�
 
 | 直す所 | 直し方 |
 | --- | --- |
-| `ResumeAttemptNotice.tsx` と `(home)/page.tsx` の置き場所 | ボードの列の上をやめ、`TodayPanel` の一番上（1024px 以上、`hidden lg:block`）と `PathNextCard` の下の段（1024px 未満、`lg:hidden`）の 2 か所に描く。部品は 1 つで、`variant`（`panel`・`card-footer`）で見た目を替える。期限までの残りの文と 1 時間未満の `warning` は開始確認の `ResumeSummary` の数え方を使う |
+| `ResumeAttemptNotice.tsx` と `(home)/page.tsx` の置き場所 | ボードの列の上をやめ、`TodayPanel` の一番上（1024px 以上、`hidden lg:block`）と `PathNextCard` の下の段（1024px 未満、`lg:hidden`）の 2 か所に描く。部品は 1 つで、`variant`（`panel`・`card-footer`）で見た目を替える。期限までの残りの文と 1 時間未満の `warning` は `summarizeExpiry` の数え方を使う |
 | `PathNextCard.tsx` | 下の段（知らせ）を受ける。全部の章を終えたときの上の行「6 章まで完了」と見出し・文 |
 | `PathBoardEmpty.tsx` | ルミ `read` 80px、見出し「文法の章を準備しています」、文「それまでは、読みたい記事を選んで読みましょう」、主要ボタン「読みたい記事を選ぶ」 |
 | 全部完了の画面の状態の行 | ルミは `proud`、ボードの下の「次の章を準備しています」（灰色の点） |
