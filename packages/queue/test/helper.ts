@@ -4,6 +4,9 @@ import { createRedisClient, type Redis } from "@repo/redis"
  * テストの実 Redis（REDIS_URL、無ければ localhost:6380）への接続を、BullMQ の Worker が使える設定（`maxRetriesPerRequest: null`）で作る
  */
 export const createTestRedis = (): Redis =>
+  /**
+   * キー名・BullMQ の状態遷移・リトライの挙動は mock では検出できないので、Redis はモックしない
+   */
   createRedisClient({
     options: { maxRetriesPerRequest: null },
     url: process.env.REDIS_URL ?? "redis://localhost:6380",
