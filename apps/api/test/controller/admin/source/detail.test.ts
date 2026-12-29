@@ -19,7 +19,7 @@ const sourceCollectionRunRepository = new DrizzleSourceCollectionRunRepository(t
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  source: { detail: new AdminSourceDetailController(sourceRepository, sourceCollectionRunRepository) },
+  source: { detail: new AdminSourceDetailController({ sourceCollectionRunRepository, sourceRepository }) },
 }))
 attachUnhandledExceptionHandler(app)
 

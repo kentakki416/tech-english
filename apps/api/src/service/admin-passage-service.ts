@@ -13,8 +13,6 @@ import type {
   TransactionRunner,
 } from "../repository"
 
-type PassageRepo = { passageRepository: PassageRepository }
-
 /**
  * cursor は前のページの nextCursor
  */
@@ -61,7 +59,7 @@ const hasSameQuestionIds = (existing: Question[], requestedIds: (number | null)[
 const findDetailInStatus = async (
   id: number,
   allowedStatuses: PassageStatus[],
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<Result<AdminPassageDetail>> => {
   const detail = await repo.passageRepository.findAdminDetail(id)
   if (!detail) {
@@ -85,7 +83,7 @@ const findDetailInStatus = async (
  */
 export const getAdminPassageList = async (
   input: AdminPassageListInput,
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<Result<AdminPassageList>> => {
   const cursor = input.cursor === undefined ? null : decodeAdminPassageCursor(input.cursor)
   if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
@@ -119,7 +117,10 @@ export const getAdminPassageList = async (
 /**
  * admin の問題の詳細（問題・設問・用語集・ソース・読み上げの音声・挑戦の件数）を返す。問題が無ければ 404
  */
-export const getAdminPassageDetail = async (id: number, repo: PassageRepo): Promise<Result<AdminPassageDetail>> => {
+export const getAdminPassageDetail = async (
+  id: number,
+  repo: { passageRepository: PassageRepository },
+): Promise<Result<AdminPassageDetail>> => {
   const detail = await repo.passageRepository.findAdminDetail(id)
   if (!detail) {
     logger.debug("AdminPassageService: Passage not found", { id })
@@ -135,7 +136,7 @@ export const getAdminPassageDetail = async (id: number, repo: PassageRepo): Prom
 export const updateAdminPassage = async (
   id: number,
   input: AdminPassageEditInput,
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<Result<AdminPassageDetail>> => {
   const detailResult = await findDetailInStatus(id, ["draft"], repo)
   if (!detailResult.ok) return detailResult
@@ -176,9 +177,13 @@ export const updateAdminPassage = async (
 export const publishAdminPassage = async (
   id: number,
   now: Date,
-  repo: PassageRepo & { passageAudioRepository: PassageAudioRepository; transactionRunner: TransactionRunner },
+  repo: {
+    passageAudioRepository: PassageAudioRepository
+    passageRepository: PassageRepository
+    transactionRunner: TransactionRunner
+  },
 ): Promise<Result<AdminPassageStatusChange>> => {
-  const detailResult = await findDetailInStatus(id, ["draft"], repo)
+  const detailResult = await findDetailInStatus(id, ["draft"], { passageRepository: repo.passageRepository })
   if (!detailResult.ok) return detailResult
 
   const violations = listPublishViolations(detailResult.value)
@@ -215,7 +220,7 @@ export const rejectAdminPassage = async (
   id: number,
   reason: string,
   now: Date,
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<Result<AdminPassageStatusChange>> => {
   const detailResult = await findDetailInStatus(id, ["draft"], repo)
   if (!detailResult.ok) return detailResult
@@ -231,7 +236,10 @@ export const rejectAdminPassage = async (
 /**
  * 公開中の問題を下書きに戻す。published_at は残す。問題が無ければ 404、公開中でない・同時に状態が変わったときは 409
  */
-export const unpublishAdminPassage = async (id: number, repo: PassageRepo): Promise<Result<AdminPassageStatusChange>> => {
+export const unpublishAdminPassage = async (
+  id: number,
+  repo: { passageRepository: PassageRepository },
+): Promise<Result<AdminPassageStatusChange>> => {
   const detailResult = await findDetailInStatus(id, ["published"], repo)
   if (!detailResult.ok) return detailResult
 
@@ -247,7 +255,10 @@ export const unpublishAdminPassage = async (id: number, repo: PassageRepo): Prom
  * 公開中でない生成済みの問題（下書き・却下・生成の失敗）の生成した内容を消して、生成待ち（collected）に戻す。
  * 問題が無ければ 404、状態が合わない・挑戦がある・同時に状態が変わったときは 409
  */
-export const regenerateAdminPassage = async (id: number, repo: PassageRepo): Promise<Result<AdminPassageStatusChange>> => {
+export const regenerateAdminPassage = async (
+  id: number,
+  repo: { passageRepository: PassageRepository },
+): Promise<Result<AdminPassageStatusChange>> => {
   const detailResult = await findDetailInStatus(id, REGENERATABLE_STATUSES, repo)
   if (!detailResult.ok) return detailResult
 
@@ -268,7 +279,10 @@ export const regenerateAdminPassage = async (id: number, repo: PassageRepo): Pro
  * 問題の却下を取り消し、戻した状態（設問があれば draft、無ければ collected）を返す。挑戦があっても取り消せる（設問は消さない）。
  * 問題が無ければ 404、却下されていない・同時に状態が変わったときは 409
  */
-export const restoreAdminPassage = async (id: number, repo: PassageRepo): Promise<Result<AdminPassageStatusChange>> => {
+export const restoreAdminPassage = async (
+  id: number,
+  repo: { passageRepository: PassageRepository },
+): Promise<Result<AdminPassageStatusChange>> => {
   const detailResult = await findDetailInStatus(id, ["rejected"], repo)
   if (!detailResult.ok) return detailResult
 
@@ -286,7 +300,7 @@ export const restoreAdminPassage = async (id: number, repo: PassageRepo): Promis
  */
 export const resolveAdminPassageAttention = async (
   id: number,
-  repo: PassageRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<Result<AdminPassageAttentionResolution>> => {
   if (!await repo.passageRepository.clearAttention(id)) {
     logger.debug("AdminPassageService: Passage not found", { id })

@@ -10,11 +10,13 @@ import * as service from "../../../service"
 
 export class AdminUrlImportCreateController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _urlImportRepository: UrlImportRepository,
-    private _urlImportPageCacheRepository: UrlImportPageCacheRepository,
-    private _transactionRunner: TransactionRunner,
-    private _pageFetcher: IPageFetcher,
+    private _repo: {
+      sourceRepository: SourceRepository
+      transactionRunner: TransactionRunner
+      urlImportPageCacheRepository: UrlImportPageCacheRepository
+      urlImportRepository: UrlImportRepository
+    },
+    private _deps: { pageFetcher: IPageFetcher },
   ) {}
 
   /**
@@ -23,12 +25,7 @@ export class AdminUrlImportCreateController {
   public async execute(req: Request, res: Response) {
     const { url } = parseRequest(createUrlImportRequestSchema, req.body)
 
-    const result = await service.urlImport.importUrl(url, new Date(), {
-      sourceRepository: this._sourceRepository,
-      transactionRunner: this._transactionRunner,
-      urlImportPageCacheRepository: this._urlImportPageCacheRepository,
-      urlImportRepository: this._urlImportRepository,
-    }, { pageFetcher: this._pageFetcher })
+    const result = await service.urlImport.importUrl(url, new Date(), this._repo, this._deps)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -10,10 +10,12 @@ import * as service from "../../../service"
 
 export class AdminUrlImportPreviewController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _urlImportRepository: UrlImportRepository,
-    private _urlImportPageCacheRepository: UrlImportPageCacheRepository,
-    private _pageFetcher: IPageFetcher,
+    private _repo: {
+      sourceRepository: SourceRepository
+      urlImportPageCacheRepository: UrlImportPageCacheRepository
+      urlImportRepository: UrlImportRepository
+    },
+    private _deps: { pageFetcher: IPageFetcher },
   ) {}
 
   /**
@@ -22,11 +24,7 @@ export class AdminUrlImportPreviewController {
   public async execute(req: Request, res: Response) {
     const { url } = parseRequest(previewUrlImportRequestSchema, req.body)
 
-    const result = await service.urlImport.previewUrlImport(url, new Date(), {
-      sourceRepository: this._sourceRepository,
-      urlImportPageCacheRepository: this._urlImportPageCacheRepository,
-      urlImportRepository: this._urlImportRepository,
-    }, { pageFetcher: this._pageFetcher })
+    const result = await service.urlImport.previewUrlImport(url, new Date(), this._repo, this._deps)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

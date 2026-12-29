@@ -8,7 +8,7 @@ import { PassageRepository } from "../../../repository"
 import * as service from "../../../service"
 
 export class AdminPassageRestoreController {
-  constructor(private _passageRepository: PassageRepository) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * 却下した問題の却下を取り消し、戻した後の状態を返す。却下されていなければ 409 を返す
@@ -16,7 +16,7 @@ export class AdminPassageRestoreController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(restoreAdminPassagePathParamSchema, req.params)
 
-    const result = await service.adminPassage.restoreAdminPassage(id, { passageRepository: this._passageRepository })
+    const result = await service.adminPassage.restoreAdminPassage(id, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

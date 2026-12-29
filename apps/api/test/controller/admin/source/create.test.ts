@@ -18,7 +18,10 @@ const tagRepository = new DrizzleTagRepository(testDb)
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  source: { create: new AdminSourceCreateController(sourceRepository, tagRepository, { isWebsiteSourceAllowed: true }) },
+  source: { create: new AdminSourceCreateController(
+    { sourceRepository, tagRepository },
+    { sourceWritePolicy: { isWebsiteSourceAllowed: true } },
+  ) },
 }))
 attachUnhandledExceptionHandler(app)
 
@@ -28,7 +31,10 @@ attachUnhandledExceptionHandler(app)
 const productionApp = createTestApp()
 
 mountAdminApi(productionApp, adminRouter({
-  source: { create: new AdminSourceCreateController(sourceRepository, tagRepository, { isWebsiteSourceAllowed: false }) },
+  source: { create: new AdminSourceCreateController(
+    { sourceRepository, tagRepository },
+    { sourceWritePolicy: { isWebsiteSourceAllowed: false } },
+  ) },
 }))
 attachUnhandledExceptionHandler(productionApp)
 

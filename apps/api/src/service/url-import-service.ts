@@ -20,14 +20,6 @@ import type {
   UrlImportRepository,
 } from "../repository"
 
-type UrlImportRepo = {
-  sourceRepository: Pick<SourceRepository, "findAll">
-  urlImportPageCacheRepository: UrlImportPageCacheRepository
-  urlImportRepository: UrlImportRepository
-}
-
-type UrlImportDeps = { pageFetcher: IPageFetcher }
-
 /**
  * 塊ごとの「保存したときにどうなるか」
  */
@@ -133,7 +125,10 @@ const findSameContentPassage = (
 /**
  * URL のオリジンのサイトのソース（無効のソースも含む）。site_url はオリジンに正規化して unique なので 1 つだけ当たる
  */
-const findImportSource = async (url: string, repo: UrlImportRepo): Promise<Result<WebsiteSource>> => {
+const findImportSource = async (
+  url: string,
+  repo: { sourceRepository: Pick<SourceRepository, "findAll"> },
+): Promise<Result<WebsiteSource>> => {
   const origin = new URL(url).origin
   const sources = await repo.sourceRepository.findAll()
   const websiteSource = sources.find((source) => source.fetchType === "website" && source.siteUrl === origin)
@@ -167,7 +162,10 @@ const waitWithPageCacheTimeout = async <T>(promise: Promise<T>): Promise<{ kind:
 /**
  * 取得・抽出したページをキャッシュから読む。無い・読めない・時間切れなら null を返し、読めない・時間切れは warn に残す
  */
-const findCachedPage = async (key: UrlImportPageCacheKey, repo: UrlImportRepo): Promise<FetchedPage | null> => {
+const findCachedPage = async (
+  key: UrlImportPageCacheKey,
+  repo: { urlImportPageCacheRepository: UrlImportPageCacheRepository },
+): Promise<FetchedPage | null> => {
   /**
    * キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
    */
@@ -185,7 +183,11 @@ const findCachedPage = async (key: UrlImportPageCacheKey, repo: UrlImportRepo): 
 /**
  * 取得・抽出したページをキャッシュに置く。書けない・時間切れなら warn に残して進み、throw しない
  */
-const cachePage = async (key: UrlImportPageCacheKey, page: FetchedPage, repo: UrlImportRepo): Promise<void> => {
+const cachePage = async (
+  key: UrlImportPageCacheKey,
+  page: FetchedPage,
+  repo: { urlImportPageCacheRepository: UrlImportPageCacheRepository },
+): Promise<void> => {
   try {
     const result = await waitWithPageCacheTimeout(repo.urlImportPageCacheRepository.save(key, page))
     if (result.kind === "timeout") logger.warn("url import page cache write timed out", { timeoutMs: PAGE_CACHE_TIMEOUT_MS })
@@ -212,17 +214,17 @@ const buildPageCacheUrl = (url: string): string => {
 const fetchImportPage = async (
   url: string,
   now: Date,
-  repo: UrlImportRepo,
-  deps: UrlImportDeps,
+  repo: { sourceRepository: Pick<SourceRepository, "findAll">; urlImportPageCacheRepository: UrlImportPageCacheRepository },
+  deps: { pageFetcher: IPageFetcher },
 ): Promise<Result<{ page: FetchedPage; source: WebsiteSource }>> => {
-  const source = await findImportSource(url, repo)
+  const source = await findImportSource(url, { sourceRepository: repo.sourceRepository })
   if (!source.ok) return source
   /**
    * 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
    * （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
    */
   const cacheKey: UrlImportPageCacheKey = { sourceId: source.value.id, sourceUpdatedAt: source.value.updatedAt, url: buildPageCacheUrl(url) }
-  const cachedPage = await findCachedPage(cacheKey, repo)
+  const cachedPage = await findCachedPage(cacheKey, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   if (cachedPage !== null) return ok({ page: cachedPage, source: source.value })
 
   const fetched = await deps.pageFetcher.fetchAndExtractPage({ now, source: source.value, url })
@@ -233,7 +235,7 @@ const fetchImportPage = async (
     logger.info("url could not be imported", { code: fetched.code, detail: fetched.detail, sourceId: source.value.id, url })
     return err(buildUrlImportError(fetched.code, fetched.detail))
   }
-  await cachePage(cacheKey, fetched.page, repo)
+  await cachePage(cacheKey, fetched.page, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   return ok({ page: fetched.page, source: source.value })
 }
 
@@ -243,10 +245,19 @@ const fetchImportPage = async (
 export const previewUrlImport = async (
   url: string,
   now: Date,
-  repo: UrlImportRepo,
-  deps: UrlImportDeps,
+  repo: {
+    sourceRepository: Pick<SourceRepository, "findAll">
+    urlImportPageCacheRepository: UrlImportPageCacheRepository
+    urlImportRepository: UrlImportRepository
+  },
+  deps: { pageFetcher: IPageFetcher },
 ): Promise<Result<UrlImportPreview>> => {
-  const fetched = await fetchImportPage(url, now, repo, deps)
+  const fetched = await fetchImportPage(
+    url,
+    now,
+    { sourceRepository: repo.sourceRepository, urlImportPageCacheRepository: repo.urlImportPageCacheRepository },
+    deps,
+  )
   if (!fetched.ok) return fetched
   const { page, source } = fetched.value
   const [documentPassages, sameContentPassages] = await Promise.all([
@@ -280,10 +291,20 @@ export const previewUrlImport = async (
 export const importUrl = async (
   url: string,
   now: Date,
-  repo: UrlImportRepo & { transactionRunner: TransactionRunner },
-  deps: UrlImportDeps,
+  repo: {
+    sourceRepository: Pick<SourceRepository, "findAll">
+    transactionRunner: TransactionRunner
+    urlImportPageCacheRepository: UrlImportPageCacheRepository
+    urlImportRepository: UrlImportRepository
+  },
+  deps: { pageFetcher: IPageFetcher },
 ): Promise<Result<UrlImportResult>> => {
-  const fetched = await fetchImportPage(url, now, repo, deps)
+  const fetched = await fetchImportPage(
+    url,
+    now,
+    { sourceRepository: repo.sourceRepository, urlImportPageCacheRepository: repo.urlImportPageCacheRepository },
+    deps,
+  )
   if (!fetched.ok) return fetched
   const { page, source } = fetched.value
 
