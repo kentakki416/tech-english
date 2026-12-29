@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { Button } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
@@ -140,9 +141,9 @@ export function FlashCard({
   const swipeRef = useCardSwipe<HTMLDivElement>({ isEnabled: isFlipped && leaving === null, onSwipe: answer })
 
   return (
-    <div className="mx-auto w-full max-w-[560px]">
+    <div className="w-full">
       <p aria-live="polite" className="sr-only">{isBackShown ? `意味：${card.short_meaning_ja}` : ""}</p>
-      <div className="relative">
+      <div className="relative mx-auto max-w-[560px]">
         <CardStackBehind count={remainingCount} />
         <div className="relative motion-safe:animate-card-rise">
           {/**
@@ -163,6 +164,10 @@ export function FlashCard({
               ref={cardRef}
               aria-roledescription="単語カード"
               className={`cursor-pointer rounded-xl ${FOCUS_RING_CLASS}`}
+              /**
+               * カードへは画面を動かさずにフォーカスを移す（preventScroll）ので、張り付いた答えの段にもカードを段の上へ送らせない
+               */
+              data-focus-without-scroll
               onClick={flip}
               role="group"
               tabIndex={-1}
@@ -171,7 +176,10 @@ export function FlashCard({
                 * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
                 */}
               <div key={flipCount} className={flipCount > 0 ? "motion-safe:animate-card-flip" : ""}>
-                <PaperSheet className="relative h-[440px] sm:h-[380px]" tone={isBackShown ? "back" : "front"}>
+                {/**
+                  * 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と裏の意味を、画面の下に張り付く答えの段より上に出す
+                  */}
+                <PaperSheet className="relative h-[440px] sm:h-[380px] [@media(max-height:500px)]:h-auto" tone={isBackShown ? "back" : "front"}>
                   {isBackShown
                     ? <PaperCardBack card={card} pronunciation={pronunciationControls} />
                     : <PaperCardFront card={card} pronunciation={pronunciationControls} />}
@@ -192,34 +200,40 @@ export function FlashCard({
         </div>
       </div>
 
-      <div className="mt-14 flex h-24 items-start justify-center gap-3">
-        {isFlipped ? (
-          <div className="text-center">
-            <div className="flex justify-center gap-3">
+      {/**
+        * 高さ 500px 以下（横向きのスマートフォンなど）は、カードの下に置くと答えの段が最初の画面に入らないので、画面の下端に張り付ける。
+        * 張り付いた段の地は、頁の左右の余白（px-4）の分だけ広げて画面の端まで敷き、後ろの束の端を覆う
+        */}
+      <BottomActionBar className="mt-14 [@media(max-height:500px)]:-mx-4 [@media(max-height:500px)]:mt-8 [@media(max-height:500px)]:px-4" placement="page-bottom" stickyBelow="short">
+        <div className="flex h-24 items-start justify-center gap-3 [@media(max-height:500px)]:h-auto">
+          {isFlipped ? (
+            <div className="text-center">
+              <div className="flex justify-center gap-3">
+                {/**
+                  * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
+                  */}
+                <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
+                  <Keycap isInButton>←</Keycap>まだ
+                </Button>
+                <Button className="min-w-36" onClick={() => answer("remembered")}>
+                  覚えた<Keycap isInButton>→</Keycap>
+                </Button>
+              </div>
               {/**
-                * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
+                * 読み上げでははじけず、上のボタンで答えるので隠す
                 */}
-              <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
-                <Keycap isInButton>←</Keycap>まだ
-              </Button>
-              <Button className="min-w-36" onClick={() => answer("remembered")}>
-                覚えた<Keycap isInButton>→</Keycap>
-              </Button>
+              <p aria-hidden className="mt-3 text-xs text-fg-faint [@media(max-height:500px)]:mt-1.5">カードを左右にはじいても答えられます。</p>
             </div>
-            {/**
-              * 読み上げでははじけず、上のボタンで答えるので隠す
-              */}
-            <p aria-hidden className="mt-3 text-xs text-fg-faint">カードを左右にはじいても答えられます。</p>
-          </div>
-        ) : (
-          <div className="text-center">
-            <Button className="min-w-44" variant="secondary" onClick={flip}>
-              めくる<Keycap isInButton>Space</Keycap>
-            </Button>
-            <p className="mt-3 text-xs text-fg-faint">意味を思い出してから、めくりましょう。</p>
-          </div>
-        )}
-      </div>
+          ) : (
+            <div className="text-center">
+              <Button className="min-w-44" variant="secondary" onClick={flip}>
+                めくる<Keycap isInButton>Space</Keycap>
+              </Button>
+              <p className="mt-3 text-xs text-fg-faint [@media(max-height:500px)]:mt-1.5">意味を思い出してから、めくりましょう。</p>
+            </div>
+          )}
+        </div>
+      </BottomActionBar>
     </div>
   )
 }

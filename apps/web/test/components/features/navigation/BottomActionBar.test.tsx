@@ -3,6 +3,10 @@ import { render, screen } from "@testing-library/react"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 
 describe("BottomActionBar", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   describe("正常系", () => {
     it("mount の後に、張り付いているかの最初の判定（data-resting）と、動きを付ける印（data-ready）を付ける", () => {
       render(
@@ -53,6 +57,56 @@ describe("BottomActionBar", () => {
       expect(bar?.className).toContain("max-lg:bottom-0")
       expect(bar?.className).not.toContain("max-sm:sticky")
       expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("lg:hidden")
+    })
+
+    it("stickyBelow=\"short\" の page-bottom は、高さ 500px 以下で張り付いて画面の下端に止まり、淡い地も高さ 500px を超えると消す", () => {
+      render(
+        <BottomActionBar placement="page-bottom" stickyBelow="short">
+          <button type="button">覚えた</button>
+        </BottomActionBar>,
+      )
+
+      /**
+       * jsdom はスタイルを計算しないので、張り付く高さと止まる位置を決めるクラスで確かめる
+       */
+      const bar = screen.getByRole("button", { name: "覚えた" }).parentElement
+      expect(bar?.className).toContain("[@media(max-height:500px)]:sticky")
+      expect(bar?.className).toContain("[@media(max-height:500px)]:bottom-0")
+      expect(bar?.className).not.toContain("max-sm:sticky")
+      expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("hidden [@media(max-height:500px)]:block")
+    })
+
+    it("張り付いている間に区画の裏の要素へフォーカスが移ると区画の上まで送り、data-focus-without-scroll を付けた要素では送らない", () => {
+      const scrollBy = vi.fn()
+      vi.stubGlobal("scrollBy", scrollBy)
+      vi.stubGlobal("innerHeight", 375)
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: () => undefined, matches: false, media: query, removeEventListener: () => undefined }))
+      render(
+        <div>
+          <button type="button">この文を聞く</button>
+          <div aria-label="単語カード" data-focus-without-scroll role="group" tabIndex={-1} />
+          <BottomActionBar placement="page-bottom" stickyBelow="short">
+            <button type="button">覚えた</button>
+          </BottomActionBar>
+        </div>,
+      )
+      /**
+       * jsdom は位置を計算しないので、667×375 の横向きで、画面の下端に張り付いた区画（279〜375px）の裏に下端がある 2 つの要素を作る
+       */
+      const bar = screen.getByRole("button", { name: "覚えた" }).parentElement as HTMLElement
+      bar.style.position = "sticky"
+      bar.style.bottom = "0px"
+      vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ height: 96, width: 667, x: 0, y: 279 }))
+      const soundButton = screen.getByRole("button", { name: "この文を聞く" })
+      const card = screen.getByRole("group", { name: "単語カード" })
+      vi.spyOn(soundButton, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ height: 26, width: 110, x: 100, y: 270 }))
+      vi.spyOn(card, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ height: 254, width: 560, x: 54, y: 64 }))
+
+      card.focus()
+      expect(scrollBy).not.toHaveBeenCalled()
+
+      soundButton.focus()
+      expect(scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 25 })
     })
   })
 

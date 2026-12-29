@@ -17,10 +17,13 @@ export default function VocabularySessionLoading() {
           <Skeleton className="size-7" radius="full" />
         </div>
       </div>
-      <main className="flex flex-1 flex-col justify-center px-4 py-8 sm:py-12">
+      <main className="flex flex-1 flex-col justify-center px-4 py-8 sm:py-12 [@media(max-height:500px)]:py-2">
         <div className="relative mx-auto w-full max-w-[560px]">
-          <Skeleton className="h-[440px] w-full sm:h-[380px]" radius="xl" />
-          <div className="mt-14 flex h-24 flex-col items-center">
+          {/**
+            * 高さ 500px 以下は、中身の高さに詰めたカード（横向きのスマートフォンで約 250px）に近づける
+            */}
+          <Skeleton className="h-[440px] w-full sm:h-[380px] [@media(max-height:500px)]:h-64" radius="xl" />
+          <div className="mt-14 flex h-24 flex-col items-center [@media(max-height:500px)]:mt-8">
             <Skeleton className="h-11 w-44" radius="control" />
             <Skeleton className="mt-3 h-4 w-60" />
           </div>
