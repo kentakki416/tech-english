@@ -1,7 +1,7 @@
 import type { AttemptQuestion } from "@repo/api-schema"
 
 /**
- * 次のまだの設問が今の設問より後ろ（forward）か前（backward）か。送るときに中身をずらす向きに使う
+ * 次のまだの設問が、今の設問より後ろ（forward）か前（backward）か
  */
 export type AdvanceDirection = "backward" | "forward"
 
@@ -14,6 +14,9 @@ export const findNextUnansweredQuestion = (
   answers: Record<number, number>,
   fromIndex: number,
 ): { direction: AdvanceDirection, index: number } | null => {
+  /**
+   * 添字の設問にまだ答えていないかを判定する
+   */
   const isUnanswered = (index: number) => answers[questions[index].id] === undefined
   const indexes = questions.map((_, index) => index)
   const forwardIndex = indexes.find(index => index > fromIndex && isUnanswered(index))

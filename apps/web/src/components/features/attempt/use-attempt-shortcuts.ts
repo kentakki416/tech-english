@@ -19,9 +19,6 @@ type AttemptShortcutOptions = {
   onCloseDialog: () => void
   onMoveQuestion: (delta: number) => void
   onOpenShortcuts: () => void
-  /**
-   * 提出する（まだの設問があるときは確認のダイアログを開く）
-   */
   onRequestSubmit: () => void
   onToggleAllTranslations: () => void
   /**

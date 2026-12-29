@@ -480,7 +480,7 @@ function SolvingSession({
   }
 
   /**
-   * 「提出する」と ⌘ + Enter で、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
+   * 提出を求められたときに、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
    */
   const requestSubmit = () => {
     if (answeredCount === questions.length) submitAttempt()
@@ -661,6 +661,9 @@ function SolvingSession({
             submitButton={<SubmitButton isBlock isNudged={isSubmitNudged} isSubmitting={isSubmitting} onSubmit={requestSubmit} />}
             tabs={<QuestionTabs answers={answers} currentIndex={currentIndex} questions={questions} onMove={moveQuestion} />}
             onToggle={() => {
+              /**
+               * 開き直したシートで、送った先の中身の動きとフォーカスの移動をもう一度起こさない
+               */
               clearAdvanceDirection()
               setIsSheetOpen(value => !value)
             }}

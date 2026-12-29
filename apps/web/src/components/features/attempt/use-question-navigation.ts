@@ -12,8 +12,8 @@ import { type AdvanceDirection, findNextUnansweredQuestion } from "./next-unansw
 const AUTO_ADVANCE_DELAY_MS = 450
 
 /**
- * 解答中の今の設問の添字を持ち、自分で移る操作（番号・前後のボタン・キー）と、答えた後に次のまだの設問へ送る動きを扱う。
- * 送る待ちは、選び直したとき・自分で移ったとき・isRunning が false になったとき（一時停止・期限切れ・提出中）と画面を離れるときに取り消す
+ * 解答中の今の設問の添字を持ち、自分で移る操作と、答えた後に次のまだの設問へ送る動きを扱う。
+ * 送る待ちは、選び直したとき・自分で移ったとき・isRunning が false になったときと、画面を離れるときに取り消す
  */
 export function useQuestionNavigation({
   initialIndex,
@@ -83,7 +83,7 @@ export function useQuestionNavigation({
   }, [cancelPendingAdvance, questions.length])
 
   /**
-   * 送ったときの向きを消し、送った先の中身の動きとフォーカスの移動をもう一度起こさないようにする
+   * 送ったときの向き（advanceDirection）を null に戻す
    */
   const clearAdvanceDirection = useCallback(() => setAdvanceDirection(null), [])
 

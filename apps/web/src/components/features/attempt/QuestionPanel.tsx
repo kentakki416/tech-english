@@ -43,9 +43,6 @@ export function QuestionPanel({
    */
   answers: Record<number, number>
   currentIndex: number
-  /**
-   * 次のまだの設問へ送って今の設問になったときの向き。番号や前後のボタンで移ったときは null
-   */
   enterDirection?: AdvanceDirection | null
   isNavigationVisible?: boolean
   questions: AttemptQuestion[]
@@ -59,8 +56,7 @@ export function QuestionPanel({
   const promptRef = useRef<HTMLHeadingElement>(null)
 
   /**
-   * 送ると押した選択肢が消えてフォーカスが失われるので、送った先の問いへ移す。
-   * 見えていない方の区画（1024px 未満の右の列・1024px 以上の下のシート）の問いは、フォーカスできないので移らない
+   * 送ると押した選択肢が消えてフォーカスが失われるので、送った先の問いへ移す
    */
   useEffect(() => {
     if (enterDirection !== null) promptRef.current?.focus()

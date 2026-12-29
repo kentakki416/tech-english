@@ -20,7 +20,7 @@ export function SubmitButton({
   return (
     <span className={`relative flex ${isNudged ? "motion-safe:animate-submit-hop" : ""}`}>
       {/**
-        * ボタンの box-shadow（厚みと床の影）は動かさず、後ろに重ねた層の不透明度で光を灯す
+        * 動かすのを不透明度だけにするため、光はボタンの box-shadow（厚みと床の影）に足さず、後ろに重ねた層に付ける
         */}
       {isNudged && <span aria-hidden className="pointer-events-none absolute inset-0 rounded-control shadow-glow-primary-sm motion-safe:animate-submit-glow" />}
       <Button isBlock={isBlock} isBusy={isSubmitting} size={size} onClick={onSubmit}>
