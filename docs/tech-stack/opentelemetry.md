@@ -13,6 +13,7 @@ api・worker・cron は [`@repo/otel`](../../packages/otel/README.md) で SDK �
   - [送れなくてもアプリは止まらない](#送れなくてもアプリは止まらない)
   - [終わるときは送り切ってから exit する](#終わるときは送り切ってから-exit-する)
   - [stdout のログに trace_id が付く](#stdout-のログに-trace_id-が付く)
+  - [BullMQ のジョブは積んだリクエストと同じトレースになる](#bullmq-のジョブは積んだリクエストと同じトレースになる)
   - [記録する分だけ CPU とメモリを使う](#記録する分だけ-cpu-とメモリを使う)
   - [ローカルで worker thread を足すとき](#ローカルで-worker-thread-を足すとき)
 - [関連ドキュメント](#関連ドキュメント)
@@ -21,9 +22,9 @@ api・worker・cron は [`@repo/otel`](../../packages/otel/README.md) で SDK �
 
 | signal | 何を |
 |---|---|
-| トレース | HTTP の受け・送り、Express のルート、Postgres・Redis の呼び出し |
+| トレース | HTTP の受け・送り、Express のルート、Postgres・Redis の呼び出し（SQL のバインド値と Redis のコマンドの引数は残さない）、BullMQ のジョブを積む・処理する（積んだリクエストと同じトレースにつなぐ） |
 | ログ | pino・winston のログのうち warn・error だけ。stdout には今までどおり全レベルを出す |
-| メトリクス | HTTP のリクエスト数と所要時間（ルートごと）、Postgres の接続とクエリの所要時間、Node のランタイム（イベントループの遅れ・ヒープ・GC） |
+| メトリクス | HTTP のリクエスト数と所要時間（ルートごと）、Postgres の接続とクエリの所要時間、Node のランタイム（イベントループの遅れ・ヒープ・GC）、BullMQ のジョブの数・処理時間（[下](#bullmq-のジョブは積んだリクエストと同じトレースになる)） |
 
 ```mermaid
 flowchart LR
@@ -82,6 +83,38 @@ exit の直前に出した warn・error のログ（cron の失敗など）も�
 
 SDK を起動しているときは、pino・winston が stdout に出すログに `trace_id`・`span_id` が付く。送り先のトレースから、同じリクエストのログを引ける。
 SDK を起動しない環境では付かないので、ログをリクエストごとにまとめるには、今までどおり `requestId` を使う。
+
+### BullMQ のジョブは積んだリクエストと同じトレースになる
+
+BullMQ の計装は SDK に登録するものではなく、Queue・Worker を作るときに渡すものなので、[`@repo/queue`](../../packages/queue/README.md) が bullmq-otel を渡している。SDK を起動していない環境では何も記録しない。
+
+```mermaid
+sequenceDiagram
+    participant A as api
+    participant R as Redis
+    participant W as worker
+    A->>A: HTTP のリクエストの span
+    A->>R: ジョブを積む（span「add」。トレースの文脈をジョブに入れる）
+    R->>W: ジョブを取り出す
+    W->>W: ジョブに入った文脈を親にして、処理の span「process」を作る
+    W->>W: 処理の中の DB・ClickHouse・GitHub の呼び出しは「process」の子になる
+```
+
+- **api のリクエストから worker の処理までが 1 本のトレースになる。** 積むときにトレースの文脈をジョブに入れ、worker はそれを親にして処理の span を作る。api が積む行動イベント（`track-event`）と admin の今すぐ収集（`collect-source`）のどちらもつながる
+- **失敗したジョブの処理の span は、状態を ERROR にしている。** BullMQ は span に例外を記録するだけで状態を変えないので、`@repo/queue` が ERROR にする。リトライされる失敗も ERROR になる
+- **deploy の入れ替わりの間も壊れない。** 計装の無い古い api が積んだジョブも、計装の無い古い worker が計装つきのジョブを処理するのも、そのまま動く。その間のトレースがつながらないだけ
+- worker は止まったジョブ（stalled）を探すたびに、queue ごとに 1 本のトレース（`moveStalledJobsToWait`）を作る。間隔は BullMQ の既定の 30 秒
+
+| メトリクス | 何を | 記録する側 |
+| --- | --- | --- |
+| `bullmq.jobs.added` | 積んだジョブの数 | 積む側（api） |
+| `bullmq.jobs.completed` | 完了したジョブの数 | worker |
+| `bullmq.jobs.failed` | 最終的に失敗したジョブの数。リトライに回る失敗は数えない | worker |
+| `bullmq.jobs.delayed`・`bullmq.jobs.retried` | リトライに回ったジョブの数。間隔を空けるリトライ（`@repo/queue` の既定はこちら）は `delayed`、すぐやり直すリトライは `retried` に数える | worker |
+| `bullmq.job.duration` | 1 回の処理にかかった時間（ms） | worker |
+| `bullmq.queue.jobs` | queue の状態（waiting・active・delayed・failed など）ごとのジョブの数。滞留に気付くため | worker（SDK を起動しているときだけ、worker が処理するすべての queue について 30 秒ごとに Redis に問い合わせる） |
+
+どのメトリクスにも、queue の名前（`bullmq.queue.name`）が付く。worker のタスクが複数あると、`bullmq.queue.jobs` は同じ queue の同じ値を台数分記録するので、送り先では max か最後の値を見る。
 
 ### 記録する分だけ CPU とメモリを使う
 

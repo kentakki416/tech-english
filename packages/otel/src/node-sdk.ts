@@ -31,6 +31,26 @@ const MIN_SEVERITY_BY_LOG_LEVEL = {
 } as const satisfies Record<TelemetryLogLevel, SeverityNumber>
 
 /**
+ * SDK に組み込むライブラリの計装を作る。Redis の span には、コマンドの引数を残さず名前だけを残す
+ */
+const createInstrumentations = () => [
+  new ExpressInstrumentation(),
+  new HttpInstrumentation(),
+  new IORedisInstrumentation({
+    /**
+     * 既定では EVALSHA などの引数を全部残し、BullMQ のジョブの中身と、失敗したジョブのエラーのメッセージ・stack が span に入る。
+     * 最初の引数（キー）だけを残す形にしないのは、ユーザー名を使わない AUTH では、最初の引数がパスワードになるため
+     */
+    dbStatementSerializer: (cmdName) => cmdName,
+  }),
+  new PgInstrumentation(),
+  new PinoInstrumentation(),
+  new RuntimeNodeInstrumentation(),
+  new UndiciInstrumentation(),
+  new WinstonInstrumentation(),
+]
+
+/**
  * トレース・メトリクス・ログを OTLP（http/protobuf）で `OTEL_EXPORTER_OTLP_ENDPOINT` に送る NodeSDK を作る（起動はしない）。
  * ログは exportLogLevel 以上だけを送る
  */
@@ -47,16 +67,7 @@ export const createNodeSdk = (options: Pick<StartTelemetryOptions, "exportLogLev
   })
 
   return new NodeSDK({
-    instrumentations: [
-      new ExpressInstrumentation(),
-      new HttpInstrumentation(),
-      new IORedisInstrumentation(),
-      new PgInstrumentation(),
-      new PinoInstrumentation(),
-      new RuntimeNodeInstrumentation(),
-      new UndiciInstrumentation(),
-      new WinstonInstrumentation(),
-    ],
+    instrumentations: createInstrumentations(),
     logRecordProcessors: [
       new SeverityFilterLogRecordProcessor(MIN_SEVERITY_BY_LOG_LEVEL[options.exportLogLevel], logBatchProcessor),
     ],
@@ -76,3 +87,5 @@ export const createNodeSdk = (options: Pick<StartTelemetryOptions, "exportLogLev
     serviceName: options.serviceName,
   })
 }
+
+export const forTesting = { createInstrumentations }

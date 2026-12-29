@@ -2,11 +2,11 @@ import type { DataWarehouse } from "@repo/data-warehouse"
 import type { DrizzleClient } from "@repo/db"
 import { logger } from "@repo/logger"
 import { shutdownTelemetry } from "@repo/otel"
-import type { JobConsumer } from "@repo/queue"
+import type { JobConsumer, JobCountsRecorder } from "@repo/queue"
 import type { Redis } from "@repo/redis"
 
 /**
- * SIGTERM・SIGINT を受けたら、全 queue の consumer を閉じて（処理中のジョブの完了を待つ）データウェアハウス・DB・Redis を切断し、
+ * SIGTERM・SIGINT を受けたら、全 queue の consumer を閉じて（処理中のジョブの完了を待つ）ジョブの数の記録を止め、データウェアハウス・DB・Redis を切断し、
  * 溜めたトレース・ログ・メトリクスを送り切って exit 0 で終えるように登録する。閉じる・切断するのに失敗したら、送り切ってから exit 1
  */
 export const setupGracefulShutdown = (
@@ -14,12 +14,13 @@ export const setupGracefulShutdown = (
     consumers: JobConsumer[]
     dataWarehouse: DataWarehouse
     db: DrizzleClient
+    jobCountsRecorder: JobCountsRecorder | undefined
     redis: Redis
   },
 ): void => {
   let isShuttingDown = false
   /**
-   * consumer を閉じて接続を切り、溜めたトレース・ログ・メトリクスを送り切って exit する。シグナルを何度受けても 1 回しか動かない
+   * consumer を閉じ、ジョブの数の記録を止めて接続を切り、溜めたトレース・ログ・メトリクスを送り切って exit する。シグナルを何度受けても 1 回しか動かない
    */
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
     if (isShuttingDown) return
@@ -32,6 +33,7 @@ export const setupGracefulShutdown = (
        * BullMQ の stalled 検出で別の worker がもう一度実行する（ジョブが冪等なら問題ない）。
        */
       await Promise.all(deps.consumers.map(async (consumer) => consumer.close()))
+      await deps.jobCountsRecorder?.close()
       await Promise.all([
         deps.dataWarehouse.close(),
         deps.db.$disconnect(),

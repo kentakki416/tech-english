@@ -1,9 +1,11 @@
 import { createDataWarehouse } from "@repo/data-warehouse"
 import { createDrizzleClient } from "@repo/db"
 import { logger } from "@repo/logger"
-import { COLLECT_SOURCE_QUEUE_NAME, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
+import { isTelemetryStarted } from "@repo/otel"
+import { startJobCountsRecorder } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
+import { JOB_COUNTS_RECORD_INTERVAL_MS, QUEUE_NAMES } from "./const/queue"
 import { env } from "./env"
 import { DataWarehouseEventRepository } from "./repository/data-warehouse"
 import { DrizzleSourceCollectionRunRepository } from "./repository/drizzle"
@@ -14,7 +16,7 @@ import { startTrackEventWorker } from "./workers/track-event-worker"
 
 /**
  * DB・Redis・データウェアハウスにつなぎ、collect-source・track-event の queue の worker を起動して、
- * 終了のシグナルで閉じるように登録する
+ * OTel の SDK を起動していれば queue ごとのジョブの数の記録も始め、終了のシグナルで閉じるように登録する
  */
 const startWorkers = (): void => {
   const db = createDrizzleClient({
@@ -76,12 +78,19 @@ const startWorkers = (): void => {
     startTrackEventWorker({ eventRepository }, { redis }, { concurrency: env.WORKER_CONCURRENCY }),
   ]
 
-  setupGracefulShutdown({ consumers, dataWarehouse, db, redis })
+  /**
+   * SDK を起動していないと、記録しても捨てられ、Redis に問い合わせるだけになる
+   */
+  const jobCountsRecorder = isTelemetryStarted()
+    ? startJobCountsRecorder(redis, { intervalMs: JOB_COUNTS_RECORD_INTERVAL_MS, queueNames: QUEUE_NAMES })
+    : undefined
+
+  setupGracefulShutdown({ consumers, dataWarehouse, db, jobCountsRecorder, redis })
 
   logger.info("worker started", {
     concurrency: env.WORKER_CONCURRENCY,
     dataWarehouseType: env.DATA_WAREHOUSE_TYPE,
-    queues: [COLLECT_SOURCE_QUEUE_NAME, TRACK_EVENT_QUEUE_NAME],
+    queues: QUEUE_NAMES,
   })
 }
 

@@ -134,7 +134,7 @@ flowchart LR
 
 - api・worker・cron は `@repo/otel` で OTel の SDK を起動し、トレース・warn と error のログ・メトリクスを OTLP で `OTEL_EXPORTER_OTLP_ENDPOINT` に送る。endpoint が無い環境（今の dev・prd・min）では SDK を起動しない
 - 送り先（ClickStack・Datadog・New Relic など）は、アプリの外の Collector の設定で決める。アプリに持たせるのは同じホストの Collector の URL（`http://localhost:4318`）までで、送り先の URL・API キーは持たせない
-- ライブラリの計装は `@repo/otel` にまとめる。使うライブラリ（DB・メッセージングなど）を足したら、計装も `@repo/otel` に足す
+- ライブラリの計装は `@repo/otel` にまとめる。使うライブラリ（DB・メッセージングなど）を足したら、計装も `@repo/otel` に足す。BullMQ のように、SDK に登録するのではなくライブラリの options で渡す計装は、そのライブラリを包む package（`@repo/queue`）で渡す
 - 運用を調べるためのもの（遅い・落ちている・エラー）は OTel、業務の分析に使うもの（誰が何をしたか）は行動イベント（`@repo/events`）に記録する。OTel のデータは捨ててよいが、行動イベントは捨てない
 - stdout のログは今までどおり全レベルを出す。OTLP で送るログは warn 以上だけ
 - 採用理由と挙動は [`docs/tech-stack/opentelemetry.md`](docs/tech-stack/opentelemetry.md)

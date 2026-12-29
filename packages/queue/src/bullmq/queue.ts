@@ -1,3 +1,4 @@
+import { SpanStatusCode, trace } from "@opentelemetry/api"
 import { Queue, UnrecoverableError, Worker } from "bullmq"
 
 import { logger } from "@repo/logger"
@@ -8,14 +9,16 @@ import type {
   JobConsumer,
   JobQueue,
   StartWorkerOptions,
-} from "./types"
+} from "../types"
+
+import { createBullMQTelemetry } from "./telemetry"
 
 export class BullMQJobQueue<T> implements JobQueue<T> {
   private _queue: Queue<T>
 
   /**
    * queueName の BullMQ の Queue を作る（3 回まで間隔を指数的に空けてリトライし、完了・失敗したジョブは期限で消す）。
-   * Queue の error をログに出すリスナも登録する
+   * 積むジョブには、積んだときのトレースの文脈を入れる。Queue の error をログに出すリスナも登録する
    */
   constructor(redis: Redis, queueName: string) {
     this._queue = new Queue<T>(queueName, {
@@ -26,6 +29,7 @@ export class BullMQJobQueue<T> implements JobQueue<T> {
         removeOnComplete: { age: 3600, count: 1000 },
         removeOnFail: { age: 86400 },
       },
+      telemetry: createBullMQTelemetry(),
     })
     /**
      * BullMQ の Queue は EventEmitter で、Redis 接続障害時に `error` を emit する。
@@ -92,6 +96,7 @@ const isTerminalJobFailure = (params: {
 
 /**
  * queueName のジョブを processor で処理する BullMQ の Worker を起動し、止めるための JobConsumer を返す。
+ * ジョブを積んだときのトレースを親にして処理の span を作り、processor が throw したらその span をエラーにする。
  * Worker の error・ジョブの失敗（終局は error、リトライされるものは warn）・完了をログに出す。
  * 渡す Redis は `maxRetriesPerRequest: null` が必須（BullMQ の要件）
  */
@@ -102,15 +107,26 @@ export const startBullMQWorker = <T>(
   const worker = new Worker<T>(
     options.queueName,
     async (job) => {
-      await options.processor({
-        attemptsMade: job.attemptsMade,
-        data: job.data,
-        id: job.id ?? "",
-      })
+      try {
+        await options.processor({
+          attemptsMade: job.attemptsMade,
+          data: job.data,
+          id: job.id ?? "",
+        })
+      } catch (err) {
+        /**
+         * BullMQ は失敗したジョブの span に例外を記録するだけで、span の状態を ERROR にしない。
+         * ERROR でないと、送り先でエラーのトレースとして数えられず、状態でエラーのトレースを残す間引きでも捨てられる。
+         * エラーのメッセージは BullMQ が記録する例外に入っているので、状態には付けない
+         */
+        trace.getActiveSpan()?.setStatus({ code: SpanStatusCode.ERROR })
+        throw err
+      }
     },
     {
       concurrency: options.concurrency ?? 1,
       connection: redis,
+      telemetry: createBullMQTelemetry(),
     },
   )
 
