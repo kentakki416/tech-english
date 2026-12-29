@@ -227,13 +227,13 @@ const emitLandingSparks = (tile: HTMLElement) => {
 /**
  * 着いたマス（tile）とルミの層（lumiLayer）を startTime から一緒に沈めて戻し、ルミの足をマスの面に乗せたままにする。マスの床の影（after）は逆向きに動かして床に残す
  */
-const animateLandingSink = ({ lumiLayer, startTime, tile }: { lumiLayer: HTMLElement | null, startTime: CSSNumberish | null, tile: HTMLElement }) => {
+const animateLandingSink = ({ lumiLayer, startTime, tile }: { lumiLayer: HTMLElement, startTime: CSSNumberish | null, tile: HTMLElement }) => {
   const keyframes = buildTileLandingKeyframes()
   const timing: KeyframeAnimationOptions = { duration: TILE_LANDING_SINK_MS }
   startTogether([
     tile.animate(keyframes.sink, timing),
     tile.animate(keyframes.floorShadow, { ...timing, pseudoElement: "::after" }),
-    ...(lumiLayer ? [lumiLayer.animate(keyframes.sink, timing)] : []),
+    lumiLayer.animate(keyframes.sink, timing),
   ], startTime)
 }
 

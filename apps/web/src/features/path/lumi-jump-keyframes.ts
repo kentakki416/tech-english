@@ -57,9 +57,12 @@ const EASE_RISE = "cubic-bezier(0.2, 0.6, 0.35, 1)"
  */
 export const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
 
-const EASE_BACK = "cubic-bezier(0.34, 1.56, 0.64, 1)"
+/**
+ * globals.css の --ease-spring と同じ値（Web Animations の easing は var() を読めない）。着地で 4px 沈んだマスの戻りでも約 1px はねて見えるよう、ease-back（0.4px）でなくこちらを使う
+ */
+const EASE_SPRING = "cubic-bezier(0.34, 2, 0.64, 1)"
 
-export const TILE_LANDING_SINK_PX = 4
+const TILE_LANDING_SINK_PX = 4
 
 /**
  * 押したマスと同じく、80ms で沈んで 180ms で戻る
@@ -80,7 +83,7 @@ export const buildTileLandingKeyframes = (): { floorShadow: Keyframe[], sink: Ke
    */
   const buildDip = (direction: 1 | -1): Keyframe[] => [
     { easing: "ease-out", offset: 0, transform: "translateY(0px)" },
-    { easing: EASE_BACK, offset: TILE_LANDING_SINK_DOWN_MS / TILE_LANDING_SINK_MS, transform: `translateY(${direction * TILE_LANDING_SINK_PX}px)` },
+    { easing: EASE_SPRING, offset: TILE_LANDING_SINK_DOWN_MS / TILE_LANDING_SINK_MS, transform: `translateY(${direction * TILE_LANDING_SINK_PX}px)` },
     { offset: 1, transform: "translateY(0px)" },
   ]
   return { floorShadow: buildDip(-1), sink: buildDip(1) }
