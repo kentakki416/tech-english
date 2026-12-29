@@ -97,8 +97,19 @@ describe("QuestionPanel", () => {
       expect(screen.queryByText("エラーを記録する")).toBeNull()
     })
 
-    it("番号や前後のボタンで移ったとき（enterDirection が null）は、フォーカスを動かさない", () => {
-      renderPanel()
+    it("番号や前後のボタンで移ったとき（enterDirection が null）は、設問が替わってもフォーカスを動かさない", () => {
+      const nextQuestion: AttemptQuestion = { ...QUESTION, id: 12, prompt: "Which status code does the server return?" }
+      const props = {
+        answers: { 11: 2 },
+        questions: [QUESTION, nextQuestion],
+        translatedQuestionIds: new Set<number>(),
+        onChoose: vi.fn(),
+        onMove: vi.fn(),
+        onToggleTranslation: vi.fn(),
+      }
+      const { rerender } = render(<QuestionPanel {...props} currentIndex={0} />)
+
+      rerender(<QuestionPanel {...props} currentIndex={1} />)
 
       expect(document.activeElement).toBe(document.body)
     })
