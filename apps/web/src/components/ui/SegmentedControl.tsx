@@ -1,9 +1,27 @@
+import { defineClassNames } from "@/libs/class-names"
+
 import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
+import { TAB_KEYCAP_CLASS } from "./pressable-class-name"
 
 type SegmentedOption<T extends string> = {
   label: string
   value: T
 }
+
+/**
+ * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする。
+ * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 未満では左右の余白を詰める
+ */
+const OPTION_BASE_CLASS = defineClassNames(`relative h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] before:absolute before:inset-x-0 before:-inset-y-1.5 ${FOCUS_RING_CLASS}`)
+
+/**
+ * 分割ボタンはタブの仲間なので、選んだ項目は値を選ぶカードのように沈めず、今の項目のキーキャップで立てる。
+ * 選んでいない項目は溝の中の平らな文字にし、溝の高さが選んだ項目と同じになるよう、厚みの分の余白だけ取る
+ */
+const OPTION_STATE_CLASS = defineClassNames({
+  selected: TAB_KEYCAP_CLASS.current,
+  unselected: `${TAB_KEYCAP_CLASS.idle} mb-(--depth) cursor-pointer font-medium hover:bg-raised/60`,
+})
 
 /**
  * 2〜4 個の項目から 1 つを選ぶ切り替えのボタンの組。value の項目を選んだ見た目にし、項目を押すとその値を onChange に渡す
@@ -28,13 +46,7 @@ export function SegmentedControl<T extends string>({
         <button
           key={option.value}
           aria-pressed={option.value === value}
-          /**
-           * 選んだ項目は、地の色に加えて太字と下の厚みで示し、色だけで伝えない。
-           * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする
-           */
-          className={`relative h-8 cursor-pointer rounded-[9px] px-3.5 text-[13px] transition-[color,background-color] duration-[160ms] before:absolute before:inset-x-0 before:-inset-y-1.5 ${FOCUS_RING_CLASS} ${
-            option.value === value ? "bg-overlay font-bold text-fg shadow-[0_2px_0_var(--color-line-strong)]" : "font-medium text-fg-muted hover:text-fg"
-          }`}
+          className={`${OPTION_BASE_CLASS} ${OPTION_STATE_CLASS[option.value === value ? "selected" : "unselected"]}`}
           type="button"
           onClick={() => onChange(option.value)}
         >

@@ -1,4 +1,5 @@
-import { CONNECTOR_DONE_CLASS, CONNECTOR_TODO_CLASS } from "@/components/features/path/PathConnectors"
+import { PathConnectorGroove } from "@/components/features/path/PathConnectors"
+import { PathFloorGlow } from "@/components/features/path/PathFloorGlow"
 import { TILE_DEPTH_CLASS, TILE_SIZE_CLASS, TILE_STATE_CLASS } from "@/components/features/path/PathTile"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import { UNIT_BAND_CLASS, UNIT_BAND_RESTING_CLASS } from "@/components/features/path/PathUnitHeader"
@@ -33,7 +34,7 @@ type LandingBoardSampleProps = {
 }
 
 /**
- * ホームのボードの見本（文法の 1 章のユニットの帯・マス・点線・現在地のルミ・次の 1 マスのカード）を、押せない絵として出し、下に説明を添える。
+ * ホームのボードの見本（文法の 1 章のユニットの帯・マス・溝と点線・現在地のルミと足元の光の輪・次の 1 マスのカード）を、押せない絵として出し、下に説明を添える。
  * isBoardOnly なら、ユニットの帯と下の説明を出さない
  */
 export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSampleProps) {
@@ -59,9 +60,15 @@ export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSamplePr
           </div>
         )}
         <div className="relative mt-4" style={{ height: layout.height }}>
+          {/**
+            * 見本は画面の端まで届かず、光の輪が見本の端で切れた線が見えるので、端に向けて薄めて消す
+            */}
+          <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_right,transparent,#000_48px,#000_calc(100%-48px),transparent)]">
+            <PathFloorGlow left={layout.lumiStand.x} top={layout.lumiStand.y} />
+          </div>
           <svg className="pointer-events-none absolute inset-0 size-full overflow-visible">
             {layout.connectorPaths.map((d, index) => (
-              <path key={tiles[index].key} className={tiles[index].state === "completed" ? CONNECTOR_DONE_CLASS : CONNECTOR_TODO_CLASS} d={d} />
+              <PathConnectorGroove key={tiles[index].key} d={d} isLit={tiles[index].state === "completed"} />
             ))}
           </svg>
           {tiles.map((tile, index) => (

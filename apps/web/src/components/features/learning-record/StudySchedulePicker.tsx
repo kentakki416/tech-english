@@ -1,6 +1,7 @@
 import { STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "@repo/api-schema"
 
 import { WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS, HAS_FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { FACE_LIGHT_CLASS, PRESSABLE_CLASS, SELECTED_PRESSABLE_CLASS, WEEKDAY_GROUP_PRESSABLE_CLASS } from "@/components/ui/pressable-class-name"
 import {
   DAILY_MINUTES_FIELD_NAME,
   STUDY_DAILY_MINUTES_LABELS,
@@ -13,12 +14,26 @@ import {
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * 選んだ曜日は地を塗り、選んでいない曜日は枠だけにして、色だけで伝えない。
- * group に名前を付ける。名前の無い group-has-checked は、外側のどの `.group` の中のチェックにも反応するため
+ * 押すと沈むのは曜日の丸だけで、押せる範囲（label）は 1 マスのまま動かさない。
+ * 丸は 40px（640px 以上は 44px）を上限に、1 マスの幅より 4px 小さくし、320px の幅でも隣の丸と重ならないようにする。
+ * label の group に名前（weekday）を付けて使う。名前の無い group-* は、外側のどの `.group` にも反応するため
  */
-const WEEKDAY_CHIP_CLASS = defineClassNames(`grid size-10 place-items-center rounded-full border-2 border-line-strong bg-raised text-[15px] font-bold text-fg-muted shadow-[0_3px_0_var(--color-line-strong)] transition-[translate,box-shadow,background-color] duration-[80ms] group-hover/weekday:brightness-110 group-active/weekday:translate-y-[3px] group-active/weekday:shadow-none group-has-checked/weekday:border-select group-has-checked/weekday:bg-select group-has-checked/weekday:text-on-select group-has-checked/weekday:shadow-[0_3px_0_var(--color-select-deep)] motion-reduce:transition-none motion-reduce:group-active/weekday:translate-y-0 sm:size-11 ${WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS}`)
+const WEEKDAY_CHIP_BASE_CLASS = defineClassNames(`relative grid aspect-square w-[min(100%_-_4px,2.5rem)] place-items-center rounded-full border-2 text-[15px] font-bold [--depth:4px] [--wall:var(--color-line-strong)] sm:w-[min(100%_-_4px,2.75rem)] ${WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS}`)
 
-const MINUTES_CARD_CLASS = defineClassNames(`group/minutes relative mb-[3px] flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control border-2 border-line-strong bg-raised px-2 py-2.5 text-fg shadow-[0_3px_0_var(--color-line-strong)] transition-[translate,box-shadow,background-color] duration-[80ms] hover:brightness-110 active:translate-y-[3px] active:shadow-none has-checked:border-select has-checked:bg-select-wash has-checked:shadow-[0_3px_0_var(--color-select-deep)] motion-reduce:transition-none motion-reduce:active:translate-y-0 ${HAS_FOCUS_RING_CLASS}`)
+/**
+ * 選んだ曜日は藤色の地で沈めたまま、選んでいない曜日は立体のままにして、色だけで伝えない
+ */
+const WEEKDAY_CHIP_STATE_CLASS = defineClassNames({
+  checked: `${SELECTED_PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.bright} border-select bg-select text-on-select`,
+  unchecked: `${WEEKDAY_GROUP_PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} border-line-strong bg-raised text-fg-muted group-hover/weekday:brightness-110`,
+})
+
+const MINUTES_CARD_BASE_CLASS = defineClassNames(`group/minutes relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-control border-2 px-2 py-2.5 text-fg [--depth:4px] [--wall:var(--color-line-strong)] ${FACE_LIGHT_CLASS.dark} ${HAS_FOCUS_RING_CLASS}`)
+
+const MINUTES_CARD_STATE_CLASS = defineClassNames({
+  checked: `${SELECTED_PRESSABLE_CLASS} border-select bg-select-wash`,
+  unchecked: `${PRESSABLE_CLASS} border-line-strong bg-raised hover:brightness-110`,
+})
 
 /**
  * 学ぶ曜日を月〜日の 7 つのチェックボックスで選ばせる。選び直すと、月曜からの順に並べた曜日を onChange に渡す。
@@ -53,7 +68,7 @@ export function StudyWeekdayPicker({
               value={weekday}
               onChange={() => onChange(toggleStudyWeekday(value, weekday))}
             />
-            <span aria-hidden className={WEEKDAY_CHIP_CLASS}>{STUDY_WEEKDAY_LABELS[weekday]}</span>
+            <span aria-hidden className={`${WEEKDAY_CHIP_BASE_CLASS} ${WEEKDAY_CHIP_STATE_CLASS[value.includes(weekday) ? "checked" : "unchecked"]}`}>{STUDY_WEEKDAY_LABELS[weekday]}</span>
           </label>
         ))}
       </div>
@@ -80,7 +95,7 @@ export function StudyDailyMinutesPicker({
     <fieldset aria-labelledby={labelledBy} className="min-w-0">
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {STUDY_DAILY_MINUTES.map(minutes => (
-          <label key={minutes} className={MINUTES_CARD_CLASS}>
+          <label key={minutes} className={`${MINUTES_CARD_BASE_CLASS} ${MINUTES_CARD_STATE_CLASS[value === minutes ? "checked" : "unchecked"]}`}>
             <input
               aria-label={`${minutes} 分（${STUDY_DAILY_MINUTES_LABELS[minutes]}）`}
               checked={value === minutes}

@@ -57,6 +57,12 @@ describe("CheckoutConfirmationForm", () => {
       expect(terms.compareDocumentPosition(screen.getByRole("checkbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
+    it("申し込みが確定するボタンとして、Stripe の支払い画面のボタンの名前（体験ありでも「登録」）を出す", () => {
+      renderYearlyTrialForm()
+
+      expect(screen.getByText(/「登録」を押すと申し込みが確定します/)).toBeTruthy()
+    })
+
     it("同意は最初は外れていてボタンを押せず、キーボードで同意を入れると押せる", async () => {
       const user = userEvent.setup()
       renderYearlyTrialForm()
@@ -75,13 +81,13 @@ describe("CheckoutConfirmationForm", () => {
     it("分が変わると、体験の終わりをその分の時刻で出し直す", () => {
       vi.useFakeTimers({ now: new Date(OPENED_AT) })
       renderYearlyTrialForm()
-      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:32 に 7,800 円（税込）を請求します")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 15:32 に 7,800 円（税込）を請求します")
 
       act(() => {
         vi.advanceTimersByTime(50_000)
       })
 
-      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:33 に 7,800 円（税込）を請求します")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 15:33 に 7,800 円（税込）を請求します")
     })
 
     it("開いた時刻より端末の今の分が進んでいれば（戻るで古い頁を描き直したとき）、描いた後に今の分で出す", () => {
@@ -92,13 +98,13 @@ describe("CheckoutConfirmationForm", () => {
         vi.advanceTimersByTime(0)
       })
 
-      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:35 に 7,800 円（税込）を請求します")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 15:35 に 7,800 円（税込）を請求します")
 
       act(() => {
         vi.advanceTimersByTime(40_000)
       })
 
-      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:36 に 7,800 円（税込）を請求します")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 15:36 に 7,800 円（税込）を請求します")
     })
 
     it("押すと月額か年額と画面に出した体験の終わりを送り、結果を待つ間に続けて押しても 1 回だけ送る", async () => {
@@ -116,7 +122,7 @@ describe("CheckoutConfirmationForm", () => {
       const formData = startCheckoutAction.mock.calls[0]?.[1] as FormData
       expect(formData.get("agreement")).toBe("on")
       expect(formData.get("interval")).toBe("year")
-      expect(formData.get("quoted_trial_ends_at")).toBe("2027-01-08T05:32:10.000Z")
+      expect(formData.get("quoted_trial_ends_at")).toBe("2027-01-08T06:32:10.000Z")
     })
 
     it("作った申し込みの内容が違えば、表をその内容に直して同意を外し、入れ直して押すとその申し込みの URL へ移り、2 つ目の申し込みは作らない", async () => {

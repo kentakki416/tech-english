@@ -1,4 +1,4 @@
-import { CHECKOUT_BLOCK_ERROR_CODES, YEARLY_TRIAL_DAYS } from "@repo/domain"
+import { CHECKOUT_BLOCK_ERROR_CODES, CHECKOUT_SESSION_LIFETIME_MINUTES, YEARLY_TRIAL_DAYS } from "@repo/domain"
 
 import { createCheckoutSession } from "../../../src/service/billing-service"
 import { createMockStripeBillingClient } from "../../fixture/stripe-billing"
@@ -49,7 +49,7 @@ describe("createCheckoutSession", () => {
 
       const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
 
-      const trialEndsAt = new Date(FIXED_NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000)
+      const trialEndsAt = new Date(FIXED_NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000 + CHECKOUT_SESSION_LIFETIME_MINUTES * 60_000)
       expect(result).toEqual({ ok: true, value: { hasTrial: true, trialEndsAt, url: CHECKOUT_URL } })
       expect(repo.transactionRunner.run).toHaveBeenCalledWith(expect.any(Function), { lockTimeoutMs: 5_000 })
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
@@ -65,7 +65,7 @@ describe("createCheckoutSession", () => {
         cancelUrl: `${FRONTEND_URL}/settings/plan`,
         customerId: "cus_new",
         interval: "year",
-        submitMessage: expect.stringContaining("2026 年 10 月 18 日 00:30"),
+        submitMessage: expect.stringContaining("2026 年 10 月 18 日 01:30"),
         successUrl: `${FRONTEND_URL}/settings/plan/checkout/complete?interval=year&session_id={CHECKOUT_SESSION_ID}`,
         termsOfServiceMessage: expect.stringContaining(`${FRONTEND_URL}/legal/terms`),
         trialEndsAt,
@@ -80,7 +80,11 @@ describe("createCheckoutSession", () => {
       const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { hasTrial: false, trialEndsAt: null, url: CHECKOUT_URL } })
-      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ customerId: "cus_test", trialEndsAt: null }))
+      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
+        customerId: "cus_test",
+        submitMessage: expect.stringContaining("解約するまで 1 年ごとに自動で更新されます"),
+        trialEndsAt: null,
+      }))
     })
 
     it("月額は体験なしで、顧客があれば作らず、開いている Checkout を閉じてから Stripe の購読を見て Session を作る", async () => {
@@ -101,6 +105,7 @@ describe("createCheckoutSession", () => {
         .toBeLessThan(stripeBillingClient.listSubscriptions.mock.invocationCallOrder[0])
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
         interval: "month",
+        submitMessage: expect.stringContaining("解約するまで 1 か月ごとに自動で更新されます"),
         successUrl: `${FRONTEND_URL}/settings/plan/checkout/complete?interval=month&session_id={CHECKOUT_SESSION_ID}`,
         trialEndsAt: null,
       }))
