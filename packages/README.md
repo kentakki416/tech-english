@@ -28,4 +28,4 @@
 | redis・db | ライブラリの client をそのまま使い、差し替える前提の interface が無い。DB を替えるときは、app の repository の実装を足す。app がライブラリの client をそのまま使うので、その型も export する。db がクエリの演算子も export する理由は [Drizzle の文書](../docs/tech-stack/drizzle.md)の「接続」 |
 | logger | app のどのファイルからも、ほかの package の実装からも import して使うので、app の起動の処理で作って配れない。起動の処理より前に使われることもある |
 | errors・eslint-config・typescript-config | 作るものが無い |
-| package のコマンド（db・data-warehouse の migrate など） | app と同じく入口なので、入口で env を検証する。drizzle-kit・clickhouse-migrations の CLI などの子プロセスは設定を env から読むので、親の env を引き継ぐ |
+| package のコマンド（db・data-warehouse の migrate など） | app と同じく入口なので、入口で env を検証する。drizzle-kit・clickhouse-migrations の CLI などの子プロセスは設定を env から読むので、設定にはコマンドの `env.ts` で検証した値を渡し、ほかは親の env を引き継ぐ |
