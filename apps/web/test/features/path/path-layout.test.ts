@@ -1,6 +1,7 @@
 import {
   buildConnectorPath,
   buildNextCardTrackMargin,
+  buildLumiStandLeft,
   buildTileLeft,
   buildTileX,
   calculateStepRevealTarget,
@@ -74,6 +75,14 @@ describe("buildTileLeft / buildTileX", () => {
 
     it("疑似要素の中でも同じ値になるよう、50% の代わりに 50cqw を使う", () => {
       expect(buildTileX(40)).toBe("calc(50cqw + 40 * min(1px, (100cqw - 100px) / 260))")
+    })
+  })
+})
+
+describe("buildLumiStandLeft", () => {
+  describe("正常系", () => {
+    it("マスの横の位置の式に、マスの中心から足までの横の差を px で足す", () => {
+      expect(buildLumiStandLeft(-30, 6)).toBe(`calc(${buildTileLeft(-30)} + 6px)`)
     })
   })
 })

@@ -5,6 +5,7 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, use
 import { FireflyCageMarkSymbol } from "@/components/features/path/FireflyCage"
 import { calculatePathLumiJumpRise } from "@/components/features/path/jump-animation"
 import { PathConnectors } from "@/components/features/path/PathConnectors"
+import { PathFloorGlow } from "@/components/features/path/PathFloorGlow"
 import { PathLockedTileCard } from "@/components/features/path/PathLockedTileCard"
 import { PathLumi } from "@/components/features/path/PathLumi"
 import { PathNextCard } from "@/components/features/path/PathNextCard"
@@ -30,6 +31,7 @@ import {
   resolveTileIcon,
 } from "@/features/path/path-labels"
 import {
+  buildLumiStandLeft,
   buildTileLeft,
   calculateCardBottomInset,
   calculateScrollTarget,
@@ -90,7 +92,7 @@ type PathBoardProps = {
 }
 
 /**
- * 学習パスのボード（ユニットごとのマス・つなぎの点線・報酬の籠・ルミ・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
+ * 学習パスのボード（ユニットごとのマス・つなぎの溝と点線・報酬の籠・ルミと足元の光の輪・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
  * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし（取り残しを埋めたマスはルミを動かさずにその場で塗り）、
  * まだ届いていないマスを押すと、その理由を 2.5 秒出す。
  * 鍵のマスを押すと、閉じるまで Pro の案内のカードを出す
@@ -276,6 +278,15 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   "marginBottom": cardTileIndex >= 0 ? buildNextCardTrackMargin(lastTileIndex - cardTileIndex) : undefined,
                 } as CSSProperties}
               >
+                {/**
+                  * 光の輪はつなぎとマスより先に置き、その下の床に描く
+                  */}
+                {unit.tiles.map((tile, tileIndex) => {
+                  if (tile.key !== lumiTileKey) return null
+                  const offset = resolveTileOffset(tileIndex, unitIndex)
+                  const stand = resolveLumiStand({ isReward: tileIndex === lastTileIndex, offset })
+                  return <PathFloorGlow key={tile.key} left={buildLumiStandLeft(offset, stand.x)} top={calculateTileTop(tileIndex) + stand.y} />
+                })}
                 {boardWidth !== null && (
                   <PathConnectors boardWidth={boardWidth} completedTileKeys={display.completedTileKeys} tiles={unit.tiles} unitIndex={unitIndex} />
                 )}

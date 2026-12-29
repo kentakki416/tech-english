@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react"
 
 import { playJumpStep } from "@/components/features/path/jump-animation"
-import { buildTileLandingKeyframes, LUMI_LANDING_MS, TILE_LANDING_SINK_MS } from "@/features/path/lumi-jump-keyframes"
+import { buildTileLandingKeyframes, LUMI_JUMP_MS, LUMI_LANDING_MS, TILE_LANDING_SINK_MS } from "@/features/path/lumi-jump-keyframes"
 
 type AnimateCall = {
-  animation: { startTime: CSSNumberish | null }
+  animation: { cancel: ReturnType<typeof vi.fn>, startTime: CSSNumberish | null }
   keyframes: Keyframe[]
   options: KeyframeAnimationOptions
   target: Element
@@ -42,15 +42,16 @@ describe("playJumpStep", () => {
   })
 
   /**
-   * 跳ぶ元のマス（from）と着くマス（to）とルミの部品だけを持つボードを描き、ボードと着くマスとルミの層を返す
+   * 跳ぶ元のマス（from）と着くマス（to）と床の光の輪とルミの部品だけを持つボードを描き、ボードと着くマスと光の輪とルミの層と動かす箱を返す
    */
   const renderBoard = () => {
     render(
       <div data-testid="board">
+        <span data-lumi-part="glow" data-testid="glow" />
         <button data-tile-key="from" type="button" />
         <button data-tile-key="to" type="button" />
         <div data-lumi-part="layer" data-testid="lumi-layer">
-          <div data-lumi-part="mover">
+          <div data-lumi-part="mover" data-testid="mover">
             <span data-lumi-part="shadow" />
             <div data-lumi-part="hop">
               <div data-lumi-part="squash">
@@ -62,7 +63,7 @@ describe("playJumpStep", () => {
       </div>,
     )
     const board = screen.getByTestId("board")
-    return { board, lumiLayer: screen.getByTestId("lumi-layer"), toTile: board.querySelector("[data-tile-key='to']") }
+    return { board, glow: screen.getByTestId("glow"), lumiLayer: screen.getByTestId("lumi-layer"), mover: screen.getByTestId("mover"), toTile: board.querySelector("[data-tile-key='to']") }
   }
 
   /**
@@ -93,7 +94,37 @@ describe("playJumpStep", () => {
     })
   })
 
+  describe("床の光の輪", () => {
+    it("ルミの動かす箱と同じ keyframes・時間・開始の時刻で次のマスへ滑らせ、跳ねる弧（hop）は付けない", async () => {
+      const { board, glow, mover } = renderBoard()
+
+      await playStep(board)
+
+      const moverCall = animateCalls.find(call => call.target === mover && call.options.duration === LUMI_JUMP_MS)
+      expect(animateCalls.filter(call => call.target === glow)).toEqual([
+        { animation: expect.objectContaining({ startTime: JUMP_START_TIME }), keyframes: moverCall?.keyframes, options: { duration: LUMI_JUMP_MS, fill: "forwards" }, target: glow },
+      ])
+    })
+
+    it("跳び終えたら、ルミの部品と一緒に光の輪の動きも外す", async () => {
+      const { board, glow } = renderBoard()
+
+      await playStep(board)
+
+      expect(animateCalls.find(call => call.target === glow)?.animation.cancel).toHaveBeenCalled()
+    })
+  })
+
   describe("異常系", () => {
+    it("床の光の輪が無くても、ルミは同じに跳ぶ", async () => {
+      const { board, glow, mover } = renderBoard()
+      glow.remove()
+
+      await playStep(board)
+
+      expect(animateCalls.filter(call => call.target === mover && call.options.duration === LUMI_JUMP_MS)).toHaveLength(1)
+    })
+
     it("演出を飛ばして跳ぶ時計が終わっているときは、着いたマスもルミの層も沈めない", async () => {
       const { board, lumiLayer, toTile } = renderBoard()
       playState = "finished"

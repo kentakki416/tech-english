@@ -1,7 +1,7 @@
 import { LUMI_SINK_WITH_TILE_CLASS } from "@/components/features/path/PathTile"
 import { LUMI_GROUND_RATIO, type LumiPose } from "@/components/ui/lumi-poses"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
-import { buildTileLeft, PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
+import { buildLumiStandLeft, PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
 
 const SQUASH_STYLE = { transformOrigin: `50% ${LUMI_GROUND_RATIO * 100}%` }
 
@@ -30,7 +30,7 @@ export function PathLumi({
     /**
      * 情報はマスの読み上げのラベルで伝えるので、飾りにする
      */
-    <div aria-hidden className={`pointer-events-none absolute z-10 ${LUMI_SINK_WITH_TILE_CLASS}`} data-lumi-part="layer" style={{ left: `calc(${buildTileLeft(offset)} + ${stand.x}px)`, top: top + stand.y }}>
+    <div aria-hidden className={`pointer-events-none absolute z-10 ${LUMI_SINK_WITH_TILE_CLASS}`} data-lumi-part="layer" style={{ left: buildLumiStandLeft(offset, stand.x), top: top + stand.y }}>
       {/**
         * ジャンプの演出が部品を別々に動かせるよう、箱を入れ子にする
         */}

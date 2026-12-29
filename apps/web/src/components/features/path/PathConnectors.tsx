@@ -7,9 +7,22 @@ import { defineClassNames } from "@/libs/class-names"
  */
 const CONNECTOR_BASE_CLASS = defineClassNames("fill-none [stroke-dasharray:0_13] [stroke-linecap:round]")
 
-export const CONNECTOR_DONE_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-primary stroke-7 drop-shadow-[0_0_4px_var(--color-primary)]`)
+const CONNECTOR_DONE_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-primary stroke-7`)
 
-export const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-line-strong stroke-5`)
+const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-line-strong stroke-5`)
+
+const GROOVE_BASE_CLASS = defineClassNames("fill-none [stroke-linecap:round] forced-colors:hidden")
+
+const GROOVE_EDGE_LIGHT_CLASS = defineClassNames(`${GROOVE_BASE_CLASS} stroke-[rgb(255_255_255/0.06)] stroke-14`)
+
+const GROOVE_CLASS = defineClassNames(`${GROOVE_BASE_CLASS} stroke-[rgb(0_0_0/0.42)] stroke-14`)
+
+const GROOVE_WALL_SHADOW_CLASS = defineClassNames(`${GROOVE_BASE_CLASS} stroke-[rgb(0_0_0/0.35)] stroke-8`)
+
+/**
+ * 済んだ区間の溝に満ちた光
+ */
+const GROOVE_LIGHT_CLASS = defineClassNames(`${GROOVE_BASE_CLASS} stroke-primary/30 stroke-12`)
 
 /**
  * 光る点線を手前から見せるマスク（pathLength を 1 にし、stroke-dashoffset を 1 から 0 にすると手前から現れる）。
@@ -23,7 +36,31 @@ const CONNECTOR_REVEAL_CLASS = defineClassNames("fill-none stroke-16 [stroke-lin
 const buildMaskId = (tileKey: string): string => `path-reveal-${tileKey.replace(/[^a-zA-Z0-9_-]/g, "-")}`
 
 /**
- * ユニットの中の隣り合うマスを結ぶ点線を描く。灰色の点線の上に光る点線を重ね、前のマスが完了なら光る点線を見せる
+ * つなぎの線（d）を、床に彫った溝と溝の中の灰色の点線で描き、isLit なら済んだ区間の光（溝に満ちた光と光る点線）を重ねる。
+ * litMask（url(#…)）を渡すと、済んだ区間の光はそのマスクで見せる範囲だけに出す
+ */
+export function PathConnectorGroove({ d, isLit, litMask }: { d: string, isLit: boolean, litMask?: string }) {
+  return (
+    <>
+      {/**
+        * 光は上から当たるので、溝の下の縁が光り、上の壁が陰になる（進みのバーの溝 ENGRAVED_CLASS と同じ向き）
+        */}
+      <path className={GROOVE_EDGE_LIGHT_CLASS} d={d} transform="translate(0 1.5)" />
+      <path className={GROOVE_CLASS} d={d} />
+      <path className={GROOVE_WALL_SHADOW_CLASS} d={d} transform="translate(0 -2)" />
+      <path className={CONNECTOR_TODO_CLASS} d={d} />
+      {isLit && (
+        <g mask={litMask}>
+          <path className={GROOVE_LIGHT_CLASS} d={d} />
+          <path className={CONNECTOR_DONE_CLASS} d={d} />
+        </g>
+      )}
+    </>
+  )
+}
+
+/**
+ * ユニットの中の隣り合うマスを結ぶ溝と点線を描く。済んだ区間の光は前のマスが完了なら見せる
  */
 export function PathConnectors({
   boardWidth,
@@ -60,8 +97,7 @@ export function PathConnectors({
                 strokeDashoffset={completedTileKeys.has(fromTileKey) ? 0 : 1}
               />
             </mask>
-            <path className={CONNECTOR_TODO_CLASS} d={d} />
-            <path className={CONNECTOR_DONE_CLASS} d={d} mask={`url(#${maskId})`} />
+            <PathConnectorGroove isLit d={d} litMask={`url(#${maskId})`} />
           </g>
         )
       })}

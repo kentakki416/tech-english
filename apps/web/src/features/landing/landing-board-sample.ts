@@ -72,6 +72,10 @@ export type LandingBoardLayout = {
    */
   lumi: TilePoint
   /**
+   * ルミが立つ点（足の位置）
+   */
+  lumiStand: TilePoint
+  /**
    * 現在地のマスの左に置く、次の 1 マスのカードの左上と幅
    */
   nextCard: TilePoint & { width: number }
@@ -80,7 +84,7 @@ export type LandingBoardLayout = {
 
 /**
  * ボードの見本の並びを、ホームのボードと同じずれ・間隔・点線の形で求める。マスの中心・点線の path・見本の高さ・終えたマスの数と、
- * 現在地のマスの番号・そこに立つルミの箱・その左に置く次の 1 マスのカードの位置を返す
+ * 現在地のマスの番号・そこに立つルミの足の位置と絵の箱・その左に置く次の 1 マスのカードの位置を返す
  */
 export const calculateLandingBoardLayout = (tiles: readonly LandingBoardSampleTile[]): LandingBoardLayout => {
   const swing = calculateSwing(LANDING_BOARD_WIDTH)
@@ -92,6 +96,7 @@ export const calculateLandingBoardLayout = (tiles: readonly LandingBoardSampleTi
   const currentIndex = Math.max(0, tiles.findIndex(tile => tile.state === "current"))
   const currentPoint = points[currentIndex]
   const stand = resolveLumiStand({ isReward: false, offset: offsets[currentIndex] })
+  const lumiStand = { x: currentPoint.x + stand.x, y: currentPoint.y + stand.y }
 
   return {
     completedTileCount: tiles.filter(tile => tile.state === "completed").length,
@@ -99,9 +104,10 @@ export const calculateLandingBoardLayout = (tiles: readonly LandingBoardSampleTi
     currentIndex,
     height: PADDING_TOP + (tiles.length - 1) * TILE_SPACING + PADDING_BOTTOM,
     lumi: {
-      x: currentPoint.x + stand.x - PATH_LUMI_SIZE / 2,
-      y: currentPoint.y + stand.y - PATH_LUMI_HEAD_HEIGHT,
+      x: lumiStand.x - PATH_LUMI_SIZE / 2,
+      y: lumiStand.y - PATH_LUMI_HEAD_HEIGHT,
     },
+    lumiStand,
     nextCard: {
       width: NEXT_CARD_WIDTH,
       x: currentPoint.x - TILE_HALF_WIDTH - NEXT_CARD_GAP - NEXT_CARD_WIDTH,
