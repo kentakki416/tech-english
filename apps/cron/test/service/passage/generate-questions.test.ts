@@ -66,7 +66,6 @@ const buildInput = (overrides: Partial<GenerateQuestionsInput> = {}): GenerateQu
   generationModel: GENERATION_MODEL,
   maxPassagesPerRun: 10,
   maxPendingDrafts: 50,
-  now: () => NOW,
   verificationModel: VERIFICATION_MODEL,
   ...overrides,
 })
@@ -125,6 +124,11 @@ const createFakeLlmClient = (generations: FakeResponse[], verification: FakeResp
 }
 
 /**
+ * generateQuestions の deps（LLM のクライアントと、既定は NOW を返す時計）を作る
+ */
+const createDeps = (llmClient: ReturnType<typeof createFakeLlmClient>, now: () => Date = () => NOW) => ({ llmClient, now })
+
+/**
  * 最初の saveDraft に渡された下書きの内容を返す
  */
 const readSavedDraft = (repo: ReturnType<typeof createFakeRepo>): DraftContent => {
@@ -152,7 +156,7 @@ describe("generateQuestions", () => {
         ],
       })
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result).toEqual({ draftCount: 1, failedCount: 0, rejectedCount: 0, retryLaterCount: 0, skippedReason: null })
       const [claim, content, savedAt] = repo.passageRepository.saveDraft.mock.calls[0]
@@ -185,7 +189,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([buildGeneratedOutput()])
 
-      await generateQuestions(buildInput(), repo, { llmClient })
+      await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       const [verificationRequest] = llmClient.listRequestsByModel(VERIFICATION_MODEL)
       for (const question of SHUFFLED_QUESTIONS) {
@@ -202,7 +206,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([buildGeneratedOutput()])
 
-      await generateQuestions(buildInput(), repo, { llmClient })
+      await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       const [generationRequest] = llmClient.listRequestsByModel(GENERATION_MODEL)
       expect(generationRequest.maxTokens).toBe(16000)
@@ -224,7 +228,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([buildGeneratedOutput()])
 
-      await generateQuestions(buildInput(), repo, { llmClient })
+      await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(info).toHaveBeenCalledWith("passage processed", expect.objectContaining({
         droppedGlossary: [{ blockIndex: 4, surface: "jitters" }],
@@ -238,7 +242,7 @@ describe("generateQuestions", () => {
     it("releaseStaleGenerating を now - 30 分で呼んでから claimNextCollected する", async () => {
       const repo = createFakeRepo({ claimed: [] })
 
-      await generateQuestions(buildInput(), repo, { llmClient: createFakeLlmClient([]) })
+      await generateQuestions(buildInput(), repo, createDeps(createFakeLlmClient([])))
 
       expect(repo.passageRepository.releaseStaleGenerating).toHaveBeenCalledWith(new Date("2026-10-13T02:30:00.000Z"))
       expect(repo.passageRepository.claimNextCollected).toHaveBeenCalledWith({ now: NOW, passageId: undefined })
@@ -265,7 +269,7 @@ describe("generateQuestions", () => {
       })
       const llmClient = createFakeLlmClient([buildGeneratedOutput(), buildGeneratedOutput()])
 
-      const result = await generateQuestions(buildInput({ now }), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient, now))
 
       expect(result.draftCount).toBe(2)
       expect(repo.passageRepository.claimNextCollected.mock.calls.map(([call]) => call.now)).toEqual([...claimedAt, claimedAt[1]])
@@ -283,7 +287,7 @@ describe("generateQuestions", () => {
     it("取れる行が無くなったら、上限に達していなくても終える", async () => {
       const repo = createFakeRepo({ claimed: [buildPassage(1)] })
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient: createFakeLlmClient([buildGeneratedOutput()]) })
+      const result = await generateQuestions(buildInput(), repo, createDeps(createFakeLlmClient([buildGeneratedOutput()])))
 
       expect(result.draftCount).toBe(1)
       expect(repo.passageRepository.claimNextCollected).toHaveBeenCalledTimes(2)
@@ -293,7 +297,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo({ draftCount: 50 })
       const llmClient = createFakeLlmClient([])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result).toEqual({ draftCount: 0, failedCount: 0, rejectedCount: 0, retryLaterCount: 0, skippedReason: "pending_drafts_limit" })
       expect(repo.passageRepository.countByStatus).toHaveBeenCalledWith("draft")
@@ -308,8 +312,8 @@ describe("generateQuestions", () => {
       const plenty = createFakeRepo({ claimed: passages, draftCount: 3 })
       const outputs = passages.map(() => buildGeneratedOutput())
 
-      const nearLimitResult = await generateQuestions(buildInput(), nearLimit, { llmClient: createFakeLlmClient(outputs) })
-      const plentyResult = await generateQuestions(buildInput({ maxPassagesPerRun: 4 }), plenty, { llmClient: createFakeLlmClient(outputs) })
+      const nearLimitResult = await generateQuestions(buildInput(), nearLimit, createDeps(createFakeLlmClient(outputs)))
+      const plentyResult = await generateQuestions(buildInput({ maxPassagesPerRun: 4 }), plenty, createDeps(createFakeLlmClient(outputs)))
 
       expect(nearLimit.passageRepository.claimNextCollected).toHaveBeenCalledTimes(1)
       expect(nearLimitResult.draftCount).toBe(1)
@@ -320,7 +324,7 @@ describe("generateQuestions", () => {
     it("passageId の指定時は下書きの上限を見ず、その 1 件だけを取る", async () => {
       const repo = createFakeRepo({ claimed: [buildPassage(42)], draftCount: 50 })
 
-      const result = await generateQuestions(buildInput({ passageId: 42 }), repo, { llmClient: createFakeLlmClient([buildGeneratedOutput()]) })
+      const result = await generateQuestions(buildInput({ passageId: 42 }), repo, createDeps(createFakeLlmClient([buildGeneratedOutput()])))
 
       expect(result.draftCount).toBe(1)
       expect(repo.passageRepository.countByStatus).not.toHaveBeenCalled()
@@ -333,7 +337,7 @@ describe("generateQuestions", () => {
       const invalid = buildGeneratedOutput({ questions: [buildQuestion(), buildQuestion()] })
       const llmClient = createFakeLlmClient([invalid, buildGeneratedOutput()])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.draftCount).toBe(1)
       const [first, second] = llmClient.listRequestsByModel(GENERATION_MODEL)
@@ -346,7 +350,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([new LlmInvalidJsonError("Unexpected end of JSON input"), buildGeneratedOutput()])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.draftCount).toBe(1)
       const [, second] = llmClient.listRequestsByModel(GENERATION_MODEL)
@@ -358,7 +362,7 @@ describe("generateQuestions", () => {
       const unsuitable = buildGeneratedOutput({ glossary: [], isSuitable: false, questions: [], translations: [], unsuitableReason: null })
       const llmClient = createFakeLlmClient([unsuitable])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.rejectedCount).toBe(1)
       expect(repo.passageRepository.markRejectedByLlm).toHaveBeenCalledWith(
@@ -374,7 +378,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const unsuitable = buildGeneratedOutput({ glossary: [], isSuitable: false, questions: [], translations: [], unsuitableReason: "目次だけ" })
 
-      await generateQuestions(buildInput(), repo, { llmClient: createFakeLlmClient([unsuitable]) })
+      await generateQuestions(buildInput(), repo, createDeps(createFakeLlmClient([unsuitable])))
 
       expect(repo.passageRepository.markRejectedByLlm.mock.calls[0][1].reason).toBe("目次だけ")
     })
@@ -386,7 +390,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo({ claimed: [buildPassage(1), buildPassage(2)], failureStatus: "collected" })
       const llmClient = createFakeLlmClient([new LlmOutputTruncatedError("max_tokens", 16000), buildGeneratedOutput()])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result).toEqual({ draftCount: 1, failedCount: 0, rejectedCount: 0, retryLaterCount: 1, skippedReason: null })
       expect(repo.passageRepository.recordGenerationFailure).toHaveBeenCalledWith(
@@ -416,7 +420,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo({ failureStatus: "failed" })
       const llmClient = createFakeLlmClient([new LlmOutputTruncatedError("max_tokens", 15998)])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.failedCount).toBe(1)
       expect(warn).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({ outcome: "failed", outputTokens: 15998 }))
@@ -428,7 +432,7 @@ describe("generateQuestions", () => {
       const invalid = buildGeneratedOutput({ questions: [buildQuestion(), buildQuestion()] })
       const llmClient = createFakeLlmClient([invalid, invalid])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result).toEqual({ draftCount: 0, failedCount: 0, rejectedCount: 0, retryLaterCount: 1, skippedReason: null })
       expect(repo.passageRepository.recordGenerationFailure).toHaveBeenCalledWith(
@@ -451,7 +455,7 @@ describe("generateQuestions", () => {
       const apiError = new InternalServerError(500, buildApiErrorBody("api_error"), "internal", API_ERROR_HEADERS)
       const llmClient = createFakeLlmClient([apiError, buildGeneratedOutput()])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result).toEqual({ draftCount: 1, failedCount: 1, rejectedCount: 0, retryLaterCount: 0, skippedReason: null })
       const [claim, failure] = repo.passageRepository.recordGenerationFailure.mock.calls[0]
@@ -471,7 +475,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([new LlmRefusalError("cyber")])
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.retryLaterCount).toBe(1)
       expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(1)
@@ -484,7 +488,7 @@ describe("generateQuestions", () => {
       const apiError = new InternalServerError(500, buildApiErrorBody("api_error"), "internal", API_ERROR_HEADERS)
       const llmClient = createFakeLlmClient([buildGeneratedOutput()], apiError)
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient })
+      const result = await generateQuestions(buildInput(), repo, createDeps(llmClient))
 
       expect(result.draftCount).toBe(1)
       const content = readSavedDraft(repo)
@@ -500,7 +504,7 @@ describe("generateQuestions", () => {
     ])("検証モデルの出力が使えなければ（%s）検証なしで保存する", async (_label, verification) => {
       const repo = createFakeRepo()
 
-      await generateQuestions(buildInput(), repo, { llmClient: createFakeLlmClient([buildGeneratedOutput()], verification) })
+      await generateQuestions(buildInput(), repo, createDeps(createFakeLlmClient([buildGeneratedOutput()], verification)))
 
       const content = readSavedDraft(repo)
       expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual([null, null, null])
@@ -512,7 +516,7 @@ describe("generateQuestions", () => {
       const fatalError = new AuthenticationError(401, buildApiErrorBody("authentication_error"), "invalid x-api-key", API_ERROR_HEADERS)
       const llmClient = createFakeLlmClient([fatalError, buildGeneratedOutput()])
 
-      await expect(generateQuestions(buildInput(), repo, { llmClient })).rejects.toBe(fatalError)
+      await expect(generateQuestions(buildInput(), repo, createDeps(llmClient))).rejects.toBe(fatalError)
 
       expect(repo.passageRepository.releaseClaim).toHaveBeenCalledWith({ generationStartedAt: STARTED_AT, id: 1 })
       expect(repo.passageRepository.recordGenerationFailure).not.toHaveBeenCalled()
@@ -525,7 +529,7 @@ describe("generateQuestions", () => {
       const fatalError = new NotFoundError(404, buildApiErrorBody("not_found_error"), "model not found", API_ERROR_HEADERS)
       const llmClient = createFakeLlmClient([buildGeneratedOutput()], fatalError)
 
-      await expect(generateQuestions(buildInput(), repo, { llmClient })).rejects.toBe(fatalError)
+      await expect(generateQuestions(buildInput(), repo, createDeps(llmClient))).rejects.toBe(fatalError)
 
       expect(readSavedDraft(repo).attentionReasons).toEqual(["検証モデルでの確認に失敗しました"])
       expect(repo.passageRepository.recordGenerationFailure).not.toHaveBeenCalled()
@@ -534,7 +538,7 @@ describe("generateQuestions", () => {
     it("claim が古く保存できなければ数えない", async () => {
       const repo = createFakeRepo({ isSaved: false })
 
-      const result = await generateQuestions(buildInput(), repo, { llmClient: createFakeLlmClient([buildGeneratedOutput()]) })
+      const result = await generateQuestions(buildInput(), repo, createDeps(createFakeLlmClient([buildGeneratedOutput()])))
 
       expect(result).toEqual({ draftCount: 0, failedCount: 0, rejectedCount: 0, retryLaterCount: 0, skippedReason: null })
     })
@@ -543,9 +547,9 @@ describe("generateQuestions", () => {
       const draft = createFakeRepo({ claimed: [], status: "draft" })
       const missing = createFakeRepo({ claimed: [], status: null })
 
-      await expect(generateQuestions(buildInput({ passageId: 42 }), draft, { llmClient: createFakeLlmClient([]) }))
+      await expect(generateQuestions(buildInput({ passageId: 42 }), draft, createDeps(createFakeLlmClient([]))))
         .rejects.toThrow("Passage is not collected: id=42, status=draft")
-      await expect(generateQuestions(buildInput({ passageId: 43 }), missing, { llmClient: createFakeLlmClient([]) }))
+      await expect(generateQuestions(buildInput({ passageId: 43 }), missing, createDeps(createFakeLlmClient([]))))
         .rejects.toThrow("Passage not found: id=43")
       expect(draft.passageRepository.findStatusById).toHaveBeenCalledWith(42)
     })
@@ -554,7 +558,7 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       repo.passageRepository.claimNextCollected.mockRejectedValueOnce(new Error("db connection failed"))
 
-      await expect(generateQuestions(buildInput(), repo, { llmClient: createFakeLlmClient([]) })).rejects.toThrow("db connection failed")
+      await expect(generateQuestions(buildInput(), repo, createDeps(createFakeLlmClient([])))).rejects.toThrow("db connection failed")
     })
   })
 })
