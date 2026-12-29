@@ -2,6 +2,7 @@ import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
 import type { JumpStep } from "@/features/path/jump-sequence"
 import {
   buildLumiJumpKeyframes,
+  buildTileLandingKeyframes,
   calculateJumpVector,
   calculateLumiJumpRise,
   EASE_OUT_SOFT,
@@ -9,6 +10,7 @@ import {
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
+  TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
 import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
@@ -32,8 +34,6 @@ const LIGHT_MS = 360
 const BURST_MS = 420
 
 const SPARK_MS = 480
-
-const TILE_BOUNCE_MS = 260
 
 const REDUCED_FADE_MS = 120
 
@@ -156,10 +156,9 @@ const cancelAnimations = (element: Element | null) => {
 }
 
 /**
- * 同じタスクで作ったアニメーションの startTime をそろえ、1 つの時計にする
+ * 同じタスクで作ったアニメーションの startTime を startTime（省くと今の時刻）にそろえ、1 つの時計にする
  */
-const startTogether = (animations: Animation[]) => {
-  const startTime = document.timeline.currentTime
+const startTogether = (animations: Animation[], startTime: CSSNumberish | null = document.timeline.currentTime) => {
   for (const animation of animations) animation.startTime = startTime
 }
 
@@ -223,6 +222,19 @@ const emitLandingSparks = (tile: HTMLElement) => {
       { duration: SPARK_MS, easing: EASE_OUT_SOFT },
     )).then(() => spark.remove())
   }
+}
+
+/**
+ * 着いたマス（tile）とルミの層（lumiLayer）を startTime から一緒に沈めて戻し、ルミの足をマスの面に乗せたままにする。マスの床の影（after）は逆向きに動かして床に残す
+ */
+const animateLandingSink = ({ lumiLayer, startTime, tile }: { lumiLayer: HTMLElement, startTime: CSSNumberish | null, tile: HTMLElement }) => {
+  const keyframes = buildTileLandingKeyframes()
+  const timing: KeyframeAnimationOptions = { duration: TILE_LANDING_SINK_MS }
+  startTogether([
+    tile.animate(keyframes.sink, timing),
+    tile.animate(keyframes.floorShadow, { ...timing, pseudoElement: "::after" }),
+    lumiLayer.animate(keyframes.sink, timing),
+  ], startTime)
 }
 
 /**
@@ -358,7 +370,7 @@ export const scrollWindowTo = async ({ isInstant, top }: { isInstant: boolean, t
 
 /**
  * ルミを step の元のマスから次のマスへ跳ばす 1 歩を動かし、踏み切り・着地・終わりで callbacks を呼ぶ。960ms の 1 つの時計で、ルミの部品と、160ms 遅れのマスの塗り・光の輪・点線を同時に動かし、
- * 着地では着いたマスから光の粒を飛ばして弾ませる。跳ぶ間はルミを縮めた帯より前に出す。部品が見つからなければ動かさずに callbacks だけを順に呼ぶ
+ * 着地では着いたマスから光の粒を飛ばし、着いたマスとルミを一緒に沈めて戻す。跳ぶ間はルミを縮めた帯より前に出す。部品が見つからなければ動かさずに callbacks だけを順に呼ぶ
  */
 export const playJumpStep = async ({
   board,
@@ -424,10 +436,15 @@ export const playJumpStep = async ({
   const landedTile = queryTile(board, step.toTileKey ?? step.fromTileKey)
   if (landedTile && moverAnimation.playState !== "finished") {
     emitLandingSparks(landedTile)
-    landedTile.animate(
-      [{ transform: "translateY(0)" }, { offset: 0.35, transform: "translateY(4px)" }, { transform: "translateY(0)" }],
-      { duration: TILE_BOUNCE_MS, easing: "ease-out" },
-    )
+    const jumpStartTime = moverAnimation.startTime
+    animateLandingSink({
+      lumiLayer: lumiParts.layer,
+      /**
+       * onLand でマスを描き直す間にコマが遅れても、ルミがつぶれ始める着地の時刻から沈める（今の時刻から始めると、遅れた分だけルミの後に沈む）
+       */
+      startTime: typeof jumpStartTime === "number" ? jumpStartTime + LUMI_LANDING_MS : document.timeline.currentTime,
+      tile: landedTile,
+    })
   }
 
   await waitForAnimation(moverAnimation)
