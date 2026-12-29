@@ -8,7 +8,7 @@ import { RescuePips } from "./RescuePips"
 export function RescueExplanation({ className = "", earnIntervalDays, id, max }: { className?: string, id?: string } & StreakRescueRule) {
   return (
     <div className={`text-xs leading-relaxed text-fg-muted ${className}`} id={id}>
-      <p>{describeRescueRule({ earnIntervalDays, max })}</p>
+      <p className="max-w-[40em]">{describeRescueRule({ earnIntervalDays, max })}</p>
       {/**
         * 印は読み上げないので、印の見方も読み上げない
         */}

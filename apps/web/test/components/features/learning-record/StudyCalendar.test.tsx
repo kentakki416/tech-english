@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 
 import type { GetUserCalendarResponse, GetUserHistoryResponse } from "@repo/api-schema"
 
@@ -67,6 +67,19 @@ const GRAMMAR_ONLY_HISTORY: GetUserHistoryResponse = {
   next_cursor: null,
 }
 
+/**
+ * 2026-10-26（月）〜 12-09（水）のカレンダー。11 月と 12 月の 1 日の列に月の見出しが付く。12-08 だけ読解を 1 問解いた
+ */
+const TWO_MONTH_CALENDAR: GetUserCalendarResponse = {
+  days: Array.from({ length: 45 }, (_, index) => {
+    const date = new Date(Date.UTC(2026, 9, 26 + index)).toISOString().slice(0, 10)
+    return date === "2026-12-08" ? buildDay(date, { attempt_count: 1, level: 2, study_seconds: 600 }) : buildDay(date)
+  }),
+  from: "2026-10-26",
+  to: "2026-12-09",
+  today: "2026-12-09",
+}
+
 describe("StudyCalendar", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -108,6 +121,33 @@ describe("StudyCalendar", () => {
 
       expect(screen.getByText("この日の学習はありません。")).toBeTruthy()
       expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it("最初は今月の表示で出す", () => {
+      render(<StudyCalendar initialCalendar={CALENDAR} />)
+
+      expect(screen.getByRole("button", { name: "今月" }).getAttribute("aria-pressed")).toBe("true")
+      expect(screen.getByRole("button", { name: "1 年" }).getAttribute("aria-pressed")).toBe("false")
+    })
+
+    it("1 年の表示では日のマスを押す部品にせず、表を要約の 1 文で読み上げる", () => {
+      render(<StudyCalendar initialCalendar={TWO_MONTH_CALENDAR} />)
+
+      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
+
+      expect(screen.getByRole("img", { name: "過去 1 年で 1 日学習" })).toBeTruthy()
+      expect(screen.queryByRole("button", { name: /12月8日/ })).toBeNull()
+    })
+
+    it("1 年の表示の月の見出しを押すと、その月を今月の表示で開き、その月の最初のマスへフォーカスを移す", () => {
+      render(<StudyCalendar initialCalendar={TWO_MONTH_CALENDAR} />)
+      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
+
+      fireEvent.click(screen.getByRole("button", { name: "11月を開く" }))
+
+      expect(screen.getByRole("button", { name: "今月" }).getAttribute("aria-pressed")).toBe("true")
+      expect(screen.getByText("11月")).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "11月1日（日）" }))
     })
   })
 })

@@ -43,7 +43,7 @@ function TagAccuracySection({ analytics }: { analytics: DetailedAnalytics }) {
               items={analytics.tag_accuracy.map(item => ({ accuracyPercent: item.accuracy_percent, key: String(item.tag_id), label: item.tag_name }))}
             />
           </div>
-          {weakestTagNote !== null && <p className="mt-3 text-xs text-fg-faint">{weakestTagNote}</p>}
+          {weakestTagNote !== null && <p className="mt-3 max-w-[40em] text-xs text-fg-faint">{weakestTagNote}</p>}
         </>
       )}
     </div>
@@ -72,7 +72,7 @@ function ReadingSpeedSection({ weeks }: { weeks: DetailedAnalytics["reading_spee
               </li>
             ))}
           </ol>
-          <p className="mt-1 text-[11px] text-fg-faint">1 本が 1 週。数字は 1 分あたりに読んだ語数（WPM）で、初めて解き、設問に全部答えた問題の語数を、設問を解く時間も含めた時間で割っています（1 分に 1000 語を超えるものは除きます）。</p>
+          <p className="mt-1 max-w-[40em] text-[11px] text-fg-faint">1 本が 1 週。数字は 1 分あたりに読んだ語数（WPM）で、初めて解き、設問に全部答えた問題の語数を、設問を解く時間も含めた時間で割っています（1 分に 1000 語を超えるものは除きます）。</p>
         </>
       ) : (
         <EmptyNote>初めての問題を解くと、週ごとの読む速さがここに並びます。</EmptyNote>
@@ -88,7 +88,7 @@ function ReadingSpeedSection({ weeks }: { weeks: DetailedAnalytics["reading_spee
 function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: MissedQuestionItem }) {
   const content = (
     <>
-      <span className="line-clamp-2 text-sm text-fg" lang="en">{item.prompt}</span>
+      <span className="line-clamp-2 max-w-[70ch] text-sm text-fg" lang="en">{item.prompt}</span>
       <span className="mt-1 block text-xs text-fg-muted">
         <span lang="en">{item.passage_title}</span>
         <InlineSeparator size="xs" />
@@ -132,7 +132,7 @@ function MissedQuestionsSection({ analytics, isLinked }: { analytics: DetailedAn
         <EmptyNote>間違えたままの設問はありません。解き直して正解した設問は、ここから外れます。</EmptyNote>
       ) : (
         <>
-          <p className="mt-1 text-xs text-fg-faint">最後に答えたときに間違えた設問です。押すと、結果の画面でその設問の解説を開きます。「もう一度解く」から解き直して正解すると、ここから外れます。</p>
+          <p className="mt-1 max-w-[40em] text-xs text-fg-faint">最後に答えたときに間違えた設問です。押すと、結果の画面でその設問の解説を開きます。「もう一度解く」から解き直して正解すると、ここから外れます。</p>
           <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-surface">
             {analytics.missed_questions.map(item => (
               <li key={`${item.attempt_id}-${item.question_id}`}>
@@ -140,7 +140,7 @@ function MissedQuestionsSection({ analytics, isLinked }: { analytics: DetailedAn
               </li>
             ))}
           </ul>
-          {shownNote !== null && <p className="mt-2 text-xs text-fg-faint">{shownNote}</p>}
+          {shownNote !== null && <p className="mt-2 max-w-[40em] text-xs text-fg-faint">{shownNote}</p>}
         </>
       )}
     </div>
@@ -152,8 +152,12 @@ function MissedQuestionsSection({ analytics, isLinked }: { analytics: DetailedAn
  */
 export function DetailedAnalyticsBody({ analytics, isLinked }: { analytics: DetailedAnalytics, isLinked: boolean }) {
   return (
-    <div className="space-y-8">
-      <div className="grid gap-8 md:grid-cols-2">
+    <div className="@container space-y-8">
+      {/**
+        * 2 列にするかは画面の幅ではなく区画の幅で決める。区画が 672px 未満で 2 列にすると、読む速さの棒が細くなって 3 桁の数字が隣と重なる
+        * （広いサイドバーと右の列が並ぶ 1024px など）
+        */}
+      <div className="grid gap-8 @2xl:grid-cols-2">
         <TagAccuracySection analytics={analytics} />
         <ReadingSpeedSection weeks={analytics.reading_speed_weeks} />
       </div>
