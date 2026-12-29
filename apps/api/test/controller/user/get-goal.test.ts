@@ -9,7 +9,7 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-app.use("/api/user", userRouter({ getGoal: new UserGetGoalController(new DrizzleUserGoalRepository(testDb)) }))
+app.use("/api/user", userRouter({ getGoal: new UserGetGoalController({ userGoalRepository: new DrizzleUserGoalRepository(testDb) }) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

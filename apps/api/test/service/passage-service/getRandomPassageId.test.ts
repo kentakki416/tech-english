@@ -1,9 +1,8 @@
 import { getRandomPassageId } from "../../../src/service/passage-service"
-import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
+import { createMockPassageRepository } from "../../fixture/passage-repository-mock"
 
 const passageRepository = createMockPassageRepository()
-const readingAttemptRepository = createMockReadingAttemptRepository()
-const repo = { passageRepository, readingAttemptRepository }
+const repo = { passageRepository }
 
 const FILTER = { difficulties: [2] as 2[], kind: "docs" as const, tags: ["react"] }
 

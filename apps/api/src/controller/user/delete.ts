@@ -13,11 +13,13 @@ import * as service from "../../service"
 
 export class UserDeleteController {
   constructor(
-    private _userRepository: UserRepository,
-    private _refreshTokenRepository: RefreshTokenRepository,
-    private _stripeCustomerRepository: StripeCustomerRepository,
-    private _transactionRunner: TransactionRunner,
-    private _stripeBillingClient: IStripeBillingClient | null,
+    private _repo: {
+      refreshTokenRepository: RefreshTokenRepository
+      stripeCustomerRepository: StripeCustomerRepository
+      transactionRunner: TransactionRunner
+      userRepository: UserRepository
+    },
+    private _deps: { stripeBillingClient: IStripeBillingClient | null },
   ) {}
 
   /**
@@ -32,19 +34,9 @@ export class UserDeleteController {
     const { refresh_token: refreshToken } = parseRequest(deleteUserRequestSchema, req.body)
 
     const result = await service.user.deleteUser(
-      req.userId!,
-      { refreshToken },
-      {
-        refreshTokenRepository: this._refreshTokenRepository,
-        stripeCustomerRepository: this._stripeCustomerRepository,
-        transactionRunner: this._transactionRunner,
-        userRepository: this._userRepository,
-      },
-      (token) => {
-        const payload = verifyRefreshToken(token)
-        return payload ? { jti: payload.jti, userId: payload.userId } : null
-      },
-      { stripeBillingClient: this._stripeBillingClient },
+      { refreshToken, userId: req.userId! },
+      this._repo,
+      { refreshVerifier: verifyRefreshToken, stripeBillingClient: this._deps.stripeBillingClient },
     )
 
     if (!result.ok) {

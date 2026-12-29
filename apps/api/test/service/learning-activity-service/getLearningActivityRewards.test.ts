@@ -66,7 +66,7 @@ describe("getLearningActivityRewards", () => {
       })
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-02", "2026-12-03", TODAY])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -102,7 +102,7 @@ describe("getLearningActivityRewards", () => {
         submittedAt: SUBMITTED_AT,
       })
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.xp).toEqual({
         breakdown: [
@@ -123,7 +123,7 @@ describe("getLearningActivityRewards", () => {
       })
       repo.learningRecordRepository.hasActivityBefore.mockResolvedValue(true)
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(false)
     })
@@ -137,7 +137,7 @@ describe("getLearningActivityRewards", () => {
         submittedAt: new Date("2026-12-03T02:00:00.000Z"),
       })
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(false)
       expect(repo.learningRecordRepository.hasActivityBefore).not.toHaveBeenCalled()
@@ -156,7 +156,7 @@ describe("getLearningActivityRewards", () => {
         submittedAt: new Date("2026-12-03T15:10:00.000Z"),
       })
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: new Date("2026-12-03T15:30:00.000Z") })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: new Date("2026-12-03T15:30:00.000Z") })
 
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(expected)
     })
@@ -171,7 +171,7 @@ describe("getLearningActivityRewards", () => {
         submittedAt: new Date("2026-12-03T15:10:00.000Z"),
       })
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: new Date("2026-12-03T15:30:00.000Z") })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: new Date("2026-12-03T15:30:00.000Z") })
 
       expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(true)
@@ -185,7 +185,7 @@ describe("getLearningActivityRewards", () => {
       })
       repo.learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
 
-      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: VOCABULARY_REVIEW, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -214,7 +214,7 @@ describe("getLearningActivityRewards", () => {
       repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(buildGrammarFacts(2))
       repo.learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
 
-      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: GRAMMAR_SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -241,7 +241,7 @@ describe("getLearningActivityRewards", () => {
       repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(buildGrammarFacts(null))
       repo.learningRecordRepository.hasActivityBefore.mockResolvedValue(true)
 
-      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: GRAMMAR_SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ ok: true, value: { streak: { isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } } })
       expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
@@ -252,7 +252,7 @@ describe("getLearningActivityRewards", () => {
       repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue(buildGrammarTestFacts({ correctCount: 7, isFirstSubmission: true, previousBestCorrectCount: null }))
       repo.learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
 
-      const result = await getLearningActivityRewards(USER.id, GRAMMAR_TEST_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: GRAMMAR_TEST_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -278,7 +278,7 @@ describe("getLearningActivityRewards", () => {
       const repo = setup()
       repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue(buildGrammarTestFacts({ correctCount: 7, isFirstSubmission: false, previousBestCorrectCount: 7 }))
 
-      const result = await getLearningActivityRewards(USER.id, GRAMMAR_TEST_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: GRAMMAR_TEST_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ ok: true, value: { xp: { breakdown: [], earned: 0 } } })
     })
@@ -291,7 +291,7 @@ describe("getLearningActivityRewards", () => {
     ])("文法の活動（%s）が見つからなければ NOT_FOUND（404）", async (_label, activity) => {
       const repo = setup()
 
-      const result = await getLearningActivityRewards(USER.id, activity, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
     })
@@ -300,7 +300,7 @@ describe("getLearningActivityRewards", () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-03", TODAY])
 
-      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: VOCABULARY_REVIEW, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -318,7 +318,7 @@ describe("getLearningActivityRewards", () => {
     it("提出済みの挑戦が見つからなければ NOT_FOUND（404）", async () => {
       const repo = setup()
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -331,7 +331,7 @@ describe("getLearningActivityRewards", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -346,7 +346,7 @@ describe("getLearningActivityRewards", () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })).rejects.toThrow()
+      await expect(getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })).rejects.toThrow()
     })
   })
 })
@@ -378,7 +378,7 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-01", "2026-12-02", TODAY])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ usedOn: "2026-12-03" })])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({
         ok: true,
@@ -392,7 +392,7 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS)
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY })])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({
         ok: true,
@@ -410,7 +410,7 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
         buildStreakRescue({ id: 2, earnedOn: TODAY }),
       ])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({
         ok: true,
@@ -423,7 +423,7 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-02", "2026-12-03", TODAY])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY, reason: "weekly_mission" })])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({
         ok: true,
@@ -436,7 +436,7 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS.slice(0, 6))
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-12-03" })])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({
         ok: true,
@@ -476,7 +476,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
         weekStart: WEEK_START,
       }))
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
       expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, WEEK_START, { fromPrimary: true })
@@ -491,7 +491,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
         weekStart: WEEK_START,
       }))
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: false })
     })
@@ -505,7 +505,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
         weekStart: "2026-11-23",
       }))
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
       expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, "2026-11-23", { fromPrimary: true })
@@ -522,7 +522,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
         weekStart: WEEK_START,
       }))
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toBeNull()
     })
@@ -537,7 +537,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
         weekStart: WEEK_START,
       }))
 
-      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: VOCABULARY_REVIEW, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toBeNull()
     })
@@ -549,7 +549,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
       const repo = setupReadingSubmission()
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(mission)
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toBeNull()
     })
@@ -557,7 +557,7 @@ describe("getLearningActivityRewards（週のミッション）", () => {
     it("保存されなかった単語帳の答えは null で、週のミッションの行を読まない", async () => {
       const repo = setup()
 
-      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: VOCABULARY_REVIEW, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toBeNull()
       expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
@@ -606,7 +606,7 @@ describe("getLearningActivityRewards（レベル）", () => {
       const repo = setupReadingSubmission()
       repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 5 }))
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       /**
        * 活動の前は 30 − 25 = 5 XP（Lv 1）、後は 30 XP（Lv 2）
@@ -621,7 +621,7 @@ describe("getLearningActivityRewards（レベル）", () => {
       repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ studyDate: TODAY, createdAt: SUBMITTED_AT })
       repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ vocabularyReviewCount: 20 }))
 
-      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: VOCABULARY_REVIEW, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.levelUp).toBe(2)
     })
@@ -635,7 +635,7 @@ describe("getLearningActivityRewards（レベル）", () => {
         { completedAt: SUBMITTED_AT, tileKey: "alpha.test" },
       ])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       /**
        * 累計は 25 + 15 + ユニット 20 = 60 XP（Lv 3）、活動の前は 35 XP（Lv 2）
@@ -649,7 +649,7 @@ describe("getLearningActivityRewards（レベル）", () => {
       const repo = setupReadingSubmission()
       repo.learningRecordRepository.countXpActivitiesUntil.mockResolvedValue(buildXpCountsUntil({ readingFirstSubmissions: THIS_READING_SUBMISSION, vocabularyReviewCount: 20 }))
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       /**
        * 活動の前は 20 XP、後は 45 XP で、どちらも Lv 2
@@ -666,7 +666,7 @@ describe("getLearningActivityRewards（レベル）", () => {
         { completedAt: LATER, tileKey: "alpha.test" },
       ])
 
-      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       /**
        * ユニットを入れないので累計は 40 XP（Lv 2）、活動の前は 15 XP（Lv 1）
@@ -678,7 +678,7 @@ describe("getLearningActivityRewards（レベル）", () => {
       const repo = setup()
       repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(buildGrammarFacts(null))
 
-      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: GRAMMAR_SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.levelUp).toBeNull()
       expect(repo.learningRecordRepository.countXpActivitiesUntil).not.toHaveBeenCalled()
@@ -687,7 +687,7 @@ describe("getLearningActivityRewards（レベル）", () => {
     it("保存されなかった単語帳の答えは、累計を数えずに null", async () => {
       const repo = setup()
 
-      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards({ activity: VOCABULARY_REVIEW, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.levelUp).toBeNull()
       expect(repo.learningRecordRepository.countXpActivitiesUntil).not.toHaveBeenCalled()

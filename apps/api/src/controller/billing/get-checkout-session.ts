@@ -11,7 +11,7 @@ import * as service from "../../service"
 
 export class BillingGetCheckoutSessionController {
   constructor(
-    private _stripeCustomerRepository: StripeCustomerRepository,
+    private _repo: { stripeCustomerRepository: StripeCustomerRepository },
     private _deps: { stripeBillingClient: IStripeBillingClient | null },
   ) {}
 
@@ -22,9 +22,8 @@ export class BillingGetCheckoutSessionController {
     const { id } = parseRequest(getCheckoutSessionPathParamSchema, req.params)
 
     const result = await service.billing.getCompletedCheckoutSession(
-      req.userId!,
-      id,
-      { stripeCustomerRepository: this._stripeCustomerRepository },
+      { sessionId: id, userId: req.userId! },
+      this._repo,
       this._deps,
     )
 

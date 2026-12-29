@@ -19,7 +19,7 @@ const app = createTestApp()
  * コントローラーを渡さないのでルートは無く、admin の認証を通れば Express の 404 になる
  */
 mountAdminApi(app, adminRouter({}))
-app.use("/api/user", userRouter({ get: new UserGetController(userRepository) }))
+app.use("/api/user", userRouter({ get: new UserGetController({ userRepository }) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

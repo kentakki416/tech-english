@@ -22,22 +22,6 @@ import { getVocabularySummary, type VocabularySummary } from "./vocabulary-servi
 
 const ADMIN_USER_PLAN_CHANGE_LIMIT = 10
 
-type AdminUserRepo = {
-  authAccountRepository: AuthAccountRepository
-  grammarContentRepository: GrammarContentRepository
-  grammarProgressRepository: GrammarProgressRepository
-  learningRecordRepository: LearningRecordRepository
-  streakRescueRepository: StreakRescueRepository
-  userGoalRepository: UserGoalRepository
-  userPlanChangeRepository: UserPlanChangeRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-  vocabularyRepository: VocabularyRepository
-  weeklyMissionRepository: WeeklyMissionRepository
-}
-
-type AdminUserLearningRecordRepo = { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository }
-
 export type AdminUserList = { items: AdminUserListItem[]; limit: number; page: number; total: number }
 
 export type AdminUserDetail = {
@@ -94,15 +78,48 @@ export const getAdminUserList = async (
  */
 export const getAdminUser = async (
   userId: number,
-  repo: AdminUserRepo,
+  repo: {
+    authAccountRepository: AuthAccountRepository
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
+    learningRecordRepository: LearningRecordRepository
+    streakRescueRepository: StreakRescueRepository
+    userGoalRepository: UserGoalRepository
+    userPlanChangeRepository: UserPlanChangeRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    vocabularyRepository: VocabularyRepository
+    weeklyMissionRepository: WeeklyMissionRepository
+  },
   deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<AdminUserDetail>> => {
-  const userResult = await findUserForAdmin(userId, repo)
+  const userResult = await findUserForAdmin(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
 
   const [statsResult, vocabularyResult, providers, studyDates, subscription, planChanges] = await Promise.all([
-    getUserStats(userId, repo, deps),
-    getVocabularySummary(userId, repo, deps),
+    getUserStats(
+      userId,
+      {
+        grammarContentRepository: repo.grammarContentRepository,
+        grammarProgressRepository: repo.grammarProgressRepository,
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userGoalRepository: repo.userGoalRepository,
+        userRepository: repo.userRepository,
+        userSubscriptionRepository: repo.userSubscriptionRepository,
+        weeklyMissionRepository: repo.weeklyMissionRepository,
+      },
+      deps,
+    ),
+    getVocabularySummary(
+      userId,
+      {
+        userRepository: repo.userRepository,
+        userSubscriptionRepository: repo.userSubscriptionRepository,
+        vocabularyRepository: repo.vocabularyRepository,
+      },
+      deps,
+    ),
     repo.authAccountRepository.findProvidersByUserId(userId),
     repo.learningRecordRepository.findStudyDates(userId),
     repo.userSubscriptionRepository.findByUserId(userId),
@@ -129,25 +146,23 @@ export const getAdminUser = async (
  * ユーザーの学習のカレンダー（from〜to の日ごとの学習量と予定した日か）を返す。ユーザーが居なければ 404
  */
 export const getAdminUserCalendar = async (
-  userId: number,
-  range: { from?: string; to?: string },
-  repo: AdminUserLearningRecordRepo & { userGoalRepository: UserGoalRepository },
+  input: { from?: string; to?: string; userId: number },
+  repo: { learningRecordRepository: LearningRecordRepository; userGoalRepository: UserGoalRepository; userRepository: UserRepository },
   deps: { now: Date },
 ): Promise<Result<UserCalendar>> => {
-  const userResult = await findUserForAdmin(userId, repo)
+  const userResult = await findUserForAdmin(input.userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
-  return convertMissingUserToNotFound(await getUserCalendar(userId, range, repo, deps))
+  return convertMissingUserToNotFound(await getUserCalendar(input, repo, deps))
 }
 
 /**
  * ユーザーの提出済みの挑戦を新しい順に cursor で区切って返す（date を渡すとその日の分だけ）。ユーザーが居なければ 404
  */
 export const getAdminUserAttempts = async (
-  userId: number,
-  query: { cursor?: number; date?: string; limit: number },
-  repo: AdminUserLearningRecordRepo,
+  input: { cursor?: number; date?: string; limit: number; userId: number },
+  repo: { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository },
 ): Promise<Result<UserAttempts>> => {
-  const userResult = await findUserForAdmin(userId, repo)
+  const userResult = await findUserForAdmin(input.userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
-  return convertMissingUserToNotFound(await getUserAttempts(userId, query, repo))
+  return convertMissingUserToNotFound(await getUserAttempts(input, repo))
 }

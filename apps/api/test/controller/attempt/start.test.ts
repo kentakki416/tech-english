@@ -27,7 +27,10 @@ const app = createTestApp()
 app.use(
   "/api/passage",
   passageRouter({
-    start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository, eventTracker, null),
+    start: new AttemptStartController(
+      { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+      { eventTracker, promoProUntil: null },
+    ),
   }),
 )
 attachUnhandledExceptionHandler(app)

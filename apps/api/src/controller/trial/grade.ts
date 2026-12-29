@@ -11,7 +11,7 @@ import * as service from "../../service"
 import { convertTrialGradingToResponse } from "./mapper"
 
 export class TrialGradeController {
-  constructor(private _passageRepository: PassageRepository) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * ログインせずに試した問題の回答を採点し、設問ごとの正誤・正解・解説を返す。回答は保存しない。
@@ -27,7 +27,7 @@ export class TrialGradeController {
         now: new Date(),
         passageId: id,
       },
-      { passageRepository: this._passageRepository },
+      this._repo,
     )
 
     if (!result.ok) {

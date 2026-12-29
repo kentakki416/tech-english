@@ -65,27 +65,33 @@ describe("recordWeeklyMission（同時に届いた 2 つの活動）", () => {
       const firstCanCommit = createGate()
 
       const first = transactionRunner.run(async (tx) => {
-        const recorded = await recordWeeklyMission(repo, {
-          activity: { clientReviewId: firstReview.clientReviewId, kind: "vocabulary_review" },
-          now: NOW,
-          promoProUntil: null,
-          today: TODAY,
-          tx,
-          userId: user.id,
-        })
+        const recorded = await recordWeeklyMission(
+          {
+            activity: { clientReviewId: firstReview.clientReviewId, kind: "vocabulary_review" },
+            now: NOW,
+            today: TODAY,
+            tx,
+            userId: user.id,
+          },
+          repo,
+          { promoProUntil: null },
+        )
         firstRecorded.open()
         await firstCanCommit.opened
         return recorded
       })
       await firstRecorded.opened
-      const second = transactionRunner.run(async (tx) => recordWeeklyMission(repo, {
-        activity: { clientReviewId: secondReview.clientReviewId, kind: "vocabulary_review" },
-        now: NOW,
-        promoProUntil: null,
-        today: TODAY,
-        tx,
-        userId: user.id,
-      }))
+      const second = transactionRunner.run(async (tx) => recordWeeklyMission(
+        {
+          activity: { clientReviewId: secondReview.clientReviewId, kind: "vocabulary_review" },
+          now: NOW,
+          today: TODAY,
+          tx,
+          userId: user.id,
+        },
+        repo,
+        { promoProUntil: null },
+      ))
       await new Promise((resolve) => setTimeout(resolve, WAIT_BEFORE_COMMIT_MS))
       firstCanCommit.open()
 

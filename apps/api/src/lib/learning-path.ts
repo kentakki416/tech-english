@@ -56,8 +56,8 @@ export const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinit
 /**
  * 文法のカタログを読み、学習パスのユニットを本の順で返す
  */
-export const listLearningPathUnits = async (grammarContentRepository: GrammarContentRepository): Promise<PathUnitDefinition[]> =>
-  buildLearningPathUnits(await grammarContentRepository.getCatalog())
+export const listLearningPathUnits = async (repo: { grammarContentRepository: GrammarContentRepository }): Promise<PathUnitDefinition[]> =>
+  buildLearningPathUnits(await repo.grammarContentRepository.getCatalog())
 
 /**
  * 学習パスの進み具合（ユニットごとのマスの状態・現在地のマス・全部埋まったか）を、ユニットと埋まったマスの記録から求める。

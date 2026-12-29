@@ -32,10 +32,7 @@ const convertPassageListItemToResponse = (item: PassageListItem): PassageListIte
 })
 
 export class PassageListController {
-  constructor(
-    private _passageRepository: PassageRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-  ) {}
+  constructor(private _repo: { passageRepository: PassageRepository; readingAttemptRepository: ReadingAttemptRepository }) {}
 
   /**
    * 公開中の問題の一覧を、難易度・タグ・未挑戦だけで絞り込み、並べ替えて cursor で区切って返す。絞り込んだ全体の件数と、公開中の問題に付いているタグも返す
@@ -53,7 +50,7 @@ export class PassageListController {
         unattemptedOnly: query.unattempted_only,
         userId: req.userId!,
       },
-      { passageRepository: this._passageRepository, readingAttemptRepository: this._readingAttemptRepository },
+      this._repo,
     )
 
     if (!result.ok) {

@@ -28,10 +28,12 @@ app.use(
   "/api/vocabulary",
   vocabularyRouter({
     summary: new VocabularySummaryController(
-      new DrizzleUserRepository(testDb),
-      new DrizzleVocabularyRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
-      null,
+      {
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+        vocabularyRepository: new DrizzleVocabularyRepository(testDb),
+      },
+      { promoProUntil: null },
     ),
   }),
 )

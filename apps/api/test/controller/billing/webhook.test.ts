@@ -37,7 +37,7 @@ const buildWebhookApp = (stripeBillingClient: IStripeBillingClient | null) => {
   app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }))
   app.use(express.json())
   app.use(authMiddleware)
-  mountStripeWebhook(app, new BillingWebhookController(repo, stripeBillingClient))
+  mountStripeWebhook(app, new BillingWebhookController(repo, { stripeBillingClient }))
   attachUnhandledExceptionHandler(app)
   return app
 }

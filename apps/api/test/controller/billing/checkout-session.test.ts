@@ -27,10 +27,12 @@ const buildCheckoutApp = (promoProUntil: Date | null, client: IStripeBillingClie
   const app = createTestApp()
   app.use("/api/billing", billingRouter({
     checkoutSession: new BillingCheckoutSessionController(
-      new DrizzleStripeCustomerRepository(testDb),
-      new DrizzleTransactionRunner(testDb),
-      new DrizzleUserRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
+      {
+        stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb),
+        transactionRunner: new DrizzleTransactionRunner(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
       { frontendUrl: FRONTEND_URL, promoProUntil, stripeBillingClient: client },
     ),
   }))

@@ -43,12 +43,13 @@ app.use(
   "/api/passage",
   passageRouter({
     start: new AttemptStartController(
-      passageRepository,
-      readingAttemptRepository,
-      userRepository,
-      new DrizzleUserSubscriptionRepository(testDb),
-      new NoopEventTracker(),
-      null,
+      {
+        passageRepository,
+        readingAttemptRepository,
+        userRepository,
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
+      { eventTracker: new NoopEventTracker(), promoProUntil: null },
     ),
   }),
 )
@@ -56,15 +57,17 @@ app.use(
   "/api/attempt",
   attemptRouter({
     detail: new AttemptDetailController(
-      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      streakRescueRepository,
-      userRepository,
-      new DrizzleWeeklyMissionRepository(testDb),
+      {
+        grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+        learningRecordRepository,
+        passageRepository,
+        readingAttemptRepository,
+        streakRescueRepository,
+        userRepository,
+        weeklyMissionRepository: new DrizzleWeeklyMissionRepository(testDb),
+      },
     ),
-    inProgress: new AttemptInProgressListController(readingAttemptRepository),
+    inProgress: new AttemptInProgressListController({ readingAttemptRepository }),
     submit: createAttemptSubmitController(),
   }),
 )

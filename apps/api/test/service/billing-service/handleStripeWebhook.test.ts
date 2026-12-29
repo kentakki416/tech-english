@@ -59,7 +59,7 @@ const setup = () => {
   const stripeBillingClient = createMockStripeBillingClient()
   stripeBillingClient.parseWebhookEvent.mockReturnValue(SUBSCRIPTION_EVENT)
   stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(PERIOD))
-  return { deps: { getNow: () => FIXED_NOW, stripeBillingClient }, repo, stripeBillingClient }
+  return { deps: { now: () => FIXED_NOW, stripeBillingClient }, repo, stripeBillingClient }
 }
 
 describe("handleStripeWebhook", () => {
@@ -242,9 +242,9 @@ describe("handleStripeWebhook", () => {
       stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(nextPeriod))
       const receivedAt = new Date(PERIOD.currentPeriodEnd.getTime() - 100)
       const syncedAt = new Date(PERIOD.currentPeriodEnd.getTime() + 1_000)
-      const getNow = vi.fn<() => Date>().mockReturnValueOnce(receivedAt).mockReturnValue(syncedAt)
+      const now = vi.fn<() => Date>().mockReturnValueOnce(receivedAt).mockReturnValue(syncedAt)
 
-      await handleStripeWebhook(INPUT, repo, { ...deps, getNow })
+      await handleStripeWebhook(INPUT, repo, { ...deps, now })
 
       expect(repo.stripeWebhookEventRepository.record).toHaveBeenCalledWith(expect.anything(), receivedAt, TX)
       expect(repo.userPlanChangeRepository.create).toHaveBeenCalledWith(expect.objectContaining({

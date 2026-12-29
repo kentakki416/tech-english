@@ -47,7 +47,7 @@ describe("createCheckoutSession", () => {
     it("顧客が無ければ作って覚え、初めての年額には体験（体験の日数の後に終わる）を付ける", async () => {
       const { deps, repo, stripeBillingClient } = setup()
 
-      const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "year", userId: USER.id }, repo, deps)
 
       const trialEndsAt = new Date(FIXED_NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000 + CHECKOUT_SESSION_LIFETIME_MINUTES * 60_000)
       expect(result).toEqual({ ok: true, value: { hasTrial: true, trialEndsAt, url: CHECKOUT_URL } })
@@ -77,7 +77,7 @@ describe("createCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.stripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ trialUsedAt: new Date("2026-09-01T00:00:00.000Z") }))
 
-      const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "year", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { hasTrial: false, trialEndsAt: null, url: CHECKOUT_URL } })
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
@@ -95,7 +95,7 @@ describe("createCheckoutSession", () => {
         { status: "incomplete_expired", trialStart: null },
       ])
 
-      const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { hasTrial: false, trialEndsAt: null, url: CHECKOUT_URL } })
       expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
@@ -116,7 +116,7 @@ describe("createCheckoutSession", () => {
       repo.stripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer())
       stripeBillingClient.listSubscriptions.mockResolvedValue([{ status: "canceled", trialStart: new Date("2026-10-01T00:00:00.000Z") }])
 
-      const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "year", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: { hasTrial: false, trialEndsAt: null, url: CHECKOUT_URL } })
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ trialEndsAt: null }))
@@ -126,7 +126,7 @@ describe("createCheckoutSession", () => {
       const { deps, repo } = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: FIXED_NOW }))
 
-      const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)
 
       expect(result.ok).toBe(true)
     })
@@ -136,7 +136,7 @@ describe("createCheckoutSession", () => {
     it("決済をつないでいなければ 503 で、何も読まない", async () => {
       const { deps, repo } = setup()
 
-      const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, { ...deps, stripeBillingClient: null })
+      const result = await createCheckoutSession({ interval: "month", userId: USER.id }, repo, { ...deps, stripeBillingClient: null })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 503, type: "SERVICE_UNAVAILABLE" }), ok: false })
       expect(repo.userRepository.findById).not.toHaveBeenCalled()
@@ -146,7 +146,7 @@ describe("createCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 401 }), ok: false })
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
@@ -155,7 +155,7 @@ describe("createCheckoutSession", () => {
     it("全員 Pro の期間の中なら 409（promo_period）で、Stripe を呼ばない", async () => {
       const { deps, repo, stripeBillingClient } = setup()
 
-      const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, { ...deps, promoProUntil: new Date(FIXED_NOW.getTime() + 1) })
+      const result = await createCheckoutSession({ interval: "year", userId: USER.id }, repo, { ...deps, promoProUntil: new Date(FIXED_NOW.getTime() + 1) })
 
       expect(result).toEqual({
         error: expect.objectContaining({ details: [expect.objectContaining({ code: CHECKOUT_BLOCK_ERROR_CODES.promoPeriod, path: [] })], statusCode: 409 }),
@@ -172,7 +172,7 @@ describe("createCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt }))
 
-      const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "year", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({
         error: expect.objectContaining({ details: [expect.objectContaining({ code: CHECKOUT_BLOCK_ERROR_CODES.manualPro, path: [] })], statusCode: 409 }),
@@ -186,7 +186,7 @@ describe("createCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ source: "stripe", status: "past_due", stripeSubscriptionId: "sub_1" }))
 
-      const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({
         error: expect.objectContaining({ details: [expect.objectContaining({ code: CHECKOUT_BLOCK_ERROR_CODES.subscriptionOngoing })], statusCode: 409 }),
@@ -202,7 +202,7 @@ describe("createCheckoutSession", () => {
         repo.stripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer())
         stripeBillingClient.listSubscriptions.mockResolvedValue([{ status: "canceled", trialStart: null }, { status, trialStart: null }])
 
-        const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
+        const result = await createCheckoutSession({ interval: "year", userId: USER.id }, repo, deps)
 
         expect(result).toEqual({
           error: expect.objectContaining({ details: [expect.objectContaining({ code: CHECKOUT_BLOCK_ERROR_CODES.subscriptionOngoing })], statusCode: 409 }),
@@ -218,7 +218,7 @@ describe("createCheckoutSession", () => {
       repo.stripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer())
       stripeBillingClient.expireOpenCheckoutSessions.mockRejectedValue(new Error("Stripe is unavailable"))
 
-      await expect(createCheckoutSession(USER.id, { interval: "month" }, repo, deps)).rejects.toThrow()
+      await expect(createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)).rejects.toThrow()
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
     })
 
@@ -227,7 +227,7 @@ describe("createCheckoutSession", () => {
       repo.stripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer())
       repo.userRepository.lockUser.mockResolvedValue(false)
 
-      const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
+      const result = await createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 401 }), ok: false })
       expect(stripeBillingClient.expireOpenCheckoutSessions).not.toHaveBeenCalled()
@@ -238,7 +238,7 @@ describe("createCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       stripeBillingClient.createCheckoutSessionUrl.mockRejectedValue(new Error("Stripe is unavailable"))
 
-      await expect(createCheckoutSession(USER.id, { interval: "month" }, repo, deps)).rejects.toThrow()
+      await expect(createCheckoutSession({ interval: "month", userId: USER.id }, repo, deps)).rejects.toThrow()
     })
   })
 })

@@ -30,14 +30,16 @@ app.use(
   "/api/user",
   userRouter({
     progress: new UserProgressController(
-      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: true }),
-      new DrizzleGrammarProgressRepository(testDb),
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzleUserGoalRepository(testDb),
-      new DrizzleUserRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
-      new DrizzleVocabularyRepository(testDb),
-      null,
+      {
+        grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: true }),
+        grammarProgressRepository: new DrizzleGrammarProgressRepository(testDb),
+        learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+        userGoalRepository: new DrizzleUserGoalRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+        vocabularyRepository: new DrizzleVocabularyRepository(testDb),
+      },
+      { promoProUntil: null },
     ),
   }),
 )

@@ -23,7 +23,7 @@ const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/passage", passageRouter({ list: new PassageListController(passageRepository, readingAttemptRepository) }))
+app.use("/api/passage", passageRouter({ list: new PassageListController({ passageRepository, readingAttemptRepository }) }))
 attachUnhandledExceptionHandler(app)
 
 /**

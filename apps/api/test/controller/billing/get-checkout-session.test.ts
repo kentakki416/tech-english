@@ -20,7 +20,10 @@ const stripeBillingClient = createMockStripeBillingClient()
 const buildGetCheckoutSessionApp = (client: IStripeBillingClient | null) => {
   const app = createTestApp()
   app.use("/api/billing", billingRouter({
-    getCheckoutSession: new BillingGetCheckoutSessionController(new DrizzleStripeCustomerRepository(testDb), { stripeBillingClient: client }),
+    getCheckoutSession: new BillingGetCheckoutSessionController(
+      { stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb) },
+      { stripeBillingClient: client },
+    ),
   }))
   attachUnhandledExceptionHandler(app)
   return app
