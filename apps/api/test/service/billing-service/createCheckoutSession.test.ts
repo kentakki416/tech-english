@@ -65,7 +65,7 @@ describe("createCheckoutSession", () => {
         cancelUrl: `${FRONTEND_URL}/settings/plan`,
         customerId: "cus_new",
         interval: "year",
-        submitMessage: expect.stringContaining("2026 年 10 月 18 日 00:30"),
+        submitMessage: expect.stringContaining("2026 年 10 月 18 日 01:30"),
         successUrl: `${FRONTEND_URL}/settings/plan/checkout/complete?interval=year&session_id={CHECKOUT_SESSION_ID}`,
         termsOfServiceMessage: expect.stringContaining(`${FRONTEND_URL}/legal/terms`),
         trialEndsAt,
