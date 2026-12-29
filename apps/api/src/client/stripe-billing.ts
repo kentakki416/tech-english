@@ -1,6 +1,6 @@
 import Stripe from "stripe"
 
-import { BILLING_INTERVALS, type BillingInterval, isSubscriptionStatus, type SubscriptionStatus } from "@repo/domain"
+import { BILLING_INTERVALS, type BillingInterval, CHECKOUT_SESSION_LIFETIME_MINUTES, isSubscriptionStatus, type SubscriptionStatus } from "@repo/domain"
 
 /**
  * Stripe の購読の、tech-english が使う項目。期間は購読の項目（1 つだけ）の今の請求の期間
@@ -100,11 +100,6 @@ export interface IStripeBillingClient {
    */
   retrieveSubscription(subscriptionId: string): Promise<StripeSubscriptionSnapshot>
 }
-
-/**
- * 申し込みの Checkout Session を開いておける分数。Stripe が受けるのは 30 分から 24 時間で、時計のずれで 30 分を割らないよう余裕を持たせる
- */
-const CHECKOUT_SESSION_LIFETIME_MINUTES = 60
 
 const SUBSCRIPTION_RETRIEVE_TIMEOUT_MS = 5_000
 
