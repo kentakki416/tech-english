@@ -1,4 +1,12 @@
-import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, PROMO_ENDING_NOTICE_DAYS, SUBSCRIPTION_RENEWAL_GRACE_DAYS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
+import {
+  CHECKOUT_SESSION_LIFETIME_MINUTES,
+  PAYMENT_FAILURE_GRACE_DAYS,
+  PLAN_LIMITS,
+  PLANS,
+  PROMO_ENDING_NOTICE_DAYS,
+  SUBSCRIPTION_RENEWAL_GRACE_DAYS,
+  YEARLY_TRIAL_DAYS,
+} from "../../src/const/plan"
 import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "../../src/const/vocabulary"
 import {
   calculateRemainingDailyNewPassages,
@@ -497,9 +505,9 @@ describe("shouldShowPromoEndingNotice", () => {
 
 describe("decideCheckoutTrialEndsAt", () => {
   describe("正常系", () => {
-    it("年額で体験をまだ使っていなければ、体験の日数の後に体験が終わる", () => {
+    it("年額で体験をまだ使っていなければ、体験の日数と Session を開いておける分数の後に体験が終わる", () => {
       expect(decideCheckoutTrialEndsAt({ interval: "year", now: NOW, trialUsedAt: null }))
-        .toEqual(new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000))
+        .toEqual(new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000 + CHECKOUT_SESSION_LIFETIME_MINUTES * 60_000))
     })
   })
 

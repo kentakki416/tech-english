@@ -14,11 +14,11 @@ import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from
 import { VocabularyLimitNotice } from "./VocabularyLimitNotice"
 
 /**
- * 単語帳の束の見た目を出し、一番上に card の表を縮めて載せる。card が無ければ「All done.」の紙を出し、isDimmed なら薄くする。読み上げからは外す
+ * 単語帳の束の見た目を出し、一番上に card の表を縮めて載せる。card が無ければ「All done.」の紙を出し、isDimmed なら薄くする。読み上げと押す操作からは外す
  */
 function DeckPreview({ card, isDimmed }: { card: VocabularyCard | undefined, isDimmed: boolean }) {
   return (
-    <div aria-hidden className={`relative mx-auto w-full max-w-[260px] pt-2 pb-7 sm:max-w-[320px] ${isDimmed ? "opacity-45 saturate-50" : ""}`}>
+    <div aria-hidden className={`pointer-events-none relative mx-auto w-full max-w-[260px] pt-2 pb-7 sm:max-w-[320px] ${isDimmed ? "opacity-45 saturate-50" : ""}`}>
       <div className="relative h-[164px] rotate-[-2deg] sm:h-[200px]">
         <CardStackBehind count={2} />
         <PaperSheet className="absolute inset-0">
@@ -82,7 +82,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
 
   return (
     <>
-      <section className="mt-8 grid items-center gap-8 overflow-hidden rounded-xl border border-line bg-surface px-6 py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,320px)] sm:px-8">
+      <section className="mt-8 grid items-center gap-8 overflow-hidden rounded-xl border border-line bg-surface px-6 py-7 md:grid-cols-[minmax(0,1fr)_minmax(0,320px)] md:px-8">
         <div>
           <h2 className="text-sm font-medium text-fg-muted">今日の分</h2>
           {todayCardCount > 0 ? (
