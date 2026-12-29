@@ -26,14 +26,13 @@ runTask("generate-audio", async ({ db }) => {
     {
       maxPassagesPerRun: env.AUDIO_MAX_PASSAGES_PER_RUN,
       monthlyCharacterLimit: env.AUDIO_MONTHLY_CHARACTER_LIMIT,
-      now: () => new Date(),
       voiceId,
     },
     {
       audioSynthesisUsageRepository: new DrizzleAudioSynthesisUsageRepository(db),
       passageAudioRepository: new DrizzlePassageAudioRepository(db),
     },
-    { audioStorage: createAudioStorage(), ttsClient },
+    { audioStorage: createAudioStorage(), now: () => new Date(), ttsClient },
   )
   logger.info("generate-audio completed", audioRunResult)
   if (audioRunResult.isMonthlyLimitReached) {

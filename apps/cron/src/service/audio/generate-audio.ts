@@ -35,7 +35,6 @@ export type GenerateAudioInput = {
    * 今月（UTC の暦月）に Polly で課金してよい文字数（AUDIO_MONTHLY_CHARACTER_LIMIT）
    */
   monthlyCharacterLimit: number
-  now: () => Date
   /**
    * passage_audios.voice_id と text_hash に入れる voice（buildAudioVoiceId の値。fake は `fake:<voice>`）。音声合成にもそのまま渡す（FakeTtsClient は voice を見ない）
    */
@@ -107,9 +106,9 @@ const planPassageAudio = (target: ClaimedAudioTarget, calculateTextHash: Calcula
 const generatePassageAudio = async (
   target: ClaimedAudioTarget,
   plan: Extract<AudioPlan, { kind: "generate" }>,
-  options: { now: () => Date; voiceId: string },
+  voiceId: string,
   repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository },
-  deps: { audioStorage: Storage; ttsClient: TtsClient },
+  deps: { audioStorage: Storage; now: () => Date; ttsClient: TtsClient },
 ): Promise<AudioClaimOutcome> => {
   /**
    * 課金された文字数を、この問題の分として audio_synthesis_usages に 1 行記録する。0 以下なら記録しない
@@ -119,7 +118,7 @@ const generatePassageAudio = async (
      * CHECK 制約（characters > 0）に合わせ、課金の無い応答（RequestCharacters が無い）は記録しない
      */
     if (characters <= 0) return
-    await repo.audioSynthesisUsageRepository.record({ characters, now: options.now(), target: { passageId: target.passageId } })
+    await repo.audioSynthesisUsageRepository.record({ characters, now: deps.now(), target: { passageId: target.passageId } })
   }
 
   try {
@@ -129,7 +128,7 @@ const generatePassageAudio = async (
       const speech = buildSpeechText(block.text)
       const audioParts: PassageAudioPart[] = []
       for (const [partIndex, speechPart] of splitSpeechText(speech.speechText, POLLY_MAX_BILLED_CHARACTERS).entries()) {
-        const synthesized = await deps.ttsClient.synthesize({ recordBilledCharacters, text: speechPart.text, voiceId: options.voiceId })
+        const synthesized = await deps.ttsClient.synthesize({ recordBilledCharacters, text: speechPart.text, voiceId })
         const durationMs = measureMp3DurationMs(synthesized.audio)
         const words = convertSpeechMarksToWordTimings({ durationMs, marks: synthesized.marks, part: speechPart, speech })
         const audioKey = buildAudioKey({
@@ -148,7 +147,7 @@ const generatePassageAudio = async (
       }
       manifestBlocks.push({ blockIndex: block.blockIndex, parts: audioParts })
     }
-    return { billedCharacters, kind: "ready", manifest: { blocks: manifestBlocks }, textHash: plan.textHash, voiceId: options.voiceId }
+    return { billedCharacters, kind: "ready", manifest: { blocks: manifestBlocks }, textHash: plan.textHash, voiceId }
   } catch (error) {
     if (isFatalAudioGenerationError(error)) throw error
     return { error: describeError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
@@ -237,8 +236,9 @@ const checkMonthlyLimit = async (
   plan: Extract<AudioPlan, { kind: "generate" }>,
   input: GenerateAudioInput,
   repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository },
+  deps: { now: () => Date },
 ): Promise<{ isOver: boolean; usedCharacters: number }> => {
-  const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(input.now()))
+  const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(deps.now()))
   return { isOver: usedCharacters + plan.estimatedCharacters > input.monthlyCharacterLimit, usedCharacters }
 }
 
@@ -269,7 +269,7 @@ const summarizeOutcome = (outcome: AudioClaimOutcome) => {
 export const generateAudio = async (
   input: GenerateAudioInput,
   repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository; passageAudioRepository: PassageAudioRepository },
-  deps: { audioStorage: Storage; ttsClient: TtsClient },
+  deps: { audioStorage: Storage; now: () => Date; ttsClient: TtsClient },
 ): Promise<GenerateAudioResult> => {
   const runResult: GenerateAudioResult = {
     failedCount: 0,
@@ -286,7 +286,7 @@ export const generateAudio = async (
  */
   const calculateTextHash: CalculateTextHash = (blocks) => calculateAudioTextHash({ blocks, voiceId: input.voiceId })
 
-  const now = input.now()
+  const now = deps.now()
   const staleBefore = new Date(now.getTime() - STALE_CLAIM_MINUTES * MILLIS_PER_MINUTE)
   const releasedCount = await repo.passageAudioRepository.releaseStaleGenerating(staleBefore)
   if (releasedCount > 0) logger.warn("stale generating audios were released", { releasedCount })
@@ -316,7 +316,12 @@ export const generateAudio = async (
     if (plan.kind === "unchanged") {
       outcome = { kind: "unchanged", textHash: plan.textHash }
     } else {
-      const monthlyUsage = await checkMonthlyLimit(plan, input, { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository })
+      const monthlyUsage = await checkMonthlyLimit(
+        plan,
+        input,
+        { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository },
+        { now: deps.now },
+      )
       if (monthlyUsage.isOver) {
         logger.error(
           "generate-audio stopped because the monthly Polly character limit would be exceeded (raise AUDIO_MONTHLY_CHARACTER_LIMIT to continue)",
@@ -339,7 +344,7 @@ export const generateAudio = async (
         outcome = await generatePassageAudio(
           target,
           plan,
-          { now: input.now, voiceId: input.voiceId },
+          input.voiceId,
           { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository },
           deps,
         )
@@ -353,7 +358,7 @@ export const generateAudio = async (
       }
     }
 
-    const claimResult = await repo.passageAudioRepository.completeClaim(target, outcome, { calculateTextHash, now: input.now() })
+    const claimResult = await repo.passageAudioRepository.completeClaim(target, outcome, { calculateTextHash, now: deps.now() })
     logger.info("passage audio processed", {
       claimedStatus: target.claimedStatus,
       passageId: target.passageId,

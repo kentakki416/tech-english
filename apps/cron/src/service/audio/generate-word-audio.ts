@@ -26,7 +26,6 @@ export type GenerateWordAudioInput = {
    * 今月（UTC の暦月）に Polly で課金してよい文字数（AUDIO_MONTHLY_CHARACTER_LIMIT。読み上げと合算）
    */
   monthlyCharacterLimit: number
-  now: () => Date
   /**
    * word_audios.voice_id と text_hash に入れる voice（buildAudioVoiceId の値。fake は `fake:<voice>`）。音声合成にもそのまま渡す
    */
@@ -60,11 +59,11 @@ export type GenerateWordAudioResult = {
  */
 const generateOneWordAudio = async (
   claim: ClaimedWordAudio,
-  options: { now: () => Date; voiceId: string },
+  voiceId: string,
   repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository },
-  deps: { audioStorage: Storage; ttsClient: TtsClient },
+  deps: { audioStorage: Storage; now: () => Date; ttsClient: TtsClient },
 ): Promise<WordAudioClaimOutcome> => {
-  const textHash = calculateWordTextHash({ lemma: claim.lemma, voiceId: options.voiceId })
+  const textHash = calculateWordTextHash({ lemma: claim.lemma, voiceId })
   const audioKey = buildWordAudioKey(textHash)
   /**
    * 課金された文字数を、この語の分として audio_synthesis_usages に 1 行記録する。0 以下なら記録しない
@@ -74,12 +73,12 @@ const generateOneWordAudio = async (
      * CHECK 制約（characters > 0）に合わせ、課金の無い応答は記録しない
      */
     if (characters <= 0) return
-    await repo.audioSynthesisUsageRepository.record({ characters, now: options.now(), target: { wordAudioId: claim.id } })
+    await repo.audioSynthesisUsageRepository.record({ characters, now: deps.now(), target: { wordAudioId: claim.id } })
   }
   try {
-    const synthesized = await deps.ttsClient.synthesizeAudio({ recordBilledCharacters, text: claim.lemma, voiceId: options.voiceId })
+    const synthesized = await deps.ttsClient.synthesizeAudio({ recordBilledCharacters, text: claim.lemma, voiceId })
     await deps.audioStorage.save(audioKey, synthesized.audio)
-    return { audioKey, billedCharacters: synthesized.billedCharacters, kind: "ready", textHash, voiceId: options.voiceId }
+    return { audioKey, billedCharacters: synthesized.billedCharacters, kind: "ready", textHash, voiceId }
   } catch (error) {
     if (isFatalAudioGenerationError(error)) throw error
     return { error: describeError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
@@ -127,7 +126,7 @@ const deletePreviousWordAudio = async (
 export const generateWordAudio = async (
   input: GenerateWordAudioInput,
   repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository; wordAudioRepository: WordAudioRepository },
-  deps: { audioStorage: Storage; ttsClient: TtsClient },
+  deps: { audioStorage: Storage; now: () => Date; ttsClient: TtsClient },
 ): Promise<GenerateWordAudioResult> => {
   const runResult: GenerateWordAudioResult = {
     failedCount: 0,
@@ -137,7 +136,7 @@ export const generateWordAudio = async (
     retryLaterCount: 0,
   }
 
-  const now = input.now()
+  const now = deps.now()
   const staleBefore = new Date(now.getTime() - STALE_CLAIM_MINUTES * MILLIS_PER_MINUTE)
   const releasedCount = await repo.wordAudioRepository.releaseStaleGenerating(staleBefore)
   if (releasedCount > 0) logger.warn("stale generating word audios were released", { releasedCount })
@@ -155,7 +154,7 @@ export const generateWordAudio = async (
     /**
      * Polly は文字数で課金するので、見出し語の文字数を見込みにする（SSML は使わない）
      */
-    const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(input.now()))
+    const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(deps.now()))
     if (usedCharacters + claim.lemma.length > input.monthlyCharacterLimit) {
       logger.error(
         "generate-word-audio stopped because the monthly Polly character limit would be exceeded (raise AUDIO_MONTHLY_CHARACTER_LIMIT to continue)",
@@ -174,7 +173,7 @@ export const generateWordAudio = async (
     try {
       outcome = await generateOneWordAudio(
         claim,
-        { now: input.now, voiceId: input.voiceId },
+        input.voiceId,
         { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository },
         deps,
       )
@@ -186,7 +185,7 @@ export const generateWordAudio = async (
       throw error
     }
 
-    const claimResult = await repo.wordAudioRepository.completeClaim(claim, outcome, input.now())
+    const claimResult = await repo.wordAudioRepository.completeClaim(claim, outcome, deps.now())
     if (claimResult !== "ready") {
       logger.info("word audio processed", {
         claimedStatus: claim.claimedStatus,
