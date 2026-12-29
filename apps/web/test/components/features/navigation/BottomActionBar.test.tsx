@@ -59,9 +59,9 @@ describe("BottomActionBar", () => {
       expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("lg:hidden")
     })
 
-    it("stickyBelow=\"short\" の page-bottom は、高さ 500px 以下で張り付いて画面の下端に止まり、淡い地も高さ 500px を超えると消す", () => {
+    it("stickyBelow=\"short-window\" の page-bottom は、高さ 500px 以下で張り付いて画面の下端に止まり、淡い地も高さ 500px を超えると消す", () => {
       render(
-        <BottomActionBar placement="page-bottom" stickyBelow="short">
+        <BottomActionBar placement="page-bottom" stickyBelow="short-window">
           <button type="button">覚えた</button>
         </BottomActionBar>,
       )
@@ -70,10 +70,10 @@ describe("BottomActionBar", () => {
        * jsdom はスタイルを計算しないので、張り付く高さと止まる位置を決めるクラスで確かめる
        */
       const bar = screen.getByRole("button", { name: "覚えた" }).parentElement
-      expect(bar?.className).toContain("[@media(max-height:500px)]:sticky")
-      expect(bar?.className).toContain("[@media(max-height:500px)]:bottom-0")
+      expect(bar?.className).toContain("short-window:sticky")
+      expect(bar?.className).toContain("short-window:bottom-0")
       expect(bar?.className).not.toContain("max-sm:sticky")
-      expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("hidden [@media(max-height:500px)]:block")
+      expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("hidden short-window:block")
     })
 
     it("張り付いている間に区画の裏の要素へフォーカスが移ると区画の上まで送り、data-focus-without-scroll を付けた要素では送らない", () => {
@@ -85,7 +85,7 @@ describe("BottomActionBar", () => {
         <div>
           <button type="button">この文を聞く</button>
           <div aria-label="単語カード" data-focus-without-scroll role="group" tabIndex={-1} />
-          <BottomActionBar placement="page-bottom" stickyBelow="short">
+          <BottomActionBar placement="page-bottom" stickyBelow="short-window">
             <button type="button">覚えた</button>
           </BottomActionBar>
         </div>,

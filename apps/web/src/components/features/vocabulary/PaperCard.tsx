@@ -120,7 +120,11 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
  */
 export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   return (
-    <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10">
+    /**
+     * 高さ 500px 以下は、意味を画面の下に張り付く答えの段より上に出すため、上の余白・例文のボタンの上・区切り線の上下を詰める。
+     * 上の余白は、見出しがリングの穴（640px 以上で上から 44px まで）に掛からない 44px までにする
+     */
+    <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10 short-window:pt-11">
       <WordHeading card={card} pronunciation={pronunciation} size="sm" />
       {card.sentence && (
         <SentenceText
@@ -131,9 +135,9 @@ export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, p
         />
       )}
       {pronunciation && card.sentence && card.pronunciation.sentence && (
-        <div className="mt-1"><SentenceSoundButton align="start" controls={pronunciation} /></div>
+        <div className="mt-1 short-window:mt-0.5"><SentenceSoundButton align="start" controls={pronunciation} /></div>
       )}
-      <div className="my-4 border-t border-dashed border-ink-faint/50" />
+      <div className="my-4 border-t border-dashed border-ink-faint/50 short-window:my-2.5" />
       <CardMeaning word={card} />
     </div>
   )

@@ -162,8 +162,8 @@ describe("FlashCard", () => {
        */
       const answerBar = screen.getByRole("button", { name: /めくる/ }).closest("[data-ready]")
       const card = screen.getByRole("group")
-      expect(answerBar?.className).toContain("[@media(max-height:500px)]:sticky")
-      expect(card.querySelector("[class*='h-[440px]']")?.className).toContain("[@media(max-height:500px)]:h-auto")
+      expect(answerBar?.className).toContain("short-window:sticky")
+      expect(card.querySelector("[class*='h-[440px]']")?.className).toContain("short-window:h-auto")
       expect(card.hasAttribute("data-focus-without-scroll")).toBe(true)
     })
   })

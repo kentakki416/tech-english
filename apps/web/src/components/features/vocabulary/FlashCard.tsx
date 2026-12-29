@@ -177,9 +177,9 @@ export function FlashCard({
                 */}
               <div key={flipCount} className={flipCount > 0 ? "motion-safe:animate-card-flip" : ""}>
                 {/**
-                  * 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と裏の意味を、画面の下に張り付く答えの段より上に出す
+                  * 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と裏の意味を、画面の下に張り付く答えの段より上に出す（例文が 2 行のカードでは、意味の下端が段の上の淡い地に少し掛かる）
                   */}
-                <PaperSheet className="relative h-[440px] sm:h-[380px] [@media(max-height:500px)]:h-auto" tone={isBackShown ? "back" : "front"}>
+                <PaperSheet className="relative h-[440px] sm:h-[380px] short-window:h-auto" tone={isBackShown ? "back" : "front"}>
                   {isBackShown
                     ? <PaperCardBack card={card} pronunciation={pronunciationControls} />
                     : <PaperCardFront card={card} pronunciation={pronunciationControls} />}
@@ -204,8 +204,8 @@ export function FlashCard({
         * 高さ 500px 以下（横向きのスマートフォンなど）は、カードの下に置くと答えの段が最初の画面に入らないので、画面の下端に張り付ける。
         * 張り付いた段の地は、頁の左右の余白（px-4）の分だけ広げて画面の端まで敷き、後ろの束の端を覆う
         */}
-      <BottomActionBar className="mt-14 [@media(max-height:500px)]:-mx-4 [@media(max-height:500px)]:mt-8 [@media(max-height:500px)]:px-4" placement="page-bottom" stickyBelow="short">
-        <div className="flex h-24 items-start justify-center gap-3 [@media(max-height:500px)]:h-auto">
+      <BottomActionBar className="mt-14 short-window:-mx-4 short-window:mt-8 short-window:px-4" placement="page-bottom" stickyBelow="short-window">
+        <div className="flex h-24 items-start justify-center gap-3 short-window:h-auto">
           {isFlipped ? (
             <div className="text-center">
               <div className="flex justify-center gap-3">
@@ -222,14 +222,14 @@ export function FlashCard({
               {/**
                 * 読み上げでははじけず、上のボタンで答えるので隠す
                 */}
-              <p aria-hidden className="mt-3 text-xs text-fg-faint [@media(max-height:500px)]:mt-1.5">カードを左右にはじいても答えられます。</p>
+              <p aria-hidden className="mt-3 text-xs text-fg-faint short-window:mt-1.5">カードを左右にはじいても答えられます。</p>
             </div>
           ) : (
             <div className="text-center">
               <Button className="min-w-44" variant="secondary" onClick={flip}>
                 めくる<Keycap isInButton>Space</Keycap>
               </Button>
-              <p className="mt-3 text-xs text-fg-faint [@media(max-height:500px)]:mt-1.5">意味を思い出してから、めくりましょう。</p>
+              <p className="mt-3 text-xs text-fg-faint short-window:mt-1.5">意味を思い出してから、めくりましょう。</p>
             </div>
           )}
         </div>
