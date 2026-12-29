@@ -28,7 +28,7 @@ const ROW_BUTTON_CLASS = defineClassNames(
 )
 
 /**
- * 段階を、高さの違う棒の並び（段階の数だけ塗る）と「段階 1/4」などの文字で出す
+ * 段階を、高さの違う棒の並び（段階の数だけ塗る）と「段階 1/4」などの文字で出す。360px 未満は文字を読み上げだけに残す
  */
 function StageMeter({ stage }: { stage: VocabularyWordResponse["stage"] }) {
   const { filledCount, label, totalCount } = describeVocabularyWordStage(stage)
@@ -44,9 +44,9 @@ function StageMeter({ stage }: { stage: VocabularyWordResponse["stage"] }) {
         ))}
       </span>
       {/**
-        * 文字の長さが行で違っても、棒の位置を行の間でそろえる
+        * 文字の長さが行で違っても、棒の位置を行の間でそろえる。360px 未満で見た目から外すのは、見出し語を語の途中で折らずに収める幅を空けるため
         */}
-      <span className="w-[4.5em] text-xs text-fg-muted tabular-nums">{label}</span>
+      <span className="w-[4.5em] text-xs text-fg-muted tabular-nums max-[360px]:sr-only">{label}</span>
     </span>
   )
 }
@@ -79,8 +79,8 @@ function WordRow({ word }: { word: VocabularyWordResponse }) {
     <li>
       <button aria-controls={detailId} aria-expanded={isOpen} className={ROW_BUTTON_CLASS} type="button" onClick={() => setIsOpen(current => !current)}>
         <span className="min-w-0">
-          <span className="flex items-baseline gap-2">
-            <span className="min-w-0 font-reading text-[17px] font-semibold text-fg [overflow-wrap:anywhere]">{word.lemma}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <span className="min-w-0 font-reading text-[17px] font-semibold break-words text-fg">{word.lemma}</span>
             {word.part_of_speech && <span className="shrink-0 text-[11px] text-fg-faint">{word.part_of_speech}</span>}
           </span>
           <span className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{word.short_meaning_ja}</span>

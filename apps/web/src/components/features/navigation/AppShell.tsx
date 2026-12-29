@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           * サイドバーを広げたときは、連続学習日数と XP を左下より目に入るロゴの下に出す。アイコンだけのときは下の NavStatus に出すので、
           * こちらは display: none にして読み上げで 2 回読ませない
           */}
-        <div className="mt-4 hidden shrink-0 px-3 nav-wide:block">
+        <div className="mt-4 hidden shrink-0 px-1 nav-wide:block">
           <Suspense fallback={<NavStatusPlaceholder layout="side-header" />}>
             <NavStatus layout="side-header" />
           </Suspense>

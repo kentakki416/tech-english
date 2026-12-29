@@ -183,6 +183,7 @@ export function ExerciseView({
         <ChoiceExercise
           exercise={exercise}
           feedback={feedback}
+          isJustGraded={feedback !== null}
           order={choiceOrder}
           selectedIndex={draft.choiceIndex}
           onSelect={feedback ? undefined : selectChoice}
