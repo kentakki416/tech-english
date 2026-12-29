@@ -1,5 +1,6 @@
 import { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } from "../const/streak-rescue"
-import type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "../types/streak-rescue"
+import type { StreakSummary } from "../types/goal"
+import type { RescuedStreakSummary, StreakMilestoneStatus, StreakRescue, StreakRescueUse } from "../types/streak-rescue"
 
 import { addDaysToDate, calculateStreak, countDaysBetween } from "./learning-record"
 
@@ -67,6 +68,16 @@ export const shouldEarnStreakRescue = ({ availableCount, current }: { availableC
  */
 export const findStreakMilestone = (current: number): number | null =>
   STREAK_MILESTONES.find((milestone) => milestone === current) ?? null
+
+/**
+ * 節目（STREAK_MILESTONES の順）ごとに、取ったか（最長の連続日数 longest が節目の日数以上か）と、取っていなければ今の連続日数 current から
+ * あと何日で届くかを返す。一度取った節目は、今の連続が切れても取ったまま
+ */
+export const listStreakMilestoneStatuses = ({ current, longest }: StreakSummary): StreakMilestoneStatus[] =>
+  STREAK_MILESTONES.map((days) => {
+    const isAchieved = longest >= days
+    return { days, isAchieved, remainingDays: isAchieved ? 0 : days - current }
+  })
 
 /**
  * date の前日からさかのぼって途切れずに続く救済の日（rescuedDates のうち）を、古い順に返す

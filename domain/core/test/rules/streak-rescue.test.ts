@@ -3,6 +3,7 @@ import {
   canEarnStreakRescue,
   findRescuedDatesBefore,
   findStreakMilestone,
+  listStreakMilestoneStatuses,
   planStreakRescue,
   shouldEarnStreakRescue,
 } from "../../src/rules/streak-rescue"
@@ -145,6 +146,53 @@ describe("findStreakMilestone", () => {
   describe("異常系", () => {
     it.each([0, 6, 8, 14, 366])("%d 日は節目でない", (current) => {
       expect(findStreakMilestone(current)).toBeNull()
+    })
+  })
+})
+
+describe("listStreakMilestoneStatuses", () => {
+  /**
+   * 最長と今の連続日数がどちらも longest 日のときに、取った節目の日数だけを並べる
+   */
+  const listAchievedDays = (longest: number) =>
+    listStreakMilestoneStatuses({ current: longest, longest }).filter((status) => status.isAchieved).map((status) => status.days)
+
+  describe("正常系", () => {
+    it.each([
+      { achieved: [], longest: 6 },
+      { achieved: [7], longest: 7 },
+      { achieved: [7], longest: 29 },
+      { achieved: [7, 30], longest: 30 },
+    ])("最長 $longest 日で取った節目は $achieved", ({ achieved, longest }) => {
+      expect(listAchievedDays(longest)).toEqual(achieved)
+    })
+
+    it("0 日なら 4 つとも取っておらず、残りは節目の日数そのもの（STREAK_MILESTONES の順）", () => {
+      expect(listStreakMilestoneStatuses({ current: 0, longest: 0 })).toEqual([
+        { days: 7, isAchieved: false, remainingDays: 7 },
+        { days: 30, isAchieved: false, remainingDays: 30 },
+        { days: 100, isAchieved: false, remainingDays: 100 },
+        { days: 365, isAchieved: false, remainingDays: 365 },
+      ])
+    })
+
+    it("連続が切れても（最長 12・今 2）7 日は取ったまま、まだの節目の残りは今の連続から数える", () => {
+      expect(listStreakMilestoneStatuses({ current: 2, longest: 12 })).toEqual([
+        { days: 7, isAchieved: true, remainingDays: 0 },
+        { days: 30, isAchieved: false, remainingDays: 28 },
+        { days: 100, isAchieved: false, remainingDays: 98 },
+        { days: 365, isAchieved: false, remainingDays: 363 },
+      ])
+    })
+
+    it("365 日を超えたら 4 つとも取って、残りは 0", () => {
+      expect(listStreakMilestoneStatuses({ current: 400, longest: 400 }).every((status) => status.isAchieved && status.remainingDays === 0)).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("6 日目は 7 日の節目まであと 1 日で、まだ取っていない", () => {
+      expect(listStreakMilestoneStatuses({ current: 6, longest: 6 })[0]).toEqual({ days: 7, isAchieved: false, remainingDays: 1 })
     })
   })
 })

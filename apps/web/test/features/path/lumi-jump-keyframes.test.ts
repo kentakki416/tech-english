@@ -1,10 +1,12 @@
 import {
   buildLumiJumpKeyframes,
+  buildTileLandingKeyframes,
   calculateJumpVector,
   calculateLumiJumpRise,
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
+  TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
 
 const DOWNWARD = { dx: 70, dy: 125, lift: 100 }
@@ -148,6 +150,30 @@ describe("calculateLumiJumpRise", () => {
   describe("境界値", () => {
     it("その場で跳ぶときは、弧の頂点の 40px がそのまま最高点", () => {
       expect(calculateLumiJumpRise({ headHeight: 0, keyframes: buildLumiJumpKeyframes({ dx: 0, dy: 0, lift: 40 }) })).toBeCloseTo(40, 1)
+    })
+  })
+})
+
+describe("buildTileLandingKeyframes", () => {
+  const { floorShadow, sink } = buildTileLandingKeyframes()
+
+  describe("正常系", () => {
+    it("マスとルミの層は 80ms（260ms の時計の offset 0.3077）で ease-out に 4px 沈み、ease-spring で約 1px 行き過ぎて元の位置へ戻る", () => {
+      expect(sink).toEqual([
+        { easing: "ease-out", offset: 0, transform: "translateY(0px)" },
+        { easing: "cubic-bezier(0.34, 2, 0.64, 1)", offset: expect.closeTo(0.3077, 4), transform: "translateY(4px)" },
+        { offset: 1, transform: "translateY(0px)" },
+      ])
+    })
+
+    it("床の影は、どの keyframe でもマスと同じ時刻・同じ曲線で逆向きに同じ量動き、床に残る", () => {
+      expect(floorShadow).toEqual(sink.map(frame => ({ ...frame, transform: frame.transform === "translateY(0px)" ? frame.transform : "translateY(-4px)" })))
+    })
+  })
+
+  describe("境界値", () => {
+    it("着地（680ms）から沈んで戻り終わる（940ms）までが、跳ぶ時計（960ms）の中に収まり、演出の長さを延ばさない", () => {
+      expect(LUMI_LANDING_MS + TILE_LANDING_SINK_MS).toBeLessThanOrEqual(LUMI_JUMP_MS)
     })
   })
 })

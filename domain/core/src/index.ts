@@ -201,6 +201,7 @@ export {
   canEarnStreakRescue,
   findRescuedDatesBefore,
   findStreakMilestone,
+  listStreakMilestoneStatuses,
   planStreakRescue,
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
@@ -388,7 +389,7 @@ export type {
 } from "./types/source"
 export type { SourceCollectionResultStatus, SourceCollectionRun, SourceCollectionRunStatus } from "./types/source-collection-run"
 export type { SourceDocument } from "./types/source-document"
-export type { RescuedStreakSummary, StreakRescue, StreakRescueReason, StreakRescueUse } from "./types/streak-rescue"
+export type { RescuedStreakSummary, StreakMilestoneStatus, StreakRescue, StreakRescueReason, StreakRescueUse } from "./types/streak-rescue"
 export type {
   GrammarSectionStudy,
   GrammarStudyRecord,

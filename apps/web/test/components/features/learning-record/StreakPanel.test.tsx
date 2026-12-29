@@ -11,6 +11,7 @@ const renderPanel = ({ available, max }: { available: number, max: number }) => 
     streak={{
       current: 3,
       longest: 9,
+      milestones: [],
       recent_days: [
         { date: "2026-12-10", has_studied: true, is_rescued: false },
         { date: "2026-12-11", has_studied: false, is_rescued: true },

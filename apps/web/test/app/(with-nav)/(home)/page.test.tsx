@@ -52,6 +52,7 @@ const STATS = {
   streak: {
     current: 0,
     longest: 0,
+    milestones: [],
     recent_days: [{ date: "2026-12-06", has_studied: false, is_rescued: false }],
     rescue_earn_interval_days: 7,
     rescues_available: 0,

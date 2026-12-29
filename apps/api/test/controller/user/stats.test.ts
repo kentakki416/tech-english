@@ -136,6 +136,12 @@ describe("GET /api/user/stats", () => {
         streak: {
           current: 2,
           longest: 2,
+          milestones: [
+            { days: 7, is_achieved: false, remaining_days: 5 },
+            { days: 30, is_achieved: false, remaining_days: 28 },
+            { days: 100, is_achieved: false, remaining_days: 98 },
+            { days: 365, is_achieved: false, remaining_days: 363 },
+          ],
           recent_days: Array.from({ length: 14 }, (_, index) => {
             const date = addDaysToDate(today, index - 13)
             return { date, has_studied: date === today || date === yesterday, is_rescued: false }
@@ -324,7 +330,20 @@ describe("GET /api/user/stats", () => {
         has_study_record: false,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
-        streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescue_earn_interval_days: 7, rescues_available: 0, rescues_max: 2 },
+        streak: {
+          current: 0,
+          longest: 0,
+          milestones: [
+            { days: 7, is_achieved: false, remaining_days: 7 },
+            { days: 30, is_achieved: false, remaining_days: 30 },
+            { days: 100, is_achieved: false, remaining_days: 100 },
+            { days: 365, is_achieved: false, remaining_days: 365 },
+          ],
+          recent_days: expect.any(Array),
+          rescue_earn_interval_days: 7,
+          rescues_available: 0,
+          rescues_max: 2,
+        },
         today,
         totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
         type_accuracy: expect.any(Array),

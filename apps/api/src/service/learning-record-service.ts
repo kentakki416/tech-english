@@ -20,6 +20,7 @@ import {
   type LevelProgress,
   isWeeklyMissionCompleted,
   listCompletedUnits,
+  listStreakMilestoneStatuses,
   listWeeklyMissionItems,
   type PathUnitProgress,
   QUESTION_TYPES,
@@ -27,6 +28,7 @@ import {
   type SavedStudySchedule,
   STREAK_RESCUE_EARN_INTERVAL,
   STREAK_RESCUE_MAX,
+  type StreakMilestoneStatus,
   type StudyPlanDay,
   type StudyHistoryEntry,
   type StudySchedule,
@@ -131,6 +133,7 @@ export type UserStats = {
   streak: {
     current: number
     longest: number
+    milestones: StreakMilestoneStatus[]
     /**
      * 直近 14 日（今日が末尾）
      */
@@ -382,6 +385,7 @@ export const getUserStats = async (
     streak: {
       current: streakSummary.current,
       longest: streakSummary.longest,
+      milestones: listStreakMilestoneStatuses(streakSummary),
       recentDays: streakCalendarDays,
       rescueEarnIntervalDays: STREAK_RESCUE_EARN_INTERVAL,
       rescuesAvailable: streakSummary.availableRescueCount,

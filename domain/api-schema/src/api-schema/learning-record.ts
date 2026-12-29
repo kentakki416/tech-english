@@ -94,6 +94,19 @@ export const getUserStatsResponseSchema = z.object({
     current: z.number().int(),
     longest: z.number().int(),
     /**
+     * 連続日数の節目（STREAK_MILESTONES の順）ごとに、取ったか（is_achieved。longest が days 以上か）と、今の連続からあと何日で届くか（remaining_days。取っていれば 0）。
+     * api はいつも全部の節目を返す。web・mobile を api より先に出しても読めるように、この項目の無い（古い api の）返事は空の配列として読む
+     */
+    milestones: z
+      .array(
+        z.object({
+          days: z.number().int(),
+          is_achieved: z.boolean(),
+          remaining_days: z.number().int(),
+        }),
+      )
+      .default([]),
+    /**
      * 直近 14 日（今日が末尾）。is_rescued は救済でお休みにした日（学んだ日は false）
      */
     recent_days: z.array(z.object({ date: z.string(), has_studied: z.boolean(), is_rescued: z.boolean() })),

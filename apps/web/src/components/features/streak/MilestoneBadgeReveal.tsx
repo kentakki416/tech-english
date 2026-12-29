@@ -6,7 +6,7 @@ import { LightBurst } from "@/components/features/path/LightBurst"
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import { defineClassNames } from "@/libs/class-names"
 
-import { MILESTONE_BADGE_FACE_CLASS, MilestoneBadge } from "./MilestoneBadge"
+import { MILESTONE_BADGE_FACE_CLASS, MILESTONE_BADGE_FLOOR_SHADOW_CLASS, MilestoneBadge } from "./MilestoneBadge"
 
 const EDGE_LAYER_COUNT = 8
 
@@ -49,7 +49,7 @@ export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?:
 
   return (
     <div className="relative grid size-32 place-items-center">
-      <span aria-hidden className={`absolute -bottom-1 h-3.5 w-24 rounded-full bg-[radial-gradient(closest-side,rgb(0_0_0/0.6),transparent)] ${isStill ? "" : "motion-safe:animate-badge-shadow"}`} />
+      <span aria-hidden className={`absolute -bottom-1 h-3.5 w-24 ${MILESTONE_BADGE_FLOOR_SHADOW_CLASS} ${isStill ? "" : "motion-safe:animate-badge-shadow"}`} />
       {/**
         * 光の粒はコインより先に置いてコインの後ろに描き、浮かんだばかりの数を隠さない。粒はコインの縁（中心から 56px）の外へ出たところから見えるので、
         * scale を 1 にして縁の外まで飛ばす

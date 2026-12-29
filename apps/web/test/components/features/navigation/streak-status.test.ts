@@ -6,6 +6,7 @@ import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 const buildStreak = (studiedFlags: boolean[]) => ({
   current: 0,
   longest: 0,
+  milestones: [],
   recent_days: studiedFlags.map((hasStudied, index) => ({
     date: `2026-12-${String(index + 1).padStart(2, "0")}`,
     has_studied: hasStudied,

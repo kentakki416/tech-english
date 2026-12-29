@@ -26,3 +26,12 @@ export type RescuedStreakSummary = StreakSummary & {
   availableRescueCount: number
   rescuedDates: string[]
 }
+
+/**
+ * 連続学習日数の節目（days 日）を取ったか。remainingDays は今の連続からあと何日学べば届くかで、取っていれば 0
+ */
+export type StreakMilestoneStatus = {
+  days: number
+  isAchieved: boolean
+  remainingDays: number
+}

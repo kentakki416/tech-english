@@ -61,3 +61,9 @@ export const FACE_LIGHT_CLASS = defineClassNames({
   bright: "bg-linear-to-b from-white/30 to-white/0 to-60% [--rim:rgb(255_255_255/0.6)]",
   dark: "bg-linear-to-b from-white/[0.07] to-white/0 to-60% [--rim:rgb(255_255_255/0.1)]",
 })
+
+/**
+ * 板に彫り込んだ形。暗く彫り、下の縁にだけ細い光を入れる。押せない物の形で、押せる物の立体（PRESSABLE_CLASS）と見分ける。
+ * 強制カラー（Windows のハイコントラスト）では影が消えるので、枠で輪郭を残す
+ */
+export const ENGRAVED_CLASS = defineClassNames("bg-canvas shadow-[inset_0_3px_4px_rgb(0_0_0/0.6),0_1px_0_rgb(255_255_255/0.06)] forced-colors:border")
