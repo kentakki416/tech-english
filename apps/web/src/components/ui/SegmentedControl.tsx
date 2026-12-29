@@ -9,9 +9,10 @@ type SegmentedOption<T extends string> = {
 }
 
 /**
- * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする。強制カラーでは厚みと影が消えるので、輪郭を枠で残す
+ * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする。強制カラーでは厚みと影が消えるので、輪郭を枠で残す。
+ * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 以下では左右の余白を詰める
  */
-const OPTION_BASE_CLASS = defineClassNames(`relative h-8 rounded-[9px] px-3.5 text-[13px] [--depth:4px] [--wall:var(--color-line-strong)] ${FACE_LIGHT_CLASS.dark} before:absolute before:inset-x-0 before:-inset-y-1.5 forced-colors:border-2 ${FOCUS_RING_CLASS}`)
+const OPTION_BASE_CLASS = defineClassNames(`relative h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] [--wall:var(--color-line-strong)] ${FACE_LIGHT_CLASS.dark} before:absolute before:inset-x-0 before:-inset-y-1.5 forced-colors:border-2 ${FOCUS_RING_CLASS}`)
 
 /**
  * 選んだ項目は、沈めた形と地の色に加えて太字でも示し、形と色だけで伝えない

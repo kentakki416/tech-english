@@ -14,9 +14,10 @@ import {
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * 押すと沈むのは曜日の丸だけで、押せる範囲（label）は 1 マスのまま動かさない
+ * 押すと沈むのは曜日の丸だけで、押せる範囲（label）は 1 マスのまま動かさない。
+ * 丸は 40px（640px 以上は 44px）を上限に、1 マスの幅より 4px 小さくし、320px の幅でも隣の丸と重ならないようにする
  */
-const WEEKDAY_CHIP_BASE_CLASS = defineClassNames(`relative grid size-10 place-items-center rounded-full border-2 text-[15px] font-bold [--depth:4px] [--wall:var(--color-line-strong)] sm:size-11 ${WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS}`)
+const WEEKDAY_CHIP_BASE_CLASS = defineClassNames(`relative grid aspect-square w-[min(100%_-_4px,2.5rem)] place-items-center rounded-full border-2 text-[15px] font-bold [--depth:4px] [--wall:var(--color-line-strong)] sm:w-[min(100%_-_4px,2.75rem)] ${WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS}`)
 
 /**
  * 選んだ曜日は地を塗って沈めたままにし、選んでいない曜日は枠だけの立体にして、色だけで伝えない
