@@ -79,11 +79,10 @@ describe("loginAsDevUser", () => {
 
     it("refresh token の jti の保存が throw したら、そのまま伝わる", async () => {
       mockFindByEmail.mockResolvedValue(devUser)
-      mockSave.mockRejectedValueOnce(new Error("Redis connection failed"))
+      const saveError = new Error("Redis connection failed")
+      mockSave.mockRejectedValueOnce(saveError)
 
-      await expect(loginAsDevUser({ email: "test@example.com" }, repo, { tokenGenerators: mockGenerators })).rejects.toThrow(
-        "Redis connection failed",
-      )
+      await expect(loginAsDevUser({ email: "test@example.com" }, repo, { tokenGenerators: mockGenerators })).rejects.toBe(saveError)
     })
   })
 })
