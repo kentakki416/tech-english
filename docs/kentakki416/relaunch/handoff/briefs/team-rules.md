@@ -5,6 +5,7 @@
 ## 場所と環境
 
 - リポジトリは `/Users/kentafujimori/workspace/local/project/tech-english`。**main の作業ツリーはオーナーのアプリ（web 3000・admin 3030・api 8080・DB `tech-english_dev`）が使うので触らない**
+- **scratchpad はほかのエージェントと共有している。ファイル（PR 本文・メモ・スクリーンショット・スクリプト）は直下に置かず、自分の step の名前のフォルダ（例 `<scratchpad>/m10-5-files/`）に置く**（2026-12-29 に、直下の `pr-body.md` をほかの作者が上書きし、別の PR の本文で PR ができた）
 - 作業ツリーは自分の scratchpad に作る：`git worktree add <scratchpad>/<名前> -b <branch> origin/main`（レビュー・判定は `--detach` で PR の head）。`ln -s /Users/kentafujimori/workspace/local/project/tech-english/.env.keys .env.keys`、`pnpm install`、`pnpm turbo run build --filter="./packages/**" --filter="./domain/**"`
 - **ポートと DB は統括が依頼の文で割り当てたものだけを使う**。3000・3030・8080 は使わない。6000 は Next が起動を拒む
 - 自分の DB はオーナーの DB を写して作る（オーナーの api が接続中なので TEMPLATE は使えない）：
