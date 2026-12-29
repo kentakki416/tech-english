@@ -163,7 +163,7 @@ describe("PathBoard", () => {
       unmount()
     })
 
-    it("ルミの立つマスの下の床に、ルミの足元から 10px 手前を中心にした光の輪を 1 つ出し、マスより先に描く", () => {
+    it("ルミの立つマスの下の床に、ルミの足元（横はルミの層と同じ位置、縦は 10px 手前）を中心にした光の輪を 1 つ出し、マスより先に描く", () => {
       renderBoard()
 
       const glows = document.querySelectorAll<HTMLElement>("[data-lumi-part='glow']")
@@ -171,6 +171,7 @@ describe("PathBoard", () => {
       const currentTile = document.querySelector("[data-tile-key='passive-voice.by-and-phrases']")
       expect(glows).toHaveLength(1)
       expect(Number.parseFloat(glows[0].style.top)).toBe(Number.parseFloat(lumiLayer?.style.top ?? "") + 10)
+      expect(glows[0].style.left).toBe(lumiLayer?.style.left)
       expect(currentTile?.parentElement?.contains(glows[0])).toBe(true)
       expect(glows[0].compareDocumentPosition(currentTile as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })

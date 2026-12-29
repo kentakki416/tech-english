@@ -28,20 +28,21 @@ describe("PathConnectorGroove", () => {
       expect(paths.map(path => path.getAttribute("transform"))).toEqual(["translate(0 1.5)", null, "translate(0 -2)", null])
     })
 
-    it("isLit なら、済んだ区間の光（溝に満ちた光と光る点線）を点線の上に重ね、litMask のマスクで見せる範囲を決める", () => {
+    it("isLit なら、済んだ区間の光（溝に満ちた光と光る点線）を 1 つのまとまりにして点線の上に重ね、litMask のマスクで見せる範囲を決める", () => {
       const { container } = render(<svg><PathConnectorGroove isLit d={D} litMask="url(#path-reveal-a)" /></svg>)
 
-      const paths = Array.from(container.querySelectorAll("path"))
-      expect(paths).toHaveLength(6)
-      expect(paths.map(path => path.getAttribute("mask"))).toEqual([null, null, null, null, "url(#path-reveal-a)", "url(#path-reveal-a)"])
+      const litGroup = container.querySelector("svg > g")
+      expect(Array.from(container.querySelectorAll("svg > path"))).toHaveLength(4)
+      expect(litGroup?.getAttribute("mask")).toBe("url(#path-reveal-a)")
+      expect(litGroup?.querySelectorAll("path")).toHaveLength(2)
+      expect(container.querySelector("svg > :last-child")).toBe(litGroup)
     })
 
     it("litMask を渡さなければ、済んだ区間の光を全部見せる", () => {
       const { container } = render(<svg><PathConnectorGroove isLit d={D} /></svg>)
 
-      const paths = Array.from(container.querySelectorAll("path"))
-      expect(paths).toHaveLength(6)
-      expect(paths.some(path => path.hasAttribute("mask"))).toBe(false)
+      expect(container.querySelectorAll("path")).toHaveLength(6)
+      expect(container.querySelector("[mask]")).toBeNull()
     })
   })
 })
@@ -62,7 +63,10 @@ describe("PathConnectors", () => {
       expect(connectors).toHaveLength(2)
       for (const connector of connectors) {
         const maskId = connector.querySelector("mask")?.id
-        expect(Array.from(connector.querySelectorAll(":scope > path"), path => path.getAttribute("mask"))).toEqual([null, null, null, null, `url(#${maskId})`, `url(#${maskId})`])
+        const litGroup = connector.querySelector(":scope > g")
+        expect(connector.querySelectorAll(":scope > path")).toHaveLength(4)
+        expect(litGroup?.getAttribute("mask")).toBe(`url(#${maskId})`)
+        expect(litGroup?.querySelectorAll("path")).toHaveLength(2)
       }
       expect(Array.from(container.querySelectorAll("[data-connector-reveal]"), reveal => reveal.getAttribute("stroke-dashoffset"))).toEqual(["0", "1"])
     })

@@ -50,10 +50,10 @@ export function PathConnectorGroove({ d, isLit, litMask }: { d: string, isLit: b
       <path className={GROOVE_WALL_SHADOW_CLASS} d={d} transform="translate(0 -2)" />
       <path className={CONNECTOR_TODO_CLASS} d={d} />
       {isLit && (
-        <>
-          <path className={GROOVE_LIGHT_CLASS} d={d} mask={litMask} />
-          <path className={CONNECTOR_DONE_CLASS} d={d} mask={litMask} />
-        </>
+        <g mask={litMask}>
+          <path className={GROOVE_LIGHT_CLASS} d={d} />
+          <path className={CONNECTOR_DONE_CLASS} d={d} />
+        </g>
       )}
     </>
   )
