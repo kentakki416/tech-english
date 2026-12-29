@@ -24,7 +24,7 @@ export class AdminUrlImportPreviewController {
   public async execute(req: Request, res: Response) {
     const { url } = parseRequest(previewUrlImportRequestSchema, req.body)
 
-    const result = await service.urlImport.previewUrlImport(url, new Date(), this._repo, this._deps)
+    const result = await service.urlImport.previewUrlImport(url, this._repo, { ...this._deps, now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

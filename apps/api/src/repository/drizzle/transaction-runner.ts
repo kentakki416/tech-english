@@ -43,7 +43,7 @@ export class DrizzleTransactionRunner implements TransactionRunner {
       if (options?.lockTimeoutMs !== undefined) {
         await tx.execute(sql`SELECT set_config('lock_timeout', ${`${options.lockTimeoutMs}ms`}, true)`)
       }
-      return fn(tx as unknown as TransactionContext)
+      return fn(tx)
     })
   }
 }

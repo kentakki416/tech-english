@@ -91,7 +91,7 @@ describe("IoRedisRefreshTokenRepository", () => {
         await adminRefreshTokenRepository.saveRotatedTokens("jti-1", ROTATED_TOKENS, 30)
 
         expect(await testRedis.get("admin_refresh_token:jti-1")).toBe("7")
-        expect(JSON.parse((await testRedis.get("admin_refresh_token_rotated:jti-1"))!)).toEqual(ROTATED_TOKENS)
+        expect(JSON.parse((await testRedis.get("admin_refresh_token_rotated:jti-1")))).toEqual(ROTATED_TOKENS)
         expect((await testRedis.keys("*")).sort()).toEqual(["admin_refresh_token:jti-1", "admin_refresh_token_rotated:jti-1"])
       })
     })

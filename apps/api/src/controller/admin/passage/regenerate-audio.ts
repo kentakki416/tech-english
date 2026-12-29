@@ -16,7 +16,7 @@ export class AdminPassageRegenerateAudioController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(regenerateAdminPassageAudioPathParamSchema, req.params)
 
-    const result = await service.adminPassage.regenerateAdminPassageAudio(id, new Date(), this._repo)
+    const result = await service.adminPassage.regenerateAdminPassageAudio(id, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -213,9 +213,8 @@ const buildPageCacheUrl = (url: string): string => {
  */
 const fetchImportPage = async (
   url: string,
-  now: Date,
   repo: { sourceRepository: Pick<SourceRepository, "findAll">; urlImportPageCacheRepository: UrlImportPageCacheRepository },
-  deps: { pageFetcher: IPageFetcher },
+  deps: { now: Date; pageFetcher: IPageFetcher },
 ): Promise<Result<{ page: FetchedPage; source: WebsiteSource }>> => {
   const source = await findImportSource(url, { sourceRepository: repo.sourceRepository })
   if (!source.ok) return source
@@ -227,7 +226,7 @@ const fetchImportPage = async (
   const cachedPage = await findCachedPage(cacheKey, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   if (cachedPage !== null) return ok({ page: cachedPage, source: source.value })
 
-  const fetched = await deps.pageFetcher.fetchAndExtractPage({ now, source: source.value, url })
+  const fetched = await deps.pageFetcher.fetchAndExtractPage({ now: deps.now, source: source.value, url })
   if (fetched.kind === "failed") {
     /**
      * 失敗の多くは外部のサイトの状態で決まり、sendError のログには details が出ないので、調べるための値をここで残す
@@ -244,17 +243,15 @@ const fetchImportPage = async (
  */
 export const previewUrlImport = async (
   url: string,
-  now: Date,
   repo: {
     sourceRepository: Pick<SourceRepository, "findAll">
     urlImportPageCacheRepository: UrlImportPageCacheRepository
     urlImportRepository: UrlImportRepository
   },
-  deps: { pageFetcher: IPageFetcher },
+  deps: { now: Date; pageFetcher: IPageFetcher },
 ): Promise<Result<UrlImportPreview>> => {
   const fetched = await fetchImportPage(
     url,
-    now,
     { sourceRepository: repo.sourceRepository, urlImportPageCacheRepository: repo.urlImportPageCacheRepository },
     deps,
   )
@@ -290,18 +287,16 @@ export const previewUrlImport = async (
  */
 export const importUrl = async (
   url: string,
-  now: Date,
   repo: {
     sourceRepository: Pick<SourceRepository, "findAll">
     transactionRunner: TransactionRunner
     urlImportPageCacheRepository: UrlImportPageCacheRepository
     urlImportRepository: UrlImportRepository
   },
-  deps: { pageFetcher: IPageFetcher },
+  deps: { now: Date; pageFetcher: IPageFetcher },
 ): Promise<Result<UrlImportResult>> => {
   const fetched = await fetchImportPage(
     url,
-    now,
     { sourceRepository: repo.sourceRepository, urlImportPageCacheRepository: repo.urlImportPageCacheRepository },
     deps,
   )
@@ -312,7 +307,7 @@ export const importUrl = async (
     const document = await repo.urlImportRepository.upsertFetchedDocument({
       contentHash: page.contentHash,
       extractionVersion: page.extractionVersion,
-      fetchedAt: now,
+      fetchedAt: deps.now,
       path: page.path,
       sourceId: source.id,
       title: page.title,
@@ -325,17 +320,17 @@ export const importUrl = async (
       candidatesToInsert.map((chunk) => ({
         blocks: chunk.blocks,
         contentHash: chunk.contentHash,
-        generationPrioritizedAt: now,
+        generationPrioritizedAt: deps.now,
         sourceDocumentId: document.id,
         sourcePath: page.path,
-        sourceRetrievedAt: now,
+        sourceRetrievedAt: deps.now,
         title: chunk.title,
         wordCount: chunk.wordCount,
       })),
       tx,
     )
     const keepContentHashes = candidatesToInsert.map((chunk) => chunk.contentHash)
-    const prioritized = await repo.urlImportRepository.prioritizeCollected({ contentHashes: keepContentHashes, now }, tx)
+    const prioritized = await repo.urlImportRepository.prioritizeCollected({ contentHashes: keepContentHashes, now: deps.now }, tx)
     const rejectedCount = await repo.urlImportRepository.rejectCollected({
       keepContentHashes,
       reason: SUPERSEDED_PASSAGE_REJECT_REASON,

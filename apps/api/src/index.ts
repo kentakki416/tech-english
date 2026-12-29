@@ -219,7 +219,7 @@ logger.info("Grammar content loaded", {
 
 const gitHubOAuthClient = new GitHubOAuthClient(env.GITHUB_OAUTH_CLIENT_ID, env.GITHUB_OAUTH_CLIENT_SECRET)
 const googleOAuthClient = new GoogleOAuthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)
-const gitHubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
+const githubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
 /**
  * 連絡先の URL は、未設定なら web のトップ（どの環境でも設定してある FRONTEND_URL）にする。api の実行環境に env を足さずに済ませるため
  */
@@ -382,10 +382,7 @@ const adminSourceCreateController = new AdminSourceCreateController({ sourceRepo
 const adminSourceDeleteController = new AdminSourceDeleteController({ sourceCollectionRunRepository, sourceRepository })
 const adminSourceDetailController = new AdminSourceDetailController({ sourceCollectionRunRepository, sourceRepository })
 const adminSourceListController = new AdminSourceListController({ sourceCollectionRunRepository, sourceRepository })
-const adminSourceSuggestController = new AdminSourceSuggestController({
-  githubRepositoryClient: gitHubRepositoryClient,
-  sourceWritePolicy,
-})
+const adminSourceSuggestController = new AdminSourceSuggestController({ githubRepositoryClient, sourceWritePolicy })
 const adminSourceUpdateController = new AdminSourceUpdateController({ sourceRepository, tagRepository }, { sourceWritePolicy })
 
 /**
@@ -869,6 +866,6 @@ process.on("uncaughtException", (error) => {
  * await していない Promise など、リクエストの処理の await のつながりの外で reject され、どこでも catch されなかったものが来る（unhandledExceptionHandler には届かない）
  */
 process.on("unhandledRejection", (reason) => {
-  logger.error("Unhandled rejection", reason as Error)
+  logger.error("Unhandled rejection", reason)
   process.exit(1)
 })

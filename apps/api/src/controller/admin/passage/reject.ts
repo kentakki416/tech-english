@@ -21,7 +21,7 @@ export class AdminPassageRejectController {
     const { id } = parseRequest(rejectAdminPassagePathParamSchema, req.params)
     const { reason } = parseRequest(rejectAdminPassageRequestSchema, req.body)
 
-    const result = await service.adminPassage.rejectAdminPassage(id, reason, new Date(), this._repo)
+    const result = await service.adminPassage.rejectAdminPassage(id, reason, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

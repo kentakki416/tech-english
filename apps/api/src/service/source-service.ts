@@ -139,17 +139,18 @@ const hasCollectionScopeChanged = (existing: GitHubRepositorySource, input: GitH
  * sourceId を渡すとそのソースの記録だけ、省くとすべてのソースの記録が対象
  */
 const failTimedOutCollectionRuns = async (
-  input: { now: Date; sourceId?: number },
+  input: { sourceId?: number },
   repo: { sourceCollectionRunRepository: SourceCollectionRunRepository },
+  deps: { now: Date },
 ): Promise<void> => {
   /**
    * worker が止まって記録が収集中のまま残っても、片付けてもう一度依頼できるようにする
    */
   const failedRunCount = await repo.sourceCollectionRunRepository.failTimedOut({
     error: SOURCE_COLLECTION_TIMED_OUT_ERROR,
-    now: input.now,
+    now: deps.now,
     sourceId: input.sourceId,
-    staleBefore: new Date(input.now.getTime() - SOURCE_COLLECTION_RUN_TIMEOUT_MINUTES * 60_000),
+    staleBefore: new Date(deps.now.getTime() - SOURCE_COLLECTION_RUN_TIMEOUT_MINUTES * 60_000),
   })
   if (failedRunCount > 0) logger.warn("SourceService: Timed out source collection runs were failed", { count: failedRunCount, sourceId: input.sourceId })
 }
@@ -161,10 +162,7 @@ export const getSources = async (
   repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { now: Date },
 ): Promise<Result<{ latestCollectionRun: SourceCollectionRun | null; passageCounts: PassageCounts; source: SourceWithTags }[]>> => {
-  await failTimedOutCollectionRuns(
-    { now: deps.now },
-    { sourceCollectionRunRepository: repo.sourceCollectionRunRepository },
-  )
+  await failTimedOutCollectionRuns({}, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   /**
    * 詳細と同じ理由で、すべて primary から読む（一覧も収集中は読み直し、終わると読み直さないので、遅れた件数が残らないように）
    */
@@ -199,10 +197,7 @@ export const getSourceById = async (
     logger.debug("SourceService: Source not found", { id })
     return err(notFoundError("Source not found"))
   }
-  await failTimedOutCollectionRuns(
-    { now: deps.now, sourceId: id },
-    { sourceCollectionRunRepository: repo.sourceCollectionRunRepository },
-  )
+  await failTimedOutCollectionRuns({ sourceId: id }, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   const [passageCountRows, latestCollectionRun] = await Promise.all([
     repo.sourceRepository.countPassagesBySource(id, { fromPrimary: true }),
     repo.sourceCollectionRunRepository.findLatestBySourceId(id, { fromPrimary: true }),
@@ -515,10 +510,7 @@ export const deleteSource = async (
   /**
    * 時間切れの収集の記録が残っていると削除できないままになるので、先に片付ける
    */
-  await failTimedOutCollectionRuns(
-    { now: deps.now, sourceId: id },
-    { sourceCollectionRunRepository: repo.sourceCollectionRunRepository },
-  )
+  await failTimedOutCollectionRuns({ sourceId: id }, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   const deleteResult = await repo.sourceRepository.deleteWithContent(id)
   if (deleteResult.kind === "not_found") {
     logger.debug("SourceService: Source not found for deletion", { id })
@@ -562,8 +554,9 @@ export const requestSourceCollection = async (
   }
 
   await failTimedOutCollectionRuns(
-    { now: deps.now, sourceId },
+    { sourceId },
     { sourceCollectionRunRepository: repo.sourceCollectionRunRepository },
+    { now: deps.now },
   )
   const createRunResult = await repo.sourceCollectionRunRepository.create(sourceId)
   if (createRunResult.kind === "active_exists") {

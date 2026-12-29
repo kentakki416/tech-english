@@ -25,7 +25,7 @@ export class AdminUrlImportCreateController {
   public async execute(req: Request, res: Response) {
     const { url } = parseRequest(createUrlImportRequestSchema, req.body)
 
-    const result = await service.urlImport.importUrl(url, new Date(), this._repo, this._deps)
+    const result = await service.urlImport.importUrl(url, this._repo, { ...this._deps, now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -176,12 +176,12 @@ export const updateAdminPassage = async (
  */
 export const publishAdminPassage = async (
   id: number,
-  now: Date,
   repo: {
     passageAudioRepository: PassageAudioRepository
     passageRepository: PassageRepository
     transactionRunner: TransactionRunner
   },
+  deps: { now: Date },
 ): Promise<Result<AdminPassageStatusChange>> => {
   const detailResult = await findDetailInStatus(id, ["draft"], { passageRepository: repo.passageRepository })
   if (!detailResult.ok) return detailResult
@@ -196,7 +196,7 @@ export const publishAdminPassage = async (
   }
 
   const publishResult = await repo.transactionRunner.run(async (tx) => {
-    if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], publishedAt: now, reviewedAt: now, to: "published" }, tx)) {
+    if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], publishedAt: deps.now, reviewedAt: deps.now, to: "published" }, tx)) {
       return { isAudioReset: false, isPublished: false }
     }
     /**
@@ -219,13 +219,13 @@ export const publishAdminPassage = async (
 export const rejectAdminPassage = async (
   id: number,
   reason: string,
-  now: Date,
   repo: { passageRepository: PassageRepository },
+  deps: { now: Date },
 ): Promise<Result<AdminPassageStatusChange>> => {
   const detailResult = await findDetailInStatus(id, ["draft"], repo)
   if (!detailResult.ok) return detailResult
 
-  if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], rejectReason: reason, reviewedAt: now, to: "rejected" })) {
+  if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], rejectReason: reason, reviewedAt: deps.now, to: "rejected" })) {
     logger.debug("AdminPassageService: Passage status changed during reject", { id })
     return err(conflictError("Passage status changed"))
   }
@@ -343,8 +343,8 @@ export const retryAdminPassageAudio = async (
  */
 export const regenerateAdminPassageAudio = async (
   id: number,
-  now: Date,
   repo: { passageAudioRepository: PassageAudioRepository },
+  deps: { now: Date },
 ): Promise<Result<{ passageId: number; regenerateRequestedAt: Date }>> => {
   const passageAudio = await repo.passageAudioRepository.findByPassageId(id)
   if (!passageAudio) {
@@ -357,10 +357,10 @@ export const regenerateAdminPassageAudio = async (
     return err(conflictError("Passage audio can be regenerated only when it is ready"))
   }
 
-  if (!await repo.passageAudioRepository.requestRegeneration(id, now)) {
+  if (!await repo.passageAudioRepository.requestRegeneration(id, deps.now)) {
     logger.debug("AdminPassageService: Passage audio changed during regenerate", { id })
     return err(conflictError("Passage audio status changed"))
   }
   logger.info("AdminPassageService: Passage audio regeneration requested", { id })
-  return ok({ passageId: id, regenerateRequestedAt: now })
+  return ok({ passageId: id, regenerateRequestedAt: deps.now })
 }
