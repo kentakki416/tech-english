@@ -227,6 +227,8 @@ graph TB
 | [packages/otel](packages/otel/README.md) | OpenTelemetry の SDK の起動と終了。トレース・warn 以上のログ・メトリクスを OTLP で送る |
 | [packages/eslint-config](packages/eslint-config/README.md) / [packages/typescript-config](packages/typescript-config/README.md) | 共有 lint / tsconfig |
 
+`packages/` の作り方（factory で作らせる・実装を export しない）の理由は [packages/README.md](packages/README.md) にまとめています。
+
 ### 技術スタック
 
 採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は Drizzle / ClickHouse / OpenTelemetry）。
