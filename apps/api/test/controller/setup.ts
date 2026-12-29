@@ -1,10 +1,11 @@
 import { createDrizzleClient, sql } from "@repo/db"
 import { createRedisClient } from "@repo/redis"
 
+import { env } from "../../src/env"
 import { isTestDatabaseName } from "../test-connection"
 
-const db = createDrizzleClient()
-const redis = createRedisClient()
+const db = createDrizzleClient({ url: env.DATABASE_URL })
+const redis = createRedisClient({ url: env.REDIS_URL })
 
 export { db as testDb }
 export { redis as testRedis }
@@ -37,8 +38,8 @@ class NotTestDatabaseError extends Error {}
  */
 const assertConnectedToTestDatabase = async (): Promise<void> => {
   /**
-   * DB_NAME は test/vitest.setup.ts でテスト用に置き換えているが、接続先は DATABASE_URL の DB 名の部分を
-   * 正規表現で書き換えて決まる（buildConnectionString）ため、TRUNCATE の前に実際の接続先で確かめる
+   * DATABASE_URL は test/vitest.setup.ts でテスト用の DB に置き換えているが、置き換えを通らずに読み込まれても
+   * 開発用の DB を空にしないよう、TRUNCATE の前に実際の接続先で確かめる
    */
   const result = await db.execute<{ name: string }>(sql`SELECT current_database() AS name`)
   const name = result.rows[0]?.name

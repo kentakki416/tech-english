@@ -2,16 +2,10 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import { type PgAsyncWithReplicas, withReplicas } from "drizzle-orm/pg-core"
 import { Pool } from "pg"
 
-import { buildConnectionString } from "../connection-string"
-
-export type CreateDrizzleClientOptions = {
+export type DrizzleClientConfig = {
+  url: string
   /**
-   * 省略時は process.env.DATABASE_URL（DB_NAME があれば DB 名を置き換える）
-   */
-  url?: string
-  /**
-   * 省略時は process.env.DATABASE_REPLICA_URL を読み、
-   * それも無ければ replica を使わない（primary のみで read/write 両方を扱う）
+   * 省略時は replica を使わない（primary のみで read/write 両方を扱う）
    */
   replicaUrl?: string
   /**
@@ -51,20 +45,19 @@ export type DrizzleClient = PgAsyncWithReplicas<ReturnType<typeof createDatabase
 export type DrizzleTransaction = Parameters<Parameters<DrizzleClient["transaction"]>[0]>[0]
 
 /**
- * Drizzle の DB client を作る。read replica（replicaUrl か DATABASE_REPLICA_URL）が設定されている場合は withReplicas で自動振り分け：
+ * config の URL に繋ぐ Drizzle の DB client を作る。replicaUrl を渡した場合は withReplicas で自動振り分け：
  *   - select / $count / with などの read → replica
  *   - insert / update / delete / execute / transaction → primary
  * 強整合性が必要な read は db.$primary.select()... で primary 強制可能。
  */
-export const createDrizzleClient = (options: CreateDrizzleClientOptions = {}): DrizzleClient => {
-  const onError = options.onError ?? ((error: Error): void => {
+export const createDrizzleClient = (config: DrizzleClientConfig): DrizzleClient => {
+  const onError = config.onError ?? ((error: Error): void => {
     console.error("[db] idle client error:", error.message)
   })
-  const primaryPool = createPool(options.url ?? buildConnectionString(), onError)
+  const primaryPool = createPool(config.url, onError)
   const primary = createDatabase(primaryPool)
 
-  const replicaUrl = options.replicaUrl ?? process.env.DATABASE_REPLICA_URL
-  const replicaPool = replicaUrl ? createPool(replicaUrl, onError) : undefined
+  const replicaPool = config.replicaUrl ? createPool(config.replicaUrl, onError) : undefined
   /**
    * replica が無いときも primary を replica として渡し、戻り値の型と `$primary` の有無を揃えている。
    */

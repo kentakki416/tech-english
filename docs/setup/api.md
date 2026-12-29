@@ -63,7 +63,7 @@ docker compose ps           # postgres / redis が healthy か確認
 | Redis | `redis://localhost:6380` |
 | ClickHouse | `http://localhost:8124`（DB: `tech_english` / user: `default` / password: `password`） |
 
-接続情報は `apps/api/.env.local` の `DATABASE_URL` / `REDIS_HOST` と一致している前提。
+接続情報は `apps/api/.env.local` の `DATABASE_URL` / `REDIS_URL` と一致している前提。
 
 ## 5. マイグレーションとシードデータ
 

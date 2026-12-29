@@ -21,6 +21,7 @@ const startWorkers = (): void => {
     onError: (error) => {
       logger.error("db idle client error", error)
     },
+    replicaUrl: env.DATABASE_REPLICA_URL,
     url: env.DATABASE_URL,
   })
   /**

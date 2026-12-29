@@ -2,11 +2,16 @@ const DEFAULT_TEST_DB_NAME = "tech-english_test"
 
 const DEFAULT_TEST_REDIS_DB = 1
 
+/**
+ * DATABASE_URL が無いときに使う、ローカルの docker compose の DB（DB 名はテスト用の名前に置き換える）
+ */
+const DEFAULT_DATABASE_URL = "postgresql://postgres:password@localhost:5433/tech-english_dev"
+
 const DEFAULT_REDIS_URL = "redis://localhost:6380"
 
 /**
- * `_test` で終わるだけでなく、使える文字と長さも絞る。DB 名は DATABASE_URL の DB 名の部分に差し込まれる
- * （packages/db の buildConnectionString）ので、`?` や `/` を含む名前は、`_test` で終わっていても別の DB に繋がりうる。
+ * `_test` で終わるだけでなく、使える文字と長さも絞る。DB 名は DATABASE_URL の DB 名の部分に差し込まれ、
+ * migration（scripts/run-test.sh）には db のコマンドの DB_NAME として渡るので、`?` や `/` を含む名前は、`_test` で終わっていても別の DB に繋がりうる。
  * Postgres は 63 バイトを超える DB 名を切り詰めるので、それより長い名前は末尾の `_test` が落ちた DB に繋がる
  */
 const TEST_DB_NAME_PATTERN = /^[A-Za-z0-9_-]{1,58}_test$/
@@ -16,9 +21,12 @@ const TEST_DB_NAME_PATTERN = /^[A-Za-z0-9_-]{1,58}_test$/
  */
 const MAX_TEST_REDIS_DB = 15
 
+const INVALID_DATABASE_URL_MESSAGE = "DATABASE_URL must be a postgres:// or postgresql:// URL so that tests can switch to the test DB name"
+
 const INVALID_REDIS_URL_MESSAGE = "REDIS_URL must be a redis:// or rediss:// URL so that tests can switch to the test DB number"
 
 type TestConnection = {
+  databaseUrl: string
   dbName: string
   redisDb: number
   redisUrl: string
@@ -64,12 +72,28 @@ export const parseConnectionUrl = (connectionUrl: string, envName: string): URL 
 }
 
 /**
- * read replica の接続先として、同じサーバーの存在しない DB を指す（replica を通った読み取りは必ず失敗する）
+ * read replica の接続先として、databaseUrl と同じサーバーの存在しない DB を指す URL を返す（replica を通った読み取りは必ず失敗する）
  */
-export const buildMissingReplicaUrl = (): string => {
-  const url = parseConnectionUrl(process.env.DATABASE_URL ?? "postgresql://postgres:password@localhost:5433/tech-english_test", "DATABASE_URL")
+export const buildMissingReplicaUrl = (databaseUrl: string): string => {
+  const url = parseConnectionUrl(databaseUrl, "DATABASE_URL")
   url.pathname = "/tech-english_missing_replica"
   return url.toString()
+}
+
+/**
+ * DATABASE_URL（無ければローカルの docker compose の DB）の DB 名を dbName に置き換えた URL を返す。置き換えられない値なら、値を含めずに throw する
+ */
+const buildTestDatabaseUrl = (databaseUrl: string | undefined, dbName: string): string => {
+  const testDatabaseUrl = parseConnectionUrl(databaseUrl || DEFAULT_DATABASE_URL, "DATABASE_URL")
+  testDatabaseUrl.pathname = `/${dbName}`
+  /**
+   * スキームの後に // の無い値（postgresql:tech-english_dev や、localhost: をスキームとして読むスキームの無い localhost:5433/tech-english_dev）は、
+   * new URL が pathname の代入を無視する。値の形によらず開発用の DB を TRUNCATE しないよう、スキームと、DB 名が置き換わったかを確かめる
+   */
+  if (!["postgres:", "postgresql:"].includes(testDatabaseUrl.protocol) || testDatabaseUrl.pathname !== `/${dbName}`) {
+    throw new Error(INVALID_DATABASE_URL_MESSAGE)
+  }
+  return testDatabaseUrl.toString()
 }
 
 const buildTestRedisUrl = (redisUrl: string | undefined, redisDb: number): string => {
@@ -97,20 +121,25 @@ export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection =>
       `TEST_REDIS_DB must be set to a number other than ${DEFAULT_TEST_REDIS_DB} when TEST_DB_NAME is set to a non-default name (got TEST_DB_NAME "${dbName}", TEST_REDIS_DB "${env.TEST_REDIS_DB ?? ""}")`,
     )
   }
-  return { dbName, redisDb, redisUrl: buildTestRedisUrl(env.REDIS_URL, redisDb) }
+  return {
+    databaseUrl: buildTestDatabaseUrl(env.DATABASE_URL, dbName),
+    dbName,
+    redisDb,
+    redisUrl: buildTestRedisUrl(env.REDIS_URL, redisDb),
+  }
 }
 
 /**
- * env の DB_NAME と REDIS_URL を、設定されていてもテスト用の接続先に書き換える
+ * env の DATABASE_URL の DB 名と REDIS_URL の DB の番号を、設定されていてもテスト用の接続先に書き換える
  */
 export const overrideTestConnectionEnv = (env: NodeJS.ProcessEnv): void => {
-  const { dbName, redisUrl } = resolveTestConnection(env)
+  const { databaseUrl, redisUrl } = resolveTestConnection(env)
 
   /**
-   * test/controller/setup.ts が全テーブルを TRUNCATE する。.env.local の DB_NAME は開発用の tech-english_dev なので、
-   * 未設定のときだけ補う形だと、`pnpm test` を通さずに .env.local を読ませて vitest を流したときに開発用の DB を空にしてしまう
+   * test/controller/setup.ts が全テーブルを TRUNCATE する。`pnpm test` は dotenvx で .env.local の DATABASE_URL（開発用の tech-english_dev）を
+   * 入れるので、未設定のときだけ補う形だと、テストのたびに開発用の DB を空にしてしまう
    */
-  env.DB_NAME = dbName
+  env.DATABASE_URL = databaseUrl
 
   /**
    * test/controller/setup.ts が flushdb する。`pnpm test` は dotenvx で .env.local の REDIS_URL（DB の番号なし＝開発用の DB 0）を入れるので、

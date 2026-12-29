@@ -30,7 +30,7 @@ producer（api・cron）は `JobQueue<T>` としてジョブを積む。
 import { BullMQJobQueue, buildCollectSourceJobId, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, type JobQueue } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
-const redis = createRedisClient({ options: { maxRetriesPerRequest: null } })
+const redis = createRedisClient({ options: { maxRetriesPerRequest: null }, url: env.REDIS_URL })
 const queue: JobQueue<CollectSourceJobData> = new BullMQJobQueue(redis, COLLECT_SOURCE_QUEUE_NAME)
 
 await queue.enqueue({ runId: 42 }, { jobId: buildCollectSourceJobId(42) })
