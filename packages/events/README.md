@@ -81,7 +81,7 @@ export const acknowledgePathCelebrations = async (
 }
 ```
 
-テストでは、送出を貯めるだけの fake（`EventTracker` を実装したもの）を DI して検証する。**service 層のユニットテストに Redis も ClickHouse も要らない**。
+テストでは、送出を貯めるだけの fake（`EventTracker` を実装したもの）を DI して検証する。送出を確かめないテストには `createEventTracker({ type: "none" })` を渡す。**service 層のユニットテストに Redis も ClickHouse も要らない**。
 
 ## 関連
 
