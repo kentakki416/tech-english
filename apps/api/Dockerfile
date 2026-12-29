@@ -1,9 +1,9 @@
 # ==============================================================================
 # Stage 1: base - pnpm をインストールしたベースイメージ
 # ==============================================================================
-FROM node:20-slim AS base
+FROM node:26-slim AS base
 
-RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+RUN npm install -g corepack@0.37.0 && corepack enable && corepack prepare pnpm@9.0.0 --activate
 
 # ==============================================================================
 # Stage 2: pruner - turbo prune で api に必要な workspace だけを抽出
@@ -51,7 +51,7 @@ RUN pnpm deploy --filter api --prod /app/deploy
 # ==============================================================================
 # Stage 4: runner - 本番実行用の軽量イメージ
 # ==============================================================================
-FROM node:20-slim AS runner
+FROM node:26-slim AS runner
 
 # tini: Node.js を PID 1 で直接実行すると SIGTERM 等のシグナルを正しく処理できず、
 # SIGKILL による強制削除が起きてしまうため軽量 init プロセスとして tini を使用。

@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net"
 import express from "express"
 import request from "supertest"
 
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { unhandledExceptionHandler } from "../../src/middleware/unhandled-exception-handler"
 
@@ -82,7 +82,7 @@ describe("unhandledExceptionHandler", () => {
     })
 
     it("レスポンスを送っている途中の例外は、ログに残して接続を切る", async () => {
-      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
+      const error = vi.spyOn(logger, "error")
 
       await expect(request(buildAppThrowingErrors()).get("/while-sending")).rejects.toThrow()
 
@@ -91,7 +91,7 @@ describe("unhandledExceptionHandler", () => {
     })
 
     it("レスポンスを送り終えた後の例外は、ログに残すだけで、同じ接続で次のリクエストも受ける", async () => {
-      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
+      const error = vi.spyOn(logger, "error")
       const server = buildAppThrowingErrors().listen(0)
       const agent = new http.Agent({ keepAlive: true, maxSockets: 1 })
       let connectionCount = 0
@@ -129,7 +129,7 @@ describe("unhandledExceptionHandler", () => {
       ["上限（100KB）より 1 バイト大きい", 413, "application/json", buildJsonBodyOfBytes(JSON_BODY_LIMIT_BYTES + 1)],
       ["charset が latin1 の", 415, "application/json; charset=latin1", "{\"text\":\"a\"}"],
     ])("%s body は %i を返し、error のログに出さない", async (_label, status, contentType, body) => {
-      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
+      const error = vi.spyOn(logger, "error")
 
       const res = await request(buildAppEchoingJsonBody()).post("/echo").set("Content-Type", contentType).send(body)
 

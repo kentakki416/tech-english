@@ -1,5 +1,5 @@
 import { SUBSCRIPTION_RENEWAL_GRACE_DAYS } from "@repo/domain"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import type { StripeWebhookEvent } from "../../../src/client/stripe-billing"
 import type { StripeWebhookEventRepository, TransactionContext, TransactionRunner, UserPlanChangeRepository } from "../../../src/repository"
@@ -205,7 +205,7 @@ describe("handleStripeWebhook", () => {
       const { deps, repo, stripeBillingClient } = setup()
       arrange(repo)
       stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...PERIOD, status: "canceled" }))
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const result = await handleStripeWebhook(INPUT, repo, deps)
 
@@ -220,7 +220,7 @@ describe("handleStripeWebhook", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.stripeCustomerRepository.findByStripeCustomerId.mockResolvedValue(null)
       stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...PERIOD, status }))
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const result = await handleStripeWebhook(INPUT, repo, deps)
 

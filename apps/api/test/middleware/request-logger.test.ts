@@ -2,7 +2,7 @@ import express, { Router } from "express"
 import request from "supertest"
 
 import { notFoundError } from "@repo/errors"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { sendError } from "../../src/lib/send-error"
 import { logRequest } from "../../src/middleware/request-logger"
@@ -39,8 +39,8 @@ afterEach(() => {
 describe("logRequest", () => {
   describe("正常系", () => {
     it("router の中の業務エラーは、エラーのログと終わりのログの path が mount のパスを含む全体のパスになる", async () => {
-      const info = vi.spyOn(LoggerFactory.getLogger(), "info")
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const info = vi.spyOn(logger, "info")
+      const warn = vi.spyOn(logger, "warn")
 
       const res = await request(buildAppWithMountedRouters()).get("/api/attempt/99999999")
 
@@ -53,8 +53,8 @@ describe("logRequest", () => {
     })
 
     it("router の / のルートは、受けたときと終わりのログ・エラーのログの path が同じ mount のパスになり、クエリを含めない", async () => {
-      const info = vi.spyOn(LoggerFactory.getLogger(), "info")
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const info = vi.spyOn(logger, "info")
+      const warn = vi.spyOn(logger, "warn")
 
       const res = await request(buildAppWithMountedRouters()).get("/api/dictionary?word=secret")
 
@@ -69,8 +69,8 @@ describe("logRequest", () => {
 
   describe("異常系", () => {
     it("router の中の想定外の例外は、エラーのログと終わりのログの path が mount のパスを含む全体のパスになる", async () => {
-      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
-      const info = vi.spyOn(LoggerFactory.getLogger(), "info")
+      const error = vi.spyOn(logger, "error")
+      const info = vi.spyOn(logger, "info")
 
       const res = await request(buildAppWithMountedRouters()).get("/api/attempt/1/audio")
 
@@ -82,7 +82,7 @@ describe("logRequest", () => {
     })
 
     it("どの route にも当たらず Express が返した 404 も、終わりのログの path は要求のパスになる", async () => {
-      const info = vi.spyOn(LoggerFactory.getLogger(), "info")
+      const info = vi.spyOn(logger, "info")
 
       const res = await request(buildAppWithMountedRouters()).get("/api/attempt/1/unknown")
 
