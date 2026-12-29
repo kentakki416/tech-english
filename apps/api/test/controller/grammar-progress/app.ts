@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import type { Plan } from "@repo/domain"
-import { type EventTracker, NoopEventTracker } from "@repo/events"
+import { createEventTracker, type EventTracker } from "@repo/events"
 
 import { GrammarAnswerController } from "../../../src/controller/grammar-progress/answer"
 import { GrammarCompleteController } from "../../../src/controller/grammar-progress/complete"
@@ -36,7 +36,7 @@ import { testDb } from "../setup"
  */
 export const createGrammarProgressTestApp = ({
   alphaRequiredPlan,
-  eventTracker = new NoopEventTracker(),
+  eventTracker = createEventTracker({ type: "none" }),
   includeDrafts = false,
   testExerciseCount,
 }: { alphaRequiredPlan?: Plan; eventTracker?: EventTracker; includeDrafts?: boolean; testExerciseCount?: number } = {}) => {

@@ -1,8 +1,8 @@
 import request from "supertest"
 
 import { asc, eq, learningPathCompletions } from "@repo/db"
-import { FakeEventTracker } from "@repo/events"
 
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 

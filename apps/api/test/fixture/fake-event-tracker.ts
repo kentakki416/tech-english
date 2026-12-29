@@ -1,6 +1,8 @@
-import type { TrackEventInput } from "./event"
-import type { EventTracker } from "./tracker"
+import type { EventTracker, TrackEventInput } from "@repo/events"
 
+/**
+ * 送出したイベントを inputs に貯めるだけで、どこにも送らない EventTracker
+ */
 export class FakeEventTracker implements EventTracker {
   public readonly inputs: TrackEventInput[] = []
 
