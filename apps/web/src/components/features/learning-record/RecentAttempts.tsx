@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { LearningRecordAttemptResponse } from "@repo/api-schema"
 
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { formatSeconds } from "@/libs/format"
 
 /**
@@ -13,9 +14,12 @@ export function RecentAttempts({ attempts }: { attempts: LearningRecordAttemptRe
     <section className="p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm text-fg-muted">最近の挑戦</h2>
-        <Link className="text-xs text-fg-muted hover:text-fg" href="/progress/history">すべて見る</Link>
+        <Link className={`text-xs text-fg-muted hover:text-fg ${TAP_TARGET_CLASS}`} href="/progress/history">すべて見る</Link>
       </div>
-      <ul className="mt-2 divide-y divide-line">
+      {/**
+        * 「すべて見る」の押せる範囲は 44px のままで、文字が小さいほど下へ広く出る。根の文字が 12px でも 1 行目のリンクと重ならない間を px で取る
+        */}
+      <ul className="mt-[16px] divide-y divide-line">
         {attempts.map(attempt => (
           <li key={attempt.id}>
             <Link className="block py-2.5 hover:text-primary-bright" href={`/attempts/${attempt.id}/result`}>

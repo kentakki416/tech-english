@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 
 import type { GetUserCalendarResponse, GetUserHistoryResponse } from "@repo/api-schema"
 
@@ -67,6 +67,30 @@ const GRAMMAR_ONLY_HISTORY: GetUserHistoryResponse = {
   next_cursor: null,
 }
 
+/**
+ * 2026-10-26（月）〜 12-09（水）のカレンダー。11 月と 12 月の 1 日の列に月の見出しが付く。12-08 だけ読解を 1 問解いた
+ */
+const TWO_MONTH_CALENDAR: GetUserCalendarResponse = {
+  days: Array.from({ length: 45 }, (_, index) => {
+    const date = new Date(Date.UTC(2026, 9, 26 + index)).toISOString().slice(0, 10)
+    return date === "2026-12-08" ? buildDay(date, { attempt_count: 1, level: 2, study_seconds: 600 }) : buildDay(date)
+  }),
+  from: "2026-10-26",
+  to: "2026-12-09",
+  today: "2026-12-09",
+}
+
+/**
+ * from から today までの学習していない日のカレンダー（年表示で受け取る 1 年分の形）
+ */
+const buildYearCalendar = (from: string, today: string): GetUserCalendarResponse => {
+  const days: CalendarDay[] = []
+  for (let time = Date.parse(`${from}T00:00:00Z`); time <= Date.parse(`${today}T00:00:00Z`); time += 24 * 60 * 60 * 1000) {
+    days.push(buildDay(new Date(time).toISOString().slice(0, 10)))
+  }
+  return { days, from, to: today, today }
+}
+
 describe("StudyCalendar", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -108,6 +132,52 @@ describe("StudyCalendar", () => {
 
       expect(screen.getByText("この日の学習はありません。")).toBeTruthy()
       expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it("最初は今月の表示で出す", () => {
+      render(<StudyCalendar initialCalendar={CALENDAR} />)
+
+      expect(screen.getByRole("button", { name: "今月" }).getAttribute("aria-pressed")).toBe("true")
+      expect(screen.getByRole("button", { name: "1 年" }).getAttribute("aria-pressed")).toBe("false")
+    })
+
+    it("1 年の表示では日のマスを押す部品にせず、表の要約の 1 文を月の見出しより前で読み上げる", () => {
+      render(<StudyCalendar initialCalendar={TWO_MONTH_CALENDAR} />)
+
+      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
+
+      const summary = screen.getByText("過去 1 年で 1 日学習")
+      const firstHeading = screen.getByRole("button", { name: "11月を開く" })
+      expect(summary.compareDocumentPosition(firstHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.queryByRole("button", { name: /12月8日/ })).toBeNull()
+    })
+
+    it("1 年の表示の月の見出しを押すと、その月を今月の表示で開き、その月の最初のマスへフォーカスを移す", () => {
+      render(<StudyCalendar initialCalendar={TWO_MONTH_CALENDAR} />)
+      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
+
+      fireEvent.click(screen.getByRole("button", { name: "11月を開く" }))
+
+      expect(screen.getByRole("button", { name: "今月" }).getAttribute("aria-pressed")).toBe("true")
+      expect(screen.getByText("11月")).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "11月1日（日）" }))
+    })
+
+    it("年表示のデータより前の月の見出しを押すと、その月を 1 回だけ取得しながら開き、最初のマスへフォーカスを移す", () => {
+      /**
+       * 取得の途中のまま確かめるので、応答を返さない
+       */
+      const fetchMock = vi.fn(async (_input: string) => new Promise<Response>(() => undefined))
+      vi.stubGlobal("fetch", fetchMock)
+      render(<StudyCalendar initialCalendar={buildYearCalendar("2026-03-03", "2027-03-02")} />)
+      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
+
+      fireEvent.click(screen.getByRole("button", { name: "2026年3月を開く" }))
+
+      expect(screen.getByText("2026年3月")).toBeTruthy()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(fetchMock).toHaveBeenCalledWith("/api/user/calendar?from=2026-03-01&to=2026-03-31")
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "3月1日（日）" }))
     })
   })
 })

@@ -3,6 +3,7 @@ import Link from "next/link"
 import { DIFFICULTY_LABELS } from "@/components/features/passage/labels"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { ProgressBar } from "@/components/ui/ProgressBar"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import {
   describePathReachFigure,
   describeReadingMasteryCaptions,
@@ -40,7 +41,7 @@ function MasteryCard({ children, href, linkLabel, title }: { children: React.Rea
     <div className="rounded-card border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-sm font-bold text-fg">{title}</h3>
-        <Link className="text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline" href={href}>{linkLabel}</Link>
+        <Link className={`text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline ${TAP_TARGET_CLASS}`} href={href}>{linkLabel}</Link>
       </div>
       {children}
     </div>
