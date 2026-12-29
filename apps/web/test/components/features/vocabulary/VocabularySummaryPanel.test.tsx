@@ -51,9 +51,9 @@ const buildSummary = (overrides: Partial<GetVocabularySummaryResponse> = {}): Ge
 })
 
 /**
- * 要素の class から、列の数を決める指定（`md:grid-cols-…` など）だけを返す
+ * 要素の class から、768px（md）から効く指定（`md:` で始まるもの。列の数と余白など）だけを返す
  */
-const pickGridColumnClasses = (element: Element | null) => (element?.className ?? "").split(/\s+/).filter(name => name.includes("grid-cols-"))
+const pickMdClasses = (element: Element | null) => (element?.className ?? "").split(/\s+/).filter(name => name.startsWith("md:"))
 
 beforeEach(() => {
   stubIntersectionObserver()
@@ -127,14 +127,14 @@ describe("VocabularySummaryPanel", () => {
       expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_click", properties: { ...CARD_LIMIT_UPSELL_PROPERTIES, cta: "plan_page" } })
     })
 
-    it("今日の分は 768px（md）から 2 列にし、骨組みも同じ幅で 2 列にする", () => {
+    it("今日の分は 768px（md）から 2 列にして横の余白を広げ、骨組みも同じ幅で同じ並びと余白にする", () => {
       const panel = render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
       const todaySection = within(panel.container).getByRole("heading", { name: "今日の分" }).closest("section")
       const skeleton = render(<VocabularyLoading />)
       const skeletonTodayBlock = skeleton.container.querySelector("main > .grid")
 
-      expect(pickGridColumnClasses(todaySection)).toEqual(["md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]"])
-      expect(pickGridColumnClasses(skeletonTodayBlock)).toEqual(pickGridColumnClasses(todaySection))
+      expect(pickMdClasses(todaySection)).toEqual(["md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]", "md:px-8"])
+      expect(pickMdClasses(skeletonTodayBlock)).toEqual(pickMdClasses(todaySection))
     })
 
     it("カードの束の見本は、区画が狭くて「はじめる」に重なっても押す操作を取らない", () => {
