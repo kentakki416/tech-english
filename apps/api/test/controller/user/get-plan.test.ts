@@ -32,10 +32,12 @@ const buildPlanApp = (promoProUntil: Date | null) => {
     "/api/user",
     userRouter({
       getPlan: new UserGetPlanController(
-        new DrizzleReadingAttemptRepository(testDb),
-        new DrizzleStripeCustomerRepository(testDb),
-        new DrizzleUserRepository(testDb),
-        new DrizzleUserSubscriptionRepository(testDb),
+        {
+          readingAttemptRepository: new DrizzleReadingAttemptRepository(testDb),
+          stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb),
+          userRepository: new DrizzleUserRepository(testDb),
+          userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+        },
         { isBillingEnabled: true, promoProUntil },
       ),
     }),

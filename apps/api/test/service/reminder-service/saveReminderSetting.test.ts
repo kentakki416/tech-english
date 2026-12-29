@@ -23,7 +23,7 @@ describe("saveReminderSetting", () => {
       repo.userRepository.findById.mockResolvedValue(USER)
       repo.reminderSettingRepository.upsertByUserId.mockResolvedValue(buildReminderSetting())
 
-      const result = await saveReminderSetting(USER.id, REMINDER_INPUT, repo)
+      const result = await saveReminderSetting({ data: REMINDER_INPUT, userId: USER.id }, repo)
 
       expect(result).toEqual({ ok: true, value: REMINDER_INPUT })
       expect(repo.userRepository.findById).toHaveBeenCalledWith(USER.id)
@@ -36,7 +36,7 @@ describe("saveReminderSetting", () => {
       repo.userRepository.findById.mockResolvedValue(USER)
       repo.reminderSettingRepository.upsertByUserId.mockResolvedValue(buildReminderSetting({ weekdays: [1, 3, 5] }))
 
-      const result = await saveReminderSetting(USER.id, input, repo)
+      const result = await saveReminderSetting({ data: input, userId: USER.id }, repo)
 
       expect(repo.reminderSettingRepository.upsertByUserId).toHaveBeenCalledWith(USER.id, { ...REMINDER_INPUT, weekdays: [1, 3, 5] })
       expect(result).toEqual({ ok: true, value: { ...REMINDER_INPUT, weekdays: [1, 3, 5] } })
@@ -52,7 +52,7 @@ describe("saveReminderSetting", () => {
       repo.userRepository.findById.mockResolvedValue(USER)
       repo.reminderSettingRepository.upsertByUserId.mockResolvedValue(buildReminderSetting(input))
 
-      const result = await saveReminderSetting(USER.id, input, repo)
+      const result = await saveReminderSetting({ data: input, userId: USER.id }, repo)
 
       expect(result).toEqual({ ok: true, value: input })
       expect(repo.reminderSettingRepository.upsertByUserId).toHaveBeenCalledWith(USER.id, input)
@@ -64,7 +64,7 @@ describe("saveReminderSetting", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await saveReminderSetting(999, REMINDER_INPUT, repo)
+      const result = await saveReminderSetting({ data: REMINDER_INPUT, userId: 999 }, repo)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -79,7 +79,7 @@ describe("saveReminderSetting", () => {
       repo.userRepository.findById.mockResolvedValue(USER)
       repo.reminderSettingRepository.upsertByUserId.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(saveReminderSetting(USER.id, REMINDER_INPUT, repo)).rejects.toThrow()
+      await expect(saveReminderSetting({ data: REMINDER_INPUT, userId: USER.id }, repo)).rejects.toThrow()
     })
   })
 })

@@ -36,13 +36,14 @@ app.use(
   "/api/vocabulary",
   vocabularyRouter({
     session: new VocabularySessionController(
-      new DrizzleUserRepository(testDb),
-      new DrizzleVocabularyRepository(testDb),
-      new DrizzlePassageAudioRepository(testDb),
-      new DrizzleWordAudioRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
-      AUDIO_BASE,
-      null,
+      {
+        passageAudioRepository: new DrizzlePassageAudioRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+        vocabularyRepository: new DrizzleVocabularyRepository(testDb),
+        wordAudioRepository: new DrizzleWordAudioRepository(testDb),
+      },
+      { audioPublicUrlBase: AUDIO_BASE, promoProUntil: null },
     ),
   }),
 )

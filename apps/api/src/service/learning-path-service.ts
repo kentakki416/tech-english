@@ -31,7 +31,7 @@ export const getLearningPath = async (
      * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
      */
     repo.learningPathRepository.findCompletions(userId, { fromPrimary: true }),
-    findCurrentPlan(userId, repo, deps),
+    findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const units = buildLearningPathUnits(catalog)
   /**
@@ -51,17 +51,16 @@ export const getLearningPath = async (
  * 演出済みのマスは記録し直さないので、同じキーが 2 回届いても 1 回目の時刻のまま。知らないキー・埋まっていないキーは無視する
  */
 export const acknowledgePathCelebrations = async (
-  userId: number,
-  tileKeys: string[],
+  input: { tileKeys: string[]; userId: number },
   repo: { learningPathRepository: LearningPathRepository },
   deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<LearningPathCompletion[]>> => {
-  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(userId, [...new Set(tileKeys)], deps.now)
+  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(input.userId, [...new Set(input.tileKeys)], deps.now)
   deps.eventTracker.trackAll(celebratedCompletions.map((completion) => ({
     name: "path_celebration_viewed",
     properties: { tile_key: completion.tileKey },
     source: "api",
-    userId,
+    userId: input.userId,
   })))
   return ok(celebratedCompletions)
 }

@@ -39,7 +39,7 @@ describe("submitGrammarTest", () => {
     it("初めての採点は、中身の順の答えと正誤・今日・now の採点の行を入れ、完了と最高点を書いて、初めての結果を返す", async () => {
       const repo = createGrammarTestRepo()
 
-      const result = await submitGrammarTest(USER.id, { ...buildInput(2), answers: [...buildTestAnswers(2)].reverse() }, repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(2), answers: [...buildTestAnswers(2)].reverse(), userId: USER.id }, repo, DEPS)
 
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.grammarProgressRepository.findTestSubmissions).toHaveBeenCalledWith(USER.id, "alpha.test", { tx: TX })
@@ -89,7 +89,7 @@ describe("submitGrammarTest", () => {
         buildPathCompletion({ id: 2, tileKey: "alpha.two" }),
       ])
 
-      await submitGrammarTest(USER.id, buildInput(0), repo, DEPS)
+      await submitGrammarTest({ ...buildInput(0), userId: USER.id }, repo, DEPS)
 
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith(
         [{ completedAt: FIXED_NOW, grammarActivityId: 200, tileKey: "alpha.test", tileKind: "grammar_test", userId: USER.id }],
@@ -101,7 +101,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2)])
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ activityId: 200, bestCorrectCount: 3 }), TX)
       expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 3, isBestPassed: true, isFirstSubmission: false, isPassed: true } })
@@ -111,7 +111,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 3)])
 
-      const result = await submitGrammarTest(USER.id, buildInput(1), repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(1), userId: USER.id }, repo, DEPS)
 
       expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ bestCorrectCount: 3, bestExerciseCount: 3 }), TX)
       expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 1, isBestPassed: true, isFirstSubmission: false, isPassed: false } })
@@ -123,7 +123,7 @@ describe("submitGrammarTest", () => {
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2), buildTestSubmission(2, 3)])
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(existing)
 
-      const result = await submitGrammarTest(USER.id, { ...buildInput(0), answers: [] }, repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(0), answers: [], userId: USER.id }, repo, DEPS)
 
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(repo.grammarProgressRepository.saveTestProgress).not.toHaveBeenCalled()
@@ -135,7 +135,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
       expect(result.ok).toBe(true)
@@ -146,7 +146,7 @@ describe("submitGrammarTest", () => {
     it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {
       const repo = createGrammarTestRepo()
 
-      await submitGrammarTest(USER.id, buildInput(3, { activeSeconds: 1801 }), repo, DEPS)
+      await submitGrammarTest({ ...buildInput(3, { activeSeconds: 1801 }), userId: USER.id }, repo, DEPS)
 
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ activeSeconds: 1800 }), TX)
     })
@@ -164,7 +164,7 @@ describe("submitGrammarTest", () => {
       const occurredAt = new Date("2026-10-10T15:00:00.000Z")
       repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(now)
 
-      await submitGrammarTest(USER.id, buildInput(2), repo, { ...DEPS, now })
+      await submitGrammarTest({ ...buildInput(2), userId: USER.id }, repo, { ...DEPS, now })
 
       expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.userRepository.lockUser.mock.invocationCallOrder[0])
@@ -180,7 +180,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
     })
@@ -188,7 +188,7 @@ describe("submitGrammarTest", () => {
     it("章末テストが無ければ（下書き・存在しない）NOT_FOUND（404）で、何も記録しない", async () => {
       const repo = createGrammarTestRepo()
 
-      const result = await submitGrammarTest(USER.id, { ...buildInput(3), chapterKey: "beta" }, repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), chapterKey: "beta", userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
       expect(repo.transactionRunner.run).not.toHaveBeenCalled()
@@ -198,7 +198,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       repo.userRepository.lockUser.mockResolvedValue(false)
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -208,7 +208,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       const answers = buildTestAnswers(3).map((item, index) => (index === 1 ? { ...item, answer: { choiceIndex: 4, type: "choice" as const } } : item))
 
-      const result = await submitGrammarTest(USER.id, { ...buildInput(3), answers }, repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), answers, userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { details: [{ code: "invalid_answer", path: ["answers", 1] }], statusCode: 400, type: "BAD_REQUEST" }, ok: false })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -223,7 +223,7 @@ describe("submitGrammarTest", () => {
       const repo = createGrammarTestRepo()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(existing)
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 409, type: "CONFLICT" }, ok: false })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -249,7 +249,7 @@ describe("submitGrammarTest（連続日数の救済）", () => {
     it("採点を記録した後、同じトランザクションで採点の日の救済を処理する", async () => {
       const repo = setupRescue()
 
-      await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-10" }], TX)
       expect(repo.grammarProgressRepository.insertActivity.mock.invocationCallOrder[0])
@@ -262,7 +262,7 @@ describe("submitGrammarTest（連続日数の救済）", () => {
       const repo = setupRescue()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
 
-      await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+      await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, DEPS)
 
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
@@ -289,7 +289,7 @@ describe("submitGrammarTest（行動イベント）", () => {
     it("章末テストのマスでユニットを終えたら、コミットの後に path_tile_completed と path_unit_completed を送る", async () => {
       const { deps, eventTracker, repo } = setupEvents()
 
-      const result = await submitGrammarTest(USER.id, buildInput(0), repo, deps)
+      const result = await submitGrammarTest({ ...buildInput(0), userId: USER.id }, repo, deps)
 
       expect(result.ok).toBe(true)
       expect(eventTracker.inputs).toEqual([
@@ -308,7 +308,7 @@ describe("submitGrammarTest（行動イベント）", () => {
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({ targets: { grammar: 1, reading: 1, vocabulary: 1 }, weekStart: "2026-10-05" }))
       repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 1, reading: 1, vocabulary: 1 })
 
-      await submitGrammarTest(USER.id, buildInput(0), repo, deps)
+      await submitGrammarTest({ ...buildInput(0), userId: USER.id }, repo, deps)
 
       expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, "2026-10-05", { tx: TX })
       expect(repo.weeklyMissionRepository.markCompleted).toHaveBeenCalledWith(
@@ -331,7 +331,7 @@ describe("submitGrammarTest（行動イベント）", () => {
       const { deps, eventTracker, repo } = setupEvents()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
 
-      await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+      await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, deps)
 
       expect(eventTracker.inputs).toEqual([])
     })
@@ -340,7 +340,7 @@ describe("submitGrammarTest（行動イベント）", () => {
       const { deps, eventTracker, repo } = setupEvents()
       repo.streakRescueRepository.findByUserId.mockRejectedValue(new Error("db down"))
 
-      await expect(submitGrammarTest(USER.id, buildInput(3), repo, deps)).rejects.toThrow("db down")
+      await expect(submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, deps)).rejects.toThrow("db down")
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalled()
       expect(eventTracker.inputs).toEqual([])
     })
@@ -377,7 +377,7 @@ describe("submitGrammarTest（Pro の章の鍵）", () => {
       const { deps, repo } = setupLocked()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER.id }))
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, deps)
 
       expect(result.ok).toBe(true)
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledTimes(1)
@@ -387,7 +387,7 @@ describe("submitGrammarTest（Pro の章の鍵）", () => {
       const { deps, eventTracker, repo } = setupLocked()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, deps)
 
       expect(result.ok && result.value.correctCount).toBe(3)
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
@@ -399,7 +399,7 @@ describe("submitGrammarTest（Pro の章の鍵）", () => {
     it("Free で Pro の章の章末テストを出すと FORBIDDEN（403）で、何も記録せず plan_limit_reached を送る", async () => {
       const { deps, eventTracker, repo } = setupLocked()
 
-      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+      const result = await submitGrammarTest({ ...buildInput(3), userId: USER.id }, repo, deps)
 
       expect(result).toMatchObject(LOCKED_ERROR)
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()

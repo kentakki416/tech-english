@@ -25,8 +25,7 @@ describe("acknowledgePathCelebrations", () => {
       repo.learningPathRepository.markCelebrated.mockResolvedValue(marked)
 
       const result = await acknowledgePathCelebrations(
-        USER_ID,
-        ["passive-voice.basics", "passive-voice.test", "passive-voice.basics"],
+        { tileKeys: ["passive-voice.basics", "passive-voice.test", "passive-voice.basics"], userId: USER_ID },
         repo,
         createDeps(),
       )
@@ -43,7 +42,7 @@ describe("acknowledgePathCelebrations", () => {
       ])
       const deps = createDeps()
 
-      await acknowledgePathCelebrations(USER_ID, ["passive-voice.basics", "passive-voice.test", "removed.basics"], repo, deps)
+      await acknowledgePathCelebrations({ tileKeys: ["passive-voice.basics", "passive-voice.test", "removed.basics"], userId: USER_ID }, repo, deps)
 
       expect(deps.eventTracker.inputs).toEqual([
         { name: "path_celebration_viewed", properties: { tile_key: "passive-voice.basics" }, source: "api", userId: USER_ID },
@@ -57,7 +56,7 @@ describe("acknowledgePathCelebrations", () => {
       const repo = setup()
       const deps = createDeps()
 
-      const result = await acknowledgePathCelebrations(USER_ID, ["removed.basics"], repo, deps)
+      const result = await acknowledgePathCelebrations({ tileKeys: ["removed.basics"], userId: USER_ID }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: [] })
       expect(deps.eventTracker.inputs).toEqual([])
@@ -69,7 +68,7 @@ describe("acknowledgePathCelebrations", () => {
 
       const deps = createDeps()
 
-      await expect(acknowledgePathCelebrations(USER_ID, ["passive-voice.basics"], repo, deps)).rejects.toThrow()
+      await expect(acknowledgePathCelebrations({ tileKeys: ["passive-voice.basics"], userId: USER_ID }, repo, deps)).rejects.toThrow()
       expect(deps.eventTracker.inputs).toEqual([])
     })
   })

@@ -12,9 +12,11 @@ import { convertUserStudyHistoryToResponse } from "./learning-record-mapper"
 
 export class UserHistoryController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userRepository: UserRepository,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      learningRecordRepository: LearningRecordRepository
+      userRepository: UserRepository
+    },
   ) {}
 
   /**
@@ -24,13 +26,8 @@ export class UserHistoryController {
     const query = parseRequest(getUserHistoryQueryStringSchema, req.query)
 
     const result = await service.learningRecord.getUserStudyHistory(
-      req.userId!,
-      { before: query.before, date: query.date, limit: query.limit },
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        userRepository: this._userRepository,
-      },
+      { before: query.before, date: query.date, limit: query.limit, userId: req.userId! },
+      this._repo,
     )
 
     if (!result.ok) {

@@ -31,12 +31,6 @@ const MISSED_QUESTION_LIMIT = 10
 
 export type DetailedAnalyticsView = DetailedAnalytics & { canSeeDetailedAnalytics: boolean }
 
-type LearningAnalyticsRepo = {
-  learningRecordRepository: LearningRecordRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-}
-
 /**
  * 進捗の詳しい分析（技術タグ別の正答率・直近 12 週の読む速さ・間違えたままの設問）を返す。ユーザーが無ければ 401。
  * 今のプラン（契約と全員 Pro の期間の終わり〈promoProUntil。無ければ null〉から決める）で詳しい分析を見られなければ、本人の記録を読まずに決まった見本を返す。
@@ -44,10 +38,17 @@ type LearningAnalyticsRepo = {
  */
 export const getDetailedAnalytics = async (
   userId: number,
-  repo: LearningAnalyticsRepo,
+  repo: {
+    learningRecordRepository: LearningRecordRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
   deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<DetailedAnalyticsView>> => {
-  const [user, plan] = await Promise.all([repo.userRepository.findById(userId), findCurrentPlan(userId, repo, deps)])
+  const [user, plan] = await Promise.all([
+    repo.userRepository.findById(userId),
+    findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
+  ])
   /**
    * 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
    */

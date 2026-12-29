@@ -272,53 +272,46 @@ const authRefreshController = new AuthRefreshController({ refreshTokenRepository
 const authLogoutController = new AuthLogoutController({ refreshTokenRepository })
 
 const userDeleteController = new UserDeleteController(
-  userRepository,
-  refreshTokenRepository,
-  stripeCustomerRepository,
-  transactionRunner,
-  stripeBillingClient,
+  { refreshTokenRepository, stripeCustomerRepository, transactionRunner, userRepository },
+  { stripeBillingClient },
 )
-const userGetController = new UserGetController(userRepository)
-const userUpdateController = new UserUpdateController(userRepository)
+const userGetController = new UserGetController({ userRepository })
+const userUpdateController = new UserUpdateController({ userRepository })
 
-const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
-const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
-const userHistoryController = new UserHistoryController(grammarContentRepository, learningRecordRepository, userRepository)
+const userAttemptsController = new UserAttemptsController({ learningRecordRepository, userRepository })
+const userCalendarController = new UserCalendarController({ learningRecordRepository, userGoalRepository, userRepository })
+const userHistoryController = new UserHistoryController({ grammarContentRepository, learningRecordRepository, userRepository })
 
 const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userStatsController = new UserStatsController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { promoProUntil: planPromoProUntil },
 )
 
-const userGetGoalController = new UserGetGoalController(userGoalRepository)
-const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
+const userGetGoalController = new UserGetGoalController({ userGoalRepository })
+const userPutGoalController = new UserPutGoalController({ userGoalRepository, userRepository })
 
 const userGetPlanController = new UserGetPlanController(
-  readingAttemptRepository,
-  stripeCustomerRepository,
-  userRepository,
-  userSubscriptionRepository,
+  { readingAttemptRepository, stripeCustomerRepository, userRepository, userSubscriptionRepository },
   { isBillingEnabled: stripeBillingClient !== null, promoProUntil: planPromoProUntil },
 )
 
 const billingCheckoutSessionController = new BillingCheckoutSessionController(
-  stripeCustomerRepository,
-  transactionRunner,
-  userRepository,
-  userSubscriptionRepository,
+  { stripeCustomerRepository, transactionRunner, userRepository, userSubscriptionRepository },
   { frontendUrl: env.FRONTEND_URL, promoProUntil: planPromoProUntil, stripeBillingClient },
 )
-const billingGetCheckoutSessionController = new BillingGetCheckoutSessionController(stripeCustomerRepository, { stripeBillingClient })
+const billingGetCheckoutSessionController = new BillingGetCheckoutSessionController({ stripeCustomerRepository }, { stripeBillingClient })
 const billingPortalSessionController = new BillingPortalSessionController(
-  stripeCustomerRepository,
+  { stripeCustomerRepository },
   { frontendUrl: env.FRONTEND_URL, stripeBillingClient },
 )
 const billingWebhookController = new BillingWebhookController(
@@ -330,29 +323,29 @@ const billingWebhookController = new BillingWebhookController(
     userRepository,
     userSubscriptionRepository,
   },
-  stripeBillingClient,
+  { stripeBillingClient },
 )
 
 const userProgressController = new UserProgressController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  vocabularyRepository,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    vocabularyRepository,
+  },
+  { promoProUntil: planPromoProUntil },
 )
 
 const userAnalyticsController = new UserAnalyticsController(
-  learningRecordRepository,
-  userRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { learningRecordRepository, userRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
 
-const userGetReminderController = new UserGetReminderController(reminderSettingRepository)
-const userPutReminderController = new UserPutReminderController(reminderSettingRepository, userRepository)
+const userGetReminderController = new UserGetReminderController({ reminderSettingRepository })
+const userPutReminderController = new UserPutReminderController({ reminderSettingRepository, userRepository })
 
 const authDevLoginController = process.env.NODE_ENV !== "production"
   ? new AuthDevLoginController({ refreshTokenRepository, userRepository })
@@ -437,159 +430,155 @@ const adminUrlImportPreviewController = isLocalEnvironment
 const adminStatsOverviewController = new AdminStatsOverviewController({ adminStatsRepository })
 const adminPassageStatsListController = new AdminPassageStatsListController({ adminStatsRepository })
 const adminPassageStatsDetailController = new AdminPassageStatsDetailController({ adminStatsRepository })
-const adminUserListController = new AdminUserListController(userRepository)
+const adminUserListController = new AdminUserListController({ userRepository })
 const adminUserDetailController = new AdminUserDetailController(
-  authAccountRepository,
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  userGoalRepository,
-  userPlanChangeRepository,
-  userRepository,
-  vocabularyRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  planPromoProUntil,
+  {
+    authAccountRepository,
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    userGoalRepository,
+    userPlanChangeRepository,
+    userRepository,
+    userSubscriptionRepository,
+    vocabularyRepository,
+    weeklyMissionRepository,
+  },
+  { promoProUntil: planPromoProUntil },
 )
-const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
-const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
+const adminUserCalendarController = new AdminUserCalendarController({ learningRecordRepository, userGoalRepository, userRepository })
+const adminUserAttemptsController = new AdminUserAttemptsController({ learningRecordRepository, userRepository })
 
 const passageDetailController = new PassageDetailController(
-  passageRepository,
-  readingAttemptRepository,
-  userRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
-const passageListController = new PassageListController(passageRepository, readingAttemptRepository)
-const passageRandomController = new PassageRandomController(passageRepository, readingAttemptRepository)
+const passageListController = new PassageListController({ passageRepository, readingAttemptRepository })
+const passageRandomController = new PassageRandomController({ passageRepository })
 
-const attemptAudioController = new AttemptAudioController(passageAudioRepository, readingAttemptRepository, audioPublicUrlBase)
+const attemptAudioController = new AttemptAudioController({ passageAudioRepository, readingAttemptRepository }, { audioPublicUrlBase })
 const attemptDetailController = new AttemptDetailController(
-  grammarContentRepository,
-  learningRecordRepository,
-  passageRepository,
-  readingAttemptRepository,
-  streakRescueRepository,
-  userRepository,
-  weeklyMissionRepository,
+  {
+    grammarContentRepository,
+    learningRecordRepository,
+    passageRepository,
+    readingAttemptRepository,
+    streakRescueRepository,
+    userRepository,
+    weeklyMissionRepository,
+  },
 )
-const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
+const attemptInProgressListController = new AttemptInProgressListController({ readingAttemptRepository })
 const attemptStartController = new AttemptStartController(
-  passageRepository,
-  readingAttemptRepository,
-  userRepository,
-  userSubscriptionRepository,
-  eventTracker,
-  planPromoProUntil,
+  { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 const attemptSubmitController = new AttemptSubmitController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  passageRepository,
-  readingAttemptRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    passageRepository,
+    readingAttemptRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 
-const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
+const pathCelebrateController = new PathCelebrateController({ learningPathRepository }, { eventTracker })
 const pathGetController = new PathGetController(
-  grammarContentRepository,
-  learningPathRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { grammarContentRepository, learningPathRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
 
-const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
+const dictionaryLookupController = new DictionaryLookupController({ dictionaryRepository })
 
-const grammarCatalogController = new GrammarCatalogController(grammarContentRepository)
-const grammarSectionController = new GrammarSectionController(grammarContentRepository)
-const grammarTestController = new GrammarTestController(grammarContentRepository)
+const grammarCatalogController = new GrammarCatalogController({ grammarContentRepository })
+const grammarSectionController = new GrammarSectionController({ grammarContentRepository })
+const grammarTestController = new GrammarTestController({ grammarContentRepository })
 
-const trialGradeController = new TrialGradeController(passageRepository)
-const trialPassageController = new TrialPassageController(passageRepository)
+const trialGradeController = new TrialGradeController({ passageRepository })
+const trialPassageController = new TrialPassageController({ passageRepository })
 
 const grammarProgressListController = new GrammarProgressListController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { grammarContentRepository, grammarProgressRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
-const grammarSectionProgressController = new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository)
+const grammarSectionProgressController = new GrammarSectionProgressController({ grammarContentRepository, grammarProgressRepository })
 const grammarAnswerController = new GrammarAnswerController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userRepository,
-  userSubscriptionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userRepository,
+    userSubscriptionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 const grammarCompleteController = new GrammarCompleteController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningPathRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningPathRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
-const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
+const grammarTestGetController = new GrammarTestGetController({ grammarContentRepository, grammarProgressRepository })
 const grammarTestSubmitController = new GrammarTestSubmitController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningPathRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningPathRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  vocabularyRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    vocabularyRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 const vocabularySessionController = new VocabularySessionController(
-  userRepository,
-  vocabularyRepository,
-  passageAudioRepository,
-  wordAudioRepository,
-  userSubscriptionRepository,
-  audioPublicUrlBase,
-  planPromoProUntil,
+  { passageAudioRepository, userRepository, userSubscriptionRepository, vocabularyRepository, wordAudioRepository },
+  { audioPublicUrlBase, promoProUntil: planPromoProUntil },
 )
-const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, planPromoProUntil)
-const vocabularyWordsController = new VocabularyWordsController(userRepository, vocabularyRepository)
+const vocabularySummaryController = new VocabularySummaryController(
+  { userRepository, userSubscriptionRepository, vocabularyRepository },
+  { promoProUntil: planPromoProUntil },
+)
+const vocabularyWordsController = new VocabularyWordsController({ userRepository, vocabularyRepository })
 
 const app = express()
 

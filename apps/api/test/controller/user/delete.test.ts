@@ -51,14 +51,16 @@ app.use("/api/auth", authRouter({
 }))
 app.use("/api/user", userRouter({
   delete: new UserDeleteController(
-    userRepository,
-    refreshTokenRepository,
-    new DrizzleStripeCustomerRepository(testDb),
-    new DrizzleTransactionRunner(testDb),
-    stripeBillingClient,
+    {
+      refreshTokenRepository,
+      stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb),
+      transactionRunner: new DrizzleTransactionRunner(testDb),
+      userRepository,
+    },
+    { stripeBillingClient },
   ),
-  get: new UserGetController(userRepository),
-  update: new UserUpdateController(userRepository),
+  get: new UserGetController({ userRepository }),
+  update: new UserUpdateController({ userRepository }),
 }))
 attachUnhandledExceptionHandler(app)
 

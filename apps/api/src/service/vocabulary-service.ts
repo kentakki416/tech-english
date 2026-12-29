@@ -72,12 +72,6 @@ export type VocabularySummary = VocabularyCounts & Pick<TodayVocabularyLimitStat
   }
 }
 
-type VocabularyReadRepo = { userRepository: UserRepository; vocabularyRepository: VocabularyRepository }
-
-type VocabularyPlanRepo = VocabularyReadRepo & { userSubscriptionRepository: UserSubscriptionRepository }
-
-type PlanDeps = { now: Date; promoProUntil: Date | null }
-
 /**
  * ユーザーを ID で読んで返す。居なければ 401
  */
@@ -96,7 +90,7 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
 const findVocabularyLimits = async (
   userId: number,
   repo: { userSubscriptionRepository: UserSubscriptionRepository },
-  deps: PlanDeps,
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Pick<Entitlements, "vocabularyCardLimit" | "vocabularyDailyReviewLimit">> => {
   const subscription = await repo.userSubscriptionRepository.findByUserId(userId)
   const { vocabularyCardLimit, vocabularyDailyReviewLimit } = getEntitlements(resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }).plan)
@@ -107,11 +101,15 @@ const findVocabularyLimits = async (
  * today（users.timezone での今日）の単語帳の件数と次に出す日に、今日出す復習と新しい単語の数（1 日の新しい単語の上限とプランの上限で切った数）と、
  * プランの上限と使った数と残り、上限で今日止めているものと、新しい単語が明日また出るかを足して返す
  */
-const summarizeVocabularyToday = async (userId: number, today: string, repo: VocabularyPlanRepo, deps: PlanDeps): Promise<VocabularySummary> => {
+const summarizeVocabularyToday = async (
+  input: { today: string; userId: number },
+  repo: { userSubscriptionRepository: UserSubscriptionRepository; vocabularyRepository: VocabularyRepository },
+  deps: { now: Date; promoProUntil: Date | null },
+): Promise<VocabularySummary> => {
   const [vocabularyCounts, usage, limits] = await Promise.all([
-    repo.vocabularyRepository.summarize(userId, today),
-    repo.vocabularyRepository.countCardsAndTodayReviews(userId, today),
-    findVocabularyLimits(userId, repo, deps),
+    repo.vocabularyRepository.summarize(input.userId, input.today),
+    repo.vocabularyRepository.countCardsAndTodayReviews(input.userId, input.today),
+    findVocabularyLimits(input.userId, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const todayCounts = calculateTodayVocabularyCounts({
     dueCount: vocabularyCounts.dueCount,
@@ -138,13 +136,17 @@ const summarizeVocabularyToday = async (userId: number, today: string, repo: Voc
  */
 export const getVocabularySummary = async (
   userId: number,
-  repo: VocabularyPlanRepo,
-  deps: PlanDeps,
+  repo: { userRepository: UserRepository; userSubscriptionRepository: UserSubscriptionRepository; vocabularyRepository: VocabularyRepository },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<VocabularySummary>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const today = formatDateInTimeZone(deps.now, userResult.value.timezone)
-  return ok(await summarizeVocabularyToday(userId, today, repo, deps))
+  return ok(await summarizeVocabularyToday(
+    { today, userId },
+    { userSubscriptionRepository: repo.userSubscriptionRepository, vocabularyRepository: repo.vocabularyRepository },
+    deps,
+  ))
 }
 
 /**
@@ -173,8 +175,9 @@ const buildSentencePronunciation = (
 const attachPronunciations = async (
   cards: VocabularyCardView[],
   repo: { passageAudioRepository: PassageAudioRepository; wordAudioRepository: WordAudioRepository },
-  audioPublicUrlBase: string | null,
+  deps: { audioPublicUrlBase: string | null },
 ): Promise<VocabularySessionCard[]> => {
+  const { audioPublicUrlBase } = deps
   if (audioPublicUrlBase === null || cards.length === 0) {
     return cards.map((card) => ({ ...card, pronunciation: { sentence: null, wordUrl: null } }))
   }
@@ -205,16 +208,26 @@ const attachPronunciations = async (
  */
 export const getVocabularySession = async (
   userId: number,
-  repo: VocabularyPlanRepo & { passageAudioRepository: PassageAudioRepository; wordAudioRepository: WordAudioRepository },
-  deps: PlanDeps & { audioPublicUrlBase: string | null },
+  repo: {
+    passageAudioRepository: PassageAudioRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    vocabularyRepository: VocabularyRepository
+    wordAudioRepository: WordAudioRepository
+  },
+  deps: { audioPublicUrlBase: string | null; now: Date; promoProUntil: Date | null },
 ): Promise<Result<VocabularySession>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const today = formatDateInTimeZone(deps.now, userResult.value.timezone)
 
   const [fetchedDueCards, summary] = await Promise.all([
     repo.vocabularyRepository.findDueCards(userId, today, VOCABULARY_SESSION_SIZE),
-    summarizeVocabularyToday(userId, today, repo, deps),
+    summarizeVocabularyToday(
+      { today, userId },
+      { userSubscriptionRepository: repo.userSubscriptionRepository, vocabularyRepository: repo.vocabularyRepository },
+      { now: deps.now, promoProUntil: deps.promoProUntil },
+    ),
   ])
   /**
    * 答えると上限で 403 になるカードを 1 回分に入れない
@@ -231,7 +244,12 @@ export const getVocabularySession = async (
     ...dueCards.map(({ card, encounter }) => buildVocabularyCard(encounter, card.stage)),
     ...newEncounters.map((encounter) => buildVocabularyCard(encounter, null)),
   ].filter((card): card is VocabularyCardView => card !== null)
-  return ok({ cards: await attachPronunciations(cards, repo, deps.audioPublicUrlBase), remainingCount, today })
+  const cardsWithPronunciation = await attachPronunciations(
+    cards,
+    { passageAudioRepository: repo.passageAudioRepository, wordAudioRepository: repo.wordAudioRepository },
+    { audioPublicUrlBase: deps.audioPublicUrlBase },
+  )
+  return ok({ cards: cardsWithPronunciation, remainingCount, today })
 }
 
 export type VocabularyReviewResult = Pick<VocabularyCard, "dueDate" | "lemma" | "stage">
@@ -274,8 +292,7 @@ const buildVocabularyLimitErrorDetail = (reachedLimit: ReachedVocabularyLimit, r
  * - ユーザーが居なければ 401
  */
 export const reviewVocabularyCard = async (
-  userId: number,
-  input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string },
+  input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string; userId: number },
   repo: {
     grammarContentRepository: GrammarContentRepository
     grammarProgressRepository: GrammarProgressRepository
@@ -288,14 +305,19 @@ export const reviewVocabularyCard = async (
     vocabularyRepository: VocabularyRepository
     weeklyMissionRepository: WeeklyMissionRepository
   },
-  deps: PlanDeps & { eventTracker: EventTracker },
+  deps: { eventTracker: EventTracker; now: Date; promoProUntil: Date | null },
 ): Promise<Result<VocabularyReviewResult>> => {
-  const user = await findUserForStudyDate(userId, repo)
+  const { userId } = input
+  const user = await findUserForStudyDate(userId, { userRepository: repo.userRepository })
   if (!user) return err(unauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const lemma = normalizeVocabularyLemma(input.lemma)
   const activeSeconds = Math.min(input.activeSeconds, VOCABULARY_MAX_CARD_SECONDS)
-  const limits = await findVocabularyLimits(userId, repo, deps)
+  const limits = await findVocabularyLimits(
+    userId,
+    { userSubscriptionRepository: repo.userSubscriptionRepository },
+    { now: deps.now, promoProUntil: deps.promoProUntil },
+  )
 
   /**
    * 上限に当たったときも送るイベント（plan_limit_reached）があるので、結果とは別に返し、コミットの後に送る
@@ -353,15 +375,28 @@ export const reviewVocabularyCard = async (
       },
       tx,
     )
-    const streakRescue = await recordStreakRescue(repo, { today, tx, userId })
-    const weeklyMission = await recordWeeklyMission(repo, {
-      activity: { clientReviewId: input.clientReviewId, kind: "vocabulary_review" },
-      now: deps.now,
-      promoProUntil: deps.promoProUntil,
-      today,
-      tx,
-      userId,
-    })
+    const streakRescue = await recordStreakRescue(
+      { today, tx, userId },
+      {
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userRepository: repo.userRepository,
+      },
+    )
+    const weeklyMission = await recordWeeklyMission(
+      { activity: { clientReviewId: input.clientReviewId, kind: "vocabulary_review" }, now: deps.now, today, tx, userId },
+      {
+        grammarContentRepository: repo.grammarContentRepository,
+        grammarProgressRepository: repo.grammarProgressRepository,
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userGoalRepository: repo.userGoalRepository,
+        userRepository: repo.userRepository,
+        userSubscriptionRepository: repo.userSubscriptionRepository,
+        weeklyMissionRepository: repo.weeklyMissionRepository,
+      },
+      { promoProUntil: deps.promoProUntil },
+    )
     return { events: [...streakRescue.events, ...weeklyMission.events], result: ok(convertCardToReviewResult(savedCard)) }
   })
   deps.eventTracker.trackAll(reviewOutcome.events)
@@ -378,25 +413,24 @@ export type VocabularyWordPage = { nextCursor: string | null; words: VocabularyW
  * 続きがあれば次の cursor（このページの最後の見出し語）も返す。何も書き込まない。ユーザーが居なければ 401
  */
 export const getVocabularyWords = async (
-  userId: number,
-  query: Pick<FindVocabularyWordsQuery, "limit" | "status"> & { cursor?: string; lemmaPrefix?: string },
-  repo: VocabularyReadRepo,
+  input: Pick<FindVocabularyWordsQuery, "limit" | "status"> & { cursor?: string; lemmaPrefix?: string; userId: number },
+  repo: { userRepository: UserRepository; vocabularyRepository: VocabularyRepository },
 ): Promise<Result<VocabularyWordPage>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(input.userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
 
-  const fetchedWords = await repo.vocabularyRepository.findWords(userId, {
-    cursor: query.cursor ?? null,
-    lemmaPrefix: query.lemmaPrefix === undefined ? null : normalizeVocabularyLemma(query.lemmaPrefix),
-    limit: query.limit + 1,
-    status: query.status,
+  const fetchedWords = await repo.vocabularyRepository.findWords(input.userId, {
+    cursor: input.cursor ?? null,
+    lemmaPrefix: input.lemmaPrefix === undefined ? null : normalizeVocabularyLemma(input.lemmaPrefix),
+    limit: input.limit + 1,
+    status: input.status,
   })
-  const page = fetchedWords.slice(0, query.limit)
+  const page = fetchedWords.slice(0, input.limit)
   const words = page
     .map(({ card, encounter }) => {
       const view = buildVocabularyCard(encounter, card?.stage ?? null)
       return view && { ...view, dueDate: card?.dueDate ?? null }
     })
     .filter((word): word is VocabularyWordView => word !== null)
-  return ok({ nextCursor: fetchedWords.length > query.limit ? page[page.length - 1].encounter.lemma : null, words })
+  return ok({ nextCursor: fetchedWords.length > input.limit ? page[page.length - 1].encounter.lemma : null, words })
 }

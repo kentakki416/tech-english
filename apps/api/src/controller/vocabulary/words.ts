@@ -30,10 +30,7 @@ const convertVocabularyWordToResponse = (word: VocabularyWordView): VocabularyWo
 })
 
 export class VocabularyWordsController {
-  constructor(
-    private _userRepository: UserRepository,
-    private _vocabularyRepository: VocabularyRepository,
-  ) {}
+  constructor(private _repo: { userRepository: UserRepository; vocabularyRepository: VocabularyRepository }) {}
 
   /**
    * 自分の単語（まだ出ていない・復習中・覚えた のどれか 1 つの区分。q があればその文字で始まる見出し語だけ）を、意味と出会った 1 文と合わせて見出し語の順に cursor で区切って返す
@@ -42,9 +39,8 @@ export class VocabularyWordsController {
     const query = parseRequest(getVocabularyWordsQueryStringSchema, req.query)
 
     const result = await service.vocabulary.getVocabularyWords(
-      req.userId!,
-      { cursor: query.cursor, lemmaPrefix: query.q, limit: query.limit, status: query.status },
-      { userRepository: this._userRepository, vocabularyRepository: this._vocabularyRepository },
+      { cursor: query.cursor, lemmaPrefix: query.q, limit: query.limit, status: query.status, userId: req.userId! },
+      this._repo,
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -8,7 +8,7 @@ import { buildGrammarActivity, buildProgress, createMockGrammarProgressRepositor
 
 import { FIXED_NOW, USER } from "./fixtures"
 
-const DEPS = { lockedUnitKeys: new Set<string>(), tx: TX, userId: USER.id }
+const INPUT = { lockedUnitKeys: new Set<string>(), tx: TX, userId: USER.id }
 
 const EARLIER = new Date("2026-12-01T00:00:00.000Z")
 
@@ -66,7 +66,7 @@ describe("recordGrammarPathActivity", () => {
     it("現在地の節を完了したら、活動の ID と活動の created_at でそのマスを埋め、読み書きを活動の tx に乗せる", async () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledTimes(1)
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith(
@@ -81,7 +81,7 @@ describe("recordGrammarPathActivity", () => {
     it("棚で alpha.two を先に終えていて現在地の alpha.one を完了すると、alpha.one を活動で、alpha.two を活動なしで同じ時刻に埋める", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two"] })
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(listInsertedRows(repo)).toEqual([
         { completedAt: FIXED_NOW, grammarActivityId: 900, tileKey: "alpha.one", tileKind: "grammar_section", userId: USER.id },
@@ -93,7 +93,7 @@ describe("recordGrammarPathActivity", () => {
     it("現在地の alpha.one を先に終えていて alpha.two を完了すると、活動の前に alpha.one を続けて埋めてから alpha.two を活動で埋める", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two"] })
 
-      await recordGrammarPathActivity(buildCompleteActivity(901, "alpha.two"), repo, DEPS)
+      await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(901, "alpha.two") }, repo)
 
       expect(listInsertedRows(repo)).toEqual([
         { completedAt: FIXED_NOW, grammarActivityId: null, tileKey: "alpha.one", tileKind: "grammar_section", userId: USER.id },
@@ -104,7 +104,7 @@ describe("recordGrammarPathActivity", () => {
     it("節が全部埋まり、現在地の章末テストを採点すると、章末テストのマスを活動で埋める", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two", "alpha.test"], filledKeys: ["alpha.one", "alpha.two"] })
 
-      await recordGrammarPathActivity(TEST_ACTIVITY, repo, DEPS)
+      await recordGrammarPathActivity({ ...INPUT, activity: TEST_ACTIVITY }, repo)
 
       expect(listInsertedRows(repo)).toEqual([
         { completedAt: FIXED_NOW, grammarActivityId: 902, tileKey: "alpha.test", tileKind: "grammar_test", userId: USER.id },
@@ -114,7 +114,7 @@ describe("recordGrammarPathActivity", () => {
     it("全部の節と章末テストを先に終えていて alpha.one を完了すると、マスの数（3 回）まで埋める", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two", "alpha.test"] })
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledTimes(3)
       expect(listInsertedRows(repo).map((row) => [row.tileKey, row.grammarActivityId])).toEqual([
@@ -128,7 +128,7 @@ describe("recordGrammarPathActivity", () => {
     it("鍵の章 alpha を飛ばして beta.one を埋めた後に鍵が外れ、飛ばした alpha.one を完了すると、取り残しの alpha.one を活動で埋める", async () => {
       const repo = showDraftChapters(setup({ completedKeys: ["beta.one", "alpha.one"], filledKeys: ["beta.one"] }))
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(listInsertedRows(repo)).toEqual([
         { completedAt: FIXED_NOW, grammarActivityId: 900, tileKey: "alpha.one", tileKind: "grammar_section", userId: USER.id },
@@ -150,7 +150,7 @@ describe("recordGrammarPathActivity", () => {
         createdAt: FIXED_NOW,
       })
 
-      await recordGrammarPathActivity(betaTestActivity, repo, DEPS)
+      await recordGrammarPathActivity({ ...INPUT, activity: betaTestActivity }, repo)
 
       expect(listInsertedRows(repo)).toEqual([
         { completedAt: FIXED_NOW, grammarActivityId: null, tileKey: "alpha.two", tileKind: "grammar_section", userId: USER.id },
@@ -164,9 +164,8 @@ describe("recordGrammarPathActivity", () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
       const { completedTiles: filled } = await recordGrammarPathActivity(
-        buildCompleteActivity(900, "alpha.one"),
+        { ...INPUT, activity: buildCompleteActivity(900, "alpha.one"), lockedUnitKeys: new Set(["alpha"]) },
         repo,
-        { ...DEPS, lockedUnitKeys: new Set(["alpha"]) },
       )
 
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
@@ -176,7 +175,7 @@ describe("recordGrammarPathActivity", () => {
     it("鍵の章を飛ばして先のマスを埋めた後も鍵がかかったままなら、飛ばした章の節を完了しても埋めない", async () => {
       const repo = showDraftChapters(setup({ completedKeys: ["beta.one", "alpha.one"], filledKeys: ["beta.one"] }))
 
-      await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, { ...DEPS, lockedUnitKeys: new Set(["alpha", "gamma"]) })
+      await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one"), lockedUnitKeys: new Set(["alpha", "gamma"]) }, repo)
 
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
     })
@@ -187,7 +186,7 @@ describe("recordGrammarPathActivity", () => {
     ])("%s なら埋めない", async (_label, state, sectionKey) => {
       const repo = setup(state)
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(901, sectionKey), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(901, sectionKey) }, repo)
 
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
       expect(filled).toEqual([])
@@ -200,7 +199,7 @@ describe("recordGrammarPathActivity", () => {
         buildProgress({ sectionKey: "alpha.two" }),
       ])
 
-      await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(listInsertedRows(repo).map((row) => row.tileKey)).toEqual(["alpha.one"])
     })
@@ -209,7 +208,7 @@ describe("recordGrammarPathActivity", () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two"] })
       repo.learningPathRepository.insertCompletions.mockResolvedValueOnce([])
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledTimes(1)
       expect(filled).toEqual([])
@@ -218,7 +217,7 @@ describe("recordGrammarPathActivity", () => {
     it("確認問題の答えの活動は何も読まず、埋めない", async () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildGrammarActivity({ id: 903, sectionKey: "alpha.one", createdAt: FIXED_NOW }), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildGrammarActivity({ id: 903, sectionKey: "alpha.one", createdAt: FIXED_NOW }) }, repo)
 
       expect(repo.learningPathRepository.findCompletions).not.toHaveBeenCalled()
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
@@ -229,7 +228,7 @@ describe("recordGrammarPathActivity", () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
       repo.grammarContentRepository.getCatalog.mockResolvedValue({ parts: [] })
 
-      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { completedTiles: filled } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
       expect(filled).toEqual([])
@@ -239,7 +238,7 @@ describe("recordGrammarPathActivity", () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
       repo.learningPathRepository.insertCompletions.mockRejectedValue(new Error("db down"))
 
-      await expect(recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)).rejects.toThrow("db down")
+      await expect(recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)).rejects.toThrow("db down")
     })
   })
 })
@@ -261,7 +260,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     it("現在地の節のマスを埋めたら、activity が grammar_section_completion の path_tile_completed を 1 つ返す", async () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
-      const { events } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(events).toEqual([buildTileEvent("grammar_section_completion", "alpha.one", "grammar_section")])
     })
@@ -269,7 +268,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     it("棚で先に終えていて続けて埋めたマスは activity が auto", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two"] })
 
-      const { events } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(events).toEqual([
         buildTileEvent("grammar_section_completion", "alpha.one", "grammar_section"),
@@ -280,7 +279,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     it("章末テストでユニットの最後のマスを埋めたら、path_unit_completed も返す", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two", "alpha.test"], filledKeys: ["alpha.one", "alpha.two"] })
 
-      const { events } = await recordGrammarPathActivity(TEST_ACTIVITY, repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: TEST_ACTIVITY }, repo)
 
       expect(events).toEqual([buildTileEvent("grammar_test_submission", "alpha.test", "grammar_test"), UNIT_EVENT])
     })
@@ -291,7 +290,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
         filledKeys: ["beta.one", "alpha.one", "alpha.two"],
       }))
 
-      const { events } = await recordGrammarPathActivity(TEST_ACTIVITY, repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: TEST_ACTIVITY }, repo)
 
       expect(events).toEqual([buildTileEvent("grammar_test_submission", "alpha.test", "grammar_test"), UNIT_EVENT])
     })
@@ -299,7 +298,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     it("1 つの活動でユニットのマスを全部埋めても、path_unit_completed はそのユニットで最後に埋めたマスの後に 1 つだけ", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two", "alpha.test"] })
 
-      const { events } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(events).toEqual([
         buildTileEvent("grammar_section_completion", "alpha.one", "grammar_section"),
@@ -314,7 +313,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     it("ユニットの最後のマスでなければ path_unit_completed を返さない", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two"], filledKeys: ["alpha.one"] })
 
-      const { events } = await recordGrammarPathActivity(buildCompleteActivity(901, "alpha.two"), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(901, "alpha.two") }, repo)
 
       expect(events).toEqual([buildTileEvent("grammar_section_completion", "alpha.two", "grammar_section")])
     })
@@ -325,7 +324,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     ])("%s ならイベントは空", async (_label, state, sectionKey) => {
       const repo = setup(state)
 
-      const { events } = await recordGrammarPathActivity(buildCompleteActivity(901, sectionKey), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(901, sectionKey) }, repo)
 
       expect(events).toEqual([])
     })
@@ -334,7 +333,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two"] })
       repo.learningPathRepository.insertCompletions.mockResolvedValueOnce([])
 
-      const { events } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildCompleteActivity(900, "alpha.one") }, repo)
 
       expect(events).toEqual([])
     })
@@ -342,7 +341,7 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
     it("確認問題の答えの活動ではイベントは空", async () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
-      const { events } = await recordGrammarPathActivity(buildGrammarActivity({ id: 903, sectionKey: "alpha.one", createdAt: FIXED_NOW }), repo, DEPS)
+      const { events } = await recordGrammarPathActivity({ ...INPUT, activity: buildGrammarActivity({ id: 903, sectionKey: "alpha.one", createdAt: FIXED_NOW }) }, repo)
 
       expect(events).toEqual([])
     })

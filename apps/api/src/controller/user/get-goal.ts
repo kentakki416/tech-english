@@ -11,13 +11,13 @@ import * as service from "../../service"
 import { convertUserGoalToResponse } from "./goal-mapper"
 
 export class UserGetGoalController {
-  constructor(private _userGoalRepository: UserGoalRepository) {}
+  constructor(private _repo: { userGoalRepository: UserGoalRepository }) {}
 
   /**
    * 自分の学習の目標（目標の文・期日・予定と、予定から出す週の目標）を返す。目標が無ければ goal を null にする
    */
   public async execute(req: AuthRequest, res: Response) {
-    const result = await service.goal.getUserGoal(req.userId!, { userGoalRepository: this._userGoalRepository })
+    const result = await service.goal.getUserGoal(req.userId!, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)
