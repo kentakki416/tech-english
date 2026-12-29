@@ -19,12 +19,17 @@ type ChoiceExerciseData = Extract<GrammarPublicExercise, { type: "choice" }>
 export function ChoiceExercise({
   exercise,
   feedback,
+  isJustGraded = false,
   order,
   selectedIndex,
   onSelect,
 }: {
   exercise: ChoiceExerciseData
   feedback: ExerciseFeedback | null
+  /**
+   * 採点が返った直後に出すときに true にする（ChoiceOption の isJustGraded）
+   */
+  isJustGraded?: boolean
   order: readonly number[]
   selectedIndex: number | null
   onSelect?: (choiceIndex: number) => void
@@ -61,6 +66,7 @@ export function ChoiceExercise({
             <li key={choiceIndex}>
               <ChoiceOption
                 index={position}
+                isJustGraded={isJustGraded}
                 isUserChoice={answeredIndex === choiceIndex}
                 lang={isJapaneseText(choice) ? "ja" : "en"}
                 state={resolveChoiceOptionState({ answeredIndex, choiceIndex, correctIndex, selectedIndex })}
