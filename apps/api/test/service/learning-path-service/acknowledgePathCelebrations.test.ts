@@ -1,6 +1,5 @@
-import { FakeEventTracker } from "@repo/events"
-
 import { acknowledgePathCelebrations } from "../../../src/service/learning-path-service"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 
 const USER_ID = 7

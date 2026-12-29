@@ -1,9 +1,8 @@
 import request from "supertest"
 
-import { FakeEventTracker } from "@repo/events"
-
 import { EventCreateController } from "../../../src/controller/event/create"
 import { eventRouter } from "../../../src/routes/event-router"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis } from "../setup"
 

@@ -1,5 +1,4 @@
 import { User } from "@repo/domain"
-import { FakeEventTracker } from "@repo/events"
 
 import { GoogleUserInfo, IGoogleOAuthClient } from "../../../src/client/google-oauth"
 import {
@@ -11,6 +10,7 @@ import {
   UserRepository,
 } from "../../../src/repository"
 import { authenticateWithGoogle } from "../../../src/service/auth-service"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 
 const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo>>()
 const mockGoogleOAuthClient: IGoogleOAuthClient = {

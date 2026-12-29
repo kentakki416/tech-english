@@ -1,8 +1,9 @@
-import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { submitAttempt, type SubmittedAttemptView } from "../../../src/service/attempt-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
@@ -51,7 +52,7 @@ const repo = {
   weeklyMissionRepository,
 }
 
-const DEPS = { eventTracker: new NoopEventTracker(), promoProUntil: null }
+const DEPS = { eventTracker: createEventTracker({ type: "none" }), promoProUntil: null }
 
 const PRIMARY = { fromPrimary: true }
 

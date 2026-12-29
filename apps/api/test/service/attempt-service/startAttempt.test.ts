@@ -1,8 +1,8 @@
 import { PLAN_LIMITS, type UserSubscription } from "@repo/domain"
-import { FakeEventTracker } from "@repo/events"
 
 import type { UserSubscriptionRepository } from "../../../src/repository"
 import { type InProgressAttemptView, startAttempt } from "../../../src/service/attempt-service"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 
 import {

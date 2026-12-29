@@ -1,7 +1,6 @@
 import request from "supertest"
 
 import { and, authAccounts, eq, users } from "@repo/db"
-import { FakeEventTracker } from "@repo/events"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import { AuthGitHubController } from "../../../src/controller/auth/github"
@@ -11,6 +10,7 @@ import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transa
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
 import { authRouter } from "../../../src/routes/auth-router"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import {
   cleanupTestData,

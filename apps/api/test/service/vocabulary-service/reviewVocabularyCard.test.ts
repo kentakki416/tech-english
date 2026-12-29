@@ -1,9 +1,10 @@
 import { PLAN_LIMITS, type VocabularyCard } from "@repo/domain"
-import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { reviewVocabularyCard } from "../../../src/service/vocabulary-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
@@ -15,7 +16,7 @@ import { createMockUserRepository, createMockUserSubscriptionRepository, createM
 
 const TX = {} as TransactionContext
 
-const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW, promoProUntil: null }
+const DEPS = { eventTracker: createEventTracker({ type: "none" }), now: FIXED_NOW, promoProUntil: null }
 
 /**
  * 渡した関数を TX で呼ぶだけの transactionRunner の mock を作る
