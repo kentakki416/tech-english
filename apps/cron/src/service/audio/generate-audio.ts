@@ -71,19 +71,6 @@ export type GenerateAudioResult = {
   unchangedCount: number
 }
 
-type GenerateAudioRepo = {
-  audioSynthesisUsageRepository: AudioSynthesisUsageRepository
-  passageAudioRepository: PassageAudioRepository
-}
-
-type GenerateAudioDeps = {
-  /**
-   * save の戻り値の URL は使わない（マニフェストにはキーだけを保存する）
-   */
-  audioStorage: Storage
-  ttsClient: TtsClient
-}
-
 type AudioPlan =
   | { kind: "unchanged"; textHash: string }
   | { estimatedCharacters: number; keyRevision: number | undefined; kind: "generate"; textHash: string }
@@ -121,8 +108,8 @@ const generatePassageAudio = async (
   target: ClaimedAudioTarget,
   plan: Extract<AudioPlan, { kind: "generate" }>,
   options: { now: () => Date; voiceId: string },
-  repo: GenerateAudioRepo,
-  deps: GenerateAudioDeps,
+  repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository },
+  deps: { audioStorage: Storage; ttsClient: TtsClient },
 ): Promise<AudioClaimOutcome> => {
   /**
    * 課金された文字数を、この問題の分として audio_synthesis_usages に 1 行記録する。0 以下なら記録しない
@@ -152,6 +139,9 @@ const generatePassageAudio = async (
           revision: plan.keyRevision,
           textHash: plan.textHash,
         })
+        /**
+         * save の戻り値の URL は使わない（マニフェストにはキーだけを保存する）
+         */
         await deps.audioStorage.save(audioKey, synthesized.audio)
         billedCharacters += synthesized.billedCharacters
         audioParts.push({ durationMs, key: audioKey, words })
@@ -197,7 +187,7 @@ const cleanUpAudioFiles = async (
   target: ClaimedAudioTarget,
   outcome: AudioClaimOutcome,
   claimResult: AudioClaimResult,
-  deps: GenerateAudioDeps,
+  deps: { audioStorage: Storage },
 ): Promise<void> => {
   if (outcome.kind !== "ready") return
   const previousManifest = target.previous?.manifest ?? null
@@ -218,7 +208,11 @@ const cleanUpAudioFiles = async (
  * mp3 をすべて消せたら行を消し、消せなかった mp3 があれば行を残して次の実行でやり直す。
  * 非公開（draft）の問題と、確保中（generation_started_at が staleBefore 以降）の行は消さない
  */
-const purgeWithdrawnAudios = async (staleBefore: Date, repo: GenerateAudioRepo, deps: GenerateAudioDeps): Promise<number> => {
+const purgeWithdrawnAudios = async (
+  staleBefore: Date,
+  repo: { passageAudioRepository: PassageAudioRepository },
+  deps: { audioStorage: Storage },
+): Promise<number> => {
   let purgedCount = 0
   /**
    * 非公開（draft）の問題は、再公開で同じ本文なら作り直さずに使うので消さない
@@ -242,7 +236,7 @@ const purgeWithdrawnAudios = async (staleBefore: Date, repo: GenerateAudioRepo, 
 const checkMonthlyLimit = async (
   plan: Extract<AudioPlan, { kind: "generate" }>,
   input: GenerateAudioInput,
-  repo: GenerateAudioRepo,
+  repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository },
 ): Promise<{ isOver: boolean; usedCharacters: number }> => {
   const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(input.now()))
   return { isOver: usedCharacters + plan.estimatedCharacters > input.monthlyCharacterLimit, usedCharacters }
@@ -274,8 +268,8 @@ const summarizeOutcome = (outcome: AudioClaimOutcome) => {
  */
 export const generateAudio = async (
   input: GenerateAudioInput,
-  repo: GenerateAudioRepo,
-  deps: GenerateAudioDeps,
+  repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository; passageAudioRepository: PassageAudioRepository },
+  deps: { audioStorage: Storage; ttsClient: TtsClient },
 ): Promise<GenerateAudioResult> => {
   const runResult: GenerateAudioResult = {
     failedCount: 0,
@@ -297,7 +291,11 @@ export const generateAudio = async (
   const releasedCount = await repo.passageAudioRepository.releaseStaleGenerating(staleBefore)
   if (releasedCount > 0) logger.warn("stale generating audios were released", { releasedCount })
 
-  runResult.purgedCount = await purgeWithdrawnAudios(staleBefore, repo, deps)
+  runResult.purgedCount = await purgeWithdrawnAudios(
+    staleBefore,
+    { passageAudioRepository: repo.passageAudioRepository },
+    { audioStorage: deps.audioStorage },
+  )
 
   const targets = await repo.passageAudioRepository.claimTargets({
     calculateTextHash,
@@ -318,7 +316,7 @@ export const generateAudio = async (
     if (plan.kind === "unchanged") {
       outcome = { kind: "unchanged", textHash: plan.textHash }
     } else {
-      const monthlyUsage = await checkMonthlyLimit(plan, input, repo)
+      const monthlyUsage = await checkMonthlyLimit(plan, input, { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository })
       if (monthlyUsage.isOver) {
         logger.error(
           "generate-audio stopped because the monthly Polly character limit would be exceeded (raise AUDIO_MONTHLY_CHARACTER_LIMIT to continue)",
@@ -338,7 +336,13 @@ export const generateAudio = async (
         break
       }
       try {
-        outcome = await generatePassageAudio(target, plan, { now: input.now, voiceId: input.voiceId }, repo, deps)
+        outcome = await generatePassageAudio(
+          target,
+          plan,
+          { now: input.now, voiceId: input.voiceId },
+          { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository },
+          deps,
+        )
       } catch (error) {
         /**
          * 資格情報・権限・voice・保存先の誤りは全件で同じく失敗するので、失敗回数を増やさずに戻して止める（他の確保済みの行は 30 分後に回収される）。
@@ -359,7 +363,7 @@ export const generateAudio = async (
     /**
      * 削除で保存先の設定の誤りが起きたら throw して止める。この行の結果は書き終えているので戻さない（他の確保済みの行は 30 分後に回収される）
      */
-    await cleanUpAudioFiles(target, outcome, claimResult, deps)
+    await cleanUpAudioFiles(target, outcome, claimResult, { audioStorage: deps.audioStorage })
 
     if (claimResult === "failed") runResult.failedCount++
     if (claimResult === "lost_claim") {

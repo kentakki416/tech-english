@@ -53,16 +53,6 @@ export type GenerateWordAudioResult = {
   retryLaterCount: number
 }
 
-type GenerateWordAudioRepo = {
-  audioSynthesisUsageRepository: AudioSynthesisUsageRepository
-  wordAudioRepository: WordAudioRepository
-}
-
-type GenerateWordAudioDeps = {
-  audioStorage: Storage
-  ttsClient: TtsClient
-}
-
 /**
  * 1 語分の発音の mp3 を作って保存し、mp3 のキーと課金文字数を ready の outcome で返す（トランザクションの外）。
  * 課金された文字数は word_audio_id つきで記録する（失敗した語の分も数える）。
@@ -71,8 +61,8 @@ type GenerateWordAudioDeps = {
 const generateOneWordAudio = async (
   claim: ClaimedWordAudio,
   options: { now: () => Date; voiceId: string },
-  repo: GenerateWordAudioRepo,
-  deps: GenerateWordAudioDeps,
+  repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository },
+  deps: { audioStorage: Storage; ttsClient: TtsClient },
 ): Promise<WordAudioClaimOutcome> => {
   const textHash = calculateWordTextHash({ lemma: claim.lemma, voiceId: options.voiceId })
   const audioKey = buildWordAudioKey(textHash)
@@ -104,7 +94,7 @@ const deletePreviousWordAudio = async (
   claim: ClaimedWordAudio,
   outcome: WordAudioClaimOutcome,
   claimResult: WordAudioClaimResult,
-  deps: GenerateWordAudioDeps,
+  deps: { audioStorage: Storage },
 ): Promise<void> => {
   /**
    * lost_claim は何も消さない（取り直した実行が同じキーを使う）
@@ -136,8 +126,8 @@ const deletePreviousWordAudio = async (
  */
 export const generateWordAudio = async (
   input: GenerateWordAudioInput,
-  repo: GenerateWordAudioRepo,
-  deps: GenerateWordAudioDeps,
+  repo: { audioSynthesisUsageRepository: AudioSynthesisUsageRepository; wordAudioRepository: WordAudioRepository },
+  deps: { audioStorage: Storage; ttsClient: TtsClient },
 ): Promise<GenerateWordAudioResult> => {
   const runResult: GenerateWordAudioResult = {
     failedCount: 0,
@@ -182,7 +172,12 @@ export const generateWordAudio = async (
 
     let outcome: WordAudioClaimOutcome
     try {
-      outcome = await generateOneWordAudio(claim, { now: input.now, voiceId: input.voiceId }, repo, deps)
+      outcome = await generateOneWordAudio(
+        claim,
+        { now: input.now, voiceId: input.voiceId },
+        { audioSynthesisUsageRepository: repo.audioSynthesisUsageRepository },
+        deps,
+      )
     } catch (error) {
       /**
        * 資格情報・権限・voice・保存先の誤りは全語で同じく失敗するので、失敗回数を増やさずに戻して止める（他の確保済みの語は 30 分後に回収される）
@@ -200,7 +195,7 @@ export const generateWordAudio = async (
         ...(outcome.kind === "failed" ? { error: outcome.error } : {}),
       })
     }
-    await deletePreviousWordAudio(claim, outcome, claimResult, deps)
+    await deletePreviousWordAudio(claim, outcome, claimResult, { audioStorage: deps.audioStorage })
 
     if (claimResult === "failed") runResult.failedCount++
     if (claimResult === "lost_claim") {

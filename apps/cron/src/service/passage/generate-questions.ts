@@ -97,14 +97,6 @@ export type GenerateQuestionsResult = {
   skippedReason: "pending_drafts_limit" | null
 }
 
-type GenerateQuestionsRepo = {
-  passageRepository: PassageRepository
-}
-
-type GenerateQuestionsDeps = {
-  llmClient: ILlmClient
-}
-
 /**
  * stale は claim が古く（別の実行に回収・再取得されて）保存できなかったもの
  */
@@ -147,7 +139,7 @@ const sumUsage = (left: LlmUsage, right: LlmUsage): LlmUsage => ({
 const generateValidOutput = async (
   passage: ClaimedPassage,
   input: GenerateQuestionsInput,
-  deps: GenerateQuestionsDeps,
+  deps: { llmClient: ILlmClient },
 ): Promise<GenerationResult> => {
   let retryErrors: string[] = []
   let usage = EMPTY_USAGE
@@ -204,7 +196,7 @@ const verifyDraft = async (
   passage: ClaimedPassage,
   draft: GeneratedDraft,
   input: GenerateQuestionsInput,
-  deps: GenerateQuestionsDeps,
+  deps: { llmClient: ILlmClient },
 ): Promise<VerificationResult> => {
   /**
    * 検証できなかったときの結果（全設問の verificationChoiceIndex が null で、要確認の理由つき）を作る
@@ -249,7 +241,7 @@ const verifyDraft = async (
 const recordFailure = async (
   claim: PassageClaim,
   error: string,
-  repo: GenerateQuestionsRepo,
+  repo: { passageRepository: PassageRepository },
 ): Promise<PassageOutcome> => {
   const passageStatus = await repo.passageRepository.recordGenerationFailure(claim, { error, maxAttempts: MAX_GENERATION_ATTEMPTS })
   if (passageStatus === null) return "stale"
@@ -264,8 +256,8 @@ const generatePassageDraft = async (
   passage: ClaimedPassage,
   claim: PassageClaim,
   input: GenerateQuestionsInput,
-  repo: GenerateQuestionsRepo,
-  deps: GenerateQuestionsDeps,
+  repo: { passageRepository: PassageRepository },
+  deps: { llmClient: ILlmClient },
 ): Promise<PassageOutcome> => {
   const generation = await generateValidOutput(passage, input, deps)
   if (!generation.ok && generation.reason === "truncated") {
@@ -359,7 +351,7 @@ const generatePassageDraft = async (
  * 1 回の実行で取得する件数を返す。passageId の指定時は 1、それ以外は maxPassagesPerRun と、下書きの上限（maxPendingDrafts）までの残りの小さいほう。
  * 0 なら下書きが上限に達している
  */
-const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: GenerateQuestionsRepo): Promise<number> => {
+const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: { passageRepository: PassageRepository }): Promise<number> => {
   if (input.passageId !== undefined) return 1
   const pendingDraftCount = await repo.passageRepository.countByStatus("draft")
   return Math.max(0, Math.min(input.maxPassagesPerRun, input.maxPendingDrafts - pendingDraftCount))
@@ -376,8 +368,8 @@ const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: Generate
  */
 export const generateQuestions = async (
   input: GenerateQuestionsInput,
-  repo: GenerateQuestionsRepo,
-  deps: GenerateQuestionsDeps,
+  repo: { passageRepository: PassageRepository },
+  deps: { llmClient: ILlmClient },
 ): Promise<GenerateQuestionsResult> => {
   const runResult: GenerateQuestionsResult = {
     draftCount: 0,
