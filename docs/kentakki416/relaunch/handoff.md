@@ -7,7 +7,7 @@
 ## 再開の手順
 
 1. Docker を起こす（`colima start`。`tech-english-postgres`・`tech-english-redis`・`tech-english-clickhouse` は一緒に起きる）
-2. **オーナーのアプリを main の作業ツリーで 3000（web）・3030（admin）・8080（api）に常に起動しておく**。DB は `tech-english_dev`。ログは `~/Library/Logs/tech-english/`（`nohup pnpm --filter api dev > ~/Library/Logs/tech-english/api.log 2>&1 &` の形。scratchpad に置くと、セッションの片付けで消える）。main を取り込んだら `pnpm install`・packages の build・`pnpm --filter api db:migrate`（オーナーの DB へは統括だけが流す）。domain・packages が変わったら build して api と web を起動し直す
+2. **オーナーのアプリを main の作業ツリーで 3000（web）・3030（admin）・8080（api）に常に起動しておく**。起動し直すときは `lsof -nP -iTCP:<ポート> -sTCP:LISTEN -t` で出た PID と、その親の main の作業ツリーのプロセスだけを止める。**`pkill -f "pnpm --filter api dev"` のように名前で止めない**（ほかのエージェントの dev サーバも同じ名前で、12-29 に 8 人分を止めた）。DB は `tech-english_dev`。ログは `~/Library/Logs/tech-english/`（`nohup pnpm --filter api dev > ~/Library/Logs/tech-english/api.log 2>&1 &` の形。scratchpad に置くと、セッションの片付けで消える）。main を取り込んだら `pnpm install`・packages の build・`pnpm --filter api db:migrate`（オーナーの DB へは統括だけが流す）。domain・packages が変わったら build して api と web を起動し直す
 3. `git fetch origin main kentakki416` し、この文書と `director/roadmap.md`（残りの step は「マージ済み」の無い節）を読む
 4. 役割ごとにサブエージェントを立てる。依頼の文は `handoff/briefs/`（`team-rules.md` を全員、ほかは役割ごと）を読ませ、step・ポート・DB だけを書く
 5. **利用の上限（トークン切れ）で止まったら、そのまま止める。上限が戻っても統括が勝手に再開せず、オーナーの「再開して」を待つ**（2026-12-17 のオーナーの指示）
