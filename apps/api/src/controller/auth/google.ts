@@ -1,6 +1,7 @@
 import { Request, Response } from "express"
 
 import { authGoogleRequestSchema, authGoogleResponseSchema } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
 import { IGoogleOAuthClient } from "../../client/google-oauth"
@@ -18,11 +19,11 @@ export class AuthGoogleController {
       transactionRunner: TransactionRunner
       userRepository: UserRepository
     },
-    private _deps: { googleOAuthClient: IGoogleOAuthClient },
+    private _deps: { eventTracker: EventTracker; googleOAuthClient: IGoogleOAuthClient },
   ) {}
 
   /**
-   * Google の認可コードでログインし、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）
+   * Google の認可コードでログインし、user_logged_in を送って、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）
    */
   public async execute(req: Request, res: Response) {
     logger.info("AuthGoogleController: Verifying Google authorization code")

@@ -254,16 +254,20 @@ if (audioPublicUrlBase === null) {
   logger.warn("AUDIO_PUBLIC_URL_BASE is not set; read-aloud audio is reported as pending")
 }
 
+const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
+  ? new QueueEventTracker(new BullMQJobQueue(redis, TRACK_EVENT_QUEUE_NAME))
+  : new NoopEventTracker()
+
 const healthLivenessController = new HealthLivenessController()
 const healthReadinessController = new HealthReadinessController({ databaseHealthRepository, redisHealthRepository })
 
 const authGitHubController = new AuthGitHubController(
   { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
-  { gitHubOAuthClient },
+  { eventTracker, gitHubOAuthClient },
 )
 const authGoogleController = new AuthGoogleController(
   { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
-  { googleOAuthClient },
+  { eventTracker, googleOAuthClient },
 )
 const authRefreshController = new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository })
 const authLogoutController = new AuthLogoutController({ refreshTokenRepository })
@@ -347,10 +351,6 @@ const userPutReminderController = new UserPutReminderController({ reminderSettin
 const authDevLoginController = process.env.NODE_ENV !== "production"
   ? new AuthDevLoginController({ refreshTokenRepository, userRepository })
   : undefined
-
-const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
-  ? new QueueEventTracker(new BullMQJobQueue(redis, TRACK_EVENT_QUEUE_NAME))
-  : new NoopEventTracker()
 
 const eventCreateController = new EventCreateController(eventTracker)
 

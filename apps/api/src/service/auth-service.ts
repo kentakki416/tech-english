@@ -1,5 +1,6 @@
-import { User } from "@repo/domain"
+import { AuthAccount, User } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
 import { type IGitHubOAuthClient } from "../client/github-oauth"
@@ -43,7 +44,17 @@ const issueTokens = async (
 }
 
 /**
- * Google の認可コードでユーザーをログインさせ、トークンとユーザーを返す。
+ * 一般ユーザーがログインできたことを、ログインに使ったサービス（provider）付きの行動イベント user_logged_in として送る
+ */
+const trackUserLoggedIn = (
+  input: Pick<AuthAccount, "provider" | "userId">,
+  deps: { eventTracker: EventTracker },
+): void => {
+  deps.eventTracker.track({ name: "user_logged_in", properties: { provider: input.provider }, source: "api", userId: input.userId })
+}
+
+/**
+ * Google の認可コードでユーザーをログインさせ、user_logged_in を送って、トークンとユーザーを返す。
  * その Google のアカウントでログインしたことが無ければ、ユーザーとログイン方法を作る（isNewUser: true）
  */
 export const authenticateWithGoogle = async (
@@ -54,7 +65,7 @@ export const authenticateWithGoogle = async (
     transactionRunner: TransactionRunner
     userRepository: UserRepository
   },
-  deps: { googleOAuthClient: IGoogleOAuthClient; tokenGenerators: TokenGenerators }
+  deps: { eventTracker: EventTracker; googleOAuthClient: IGoogleOAuthClient; tokenGenerators: TokenGenerators }
 ): Promise<Result<AuthenticateWithGoogleSuccess>> => {
   logger.info("AuthService: Starting Google authentication")
 
@@ -107,6 +118,7 @@ export const authenticateWithGoogle = async (
     { refreshTokenRepository: repo.refreshTokenRepository },
     { tokenGenerators: deps.tokenGenerators },
   )
+  trackUserLoggedIn({ provider: "google", userId: user.id }, { eventTracker: deps.eventTracker })
 
   return ok({
     accessToken,
@@ -124,7 +136,7 @@ export type AuthenticateWithGitHubSuccess = {
 }
 
 /**
- * GitHub の認可コードでユーザーをログインさせ、トークンとユーザーを返す。登録済みならプロフィール（表示名・アイコン）を GitHub の今の値に更新し、
+ * GitHub の認可コードでユーザーをログインさせ、user_logged_in を送って、トークンとユーザーを返す。登録済みならプロフィール（表示名・アイコン）を GitHub の今の値に更新し、
  * 未登録ならユーザーとログイン方法を作る（isNewUser: true）。認可コードが無効なら 401
  */
 export const authenticateWithGitHub = async (
@@ -135,7 +147,7 @@ export const authenticateWithGitHub = async (
     transactionRunner: TransactionRunner
     userRepository: UserRepository
   },
-  deps: { gitHubOAuthClient: IGitHubOAuthClient; tokenGenerators: TokenGenerators }
+  deps: { eventTracker: EventTracker; gitHubOAuthClient: IGitHubOAuthClient; tokenGenerators: TokenGenerators }
 ): Promise<Result<AuthenticateWithGitHubSuccess>> => {
   logger.info("AuthService: Starting GitHub authentication")
 
@@ -171,6 +183,7 @@ export const authenticateWithGitHub = async (
       { refreshTokenRepository: repo.refreshTokenRepository },
       { tokenGenerators: deps.tokenGenerators },
     )
+    trackUserLoggedIn({ provider: "github", userId: user.id }, { eventTracker: deps.eventTracker })
     return ok({ accessToken, isNewUser: false, refreshToken, user })
   }
 
@@ -210,6 +223,7 @@ export const authenticateWithGitHub = async (
     { refreshTokenRepository: repo.refreshTokenRepository },
     { tokenGenerators: deps.tokenGenerators },
   )
+  trackUserLoggedIn({ provider: "github", userId: user.id }, { eventTracker: deps.eventTracker })
   return ok({ accessToken, isNewUser: true, refreshToken, user })
 }
 

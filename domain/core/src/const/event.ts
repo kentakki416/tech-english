@@ -20,5 +20,6 @@ export const EVENT_NAMES = [
   "plan_limit_reached",
   "streak_rescue_earned",
   "streak_rescue_used",
+  "user_logged_in",
   "weekly_mission_completed",
 ] as const
