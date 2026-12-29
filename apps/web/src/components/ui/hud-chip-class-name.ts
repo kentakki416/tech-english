@@ -1,5 +1,6 @@
 import { defineClassNames } from "@/libs/class-names"
 
+import { SLAB_FACE_CLASS } from "./Panel"
 import { FACE_LIGHT_CLASS, PRESSABLE_CLASS } from "./pressable-class-name"
 
 /**
@@ -15,7 +16,7 @@ const HUD_CHIP_SHAPE_CLASS = defineClassNames("inline-flex min-h-9 items-center 
 export const HUD_PRESSABLE_CHIP_CLASS = defineClassNames(`${HUD_CHIP_SHAPE_CLASS} ${PRESSABLE_CLASS} ${FACE_LIGHT_CLASS.dark} bg-raised [--depth:4px] [--wall:var(--color-line-strong)] hover:bg-overlay aria-expanded:translate-y-(--depth) aria-expanded:shadow-pressable-pressed forced-colors:border-2`)
 
 /**
- * 押せない HUD の札。面を平らにし、枠と同じ色の厚みと遠くへ落ちる影（shadow-slab）で地から浮かせる。
+ * 押せない HUD の札。slab の Panel と同じ平らな面と、枠と同じ色の厚みと遠くへ落ちる影で地から浮かせる。
  * 押せる札と並べたときに面の高さがそろうよう、厚みの分（4px）だけ下に余白を取る
  */
-export const HUD_SLAB_CHIP_CLASS = defineClassNames(`${HUD_CHIP_SHAPE_CLASS} mb-1 border border-line bg-surface shadow-slab`)
+export const HUD_SLAB_CHIP_CLASS = defineClassNames(`${HUD_CHIP_SHAPE_CLASS} mb-1 ${SLAB_FACE_CLASS}`)

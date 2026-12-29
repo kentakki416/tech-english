@@ -25,9 +25,6 @@ function LevelRing({ level }: { level: XpLevel }) {
  * isStacked なら輪・数・単位を縦に積む。輪と数と単位は読み上げず、「累計 120 XP、レベル 4、次のレベルまで 30 XP」のように 1 つの文で読み上げる
  */
 export function XpChip({ isStacked = false, level, total }: { isStacked?: boolean, level: XpLevel | null, total: number }) {
-  /**
-   * 幅 72px のアイコンだけのサイドバーで、5 桁（「10,808 XP」）を横に並べるとはみ出すので、isStacked では縦に積む
-   */
   return (
     <span className={`${HUD_SLAB_CHIP_CLASS} ${isStacked ? "flex-col gap-0.5 py-1.5" : "gap-1 py-0.5"}`}>
       {level !== null && <LevelRing level={level} />}

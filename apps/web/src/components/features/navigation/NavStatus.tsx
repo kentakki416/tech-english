@@ -55,6 +55,9 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
         {stats && (
           <div className="flex flex-col items-stretch gap-3 nav-wide:hidden">
             {streakProps && <StreakIndicatorButton {...streakProps} layout="side" />}
+            {/**
+              * 幅 72px のアイコンだけのサイドバーで、5 桁（「10,808 XP」）を横に並べるとはみ出すので、XP の札の中を縦に積む
+              */}
             <XpChip isStacked level={stats.xp.level} total={stats.xp.total} />
           </div>
         )}
