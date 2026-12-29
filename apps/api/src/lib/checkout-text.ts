@@ -41,9 +41,9 @@ export const buildCheckoutText = ({
       termsOfServiceMessage,
     }
   }
-  const renewal = interval === "month" ? "毎月" : "毎年"
+  const renewal = interval === "month" ? "1 か月" : "1 年"
   return {
-    submitMessage: `tech-english Pro（${PRICE_LABELS[interval]}・税込）は、解約するまで${renewal}自動で更新されます。`
+    submitMessage: `tech-english Pro（${PRICE_LABELS[interval]}・税込）は、解約するまで ${renewal}ごとに自動で更新されます。`
       + "tech-english の「設定」→「プラン」からいつでも解約でき、解約すると次の更新日から請求が止まります。",
     termsOfServiceMessage,
   }

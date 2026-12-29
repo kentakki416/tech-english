@@ -1,4 +1,5 @@
 import {
+  CHECKOUT_SESSION_LIFETIME_MINUTES,
   ONGOING_SUBSCRIPTION_STATUSES,
   PAYMENT_FAILURE_GRACE_DAYS,
   PLAN_LIMITS,
@@ -25,6 +26,8 @@ import type {
 import { calculateTodayNewVocabularyCount } from "./vocabulary"
 
 const MILLISECONDS_PER_DAY = 86_400_000
+
+const MILLISECONDS_PER_MINUTE = 60_000
 
 /**
  * プランを決めるのに使う、購読の行の項目
@@ -206,7 +209,8 @@ export const findCheckoutBlockReason = ({
 export const isYearlyTrialAvailable = (trialUsedAt: Date | null): boolean => trialUsedAt === null
 
 /**
- * 申し込み（Checkout）で付ける無料体験の終わりを返す。年額で体験をまだ使っていなければ now の YEARLY_TRIAL_DAYS 日後、それ以外は null（体験なし）
+ * 申し込み（Checkout）で付ける無料体験の終わりを返す。年額で体験をまだ使っていなければ now の YEARLY_TRIAL_DAYS 日と CHECKOUT_SESSION_LIFETIME_MINUTES 分後、
+ * それ以外は null（体験なし）
  */
 export const decideCheckoutTrialEndsAt = ({
   interval,
@@ -216,8 +220,14 @@ export const decideCheckoutTrialEndsAt = ({
   interval: BillingInterval
   now: Date
   trialUsedAt: Date | null
-}): Date | null =>
-  interval === "year" && isYearlyTrialAvailable(trialUsedAt) ? new Date(now.getTime() + YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY) : null
+}): Date | null => {
+  if (interval !== "year" || !isYearlyTrialAvailable(trialUsedAt)) return null
+  /**
+   * Session が開いている間のいつ登録しても、体験が登録から YEARLY_TRIAL_DAYS 日を割らないよう、Session を開いておける分だけ後ろにする。
+   * Stripe の画面は体験の残りを日で切り捨てて出すので、ちょうど YEARLY_TRIAL_DAYS 日後だと 1 日少なく出る
+   */
+  return new Date(now.getTime() + YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY + CHECKOUT_SESSION_LIFETIME_MINUTES * MILLISECONDS_PER_MINUTE)
+}
 
 /**
  * Stripe から届いた購読（incoming）で、利用者の購読の行（current）を書き換えるかを判定する。
