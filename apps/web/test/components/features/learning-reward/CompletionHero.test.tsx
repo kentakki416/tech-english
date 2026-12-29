@@ -297,7 +297,7 @@ describe("CompletionHero", () => {
       expect(screen.queryByText("30 日連続で学習しました")).toBeNull()
     })
 
-    it("XP の札を区画の上に置くときは、前の累計で出し、820ms に得た XP の数から札へ粒を飛ばし、着いたら札をふくらませて新しい累計にする", () => {
+    it("XP の札を区画の右上に重ねるときは、前の累計で出し、820ms に得た XP の数から札へ粒を飛ばし、着いたら札をふくらませて新しい累計にする", () => {
       renderHeroWithXp({ earned: 9, target: "chip", totalAfter: 26 })
       expect(screen.getByText("累計 17 XP")).toBeTruthy()
 
@@ -405,7 +405,7 @@ describe("CompletionHero", () => {
       expect(xpHudHold.readIsHeld()).toBe(false)
     })
 
-    it("区画の上の札は、飛ばす前に押すと粒を飛ばさずに新しい累計にする", () => {
+    it("区画の右上の札は、飛ばす前に押すと粒を飛ばさずに新しい累計にする", () => {
       renderHeroWithXp({ earned: 9, target: "chip", totalAfter: 26 })
 
       act(() => {

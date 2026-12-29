@@ -31,13 +31,13 @@ const CHIME_DELAY_MS = 420
 const AFTER_STATS_DELAY_MS = 1000
 
 /**
- * 得た XP（earned）の光の粒を飛ばす先。hud はナビの HUD の XP の札、chip は区画の上に置く XP の札（この回の後の累計 totalAfter まで増える）
+ * 得た XP（earned）の光の粒を飛ばす先。hud はナビの HUD の XP の札、chip は区画の右上に重ねる XP の札（この回の後の累計 totalAfter まで増える）
  */
 export type XpFlight = { earned: number, target: "hud" } | { earned: number, target: "chip", totalAfter: number }
 
 /**
- * 問題を解いた後の画面の一番上の区画（XP の札〈xpFlight の target が chip のとき〉→ ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、
- * 出たときに見出しへ focus を移す。
+ * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、
+ * 出たときに見出しへ focus を移す。xpFlight の target が chip のときは、区画の右上に XP の札を重ねる。
  * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、得た XP の数え上げの後に光の粒を XP の札へ飛ばして、着いたら札の数を増やす。
  * 画面のどこかを押すかキーを押すとその時点で最後の状態にする。
  * 連続日数の節目の日は、得たものを見せ終えてから（出る順の後か、押して飛ばした後に）お祝いを重ねる
@@ -69,7 +69,7 @@ export function CompletionHero({
   streak: StreakRewardSummary | null
   wrongAnswers: { count: number, onShow: () => void } | null
   /**
-   * 無ければ区画の上に XP の札を出さず、粒も飛ばさない
+   * 無ければ区画の右上に XP の札を出さず、粒も飛ばさない
    */
   xpFlight?: XpFlight | null
 }) {
