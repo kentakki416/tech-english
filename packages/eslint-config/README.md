@@ -64,7 +64,7 @@ module.exports = [...baseConfig, ...dbBoundary]
 
 | 項目 | 内容 |
 | --- | --- |
-| 許可する export | client の factory / その options 型 / client 型のみ（`createDrizzleClient` / `CreateDrizzleClientOptions` / `DrizzleClient`） |
+| 許可する export | client の factory / その config 型 / client 型のみ（`createDrizzleClient` / `DrizzleClientConfig` / `DrizzleClient`） |
 | 制限する export | 上記以外すべて。Drizzle のテーブル定義（`users` / `passages` …）と演算子（`eq` / `and` …）が対象。`import type` と `import * as` も検出する。テーブルが増えても設定変更は不要 |
 | 許可する層 | `src/repository/**/*.ts` のみ。Repository 実装だけが「DB row → domain 型」の変換責務を持つ |
 | 業務ロジックが使う型 | `@repo/domain`（`domain/core`） |

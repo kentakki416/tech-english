@@ -9,9 +9,11 @@ import * as service from "../../../service"
 
 export class AdminPassagePublishController {
   constructor(
-    private _passageRepository: PassageRepository,
-    private _passageAudioRepository: PassageAudioRepository,
-    private _transactionRunner: TransactionRunner,
+    private _repo: {
+      passageAudioRepository: PassageAudioRepository
+      passageRepository: PassageRepository
+      transactionRunner: TransactionRunner
+    },
   ) {}
 
   /**
@@ -20,11 +22,7 @@ export class AdminPassagePublishController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(publishAdminPassagePathParamSchema, req.params)
 
-    const result = await service.adminPassage.publishAdminPassage(id, new Date(), {
-      passageAudioRepository: this._passageAudioRepository,
-      passageRepository: this._passageRepository,
-      transactionRunner: this._transactionRunner,
-    })
+    const result = await service.adminPassage.publishAdminPassage(id, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -10,7 +10,7 @@ import * as service from "../../../service"
 import { convertAdminPassageListItemToResponse } from "./convert-detail-to-response"
 
 export class AdminPassageListController {
-  constructor(private _passageRepository: PassageRepository) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * admin の問題の一覧を、状態・ソース・要確認で絞り込み、cursor で区切って返す。状態ごとの件数も返す
@@ -26,7 +26,7 @@ export class AdminPassageListController {
         sourceId: query.source_id,
         status: query.status,
       },
-      { passageRepository: this._passageRepository },
+      this._repo,
     )
 
     if (!result.ok) {

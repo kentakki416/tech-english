@@ -12,18 +12,14 @@ import { convertSourceCollectionRunToResponse } from "./source-mapper"
 
 export class AdminSourceListController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _sourceCollectionRunRepository: SourceCollectionRunRepository,
+    private _repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   ) {}
 
   /**
    * ソースの一覧を、ソースごとの状態ごとの問題の数と最新の収集の実行の記録と合わせて返す。時間切れの収集の記録は先に failed にする
    */
   public async execute(req: Request, res: Response) {
-    const result = await service.source.getSources(
-      { sourceCollectionRunRepository: this._sourceCollectionRunRepository, sourceRepository: this._sourceRepository },
-      { now: new Date() },
-    )
+    const result = await service.source.getSources(this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

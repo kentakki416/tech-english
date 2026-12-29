@@ -27,17 +27,19 @@ ioredis の接続クライアントを生成する **factory + 型 re-export** �
 
 ```ts
 /** factory 内部（抜粋）: onError 省略時も必ず error リスナを張る */
-client.on("error", params.onError ?? ((e) => console.error("[redis]", e.message)))
+client.on("error", config.onError ?? ((e) => console.error("[redis]", e.message)))
 
 /** 利用側: app の logger を注入してログに残す */
 const redis = createRedisClient({
   onError: (e) => logger.error("redis connection error", e),
+  url: env.REDIS_URL,
 })
 ```
 
 ## 役割
 
 - `createRedisClient()` factory のみ export（パッケージ側では singleton を持たない）
+- 接続先の URL は env を読まずに引数で受け取る。env の検証は呼び出す app が行う
 - ioredis の型 (`Redis` / `RedisOptions`) を re-export し、利用側は本パッケージ経由で参照
 - 1 app で複数 Redis 接続が必要なケース（BullMQ / Pub/Sub）にも factory を複数回呼ぶだけで対応
 
@@ -49,7 +51,7 @@ const redis = createRedisClient({
 // apps/api/src/index.ts
 import { createRedisClient } from "@repo/redis"
 
-const redis = createRedisClient()
+const redis = createRedisClient({ url: env.REDIS_URL })
 const refreshTokenRepository = new IoRedisRefreshTokenRepository(redis)
 
 process.on("SIGTERM", async () => {

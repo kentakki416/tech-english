@@ -20,9 +20,9 @@ mountAdminApi(
   app,
   adminRouter({
     stats: {
-      overview: new AdminStatsOverviewController(adminStatsRepository),
-      passageDetail: new AdminPassageStatsDetailController(adminStatsRepository),
-      passageList: new AdminPassageStatsListController(adminStatsRepository),
+      overview: new AdminStatsOverviewController({ adminStatsRepository }),
+      passageDetail: new AdminPassageStatsDetailController({ adminStatsRepository }),
+      passageList: new AdminPassageStatsListController({ adminStatsRepository }),
     },
   }),
 )

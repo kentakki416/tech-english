@@ -40,12 +40,6 @@ import {
   TagRepository,
 } from "../repository"
 
-type SourceRepo = { sourceRepository: SourceRepository }
-
-type SourceCollectionRepo = SourceRepo & { sourceCollectionRunRepository: SourceCollectionRunRepository }
-
-type SourceWriteRepo = SourceRepo & { tagRepository: Pick<TagRepository, "findByIds"> }
-
 type GitHubRepositoryUpdateInput = Extract<SourceUpdateInput, { fetchType: "github_repository" }>
 
 const DUPLICATE_SOURCE_MESSAGE = "Source already registered"
@@ -100,7 +94,7 @@ const buildPassageCounts = (passageCountRows: PassageCountRow[], sourceId: numbe
  */
 const findDuplicateSource = async (
   input: SourceCreateInput,
-  repo: SourceRepo,
+  repo: { sourceRepository: SourceRepository },
 ): Promise<Source | null> =>
   input.fetchType === "github_repository"
     ? repo.sourceRepository.findByRepository(input.repository)
@@ -115,7 +109,10 @@ const buildTagNotFoundError = (message: string) =>
 /**
  * 渡したタグの id のうち、存在しないものを渡した順で返す
  */
-const findMissingTagIds = async (tagIds: number[], repo: SourceWriteRepo): Promise<number[]> => {
+const findMissingTagIds = async (
+  tagIds: number[],
+  repo: { tagRepository: Pick<TagRepository, "findByIds"> },
+): Promise<number[]> => {
   if (tagIds.length === 0) return []
   /**
    * admin のフォームは登録済みのタグしか出さないが、送信までの間にタグの画面で消されることがある
@@ -141,27 +138,31 @@ const hasCollectionScopeChanged = (existing: GitHubRepositorySource, input: GitH
  * SOURCE_COLLECTION_RUN_TIMEOUT_MINUTES 分を過ぎても収集中のままの収集の記録を failed にし、failed にした記録があれば warn に残す。
  * sourceId を渡すとそのソースの記録だけ、省くとすべてのソースの記録が対象
  */
-const failTimedOutCollectionRuns = async (now: Date, repo: SourceCollectionRepo, sourceId?: number): Promise<void> => {
+const failTimedOutCollectionRuns = async (
+  input: { sourceId?: number },
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository },
+  deps: { now: Date },
+): Promise<void> => {
   /**
    * worker が止まって記録が収集中のまま残っても、片付けてもう一度依頼できるようにする
    */
   const failedRunCount = await repo.sourceCollectionRunRepository.failTimedOut({
     error: SOURCE_COLLECTION_TIMED_OUT_ERROR,
-    now,
-    sourceId,
-    staleBefore: new Date(now.getTime() - SOURCE_COLLECTION_RUN_TIMEOUT_MINUTES * 60_000),
+    now: deps.now,
+    sourceId: input.sourceId,
+    staleBefore: new Date(deps.now.getTime() - SOURCE_COLLECTION_RUN_TIMEOUT_MINUTES * 60_000),
   })
-  if (failedRunCount > 0) logger.warn("SourceService: Timed out source collection runs were failed", { count: failedRunCount, sourceId })
+  if (failedRunCount > 0) logger.warn("SourceService: Timed out source collection runs were failed", { count: failedRunCount, sourceId: input.sourceId })
 }
 
 /**
  * ソースの一覧を、ソースごとの最新の収集の記録と状態ごとの問題の数と一緒に返す。先に時間切れの収集の記録を failed にする
  */
 export const getSources = async (
-  repo: SourceCollectionRepo,
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { now: Date },
 ): Promise<Result<{ latestCollectionRun: SourceCollectionRun | null; passageCounts: PassageCounts; source: SourceWithTags }[]>> => {
-  await failTimedOutCollectionRuns(deps.now, repo)
+  await failTimedOutCollectionRuns({}, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   /**
    * 詳細と同じ理由で、すべて primary から読む（一覧も収集中は読み直し、終わると読み直さないので、遅れた件数が残らないように）
    */
@@ -184,7 +185,7 @@ export const getSources = async (
  */
 export const getSourceById = async (
   id: number,
-  repo: SourceCollectionRepo,
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { now: Date },
 ): Promise<Result<{ latestCollectionRun: SourceCollectionRun | null; passageCounts: PassageCounts; source: SourceWithTags }>> => {
   /**
@@ -196,7 +197,7 @@ export const getSourceById = async (
     logger.debug("SourceService: Source not found", { id })
     return err(notFoundError("Source not found"))
   }
-  await failTimedOutCollectionRuns(deps.now, repo, id)
+  await failTimedOutCollectionRuns({ sourceId: id }, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   const [passageCountRows, latestCollectionRun] = await Promise.all([
     repo.sourceRepository.countPassagesBySource(id, { fromPrimary: true }),
     repo.sourceCollectionRunRepository.findLatestBySourceId(id, { fromPrimary: true }),
@@ -210,22 +211,22 @@ export const getSourceById = async (
  */
 export const createSource = async (
   input: SourceCreateInput,
-  repo: SourceWriteRepo,
-  policy: SourceWritePolicy,
+  repo: { sourceRepository: SourceRepository; tagRepository: Pick<TagRepository, "findByIds"> },
+  deps: { sourceWritePolicy: SourceWritePolicy },
 ): Promise<Result<SourceWithTags>> => {
-  if (input.fetchType === "website" && !policy.isWebsiteSourceAllowed) {
+  if (input.fetchType === "website" && !deps.sourceWritePolicy.isWebsiteSourceAllowed) {
     logger.debug("SourceService: Website source is not available", { fetchType: input.fetchType })
     return err(badRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
   }
   /**
    * 入力の誤りなので、重複（409）より先に確かめる
    */
-  const missingTagIds = await findMissingTagIds(input.tagIds, repo)
+  const missingTagIds = await findMissingTagIds(input.tagIds, { tagRepository: repo.tagRepository })
   if (missingTagIds.length > 0) {
     logger.debug("SourceService: Tag not found", { missingTagIds })
     return err(buildTagNotFoundError(`Tag not found: id=${missingTagIds.join(", ")}`))
   }
-  if (await findDuplicateSource(input, repo)) {
+  if (await findDuplicateSource(input, { sourceRepository: repo.sourceRepository })) {
     logger.debug("SourceService: Source already registered", { fetchType: input.fetchType })
     return err(conflictError(DUPLICATE_SOURCE_MESSAGE))
   }
@@ -255,10 +256,10 @@ export const createSource = async (
 export const updateSource = async (
   id: number,
   input: SourceUpdateInput,
-  repo: SourceWriteRepo,
-  policy: SourceWritePolicy,
+  repo: { sourceRepository: SourceRepository; tagRepository: Pick<TagRepository, "findByIds"> },
+  deps: { sourceWritePolicy: SourceWritePolicy },
 ): Promise<Result<SourceWithTags>> => {
-  if (input.fetchType === "website" && !policy.isWebsiteSourceAllowed) {
+  if (input.fetchType === "website" && !deps.sourceWritePolicy.isWebsiteSourceAllowed) {
     logger.debug("SourceService: Website source is not available", { id })
     return err(badRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
   }
@@ -269,7 +270,7 @@ export const updateSource = async (
   }
   if (existingSource.fetchType !== input.fetchType) return err(badRequestError("fetch_type cannot be changed"))
 
-  const missingTagIds = await findMissingTagIds(input.tagIds, repo)
+  const missingTagIds = await findMissingTagIds(input.tagIds, { tagRepository: repo.tagRepository })
   if (missingTagIds.length > 0) {
     logger.debug("SourceService: Tag not found for update", { id, missingTagIds })
     return err(buildTagNotFoundError(`Tag not found: id=${missingTagIds.join(", ")}`))
@@ -491,12 +492,11 @@ const suggestGitHubRepositorySource = async (
  */
 export const suggestSourceFromUrl = async (
   input: { fetchType: SourceFetchType; url: string },
-  deps: { githubRepositoryClient: IGitHubRepositoryClient },
-  policy: SourceWritePolicy,
+  deps: { githubRepositoryClient: IGitHubRepositoryClient; sourceWritePolicy: SourceWritePolicy },
 ): Promise<Result<SourceSuggestion>> =>
   input.fetchType === "website"
-    ? suggestWebsiteSource(input.url, policy)
-    : suggestGitHubRepositorySource(input.url, deps)
+    ? suggestWebsiteSource(input.url, deps.sourceWritePolicy)
+    : suggestGitHubRepositorySource(input.url, { githubRepositoryClient: deps.githubRepositoryClient })
 
 /**
  * ソースを、問題（状態を問わない）・挑戦の記録・文書も含めて削除する。先にそのソースの時間切れの収集の記録を failed にする。
@@ -504,13 +504,13 @@ export const suggestSourceFromUrl = async (
  */
 export const deleteSource = async (
   id: number,
-  repo: SourceCollectionRepo,
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { now: Date },
 ): Promise<Result<{ deleted: true }>> => {
   /**
    * 時間切れの収集の記録が残っていると削除できないままになるので、先に片付ける
    */
-  await failTimedOutCollectionRuns(deps.now, repo, id)
+  await failTimedOutCollectionRuns({ sourceId: id }, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   const deleteResult = await repo.sourceRepository.deleteWithContent(id)
   if (deleteResult.kind === "not_found") {
     logger.debug("SourceService: Source not found for deletion", { id })
@@ -544,7 +544,7 @@ const buildSourceNotCollectableError = (reason: SourceNotCollectableReason) => {
  */
 export const requestSourceCollection = async (
   sourceId: number,
-  repo: SourceCollectionRepo,
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { collectSourceQueue: JobQueue<CollectSourceJobData>; now: Date },
 ): Promise<Result<SourceCollectionRun>> => {
   const collectability = checkSourceCollectability(await repo.sourceRepository.findById(sourceId))
@@ -553,7 +553,11 @@ export const requestSourceCollection = async (
     return err(buildSourceNotCollectableError(collectability.reason))
   }
 
-  await failTimedOutCollectionRuns(deps.now, repo, sourceId)
+  await failTimedOutCollectionRuns(
+    { sourceId },
+    { sourceCollectionRunRepository: repo.sourceCollectionRunRepository },
+    { now: deps.now },
+  )
   const createRunResult = await repo.sourceCollectionRunRepository.create(sourceId)
   if (createRunResult.kind === "active_exists") {
     logger.debug("SourceService: Source collection is already running", { sourceId })

@@ -9,8 +9,7 @@ import * as service from "../../../service"
 
 export class AdminSourceDeleteController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _sourceCollectionRunRepository: SourceCollectionRunRepository,
+    private _repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   ) {}
 
   /**
@@ -19,11 +18,7 @@ export class AdminSourceDeleteController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(deleteSourcePathParamSchema, req.params)
 
-    const result = await service.source.deleteSource(
-      id,
-      { sourceCollectionRunRepository: this._sourceCollectionRunRepository, sourceRepository: this._sourceRepository },
-      { now: new Date() },
-    )
+    const result = await service.source.deleteSource(id, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

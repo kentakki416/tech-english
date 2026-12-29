@@ -26,7 +26,7 @@ const ALLOWED_DB_IMPORT_NAMES = [
    * composition root で client を生成する factory
    */
   "createDrizzleClient",
-  "CreateDrizzleClientOptions",
+  "DrizzleClientConfig",
   /**
    * DI の型注釈 / graceful shutdown の $disconnect() で必要
    */
