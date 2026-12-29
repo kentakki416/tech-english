@@ -20,5 +20,19 @@ describe("SignInPage", () => {
       expect(signInSection).not.toBeNull()
       expect(within(signInSection as HTMLElement).getByRole("button", { name: "GitHub でログイン" })).toBeTruthy()
     })
+
+    it("高さ 500px 以下では、4 つの機能の札を GitHub でログインするボタンと 1 問試すリンクの後ろへ回す", async () => {
+      render(await SignInPage({ searchParams: Promise.resolve({}) }))
+      const features = screen.getByRole("region", { name: "4 つの機能と学び方" })
+      const column = features.parentElement as HTMLElement
+
+      expect(column).toBe(document.getElementById("sign-in")?.parentElement)
+      expect(column).toBe(screen.getByRole("link", { name: "ログインせずに 1 問試す" }).parentElement)
+      /**
+       * jsdom はスタイルを計算しないので、並びを決めるクラスを見る
+       */
+      expect(column.className).toContain("[@media(max-height:500px)]:flex-col")
+      expect(features.className).toContain("[@media(max-height:500px)]:order-1")
+    })
   })
 })
