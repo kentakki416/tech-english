@@ -244,59 +244,62 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
       </div>
 
       {view === "year" ? (
-        /**
-         * 月の見出しの押せる範囲（上下に 14.5px 広がる）が横に動く枠の上端で切れないよう、上の間を枠の内側（pt-4）に持たせる。
-         * 外の mt-0.5 は、その範囲が切り替えのボタンの押せる範囲と重ならない分
-         */
-        <HorizontalScrollArea startAtEnd className="mt-0.5" frameClassName="pt-4 pb-2" ground="canvas" label="1 年の学習カレンダー">
+        <>
           {/**
-            * 右端の列の見出しのフォーカスの輪が、横のスクロールの端で切れないように右を空ける
+            * 11px のマスは指で押せないので押す部品にせず、表は見出しより前でこの 1 文だけ読み上げる。日の内訳は、月の見出しから開く今月の表示で見る
             */}
-          <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2 pr-1">
-            <span />
-            <div className="flex gap-[3px] text-[10px] text-fg-faint">
-              {monthHeadings.map((heading, index) => (
-                <span key={index} className="w-[11px] shrink-0 overflow-visible whitespace-nowrap">
-                  {heading !== null && (
-                    <button
-                      aria-label={`${formatMonthLabel(heading, currentMonth)}を開く`}
-                      className={`w-max rounded-sm hover:text-fg ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
-                      onClick={() => openMonthFromYear(heading)}
-                      type="button"
-                    >
-                      {Number(heading.slice(5, 7))}月
-                    </button>
-                  )}
-                </span>
-              ))}
-            </div>
-            <div aria-hidden className="mt-1 grid grid-rows-7 gap-[3px] text-[10px] leading-[11px] text-fg-faint">
-              {WEEKDAY_LABELS.map((label, index) => <span key={label}>{index % 2 === 0 ? label : ""}</span>)}
-            </div>
+          <p className="sr-only">{buildYearSummaryLabel(initialCalendar.days)}</p>
+          {/**
+            * 枠は頁の背景が透けないよう canvas で塗り、端のフェードをその地に溶かす。外の mt-3 は、塗った枠を切り替えのボタンから離す間。
+            * 月の見出しの押せる範囲（上下に 14.5px 広がる）が横に動く枠の上端で切れないよう、上の間は枠の内側（pt-4）に持たせる
+            */}
+          <HorizontalScrollArea startAtEnd className="mt-3" frameClassName="rounded-control bg-canvas px-2 pt-4 pb-2" ground="canvas" label="1 年の学習カレンダー">
             {/**
-              * 11px のマスは指で押せないので押す部品にせず、表全体を要約の 1 文で読み上げる。日の内訳は、月の見出しから開く今月の表示で見る
+              * 右端の列の見出しのフォーカスの輪が、横のスクロールの端で切れないように右を空ける
               */}
-            <div aria-label={buildYearSummaryLabel(initialCalendar.days)} className="mt-1 flex gap-[3px]" role="img">
-              {weeks.map((week, weekIndex) => (
-                <div key={weekIndex} className="grid grid-rows-7 gap-[3px]">
-                  {week.map((day, dayIndex) => day === null ? (
-                    <span key={`blank-${dayIndex}`} className="size-[11px]" />
-                  ) : (
-                    <span
-                      key={day.date}
-                      className={`size-[11px] rounded-[2px] ${getLevelClass(day.level)} ${
-                        day.is_planned ? "ring-1 ring-line-control" : ""
-                      } ${
-                        day.date === selectedDate ? "outline-1 outline-offset-1 outline-fg" : ""
-                      } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
-                      title={buildDayCellLabel(day.date, day, "：")}
-                    />
-                  ))}
-                </div>
-              ))}
+            <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2 pr-1">
+              <span />
+              <div className="flex gap-[3px] text-[10px] text-fg-faint">
+                {monthHeadings.map((heading, index) => (
+                  <span key={index} className="w-[11px] shrink-0 overflow-visible whitespace-nowrap">
+                    {heading !== null && (
+                      <button
+                        aria-label={`${formatMonthLabel(heading, currentMonth)}を開く`}
+                        className={`w-max rounded-sm hover:text-fg ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
+                        onClick={() => openMonthFromYear(heading)}
+                        type="button"
+                      >
+                        {Number(heading.slice(5, 7))}月
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <div aria-hidden className="mt-1 grid grid-rows-7 gap-[3px] text-[10px] leading-[11px] text-fg-faint">
+                {WEEKDAY_LABELS.map((label, index) => <span key={label}>{index % 2 === 0 ? label : ""}</span>)}
+              </div>
+              <div aria-hidden className="mt-1 flex gap-[3px]">
+                {weeks.map((week, weekIndex) => (
+                  <div key={weekIndex} className="grid grid-rows-7 gap-[3px]">
+                    {week.map((day, dayIndex) => day === null ? (
+                      <span key={`blank-${dayIndex}`} className="size-[11px]" />
+                    ) : (
+                      <span
+                        key={day.date}
+                        className={`size-[11px] rounded-[2px] ${getLevelClass(day.level)} ${
+                          day.is_planned ? "ring-1 ring-line-control" : ""
+                        } ${
+                          day.date === selectedDate ? "outline-1 outline-offset-1 outline-fg" : ""
+                        } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
+                        title={buildDayCellLabel(day.date, day, "：")}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        </HorizontalScrollArea>
+          </HorizontalScrollArea>
+        </>
       ) : (
         <div className="mt-4">
           <div className="flex items-center gap-1">
