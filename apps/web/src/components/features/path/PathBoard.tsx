@@ -277,6 +277,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   "marginBottom": cardTileIndex >= 0 ? buildNextCardTrackMargin(lastTileIndex - cardTileIndex) : undefined,
                 } as CSSProperties}
               >
+                {/**
+                  * 光の輪はつなぎとマスより先に置き、その下の床に描く
+                  */}
                 {unit.tiles.map((tile, tileIndex) => {
                   if (tile.key !== lumiTileKey) return null
                   const offset = resolveTileOffset(tileIndex, unitIndex)

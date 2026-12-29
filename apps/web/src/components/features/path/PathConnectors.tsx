@@ -11,14 +11,8 @@ const CONNECTOR_DONE_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-pr
 
 const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-line-strong stroke-5`)
 
-/**
- * 点線の下の、床に彫った溝の線。強制カラーでは溝と光を隠し、点線だけにする
- */
 const GROOVE_BASE_CLASS = defineClassNames("fill-none [stroke-linecap:round] forced-colors:hidden")
 
-/**
- * 光は上から当たるので、溝の下の縁が光り、上の壁が陰になる（進みのバーの溝 ENGRAVED_CLASS と同じ向き）
- */
 const GROOVE_EDGE_LIGHT_CLASS = defineClassNames(`${GROOVE_BASE_CLASS} stroke-[rgb(255_255_255/0.06)] stroke-14`)
 
 const GROOVE_CLASS = defineClassNames(`${GROOVE_BASE_CLASS} stroke-[rgb(0_0_0/0.42)] stroke-14`)
@@ -48,6 +42,9 @@ const buildMaskId = (tileKey: string): string => `path-reveal-${tileKey.replace(
 export function PathConnectorGroove({ d, isLit, litMask }: { d: string, isLit: boolean, litMask?: string }) {
   return (
     <>
+      {/**
+        * 光は上から当たるので、溝の下の縁が光り、上の壁が陰になる（進みのバーの溝 ENGRAVED_CLASS と同じ向き）
+        */}
       <path className={GROOVE_EDGE_LIGHT_CLASS} d={d} transform="translate(0 1.5)" />
       <path className={GROOVE_CLASS} d={d} />
       <path className={GROOVE_WALL_SHADOW_CLASS} d={d} transform="translate(0 -2)" />

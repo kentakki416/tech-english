@@ -8,13 +8,12 @@ const GLOW_DROP = 10
 const GLOW_CLASS = defineClassNames("absolute -mt-20 ml-[-150px] h-40 w-[300px] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_24%,transparent),color-mix(in_srgb,var(--color-primary)_8%,transparent)_55%,transparent)]")
 
 /**
- * ルミが立つ点（left・top。置く先の要素の中の位置）を中心に、ルミが床を照らす光の輪を、読み上げない飾りとして出す。
- * マスより先に置き、マスの下の床に描く。強制カラーでは出さない
+ * ルミが立つ点（left・top。置く先の要素の中の位置）の少し手前を中心に、ルミが床を照らす光の輪を、読み上げない飾りとして出す。強制カラーでは出さない
  */
 export function PathFloorGlow({ left, top }: { left: number | string, top: number }) {
   return (
     /**
-     * 横は、置く先の両脇の画面の余白（16px）まで描いて切る。375px では切れ目が画面の端に重なって見えず、横のスクロールも出ない。
+     * 横は、置く先から左右に 16px（スマホのページの余白）はみ出した所で切り、光の輪の切れ目を画面の端に重ねて、横のスクロールも出さない。
      * 縦は切らず、ユニットをまたぐジャンプで光が次のユニットのマスまで滑るのを見せる
      */
     <div aria-hidden className="pointer-events-none absolute -inset-x-4 inset-y-0 overflow-x-clip forced-colors:hidden">
