@@ -37,6 +37,12 @@ describe("calculateLandingBoardLayout", () => {
       expect(layout.lumi.y).toBeGreaterThanOrEqual(0)
     })
 
+    it("ルミが立つ点（足の位置）は、ルミの絵の箱の横の中央の、上端から足までの高さの所にある", () => {
+      const layout = calculateLandingBoardLayout(LANDING_BOARD_SAMPLE_TILES)
+
+      expect(layout.lumiStand).toEqual({ x: layout.lumi.x + PATH_LUMI_SIZE / 2, y: layout.lumi.y + PATH_LUMI_HEAD_HEIGHT })
+    })
+
     it("次の 1 マスのカードは現在地のマスの左に、見本の幅の中に置く", () => {
       const layout = calculateLandingBoardLayout(LANDING_BOARD_SAMPLE_TILES)
       const currentPoint = layout.points[LANDING_BOARD_SAMPLE_TILES.findIndex(tile => tile.state === "current")]

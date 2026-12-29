@@ -7,7 +7,6 @@ import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-sc
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
 import { PassageListLink } from "@/components/features/passage/PassageListLink"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
-import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { StartAttemptSection } from "@/components/features/passage/StartAttemptSection"
 import { TechTagList } from "@/components/features/passage/TechTagList"
@@ -107,7 +106,7 @@ export default async function PassageStartPage({ params }: Props) {
           */}
         <StartAttemptSection
           action={startAttemptAction.bind(null, passage.id)}
-          barClassName={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}
+          barClassName="px-6 pb-6 sm:px-8"
           isResume={inProgressAttempt !== null}
           notice={(
             <div className="px-6 py-6 sm:px-8">
@@ -130,15 +129,6 @@ export default async function PassageStartPage({ params }: Props) {
             </div>
           )}
           reachedDailyLimit={dailyNewPassageLimit?.is_reached ? dailyNewPassageLimit.limit : null}
-          summary={inProgressAttempt && (
-            <ResumeSummary
-              attemptId={inProgressAttempt.id}
-              expiresAt={inProgressAttempt.expires_at}
-              questionCount={passage.question_count}
-              serverNow={passage.server_now}
-              timeLimitSeconds={passage.time_limit_seconds}
-            />
-          )}
         />
       </div>
 
