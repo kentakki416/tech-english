@@ -2,7 +2,7 @@ import { createDataWarehouse } from "@repo/data-warehouse"
 import { createDrizzleClient } from "@repo/db"
 import { logger } from "@repo/logger"
 import { isTelemetryStarted } from "@repo/otel"
-import { startJobCountsRecorder } from "@repo/queue"
+import { createJobCountsRecorder, type QueueConnection } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
 import { JOB_COUNTS_RECORD_INTERVAL_MS, QUEUE_NAMES } from "./const/queue"
@@ -36,6 +36,7 @@ const startWorkers = (): void => {
     options: { maxRetriesPerRequest: null },
     url: env.REDIS_URL,
   })
+  const queueConnection: QueueConnection = { redis, type: "bullmq" }
 
   /**
    * どのデータウェアハウスを使うかを決めるのはここだけ。
@@ -68,21 +69,25 @@ const startWorkers = (): void => {
           token: env.GITHUB_CONTENT_TOKEN,
         }),
         now: () => new Date(),
-        redis,
+        queueConnection,
       },
       {
         githubToken: env.GITHUB_CONTENT_TOKEN,
         limits: { maxDocuments: env.COLLECT_MAX_DOCUMENTS_PER_SOURCE, maxPassages: env.COLLECT_MAX_PASSAGES_PER_RUN },
       },
     ),
-    startTrackEventWorker({ eventRepository }, { redis }, { concurrency: env.WORKER_CONCURRENCY }),
+    startTrackEventWorker({ eventRepository }, { queueConnection }, { concurrency: env.WORKER_CONCURRENCY }),
   ]
 
   /**
    * SDK を起動していないと、記録しても捨てられ、Redis に問い合わせるだけになる
    */
   const jobCountsRecorder = isTelemetryStarted()
-    ? startJobCountsRecorder(redis, { intervalMs: JOB_COUNTS_RECORD_INTERVAL_MS, queueNames: QUEUE_NAMES })
+    ? createJobCountsRecorder({
+      ...queueConnection,
+      intervalMs: JOB_COUNTS_RECORD_INTERVAL_MS,
+      queueNames: QUEUE_NAMES,
+    })
     : undefined
 
   setupGracefulShutdown({ consumers, dataWarehouse, db, jobCountsRecorder, redis })

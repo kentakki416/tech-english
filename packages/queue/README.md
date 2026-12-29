@@ -1,6 +1,6 @@
 # @repo/queue
 
-ジョブキューの抽象（`JobQueue<T>`・`JobProcessor<T>`）と、その BullMQ の実装を提供する package。api・cron がジョブを積み（producer）、worker が取り出して処理する。積むのは「何をするか」のデータ（payload）だけで、処理の中身は worker が持つ。
+ジョブキューの抽象（`JobQueue<T>`・`JobProcessor<T>`）と、その BullMQ の実装を提供する package。api がジョブを積み（producer）、worker が取り出して処理する。積むのは「何をするか」のデータ（payload）だけで、処理の中身は worker が持つ。
 
 ## 目次
 
@@ -10,8 +10,9 @@
 
 ## 設計思想
 
-- **producer とジョブの処理は interface だけを知る。** BullMQ の型は使わない。SQS・Cloud Tasks などに乗り換えるときは、この package に同じ interface の実装を足し、各 app の起動の処理で組み立てを替えるだけで、producer とジョブの処理は変わらない
-- **組み立ては各 app に任せる。** producer と worker で作り方が違い、実装ごとに要る client（Redis・SQS など）も違うので、1 つの factory にはまとめない
+- **producer とジョブの処理は interface だけを知る。** BullMQ の型は使わない。SQS・Cloud Tasks などに乗り換えるときは、この package に同じ interface の実装を足して factory の `type` を増やし、各 app の起動の処理の `QueueConnection` を替えるだけで、producer とジョブの処理は変わらない
+- **どの実装を使うかは、各 app の起動の処理で 1 回だけ決める。** 実装の `type` と、その実装に要る client（BullMQ なら Redis）を `QueueConnection` にまとめ、起動の処理で 1 つ作ってすべての factory に渡す。積む側（api）と処理する側（worker）は同じ実装にする。違うと、積んだジョブを誰も取り出さない。`type` は app ごとに書くので、実装を替えるときは、積む側と処理する側の app の `QueueConnection` を同じ PR で替える
+- **積む側・処理する側・ジョブの数の記録で factory を分ける。** 積む側と処理する側は作り方も使う app も違うので、1 つの factory にはまとめない。ジョブの数の記録は運用の観測のための部品で、ジョブの処理と役割が違うので、処理する側に含めない。BullMQ の実装は export せず、app は factory だけを使う
 - **Queue 名・payload の型・jobId の作り方は、ジョブごとにこの package で持つ。** producer と worker が同じ名前と型を使い、食い違わないようにするため。jobId は payload から決まる値にし、同じジョブを 2 回積んでも 1 つになるようにする
 - **Redis の障害でプロセスを落とさない。** BullMQ の Queue・Worker は障害時に `error` を出し、受ける処理が無いとプロセスが落ちるので、この package の中で必ず受けてログに出す
 - **アラートは、もうリトライされない失敗だけにする。** リトライの余地がある失敗は warn、試行回数を使い切った失敗と、リトライしない失敗（`UnrecoverableError`）だけを error でログに出す
@@ -19,20 +20,22 @@
 
 ## 分け方
 
-- 実装に依らない interface と型
-- BullMQ の実装（`bullmq/`）。producer の `BullMQJobQueue` と worker を起動する `startBullMQWorker`、queue の状態ごとのジョブの数を記録する `startJobCountsRecorder`、それらに渡す OTel の計装を、ファイルを分けて置く
+- 型（`types/`）。実装に依らない interface と型と、どの実装を使うかとその実装の client（`QueueConnection`）。積む側・処理する側・ジョブの数の記録・`QueueConnection` で、ファイルを分けて置く
+- factory。設定の `type` に合わせて実装を作る
+- BullMQ の実装（`bullmq/`）。積む側・処理する側・ジョブの数の記録と、それらに渡す OTel の計装を、ファイルを分けて置く。package の外には export しない
 - ジョブごとの定義（Queue 名・payload の型・jobId の作り方）
 
 ## 使い方
 
-producer（api・cron）は `JobQueue<T>` としてジョブを積む。
+producer（api）は `JobQueue<T>` としてジョブを積む。
 
 ```ts
-import { BullMQJobQueue, buildCollectSourceJobId, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, type JobQueue } from "@repo/queue"
+import { buildCollectSourceJobId, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, createJobQueue, type QueueConnection } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
 const redis = createRedisClient({ options: { maxRetriesPerRequest: null }, url: env.REDIS_URL })
-const queue: JobQueue<CollectSourceJobData> = new BullMQJobQueue(redis, COLLECT_SOURCE_QUEUE_NAME)
+const queueConnection: QueueConnection = { redis, type: "bullmq" }
+const queue = createJobQueue<CollectSourceJobData>({ ...queueConnection, queueName: COLLECT_SOURCE_QUEUE_NAME })
 
 await queue.enqueue({ runId: 42 }, { jobId: buildCollectSourceJobId(42) })
 ```

@@ -4,14 +4,9 @@ import { convertErrorToMessage } from "@repo/errors"
 import { logger } from "@repo/logger"
 import type { Redis } from "@repo/redis"
 
-import { createBullMQTelemetry } from "./telemetry"
+import type { JobCountsRecorder, JobCountsRecorderOptions } from "../types/job-counts-recorder"
 
-export type JobCountsRecorder = {
-  /**
-   * ジョブの数の記録を止める
-   */
-  close(): Promise<void>
-}
+import { createBullMQTelemetry } from "./telemetry"
 
 /**
  * queueNames の各 queue のジョブの数を状態（waiting・active・failed など）ごとに、intervalMs ごとにメトリクス（`bullmq.queue.jobs`）として記録し始め、
@@ -19,7 +14,7 @@ export type JobCountsRecorder = {
  */
 export const startJobCountsRecorder = (
   redis: Redis,
-  options: { intervalMs: number; queueNames: readonly string[] },
+  options: JobCountsRecorderOptions,
 ): JobCountsRecorder => {
   const queues = options.queueNames.map((queueName) => {
     const queue = new Queue(queueName, {

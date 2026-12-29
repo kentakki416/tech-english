@@ -4,9 +4,9 @@ BullMQ からジョブを取り出して処理する常駐型 worker。本番は
 
 ## 設計の核: Queue 実装を差し替え可能にする
 
-**ジョブハンドラ（`src/jobs/*.ts`）は `@repo/queue` が公開する抽象（`JobProcessor<T>` / `JobMessage<T>`）しか知らない。** BullMQ の `Job` / `Worker` 型を直接 import してよいのは `packages/queue/src/bullmq/` と `src/index.ts`（Redis 接続を作る箇所）だけ。
+**ジョブハンドラ（`src/jobs/*.ts`）は `@repo/queue` が公開する抽象（`JobProcessor<T>` / `JobMessage<T>`）しか知らない。** BullMQ の `Job` / `Worker` 型を直接 import してよいのは `packages/queue/src/bullmq/` だけで、worker は `src/index.ts` で作った `QueueConnection`（queue の実装の `type` と、その実装がつなぐ client）を、`@repo/queue` の factory（`createJobConsumer`・`createJobCountsRecorder`）に渡して作る。
 
-SQS / Cloud Tasks / pg-boss 等へ乗り換えるときは `packages/queue` に同じ `JobQueue<T>` を実装した別クラスを足し、`src/index.ts` の結線を差し替えるだけで、ジョブハンドラは無変更で済む。
+SQS / Cloud Tasks / pg-boss 等へ乗り換えるときは `packages/queue` に同じ interface の実装を足して factory の `type` を増やし、`src/index.ts` の `QueueConnection` を替えるだけで、`src/workers/` とジョブハンドラは無変更で済む。積む側（api）の `QueueConnection` も同じ PR で替える。実装が違うと、積んだジョブを誰も取り出さない。
 
 ## 含まれる Worker
 
@@ -27,13 +27,13 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 参考実装: `src/jobs/track-event.ts` / `src/workers/track-event-worker.ts` / `src/index.ts`。
 
 - **`jobs/<name>.ts`**: 純粋関数で、`JobProcessor<T>` を返す factory。repository は `repo`、それ以外の依存（収集の処理を読み込む関数・時計など）は `deps`、依存でない設定の値（収集の上限・GitHub の token など）は `options` で受け取る（`(repo) => JobProcessor<T>`、すべて使うなら `(repo, deps, options) => JobProcessor<T>`）。**BullMQ や ioredis を直接 import しない**
-- **`workers/<name>-worker.ts`**: Queue 実装とジョブハンドラを結線するだけ。Queue 実装を切り替えるときの唯一の差分対象
+- **`workers/<name>-worker.ts`**: `src/index.ts` から受け取った `QueueConnection` を `@repo/queue` の `createJobConsumer` に渡し、ジョブハンドラを結線するだけ。どの queue の実装かは知らない
 - **`repository/`**: interface は `repository/<name>.ts`、DB の実装は `repository/drizzle/`。interface の引数・戻り値は、`@repo/domain` の型か、それから `Pick` / `Omit` で作った型にする。domain に無い項目だけの入力（更新の入力など）と素の値（id などの数値・文字列）は、その場で書いてよい。書き込み先が形を決めるもの（ClickHouse に入れる行など）は外部が決める形で、domain の型から作らずに書き込み先に合わせて書く（置き場所はルートの `CLAUDE.md` の「型の置き場所」）。Drizzle の型は実装クラスの内側に閉じる（`@repo/eslint-config/db-boundary` が `@repo/db` の直接の import を止めるのは `src/repository/` の外だけ。`repository/<name>.ts` の interface の中の import と、interface の戻り値を通した型の伝わりは lint では止まらないので、レビューで確かめる。限界は `packages/eslint-config/README.md`）
 - **`service/<domain>/`**（任意）: ジョブの手順（取得 → `@repo/domain` の関数で判定・計算 → 保存）。`export const` のアロー関数で書く（引数の受け取り方はルートの `CLAUDE.md` の「関数とコメント」）
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI
 - **`const/`**（任意）: ジョブ横断の定数。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - **`runtime/`**: 起動・終了と、重い依存を使うときに読む仕組み（`runtime/collection.ts`）
-- **`src/index.ts`**: 接続生成 → Repository インスタンス化 → Worker 起動 → graceful shutdown 登録。**どのデータウェアハウスを使うかを決めるのはここだけ**（`createDataWarehouse({ type: "clickhouse", ... })`）
+- **`src/index.ts`**: 接続生成 → Repository インスタンス化 → Worker 起動 → graceful shutdown 登録。**どのデータウェアハウスと queue の実装を使うかを決めるのはここだけ**（`createDataWarehouse({ type: "clickhouse", ... })`・`QueueConnection` の `type`）
 
 Repository の interface は api / cron と意図的に分離する（各 app が必要な操作だけを持つ。共有すると不要なメソッドが漏れる）。一方、業務が決める形の型は `@repo/domain` で共有する。
 
@@ -123,8 +123,8 @@ insert がスキップされる（ジョブは成功扱いで completed にな�
 
 1. `packages/queue/src/jobs/<name>.ts` に queue 名と Job 型を定義し、`jobs/index.ts` で re-export
 2. `src/jobs/<name>.ts` に純粋ハンドラを書く（`@repo/queue` の型だけ import）
-3. `src/workers/<name>-worker.ts` で `startBullMQWorker` と結線する
+3. `src/workers/<name>-worker.ts` で、受け取った `QueueConnection` を `createJobConsumer` に渡して結線する
 4. `src/index.ts` の `consumers` 配列に追加する
 5. `src/const/queue.ts` の `QUEUE_NAMES` に queue 名を足す。この一覧の queue だけ、状態ごとのジョブの数（滞留）をメトリクスに記録する。トレースとジョブの完了数・失敗数は `@repo/queue` が記録するので、ほかに足すものは無い
 
-enqueue 側（api 等）は `BullMQJobQueue` を作って `enqueue(data)` するだけ。
+enqueue 側（api 等）は `createJobQueue` で作って `enqueue(data)` するだけ。
