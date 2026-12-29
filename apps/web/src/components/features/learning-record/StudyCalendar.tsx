@@ -9,6 +9,7 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { buildMonthHeadings } from "@/features/learning-record/study-calendar"
 import { getStudyHistoryEntryKey } from "@/features/learning-record/study-history"
 import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel, formatStudyDaySummary } from "@/libs/format"
@@ -71,11 +72,6 @@ const buildMonthDate = (month: string, day: number): string => `${month}-${Strin
 const getLevelClass = (level: number): string => LEVEL_CLASSES[level] ?? LEVEL_CLASSES[0]
 
 /**
- * 年表示の 1 列（7 日）に、月の 1 日が入っているかを返す
- */
-const hasFirstOfMonth = (week: (CalendarDay | null)[]): boolean => week.some(day => day?.date.endsWith("-01"))
-
-/**
  * `YYYY-MM` の月の名前を返す。currentMonth と同じ年なら `8月`、違う年なら `2025年12月`
  */
 const formatMonthLabel = (month: string, currentMonth: string): string => month.slice(0, 4) === currentMonth.slice(0, 4)
@@ -127,15 +123,7 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
     return result
   }, [initialCalendar])
 
-  /**
-   * 月の見出し（`YYYY-MM`。無い列は null）は 1 日を含む列に付ける。先頭の列は、続く 3 列に 1 日の列が無いときだけ付ける
-   * （見出しの押せる範囲の幅 44px が、次の見出しの範囲と重ならない間）
-   */
-  const monthHeadings = weeks.map((week, index): string | null => {
-    const firstOfMonth = week.find(day => day?.date.endsWith("-01"))
-    const headingDay = firstOfMonth ?? (index === 0 && !weeks.slice(1, 4).some(hasFirstOfMonth) ? week.find(day => day !== null) : undefined)
-    return headingDay ? headingDay.date.slice(0, 7) : null
-  })
+  const monthHeadings = buildMonthHeadings(weeks)
 
   const dayByDate = useMemo(() => {
     const result = new Map<string, CalendarDay>()

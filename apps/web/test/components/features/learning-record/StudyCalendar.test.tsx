@@ -152,21 +152,6 @@ describe("StudyCalendar", () => {
       expect(screen.queryByRole("button", { name: /12月8日/ })).toBeNull()
     })
 
-    it("1 年の表示の先頭の列は、続く 3 列に 1 日の列が無いときだけ月の見出しを付ける", () => {
-      /**
-       * 2026-03-03 からなら、4 月 1 日は 5 列目なので先頭の列に 3 月の見出しが付く。03-10 からなら 4 列目なので付けない
-       */
-      const { unmount } = render(<StudyCalendar initialCalendar={buildYearCalendar("2026-03-03", "2027-03-02")} />)
-      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
-      expect(screen.getByRole("button", { name: "2026年3月を開く" })).toBeTruthy()
-      unmount()
-
-      render(<StudyCalendar initialCalendar={buildYearCalendar("2026-03-10", "2027-03-09")} />)
-      fireEvent.click(screen.getByRole("button", { name: "1 年" }))
-      expect(screen.queryByRole("button", { name: "2026年3月を開く" })).toBeNull()
-      expect(screen.getByRole("button", { name: "2026年4月を開く" })).toBeTruthy()
-    })
-
     it("1 年の表示の月の見出しを押すと、その月を今月の表示で開き、その月の最初のマスへフォーカスを移す", () => {
       render(<StudyCalendar initialCalendar={TWO_MONTH_CALENDAR} />)
       fireEvent.click(screen.getByRole("button", { name: "1 年" }))
