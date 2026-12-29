@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event"
 import { PassageFilters } from "@/components/features/passage/PassageFilters"
 import { DEFAULT_PASSAGE_LIST_CONDITION } from "@/features/passage/passage-query"
 
+import { stubScrollAreaWidths } from "../../../helpers/stub-scroll-area-widths"
+
 const { push, replace } = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }))
@@ -22,6 +24,8 @@ describe("PassageFilters", () => {
   afterEach(() => {
     push.mockReset()
     replace.mockReset()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   describe("正常系", () => {
@@ -46,6 +50,13 @@ describe("PassageFilters", () => {
       await user.click(screen.getByRole("button", { name }))
 
       expect(push).toHaveBeenCalledWith(path, { scroll: false })
+    })
+
+    it("技術タグの札が枠より広いときは、「技術タグ」の区画にして Tab で移れるようにする（矢印キーで横に送れる）", () => {
+      stubScrollAreaWidths({ clientWidth: 296, scrollWidth: 730 })
+      renderFilters()
+
+      expect(screen.getByRole("region", { name: "技術タグ" }).getAttribute("tabindex")).toBe("0")
     })
 
     it("今と同じ並べ替えを押しても、履歴を積まない", async () => {
