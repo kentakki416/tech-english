@@ -49,6 +49,16 @@ describe("VocabularyWordList", () => {
       expect(dictionaryRow.textContent).toBe("gallery回廊、画廊、見物人これから")
     })
 
+    it("見出し語は 1 語が行より長いときだけ切り、品詞は収まらなければ次の行へ回す。360px 未満は段階の文字を見た目から外し、読み上げには残す", () => {
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD] }} status="learning" />)
+
+      const lemma = screen.getByText("by default")
+      expect(lemma.className).toContain("break-words")
+      expect(lemma.className).not.toContain("[overflow-wrap:anywhere]")
+      expect(lemma.parentElement?.className).toContain("flex-wrap")
+      expect(screen.getByText("段階 3/4").className).toContain("max-[359px]:sr-only")
+    })
+
     it("単語を押すと意味と出会った 1 文を開き、もう一度押すと閉じる。自作の例文は「オリジナルの例文」と出す", async () => {
       const user = userEvent.setup()
       render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD] }} status="learning" />)

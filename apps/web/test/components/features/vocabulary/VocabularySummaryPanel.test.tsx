@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
+import VocabularyLoading from "@/app/(with-nav)/vocabulary/loading"
 import { VocabularySummaryPanel } from "@/components/features/vocabulary/VocabularySummaryPanel"
 
 import { findObservedElements, notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
@@ -48,6 +49,11 @@ const buildSummary = (overrides: Partial<GetVocabularySummaryResponse> = {}): Ge
   },
   ...overrides,
 })
+
+/**
+ * 要素の class から、列の数を決める指定（`md:grid-cols-…` など）だけを返す
+ */
+const pickGridColumnClasses = (element: Element | null) => (element?.className ?? "").split(/\s+/).filter(name => name.includes("grid-cols-"))
 
 beforeEach(() => {
   stubIntersectionObserver()
@@ -119,6 +125,23 @@ describe("VocabularySummaryPanel", () => {
       fireEvent.click(screen.getByRole("link", { name: "Pro プランを見る" }))
 
       expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_click", properties: { ...CARD_LIMIT_UPSELL_PROPERTIES, cta: "plan_page" } })
+    })
+
+    it("今日の分は 768px（md）から 2 列にし、640〜767px はカードの束を下に置く 1 列のままにする。骨組みも同じ幅で並びを替える", () => {
+      const panel = render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
+      const todaySection = within(panel.container).getByRole("heading", { name: "今日の分" }).closest("section")
+      const skeleton = render(<VocabularyLoading />)
+      const skeletonTodayBlock = skeleton.container.querySelector("main > .grid")
+
+      expect(pickGridColumnClasses(todaySection)).toEqual(["md:grid-cols-[minmax(0,1fr)_minmax(0,320px)]"])
+      expect(pickGridColumnClasses(skeletonTodayBlock)).toEqual(pickGridColumnClasses(todaySection))
+    })
+
+    it("カードの束の見本は、区画が狭くて「はじめる」に重なっても押す操作を取らない", () => {
+      render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
+
+      const todaySection = screen.getByRole("heading", { name: "今日の分" }).closest("section")
+      expect(todaySection?.querySelector(":scope > [aria-hidden='true']")?.className).toContain("pointer-events-none")
     })
 
     it("最後の段階まで進んだ単語の数と復習の間隔の最後を、答えのボタンの「覚えた」を使った「覚えた単語」と呼ばず、「定着した単語」と呼ぶ", () => {
