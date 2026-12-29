@@ -6,6 +6,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
 import { RescueExplanation } from "@/components/features/streak/RescueExplanation"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { HUD_PRESSABLE_CHIP_CLASS, HUD_SLAB_CHIP_CLASS } from "@/components/ui/hud-chip-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { describeRescuesLeft, type StreakRescueRule } from "@/features/streak/streak-rescue"
 import { defineClassNames } from "@/libs/class-names"
@@ -27,6 +28,15 @@ const WRAPPER_CLASS: Record<StreakIndicatorButtonLayout, string> = defineClassNa
 })
 
 /**
+ * side は、アイコンだけのサイドバーで下の XP の札と幅をそろえるため、札を並びの幅いっぱいに広げる
+ */
+const CHIP_WIDTH_CLASS: Record<StreakIndicatorButtonLayout, string> = defineClassNames({
+  "side": "w-full",
+  "side-header": "",
+  "top": "",
+})
+
+/**
  * side は幅 72px のサイドバーに入らないので、サイドバーの右の外（本文の上）に開く
  */
 const EXPLANATION_PLACEMENT_CLASS: Record<StreakIndicatorButtonLayout, string> = defineClassNames({
@@ -43,8 +53,8 @@ type StreakIndicatorButtonProps = {
 }
 
 /**
- * ナビの連続学習日数の印。救済の上限が 1 以上なら印をボタンにし、押すと救済の残りとしくみの説明を開閉する。
- * Esc で閉じたときは印にフォーカスを戻す。外を押したときとページが移ったときも閉じる
+ * ナビの連続学習日数の HUD の札。救済の上限が 1 以上なら押せる札（ボタン）にし、押すと救済の残りとしくみの説明を開閉する（開いている間は札を沈めておく）。
+ * 上限が 0 なら押せない札にする。Esc で閉じたときは札にフォーカスを戻す。外を押したときとページが移ったときも閉じる
  */
 export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescues }: StreakIndicatorButtonProps) {
   const pathname = usePathname()
@@ -72,8 +82,8 @@ export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescue
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer)
   }, [isOpen])
 
-  const indicator = <StreakIndicator current={current} hasStudiedToday={hasStudiedToday} isRescueBelow={layout === "side"} rescues={rescues} />
-  if (rescues.max === 0) return indicator
+  const indicator = <StreakIndicator isRescueBelow current={current} hasStudiedToday={hasStudiedToday} rescues={rescues} />
+  if (rescues.max === 0) return <span className={`${HUD_SLAB_CHIP_CLASS} py-0.5`}>{indicator}</span>
 
   /**
    * 押したキーが Esc で説明が開いていれば、閉じて印にフォーカスを戻す
@@ -87,14 +97,11 @@ export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescue
 
   return (
     <div ref={wrapperRef} className={WRAPPER_CLASS[layout]} onKeyDown={closeOnEscape}>
-      {/**
-        * ナビの並びと、読み込む間の空の場所（NavStatusPlaceholder）の大きさを変えないよう、ボタンの余白の分だけ外側の余白を詰める
-        */}
       <button
         ref={buttonRef}
         aria-controls={isOpen ? explanationId : undefined}
         aria-expanded={isOpen}
-        className={`-m-1.5 flex cursor-pointer rounded-control p-1.5 transition-[background-color] duration-[160ms] hover:bg-raised ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
+        className={`${HUD_PRESSABLE_CHIP_CLASS} py-0.5 ${CHIP_WIDTH_CLASS[layout]} ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
         type="button"
         onClick={() => setIsOpen(isOpenNow => !isOpenNow)}
       >
