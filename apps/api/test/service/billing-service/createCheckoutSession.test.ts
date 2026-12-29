@@ -1,4 +1,4 @@
-import { CHECKOUT_BLOCK_ERROR_CODES, YEARLY_TRIAL_DAYS } from "@repo/domain"
+import { CHECKOUT_BLOCK_ERROR_CODES, CHECKOUT_SESSION_LIFETIME_MINUTES, YEARLY_TRIAL_DAYS } from "@repo/domain"
 
 import { createCheckoutSession } from "../../../src/service/billing-service"
 import { createMockStripeBillingClient } from "../../fixture/stripe-billing"
@@ -49,7 +49,7 @@ describe("createCheckoutSession", () => {
 
       const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
 
-      const trialEndsAt = new Date(FIXED_NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000)
+      const trialEndsAt = new Date(FIXED_NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000 + CHECKOUT_SESSION_LIFETIME_MINUTES * 60_000)
       expect(result).toEqual({ ok: true, value: { hasTrial: true, trialEndsAt, url: CHECKOUT_URL } })
       expect(repo.transactionRunner.run).toHaveBeenCalledWith(expect.any(Function), { lockTimeoutMs: 5_000 })
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)

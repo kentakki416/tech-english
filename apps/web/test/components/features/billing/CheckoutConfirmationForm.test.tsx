@@ -122,7 +122,7 @@ describe("CheckoutConfirmationForm", () => {
       const formData = startCheckoutAction.mock.calls[0]?.[1] as FormData
       expect(formData.get("agreement")).toBe("on")
       expect(formData.get("interval")).toBe("year")
-      expect(formData.get("quoted_trial_ends_at")).toBe("2027-01-08T05:32:10.000Z")
+      expect(formData.get("quoted_trial_ends_at")).toBe("2027-01-08T06:32:10.000Z")
     })
 
     it("作った申し込みの内容が違えば、表をその内容に直して同意を外し、入れ直して押すとその申し込みの URL へ移り、2 つ目の申し込みは作らない", async () => {

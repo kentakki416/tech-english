@@ -1,5 +1,6 @@
 import {
   BILLING_PRICES_YEN,
+  CHECKOUT_SESSION_LIFETIME_MINUTES,
   type CreateCheckoutSessionRequest,
   type CreateCheckoutSessionResponse,
   createCheckoutSessionRequestSchema,
@@ -34,6 +35,16 @@ const MILLISECONDS_PER_MINUTE = 60_000
 
 const MILLISECONDS_PER_DAY = 86_400_000
 
+/**
+ * Session を作った時刻から無料体験が終わるまでの長さ（ミリ秒）。YEARLY_TRIAL_DAYS 日と CHECKOUT_SESSION_LIFETIME_MINUTES 分
+ */
+const CHECKOUT_TRIAL_LENGTH_MS = YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY + CHECKOUT_SESSION_LIFETIME_MINUTES * MILLISECONDS_PER_MINUTE
+
+/**
+ * 最終確認画面で内容を決めてから、Stripe の画面で「登録」を押しうる分数。画面は 1 分ごとに内容を決め直し、Session は作ってから CHECKOUT_SESSION_LIFETIME_MINUTES 分開いている
+ */
+const CHECKOUT_REGISTRATION_WINDOW_MINUTES = CHECKOUT_SESSION_LIFETIME_MINUTES + 1
+
 const CHECKOUT_PAGE_PATH = "/settings/plan/checkout"
 
 export const BILLING_INTERVAL_NAMES: Record<CheckoutInterval, string> = {
@@ -60,7 +71,7 @@ export const parseCheckoutInterval = (value: string | string[] | undefined): Che
 export const buildCheckoutPageHref = (interval: CheckoutInterval): string => `${CHECKOUT_PAGE_PATH}?interval=${interval}`
 
 /**
- * 最終確認画面に出す申し込みの内容を、now の時刻で決める。年額で無料体験を使えるなら、体験の終わりを now の YEARLY_TRIAL_DAYS 日後にする
+ * 最終確認画面に出す申し込みの内容を、now の時刻で決める。年額で無料体験を使えるなら、体験の終わりを now の CHECKOUT_TRIAL_LENGTH_MS 後にする
  */
 export const buildCheckoutQuote = ({
   interval,
@@ -75,13 +86,13 @@ export const buildCheckoutQuote = ({
   return {
     hasTrial,
     quotedAt: now.toISOString(),
-    trialEndsAt: hasTrial ? new Date(now.getTime() + YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY).toISOString() : null,
+    trialEndsAt: hasTrial ? new Date(now.getTime() + CHECKOUT_TRIAL_LENGTH_MS).toISOString() : null,
   }
 }
 
 /**
  * api が作った Checkout Session の体験の有無と体験の終わり（created）で、画面に出す申し込みの内容を作り直す。
- * 体験があれば、その終わりの YEARLY_TRIAL_DAYS 日前（Session を作った時刻）を quotedAt にする
+ * 体験があれば、その終わりの CHECKOUT_TRIAL_LENGTH_MS 前（Session を作った時刻）を quotedAt にする
  */
 export const buildCreatedCheckoutQuote = (
   quote: CheckoutQuote,
@@ -90,7 +101,7 @@ export const buildCreatedCheckoutQuote = (
   hasTrial: created.has_trial,
   quotedAt: created.trial_ends_at === null
     ? quote.quotedAt
-    : new Date(Date.parse(created.trial_ends_at) - YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY).toISOString(),
+    : new Date(Date.parse(created.trial_ends_at) - CHECKOUT_TRIAL_LENGTH_MS).toISOString(),
   trialEndsAt: created.trial_ends_at,
 })
 
@@ -123,6 +134,27 @@ const findStripeRenewalAt = (startedAt: string, interval: CheckoutInterval): str
 }
 
 /**
+ * 次の更新日の文（`2027年3月1日`）を、quotedAt から Session が閉じるまでのどの時刻に Stripe の画面で「登録」を押しても合うように作る。
+ * 押す時刻で日が変わるときは、変わる時刻とその後の日を括弧で足す
+ */
+const formatStripeRenewalDate = (quotedAt: string, interval: CheckoutInterval, timeZone: string): string => {
+  const quotedMinute = Math.floor(Date.parse(quotedAt) / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE
+  const renewalDate = formatDateInTimeZone(findStripeRenewalAt(quotedAt, interval), timeZone)
+  /**
+   * 日が変わるのは UTC の 0 時（Stripe の暦の日の変わり目）と timeZone の 0 時で、どちらも分の境なので、1 分ずつ見ると変わる時刻ちょうどで見つかる。
+   * 2 つが 61 分の中に両方入る（UTC との差が 1 時間以内のタイムゾーン）ときは、初めの変わり目だけを出す
+   */
+  for (let minutes = 1; minutes <= CHECKOUT_REGISTRATION_WINDOW_MINUTES; minutes++) {
+    const registeredAt = new Date(quotedMinute + minutes * MILLISECONDS_PER_MINUTE).toISOString()
+    const laterRenewalDate = formatDateInTimeZone(findStripeRenewalAt(registeredAt, interval), timeZone)
+    if (laterRenewalDate !== renewalDate) {
+      return `${renewalDate}（Stripe の画面で ${formatDateTimeInTimeZone(registeredAt, timeZone)} 以降に「登録」を押したときは ${laterRenewalDate}）`
+    }
+  }
+  return renewalDate
+}
+
+/**
  * 体験なしの月額・年額の、最終確認画面の申し込みの内容の行を作る
  */
 const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQuote, timeZone: string): CheckoutTermsRow[] => {
@@ -133,7 +165,7 @@ const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQ
     {
       label: "契約の期間",
       strongText: null,
-      text: `${isMonthly ? "1 か月" : "1 年"}ごとの自動更新。次の更新日は ${formatDateInTimeZone(findStripeRenewalAt(quote.quotedAt, interval), timeZone)}で、`
+      text: `${isMonthly ? "1 か月" : "1 年"}ごとの自動更新。次の更新日は ${formatStripeRenewalDate(quote.quotedAt, interval, timeZone)}で、`
         + "以後も解約するまで同じ条件で更新されます",
     },
     {

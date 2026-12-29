@@ -23,7 +23,8 @@ function TextWithUnbrokenNumbers({ text }: { text: string }) {
 }
 
 /**
- * 申し込みの内容の行（項目名と内容）を並べる。内容の strongText は本文と同じ大きさの太字で初めに出し、text をその次の行に続ける
+ * 申し込みの内容の行（項目名と内容）を並べる。内容の strongText は本文と同じ大きさの太字で初めに出し、text をその次の行に続ける。
+ * どちらも数字と単位のまとまり（「2027年3月29日」「980 円」）を行で分けない
  */
 export function CheckoutTermsList({ rows }: { rows: CheckoutTermsRow[] }) {
   return (

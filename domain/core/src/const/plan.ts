@@ -63,6 +63,11 @@ export const SUBSCRIPTION_RENEWAL_GRACE_DAYS = 1
 export const YEARLY_TRIAL_DAYS = 7
 
 /**
+ * 申し込みの Checkout Session を開いておける分数。Stripe が受けるのは 30 分から 24 時間で、時計のずれで 30 分を割らないよう余裕を持たせる
+ */
+export const CHECKOUT_SESSION_LIFETIME_MINUTES = 60
+
+/**
  * 申し込み（Checkout）を始められないときの理由の code（409 のエラーの details の code と、プランの API の checkout.block_reason）
  */
 export const CHECKOUT_BLOCK_ERROR_CODES = {
