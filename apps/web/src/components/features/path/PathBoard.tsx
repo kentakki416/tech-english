@@ -31,6 +31,7 @@ import {
   resolveTileIcon,
 } from "@/features/path/path-labels"
 import {
+  buildLumiStandLeft,
   buildTileLeft,
   calculateCardBottomInset,
   calculateScrollTarget,
@@ -284,7 +285,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   if (tile.key !== lumiTileKey) return null
                   const offset = resolveTileOffset(tileIndex, unitIndex)
                   const stand = resolveLumiStand({ isReward: tileIndex === lastTileIndex, offset })
-                  return <PathFloorGlow key={tile.key} left={`calc(${buildTileLeft(offset)} + ${stand.x}px)`} top={calculateTileTop(tileIndex) + stand.y} />
+                  return <PathFloorGlow key={tile.key} left={buildLumiStandLeft(offset, stand.x)} top={calculateTileTop(tileIndex) + stand.y} />
                 })}
                 {boardWidth !== null && (
                   <PathConnectors boardWidth={boardWidth} completedTileKeys={display.completedTileKeys} tiles={unit.tiles} unitIndex={unitIndex} />

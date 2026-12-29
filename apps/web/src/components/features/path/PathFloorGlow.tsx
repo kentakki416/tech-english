@@ -5,6 +5,9 @@ import { defineClassNames } from "@/libs/class-names"
  */
 const GLOW_DROP = 10
 
+/**
+ * transform は跳ぶときの animate が上書きするので、中心合わせは負の margin で行う
+ */
 const GLOW_CLASS = defineClassNames("absolute -mt-20 ml-[-150px] h-40 w-[300px] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_24%,transparent),color-mix(in_srgb,var(--color-primary)_8%,transparent)_55%,transparent)]")
 
 /**
