@@ -11,8 +11,7 @@ import { convertSourceCollectionRunToResponse, convertSourceToResponse } from ".
 
 export class AdminSourceDetailController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _sourceCollectionRunRepository: SourceCollectionRunRepository,
+    private _repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   ) {}
 
   /**
@@ -21,11 +20,7 @@ export class AdminSourceDetailController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getSourcePathParamSchema, req.params)
 
-    const result = await service.source.getSourceById(
-      id,
-      { sourceCollectionRunRepository: this._sourceCollectionRunRepository, sourceRepository: this._sourceRepository },
-      { now: new Date() },
-    )
+    const result = await service.source.getSourceById(id, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

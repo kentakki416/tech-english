@@ -12,8 +12,7 @@ import { convertSourceSuggestionToResponse } from "./source-mapper"
 
 export class AdminSourceSuggestController {
   constructor(
-    private _githubRepositoryClient: IGitHubRepositoryClient,
-    private _policy: SourceWritePolicy,
+    private _deps: { githubRepositoryClient: IGitHubRepositoryClient; sourceWritePolicy: SourceWritePolicy },
   ) {}
 
   /**
@@ -22,11 +21,7 @@ export class AdminSourceSuggestController {
   public async execute(req: Request, res: Response) {
     const { fetch_type: fetchType, url } = parseRequest(suggestSourceQueryStringSchema, req.query)
 
-    const result = await service.source.suggestSourceFromUrl(
-      { fetchType, url },
-      { githubRepositoryClient: this._githubRepositoryClient },
-      this._policy,
-    )
+    const result = await service.source.suggestSourceFromUrl({ fetchType, url }, this._deps)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

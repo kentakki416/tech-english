@@ -39,8 +39,11 @@ const app = createTestApp()
  */
 mountAdminApi(app, adminRouter({
   source: {
-    detail: new AdminSourceDetailController(new DrizzleSourceRepository(testDb), new DrizzleSourceCollectionRunRepository(testDb)),
-    suggest: new AdminSourceSuggestController(fakeGitHubRepositoryClient, policy),
+    detail: new AdminSourceDetailController({
+      sourceCollectionRunRepository: new DrizzleSourceCollectionRunRepository(testDb),
+      sourceRepository: new DrizzleSourceRepository(testDb),
+    }),
+    suggest: new AdminSourceSuggestController({ githubRepositoryClient: fakeGitHubRepositoryClient, sourceWritePolicy: policy }),
   },
 }))
 attachUnhandledExceptionHandler(app)

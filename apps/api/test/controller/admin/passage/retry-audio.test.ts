@@ -14,7 +14,7 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ passage: { retryAudio: new AdminPassageRetryAudioController(passageAudioRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { retryAudio: new AdminPassageRetryAudioController({ passageAudioRepository }) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

@@ -8,7 +8,7 @@ import { PassageRepository } from "../../../repository"
 import * as service from "../../../service"
 
 export class AdminPassageUnpublishController {
-  constructor(private _passageRepository: PassageRepository) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * 公開中の問題を非公開（下書き）に戻す。公開中でなければ 409 を返す
@@ -16,7 +16,7 @@ export class AdminPassageUnpublishController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(unpublishAdminPassagePathParamSchema, req.params)
 
-    const result = await service.adminPassage.unpublishAdminPassage(id, { passageRepository: this._passageRepository })
+    const result = await service.adminPassage.unpublishAdminPassage(id, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

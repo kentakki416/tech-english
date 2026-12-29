@@ -12,9 +12,8 @@ import { convertSourceCollectionRunToResponse } from "./source-mapper"
 
 export class AdminSourceCollectController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _sourceCollectionRunRepository: SourceCollectionRunRepository,
-    private _collectSourceQueue: JobQueue<CollectSourceJobData>,
+    private _repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
+    private _deps: { collectSourceQueue: JobQueue<CollectSourceJobData> },
   ) {}
 
   /**
@@ -23,11 +22,7 @@ export class AdminSourceCollectController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(createSourceCollectionRunPathParamSchema, req.params)
 
-    const result = await service.source.requestSourceCollection(
-      id,
-      { sourceCollectionRunRepository: this._sourceCollectionRunRepository, sourceRepository: this._sourceRepository },
-      { collectSourceQueue: this._collectSourceQueue, now: new Date() },
-    )
+    const result = await service.source.requestSourceCollection(id, this._repo, { ...this._deps, now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -8,7 +8,7 @@ import { TagRepository } from "../../../repository"
 import * as service from "../../../service"
 
 export class AdminTagDeleteController {
-  constructor(private _tagRepository: TagRepository) {}
+  constructor(private _repo: { tagRepository: TagRepository }) {}
 
   /**
    * タグを消して 204 を返す。タグが無ければ 404 を返す
@@ -16,7 +16,7 @@ export class AdminTagDeleteController {
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(deleteTagPathParamSchema, req.params)
 
-    const result = await service.tag.deleteTag(id, { tagRepository: this._tagRepository })
+    const result = await service.tag.deleteTag(id, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

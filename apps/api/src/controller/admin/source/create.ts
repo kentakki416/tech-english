@@ -12,9 +12,8 @@ import { convertCreateSourceRequestToInput, convertSourceToResponse } from "./so
 
 export class AdminSourceCreateController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _tagRepository: TagRepository,
-    private _policy: SourceWritePolicy,
+    private _repo: { sourceRepository: SourceRepository; tagRepository: TagRepository },
+    private _deps: { sourceWritePolicy: SourceWritePolicy },
   ) {}
 
   /**
@@ -23,11 +22,7 @@ export class AdminSourceCreateController {
   public async execute(req: Request, res: Response) {
     const data = parseRequest(createSourceRequestSchema, req.body)
 
-    const result = await service.source.createSource(
-      convertCreateSourceRequestToInput(data),
-      { sourceRepository: this._sourceRepository, tagRepository: this._tagRepository },
-      this._policy,
-    )
+    const result = await service.source.createSource(convertCreateSourceRequestToInput(data), this._repo, this._deps)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

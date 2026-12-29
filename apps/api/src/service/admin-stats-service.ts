@@ -12,8 +12,6 @@ import { resolveStatsPeriod } from "../lib/resolve-stats-period"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type { AdminStatsRepository, AttemptTotals, PassageStatsRow, SeriesPoint } from "../repository"
 
-type AdminStatsRepo = { adminStatsRepository: AdminStatsRepository }
-
 /**
  * 解いた挑戦の合計から求める比率（0〜1）と平均。分母が 0 なら null
  */
@@ -105,7 +103,7 @@ const convertPassageStatsRowToStats = (row: PassageStatsRow): AdminPassageStats 
  */
 export const getAdminStatsOverview = async (
   period: AdminStatsPeriod,
-  repo: AdminStatsRepo,
+  repo: { adminStatsRepository: AdminStatsRepository },
   deps: { now: Date },
 ): Promise<Result<AdminStatsOverview>> => {
   const range = resolveStatsPeriod(period, deps.now)
@@ -147,7 +145,7 @@ export const getAdminStatsOverview = async (
  */
 export const getAdminPassageStatsList = async (
   query: { limit: number; order: "asc" | "desc"; page: number; period: AdminStatsPeriod; q?: string; sort: AdminPassageStatsSort },
-  repo: AdminStatsRepo,
+  repo: { adminStatsRepository: AdminStatsRepository },
   deps: { now: Date },
 ): Promise<Result<AdminPassageStatsList>> => {
   const range = resolveStatsPeriod(query.period, deps.now)
@@ -169,7 +167,7 @@ export const getAdminPassageStatsList = async (
 export const getAdminPassageStats = async (
   passageId: number,
   period: AdminStatsPeriod,
-  repo: AdminStatsRepo,
+  repo: { adminStatsRepository: AdminStatsRepository },
   deps: { now: Date },
 ): Promise<Result<AdminPassageStatsDetail>> => {
   const range = resolveStatsPeriod(period, deps.now)

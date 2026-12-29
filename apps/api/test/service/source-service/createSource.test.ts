@@ -28,7 +28,7 @@ describe("createSource", () => {
       const created = buildGitHubSource()
       sourceRepository.create.mockResolvedValue({ kind: "saved", source: created })
 
-      const result = await createSource(input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({ ok: true, value: created })
       expect(sourceRepository.findByRepository).toHaveBeenCalledWith("reactjs/react.dev")
@@ -40,7 +40,7 @@ describe("createSource", () => {
       const created = buildWebsiteSource()
       sourceRepository.create.mockResolvedValue({ kind: "saved", source: created })
 
-      const result = await createSource(input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({ ok: true, value: created })
       expect(sourceRepository.findBySiteUrl).toHaveBeenCalledWith("https://go.dev")
@@ -53,7 +53,7 @@ describe("createSource", () => {
       const created = buildGitHubSource({ tags: [buildTag({ id: 2, name: "frontend" }), buildTag({ id: 1 })] })
       sourceRepository.create.mockResolvedValue({ kind: "saved", source: created })
 
-      const result = await createSource(input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({ ok: true, value: created })
       expect(tagRepository.findByIds).toHaveBeenCalledWith([1, 2])
@@ -65,7 +65,7 @@ describe("createSource", () => {
       const created = buildGitHubSource()
       sourceRepository.create.mockResolvedValue({ kind: "saved", source: created })
 
-      const result = await createSource(input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({ ok: true, value: created })
       expect(tagRepository.findByIds).not.toHaveBeenCalled()
@@ -76,7 +76,7 @@ describe("createSource", () => {
       const created = buildGitHubSource()
       sourceRepository.create.mockResolvedValue({ kind: "saved", source: created })
 
-      const result = await createSource(buildGitHubInput(), { sourceRepository, tagRepository }, PRODUCTION_POLICY)
+      const result = await createSource(buildGitHubInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: PRODUCTION_POLICY })
 
       expect(result).toEqual({ ok: true, value: created })
     })
@@ -84,7 +84,7 @@ describe("createSource", () => {
 
   describe("異常系", () => {
     it("production の設定（isWebsiteSourceAllowed: false）では website を 400 BAD_REQUEST にし、create を呼ばない", async () => {
-      const result = await createSource(buildWebsiteInput(), { sourceRepository, tagRepository }, PRODUCTION_POLICY)
+      const result = await createSource(buildWebsiteInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: PRODUCTION_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -97,7 +97,7 @@ describe("createSource", () => {
     it("登録済みの repository なら 409 CONFLICT を返し、create を呼ばない", async () => {
       sourceRepository.findByRepository.mockResolvedValue(buildGitHubSource())
 
-      const result = await createSource(buildGitHubInput(), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(buildGitHubInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -110,7 +110,7 @@ describe("createSource", () => {
     it("登録済みの site_url なら 409 CONFLICT を返し、create を呼ばない", async () => {
       sourceRepository.findBySiteUrl.mockResolvedValue(buildWebsiteSource())
 
-      const result = await createSource(buildWebsiteInput(), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(buildWebsiteInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -126,7 +126,7 @@ describe("createSource", () => {
     ])("事前の検査の後に同じ取得元が登録され create が duplicate を返したら（%s）409 CONFLICT を返す", async (_label, input) => {
       sourceRepository.create.mockResolvedValue({ kind: "duplicate" })
 
-      const result = await createSource(input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -139,7 +139,7 @@ describe("createSource", () => {
     it("存在しない tag の id があれば 400 BAD_REQUEST と tag_ids の details を返し、create を呼ばない", async () => {
       tagRepository.findByIds.mockResolvedValue([buildTag({ id: 1 })])
 
-      const result = await createSource(buildGitHubInput({ tagIds: [1, 99, 100] }), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(buildGitHubInput({ tagIds: [1, 99, 100] }), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -154,7 +154,7 @@ describe("createSource", () => {
       tagRepository.findByIds.mockResolvedValue([])
       sourceRepository.findByRepository.mockResolvedValue(buildGitHubSource())
 
-      const result = await createSource(buildGitHubInput({ tagIds: [99] }), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(buildGitHubInput({ tagIds: [99] }), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -168,7 +168,7 @@ describe("createSource", () => {
       tagRepository.findByIds.mockResolvedValue([buildTag({ id: 1 })])
       sourceRepository.create.mockResolvedValue({ kind: "missing_tags" })
 
-      const result = await createSource(buildGitHubInput({ tagIds: [1] }), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await createSource(buildGitHubInput({ tagIds: [1] }), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
