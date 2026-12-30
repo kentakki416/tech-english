@@ -8,12 +8,12 @@
 
 project-template の PR #214（セルフレビューの指摘を直した後の head）と同じ作りにする。違うのは、Google の code を拒まれたときの文言とログの置き場所で、tech-english の GitHub ログイン（C9・C10）の前例に合わせる。
 
-- **致命的なエラー（要件 1〜3）:** error のログに出す → 新しい仕事を受けなくする → OTel に送り切る → exit 1。回復は試みない。catch されなかった値は、終える関数の中で `uncaughtValue instanceof Error ? uncaughtValue : new Error(String(uncaughtValue))` で包む
+- **致命的なエラー（要件 1〜3）:** error のログに出す → 新しい仕事を受けなくする → OTel に送り切る → exit 1。回復は試みない。catch されなかった値は、`packages/errors` に足す投げない `convertThrownValueToError` で Error にし、ログを出すところを try、終える処理を finally に置く（1 回だけ動くようにするフラグを立てた後で `String()` やログの書き込みが投げると、その例外は 2 回目として捨てられ、ログも exit もせずに動き続けるため。project-template の PR #214 の 2 回目のセルフレビューで足した）
 - **Google の code（要件 4）:** `GoogleOAuthClient` が `invalid_grant` のときだけ、info のログ（`GoogleOAuthClient: Authorization code was rejected`、Google のエラー種別だけ）を出して `null` を返し、ほかの失敗は今までどおり投げる。service は `null` を 401 `"Google authorization code is invalid"` の業務エラーにして返す（ログは出さない）。Controller はほかの業務エラーと同じく `sendError` で返す（warn のログ）
 
 ### api（要件 1・4）
 
-- `apps/api/src/index.ts` の `exitOnFatalError` の引数を `uncaughtValue: unknown` にし、中で Error に包む。`uncaughtException`・`unhandledRejection` は受けた値をそのまま渡す
+- `apps/api/src/index.ts` の `exitOnFatalError` の引数を `uncaughtValue: unknown` にし、中で `convertThrownValueToError` で Error にする。`uncaughtException`・`unhandledRejection` は受けた値をそのまま渡す
 - `IGoogleOAuthClient.getUserInfo` の戻り値を `Promise<GoogleUserInfo | null>` にする。`invalid_grant` は `GaxiosError` の形（`response.data.error`）を Zod のスキーマで見分ける（`GaxiosError` は export されていないため。1-research の「ライブラリと外部サービス」）
 - `authenticateWithGoogle`・`authenticateAdminWithGoogle` は、`null` なら `err(unauthorizedError("Google authorization code is invalid"))` を返す
 
@@ -70,7 +70,7 @@ project-template の PR #214（セルフレビューの指摘を直した後の 
 
 | やらないこと | 理由 | 着手するきっかけ |
 |---|---|---|
-| Error に包む式を `packages/errors` の関数にまとめる | 今回と関係ない既存の箇所の差分が増える | errors を直す PR、またはこの式をまた足すとき |
+| 既存の `value instanceof Error ? value : new Error(String(value))` の箇所を `convertThrownValueToError` に置き換える | どこもフラグの後ではないので、`String()` が投げても例外は捨てられない。今回と関係ない差分が増える | errors を直す PR |
 | `POST /api/auth/github` の行に 401 を書く | GitHub は今回の対象外で、挙動も変えない | API の一覧を見直すとき |
 | web・admin の Route Handler を直す | api が 401 になっても同じ画面に戻る | 無効な code のときに別の文言を出したくなったとき |
 

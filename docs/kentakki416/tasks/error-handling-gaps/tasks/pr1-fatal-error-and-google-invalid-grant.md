@@ -22,15 +22,17 @@ Google の code:
 致命的なエラー:
 
 1. 1 回目でなければ何もしない
-2. 値を Error に包んで error のログに出す
-3. `process.exitCode = 1` にする（api は接続を切る、worker は consumer の `close()` を呼んで待たない、cron は DB の切断を待たない）
-4. `shutdownTelemetry()` で送り切ってから `process.exit()` する
+2. `process.exitCode = 1` にする（api は `process.exit(1)` で終える）
+3. try の中で、`convertThrownValueToError` で Error にして error のログに出す
+4. finally の中で、api は接続を切り、worker は consumer の `close()` を呼んで待たず、cron は DB の切断を待たずに、`shutdownTelemetry()` で送り切ってから exit する
 
 ## 変えるファイル
 
 | ファイル | 新規・変更 | 要点 |
 |---|---|---|
-| `apps/api/src/index.ts` | 変更 | `exitOnFatalError` の引数を `uncaughtValue: unknown` にして中で Error に包み、2 つのハンドラは値をそのまま渡す |
+| `packages/errors/src/error-message.ts`・`src/index.ts`・`README.md` | 変更 | 投げない `convertThrownValueToError` を足して export し、README の節を「投げられた値をログに残す形にする」にする |
+| `packages/errors/test/error-message.test.ts`・`vitest.config.ts`・`package.json` | 新規・変更 | `packages/logger` と同じ形で vitest を足し、Error・文字列・`undefined`・数値・`Object.create(null)` を確かめる |
+| `apps/api/src/index.ts` | 変更 | `exitOnFatalError` の引数を `uncaughtValue: unknown` にして中で `convertThrownValueToError` で Error にし、終える処理を finally に置く。2 つのハンドラは値をそのまま渡す |
 | `apps/api/src/client/google-oauth.ts` | 変更 | `googleInvalidGrantErrorSchema` を足し、`invalid_grant` で info のログと `null`。interface の戻り値と説明を直す |
 | `apps/api/src/service/auth-service.ts`・`admin-auth-service.ts` | 変更 | `null` なら 401。関数の説明に 401 を足す |
 | `apps/api/src/controller/auth/google.ts`・`controller/admin/auth/google.ts` | 変更 | `execute` の説明に 401 を足す |
