@@ -14,7 +14,7 @@
 - **どの実装を使うかは、各 app の起動の処理で 1 回だけ決める。** 実装の `type` と、その実装に要る client（BullMQ なら Redis）を `QueueConnection` にまとめ、起動の処理で 1 つ作ってすべての factory に渡す。積む側（api）と処理する側（worker）は同じ実装にする。違うと、積んだジョブを誰も取り出さない。`type` は app ごとに書くので、実装を替えるときは、積む側と処理する側の app の `QueueConnection` を同じ PR で替える
 - **積む側・処理する側・ジョブの数の記録で factory を分ける。** 積む側と処理する側は作り方も使う app も違うので、1 つの factory にはまとめない。ジョブの数の記録は運用の観測のための部品で、ジョブの処理と役割が違うので、処理する側に含めない。BullMQ の実装は export せず、app は factory だけを使う
 - **Queue 名・payload の型・jobId の作り方は、ジョブごとにこの package で持つ。** producer と worker が同じ名前と型を使い、食い違わないようにするため。jobId は payload から決まる値にし、同じジョブを 2 回積んでも 1 つになるようにする
-- **Redis の障害でプロセスを落とさない。** BullMQ の Queue・Worker は障害時に `error` を出し、受ける処理が無いとプロセスが落ちるので、この package の中で必ず受けてログに出す
+- **Redis の障害は、この package の中で受けてロガーに出す。** BullMQ の Queue・Worker は Redis の瞬断などで `error` を出す。BullMQ 6 は、`error` にリスナが無いと例外を投げずに `console.error` に出すだけで、プロセスは落ちないが、ロガー（`@repo/logger`）を通らないので、値を伏せる処理も OTLP での送信も通らない
 - **アラートは、もうリトライされない失敗だけにする。** リトライの余地がある失敗は warn、試行回数を使い切った失敗と、リトライしない失敗（`UnrecoverableError`）だけを error でログに出す
 - **BullMQ の OTel の計装は、`@repo/otel` ではなくこの package に置く。** BullMQ の計装は SDK に登録できず、Queue・Worker を作るときに渡すものだから。app は何もしなくてよい（記録するものは [`docs/tech-stack/opentelemetry.md`](../../docs/tech-stack/opentelemetry.md#bullmq-のジョブは積んだリクエストと同じトレースになる)）
 

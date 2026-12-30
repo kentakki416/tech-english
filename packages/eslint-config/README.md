@@ -6,6 +6,7 @@
 
 - [役割](#役割)
 - [formatting ルールは @stylistic](#formatting-ルールは-stylistic)
+- [no-return-await は @typescript-eslint/return-await](#no-return-await-は-typescript-eslintreturn-await)
 - [@repo/db の import 境界](#repodb-の-import-境界)
   - [このルールの限界](#このルールの限界)
 - [フロントの @repo import 境界](#フロントの-repo-import-境界)
@@ -35,7 +36,6 @@ ESLint 本体の formatting ルールは v8.53.0 で deprecated、v11.0.0 で削
 | `padded-blocks` | `@stylistic/padded-blocks` |
 | `no-trailing-spaces` | `@stylistic/no-trailing-spaces` |
 | `no-multi-spaces` | `@stylistic/no-multi-spaces` |
-| `no-return-await` | `@typescript-eslint/return-await` |
 
 オプションは本体と同じ値を渡している。例外は `@stylistic/indent` の `SwitchCase: 0`
 （本体は 0 / @stylistic は 1 が既定）だけ。
@@ -49,6 +49,10 @@ ESLint 本体の formatting ルールは v8.53.0 で deprecated、v11.0.0 で削
 
 なお `react/jsx-indent` / `react/jsx-indent-props` / `react/jsx-tag-spacing` は
 eslint-plugin-react 7.37.5 で deprecated ではないため `react/*` のまま使う。
+
+## no-return-await は @typescript-eslint/return-await
+
+ESLint 本体の `no-return-await` は使わず、`@typescript-eslint/return-await` を使う（理由は `common-rules.js` のコメント）。
 
 ## @repo/db の import 境界
 
