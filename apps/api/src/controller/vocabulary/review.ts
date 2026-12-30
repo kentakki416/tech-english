@@ -39,8 +39,8 @@ export class VocabularyReviewController {
   ) {}
 
   /**
-   * 単語のカードの復習の答え（覚えていたか）を記録してカードの段階と次に出す日を決め直し、その結果をその活動で得た報酬（XP・連続日数）と合わせて返す。同じ client_review_id の再送と今日の分でないカードへの答えは記録せず、カードの今の状態を返す。
-   * Free で単語帳の上限に当たれば 403
+   * 単語のカードの復習の答え（覚えていたか）を記録してカードの段階と次に出す日を決め直し、その結果をその活動で得た報酬（XP・連続日数）と合わせて返す。同じ client_review_id の再送と今日の分でないカードへの答えは記録せず、カードの今の状態を返し、
+   * Free で単語帳の上限に当たれば 403 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const body = parseRequest(reviewVocabularyCardRequestSchema, req.body)

@@ -21,7 +21,7 @@ export class VocabularySessionController {
   ) {}
 
   /**
-   * 今日復習する単語のカード（意味・本文か最初の束の例文・発音の音声）を、今日の復習を先に、余った枠を新しい単語で埋めて、上限の残りまで返す。残りの枚数も返す。DB には書かない
+   * 今日復習する単語のカード（意味・本文か最初の束の例文・発音の音声）を、今日の復習を先に、余った枠を新しい単語で埋めて、上限の残りまで、残りの枚数と合わせて返す。DB には書かない
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.vocabulary.getVocabularySession(

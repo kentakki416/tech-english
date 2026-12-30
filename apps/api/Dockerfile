@@ -53,9 +53,8 @@ RUN pnpm deploy --filter api --prod /app/deploy
 # ==============================================================================
 FROM node:26-slim AS runner
 
-# tini: Node.js を PID 1 で直接実行すると SIGTERM 等のシグナルを正しく処理できず、
-# SIGKILL による強制削除が起きてしまうため軽量 init プロセスとして tini を使用。
-# ECS Fargate では docker --init が使えないため必須。
+# tini: PID 1 の node にはカーネルの既定のシグナルの処理が効かず、終わった子プロセスも回収されないので、init として挟む。
+# イメージに入れておけば、ECS のタスク定義の initProcessEnabled や実行環境の設定に依らずに効く
 RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

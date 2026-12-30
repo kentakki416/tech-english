@@ -83,9 +83,7 @@ describe("POST /api/auth/refresh", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)
 
-      /**
-       * 猶予の記録は 30 秒以内の TTL で残る
-       */
+      // 猶予の記録は 30 秒以内の TTL で残る
       const ttl = await testRedis.ttl(`refresh_token_rotated:${jti}`)
       expect(ttl).toBeGreaterThan(0)
       expect(ttl).toBeLessThanOrEqual(30)
@@ -105,9 +103,7 @@ describe("POST /api/auth/refresh", () => {
         .send({ refresh_token: token })
       expect(first.status).toBe(200)
 
-      /**
-       * 猶予の記録の TTL が切れた状態にする
-       */
+      // 猶予の記録の TTL が切れた状態にする
       await testRedis.del(`refresh_token_rotated:${jti}`)
 
       const second = await request(app)
@@ -169,9 +165,7 @@ describe("POST /api/auth/refresh", () => {
       expect(res.status).toBe(401)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
       expect(await refreshTokenRepository.findUserId(jti)).toBeNull()
-      /**
-       * 新しい token は発行・保存されない（Redis に残るキーが無い）
-       */
+      // 新しい token は発行・保存されない（Redis に残るキーが無い）
       expect(await testRedis.keys("refresh_token:*")).toEqual([])
     })
 

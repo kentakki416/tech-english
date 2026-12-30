@@ -160,9 +160,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       const res = await submitGrammarTest(token, buildSubmitRequestBody(0))
 
       expect(res.status).toBe(200)
-      /**
-       * 節 2 つの 20 XP（11 + 9。Lv 2）に、ユニットの完了を含む 30 XP を足して 50 XP になり、Lv 3 の境目にちょうど届く
-       */
+      // 節 2 つの 20 XP（11 + 9。Lv 2）に、ユニットの完了を含む 30 XP を足して 50 XP になり、Lv 3 の境目にちょうど届く
       expect(res.body.rewards).toEqual({
         level_up: 3,
         path: { completed_tiles: [ALPHA_TEST_TILE] },
@@ -212,9 +210,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         const xpBefore = await getXpTotal(token)
         const completeBody = { active_seconds: 20, client_activity_id: crypto.randomUUID() }
         const testBody = buildSubmitRequestBody(7)
-        /**
-         * 2 つの Controller の now を同じミリ秒にする（数ミリ秒以内に届いたときのいちばん近い場合）
-         */
+        // 2 つの Controller の now を同じミリ秒にする（数ミリ秒以内に届いたときのいちばん近い場合）
         vi.useFakeTimers({ toFake: ["Date"] })
 
         const [completed, submitted] = order === "節の完了から"

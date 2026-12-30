@@ -98,10 +98,8 @@ describe("POST /api/admin/auth/dev-login", () => {
       expect(res.status).toBe(400)
     })
 
-    /**
-     * ADMIN_PUBLIC_PATHS は import したときの NODE_ENV（test）で決まっているので、ここで production にしても
-     * adminAuthMiddleware は通り、controller の NODE_ENV のガードまで届く
-     */
+    // ADMIN_PUBLIC_PATHS は import したときの NODE_ENV（test）で決まっているので、ここで production にしても
+    // adminAuthMiddleware は通り、controller の NODE_ENV のガードまで届く
     it("NODE_ENV=production なら（router に登録されていても）admin@dev.local でも 404 で、トークンを発行しない", async () => {
       await createTestAdmin({ email: "admin@dev.local" })
       vi.stubEnv("NODE_ENV", "production")

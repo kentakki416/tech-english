@@ -20,7 +20,7 @@ export class UserHistoryController {
   ) {}
 
   /**
-   * 自分の学習履歴（読解・文法・単語帳）を、学習した日ごとに新しい順で返す。date ならその日だけ、before ならその日より前を返す。ユーザーが居なければ 401 を返す
+   * 自分の学習履歴（読解・文法・単語帳）を、学習した日ごとに新しい順で、date ならその日だけ、before ならその日より前を返す。ユーザーが居なければ 401 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getUserHistoryQueryStringSchema, req.query)

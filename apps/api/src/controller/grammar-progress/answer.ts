@@ -38,7 +38,7 @@ export class GrammarAnswerController {
   ) {}
 
   /**
-   * 文法の節の確認問題 1 問への答えを採点して記録し、正誤・正しい答え・解説と、節を完了できるかを返す。同じ client_activity_id の再送は採点し直さず、記録した正誤を返す。
+   * 文法の節の確認問題 1 問への答えを採点して記録し、正誤・正しい答え・解説と、節を完了できるかを返す。同じ client_activity_id の再送は採点し直さず、記録した正誤を返し、
    * 今のプランでは鍵のかかる章なら 403 を返す
    */
   public async execute(req: AuthRequest, res: Response) {

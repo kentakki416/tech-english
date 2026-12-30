@@ -45,7 +45,7 @@ export class GrammarTestSubmitController {
   ) {}
 
   /**
-   * 章末テストの答えをまとめて採点して記録し、正答数・合格したか・最高点と設問ごとの正誤を、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）と合わせて返す。同じ client_activity_id の再送は採点し直さない。
+   * 章末テストの答えをまとめて採点して記録し、正答数・合格したか・最高点と設問ごとの正誤を、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）と合わせて返す。同じ client_activity_id の再送は採点し直さず、
    * 今のプランでは鍵のかかる章なら 403 を返す
    */
   public async execute(req: AuthRequest, res: Response) {

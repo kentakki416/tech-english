@@ -48,9 +48,7 @@ export const adminTokenGenerators = {
 export const verifyAdminAccessToken = (token: string): AdminAccessTokenPayload | null => {
   try {
     const payload = jwt.verify(token, JWT_ADMIN_ACCESS_SECRET)
-    /**
-     * 鍵を写し間違えて一般ユーザーのトークン（`{ userId }`）や refresh token（`{ adminId, jti }`）が署名を通っても、ここで落とすため
-     */
+    // 鍵を写し間違えて、一般ユーザーのトークン（`{ userId }`）や refresh token（`{ adminId, jti }`）が署名の検証を通っても、ここで落とす
     if (typeof payload !== "object" || typeof payload.adminId !== "number" || "jti" in payload) return null
     return payload as AdminAccessTokenPayload
   } catch {

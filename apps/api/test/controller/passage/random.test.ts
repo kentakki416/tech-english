@@ -25,9 +25,7 @@ const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 
 const app = createTestApp()
 
-/**
- * /:id と同じルーターに登録し、/random が /:id より先に解決されることも確かめる
- */
+// /:id と同じルーターに登録し、/random が /:id より先に解決されることも確かめる
 app.use(
   "/api/passage",
   passageRouter({

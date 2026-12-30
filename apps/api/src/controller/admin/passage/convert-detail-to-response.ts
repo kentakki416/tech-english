@@ -33,7 +33,7 @@ export const convertAdminPassageListItemToResponse = (item: AdminPassageListItem
 })
 
 /**
- * 問題の詳細に載せる読み上げの音声（状態・作った日時・最後のエラー・作り直しの依頼日時）を作る。音声の行が無く公開中でもない（下書きなど）ときは null を返す。状態は resolveAudioStatus で決め、generating もそのまま返す
+ * 問題の詳細に載せる読み上げの音声（状態・作った日時・最後のエラー・作り直しの依頼日時）を作る。音声の行が無く公開中でもない（下書きなど）ときは null を返し、状態は resolveAudioStatus で決めて generating もそのまま返す
  */
 const convertAudioToResponse = ({ audio, passage }: AdminPassageDetail): AdminPassageDetailResponse["audio"] => {
   if (!audio && passage.status !== "published") return null

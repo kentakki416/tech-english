@@ -62,15 +62,15 @@ const apiEnvSchema = z.object({
   GITHUB_LICENSE_TOKEN: z.string().optional(),
 
   /**
-   * GitHub OAuth App の Client ID / Client Secret（POST /api/auth/github で code を token に交換する）
-   * dev 環境では "dummy" でも起動できる（GitHub ログインだけが失敗する）ため optional 扱い
+   * GitHub の OAuth App の Client ID（POST /api/auth/github で code を token に交換するときに使う）。
+   * GitHub のログインを使わない開発環境でも起動できるように、Client Secret と合わせて既定値を置く
    */
   GITHUB_OAUTH_CLIENT_ID: z.string().default("dummy"),
 
   GITHUB_OAUTH_CLIENT_SECRET: z.string().default("dummy"),
 
   /**
-   * dev 環境では "dummy" でも動くため optional 扱い
+   * Google のログインを使わない開発環境でも起動できるように、Client Secret と合わせて既定値を置く
    */
   GOOGLE_CLIENT_ID: z.string().default("dummy"),
 
@@ -122,9 +122,7 @@ const apiEnvSchema = z.object({
     z
       .string()
       .datetime({ offset: true })
-      /**
-       * datetime() は時差の範囲を見ないので、+24:00 のような new Date() で読めない値を通してしまい、全員 Pro の期間が黙って無くなる
-       */
+      // datetime() は時差の範囲を見ないので、+24:00 のような new Date() で読めない値を通してしまい、全員 Pro の期間が黙って無くなる
       .refine((value) => !Number.isNaN(Date.parse(value)), { message: "Invalid date" })
       .optional(),
   ),
@@ -162,12 +160,9 @@ const apiEnvSchema = z.object({
    */
   WEB_CLIENT_IP_SECRET: optionalNonEmptyString(z.string().min(32)),
 })
-  /**
-   * JWT の鍵 4 つのうち同じ値があれば起動を止める。写し間違えると、一般ユーザーのトークンが admin の API を通ったり、
-   * refresh token が access token として通ったりする。production で PLAN_PROMO_PRO_UNTIL が無いとき、
-   * Stripe の env が一部だけのとき、production 以外で Stripe の本番の鍵のときも起動を止める
-   */
   .superRefine((env, ctx) => {
+    // JWT の鍵 4 つのうち同じ値のものがあれば起動を止める。同じ鍵だと別の種類のトークンが署名の検証を通り、payload の形を確かめない
+    // verifyAccessToken では、一般ユーザーの refresh token や admin のトークンが一般ユーザーの access token として通ってしまう
     const keys = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "JWT_ADMIN_ACCESS_SECRET", "JWT_ADMIN_REFRESH_SECRET"] as const
     keys.forEach((key, index) => {
       const duplicate = keys.slice(0, index).find((other) => env[other] === env[key])
@@ -175,9 +170,7 @@ const apiEnvSchema = z.object({
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${key} は ${duplicate} と別の値にする`, path: [key] })
       }
     })
-    /**
-     * 入れ忘れると、購読の無い全員に Free の 1 日の上限がかかったまま気づけないので、起動を止める
-     */
+    // 入れ忘れると、購読の無い全員に Free の 1 日の上限がかかったまま気づけないので、起動を止める
     if (env.NODE_ENV === "production" && env.PLAN_PROMO_PRO_UNTIL === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -185,9 +178,7 @@ const apiEnvSchema = z.object({
         path: ["PLAN_PROMO_PRO_UNTIL"],
       })
     }
-    /**
-     * 一部だけだと、申し込みはできても webhook を受けられない（Pro にならない）といった半端な状態で動いてしまう
-     */
+    // 一部だけだと、申し込みはできても webhook を受けられない（Pro にならない）といった半端な状態で動いてしまう
     const missingStripeKeys = STRIPE_ENV_KEYS.filter((key) => env[key] === undefined)
     if (missingStripeKeys.length > 0 && missingStripeKeys.length < STRIPE_ENV_KEYS.length) {
       missingStripeKeys.forEach((key) => {

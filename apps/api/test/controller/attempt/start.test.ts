@@ -278,9 +278,7 @@ describe("POST /api/passage/:id/attempt", () => {
     })
 
     it("開始から 23:59:59 の挑戦中は 200 で再開する（境界値）", async () => {
-      /**
-       * 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
-       */
+      // 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
       vi.useFakeTimers({ toFake: ["Date"] })
       const { passage } = await insertPublishedGeneratedPassage()
       const { token, user } = await createTestUser()
@@ -383,9 +381,7 @@ describe("POST /api/passage/:id/attempt", () => {
       ["0 時の 1 ミリ秒前に始めた問題は前の日として数えず、201 で始める", "2026-12-03T07:59:59.999Z", 201],
       ["0 時ちょうどに始めた問題は今日として数え、403 を返す", "2026-12-03T08:00:00.000Z", 403],
     ])("日の境目はユーザーのタイムゾーン（America/Los_Angeles）の 0 時で、%s（境界値）", async (_label, boundaryStartedAt, expectedStatus) => {
-      /**
-       * ロサンゼルスの 2026-12-03 19:00（東京では 12-04 12:00）
-       */
+      // ロサンゼルスの 2026-12-03 19:00（東京では 12-04 12:00）
       vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
       const { token, user } = await createTestUser()
       await testDb.update(users).set({ timezone: "America/Los_Angeles" }).where(eq(users.id, user.id))

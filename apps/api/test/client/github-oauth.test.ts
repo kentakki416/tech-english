@@ -72,9 +72,7 @@ describe("GitHubOAuthClient.getUserInfo", () => {
         redirect_uri: INPUT.redirectUri,
       })
 
-      /**
-       * /user と /user/emails: 交換した token と GitHub が必須とする User-Agent を付ける
-       */
+      // /user と /user/emails: 交換した token と GitHub が必須とする User-Agent を付ける
       const expectedHeaders = {
         Accept: "application/vnd.github+json",
         Authorization: "Bearer gho_token",

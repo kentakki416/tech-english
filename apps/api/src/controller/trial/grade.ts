@@ -14,7 +14,7 @@ export class TrialGradeController {
   constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
-   * ログインせずに試した問題の回答を採点し、設問ごとの正誤・正解・解説を返す。回答は保存しない。
+   * ログインせずに試した問題の回答を、保存せずに採点し、設問ごとの正誤・正解・解説を返す。
    * 今日か前日に試せる問題でなければ 404、問題に無い設問への回答があれば 400 を返す
    */
   public async execute(req: AuthRequest, res: Response) {

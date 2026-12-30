@@ -267,10 +267,8 @@ describe("GET /api/vocabulary/session", () => {
     })
 
     describe("新しい単語の 1 日の上限", () => {
-      /**
-       * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15、UTC では 2026-10-14。
-       * 答えを入れてからリクエストまでの間に日付が変わらないよう、Date だけを止める（タイマーは動かす）
-       */
+      // テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15、UTC では 2026-10-14。
+      // 答えを入れてからリクエストまでの間に日付が変わらないよう、Date だけを止める（タイマーは動かす）
       const NOW = new Date("2026-10-14T15:30:00.000Z")
 
       /**
@@ -325,9 +323,6 @@ describe("GET /api/vocabulary/session", () => {
         expect(res.body.remaining_count).toBe(0)
       })
 
-      /**
-       * 新しい単語は、1 日の新しい単語の上限の残りと、Free のカードの数の上限の残りの少ない方まで出す
-       */
       it.each([
         ["カードの残り（2 枚）の方が少なければ、カードの残りまで", 0, PLAN_LIMITS.vocabularyCards - 2, 2],
         ["1 日の新しい単語の残り（1 語）の方が少なければ、その残りまで", VOCABULARY_DAILY_NEW_WORD_LIMIT - 1, PLAN_LIMITS.vocabularyCards - VOCABULARY_DAILY_NEW_WORD_LIMIT - 10, 1],
@@ -344,9 +339,7 @@ describe("GET /api/vocabulary/session", () => {
     })
 
     describe("Free の単語帳の上限", () => {
-      /**
-       * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15
-       */
+      // テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15
       const NOW = new Date("2026-10-14T15:30:00.000Z")
 
       /**

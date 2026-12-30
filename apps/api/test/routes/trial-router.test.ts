@@ -82,9 +82,7 @@ describe("trialRouter", () => {
   describe("正常系", () => {
     it("PUBLIC_PATHS で token が無くても通るので、試せる問題を読む GET と採点の POST だけを登録する", () => {
       const passageRepository = createMockPassageRepository()
-      /**
-       * router が受ける controller を全部渡す（キーを足すと型エラーになり、足したルートもここで確かめることになる）
-       */
+      // router が受ける controller を全部渡す（キーを足すと型エラーになり、足したルートもここで確かめることになる）
       const controllers: Required<Parameters<typeof trialRouter>[0]> = {
         grade: new TrialGradeController({ passageRepository }),
         passage: new TrialPassageController({ passageRepository }),

@@ -6,6 +6,9 @@ const DEV_DATABASE_URL = "postgresql://postgres:password@localhost:5433/tech-eng
 
 const TEST_DATABASE_URL = "postgresql://postgres:password@localhost:5433/tech-english_test"
 
+/**
+ * run を呼び、投げたものを返す。投げなければ undefined を返す
+ */
 const captureThrown = (run: () => void): unknown => {
   try {
     run()
@@ -224,9 +227,7 @@ describe("overrideTestConnectionEnv", () => {
       [undefined, "redis://localhost:6380/1"],
       ["redis://localhost:6380", "redis://localhost:6380/1"],
       ["redis://localhost:6380/0", "redis://localhost:6380/1"],
-      /**
-       * ioredis は query の db より pathname の番号を使うので、query は残っても DB 1 に繋がる
-       */
+      // ioredis は query の db より pathname の番号を使うので、query は残っても DB 1 に繋がる
       ["redis://localhost:6380/0?db=0", "redis://localhost:6380/1?db=0"],
       ["rediss://localhost:6380/0", "rediss://localhost:6380/1"],
     ])("REDIS_URL が %s なら、スキームを残して DB 1 の %s に書き換える", (redisUrl, expected) => {

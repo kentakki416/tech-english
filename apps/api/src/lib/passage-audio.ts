@@ -13,8 +13,6 @@ export const resolveAudioPublicUrlBase = (input: {
   port: number
 }): string | null => {
   if (input.audioPublicUrlBase) return input.audioPublicUrlBase
-  /**
-   * production の api は /media を配信しないので、ローカルにフォールバックしない
-   */
+  // production の api は /media を配信しないので、ローカルにフォールバックしない
   return input.nodeEnv === "production" ? null : `http://localhost:${input.port}/media`
 }

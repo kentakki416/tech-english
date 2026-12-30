@@ -27,10 +27,6 @@ const googleUserInfoResponseSchema = z.object({
   verified_email: z.boolean().optional(),
 })
 
-/**
- * Google OAuth は、code を token に交換するときの redirect_uri が認証時の URL と完全に一致することを
- * 求めるので、getUserInfo の引数で受け取る
- */
 export interface IGoogleOAuthClient {
   /**
    * 認可の code を、redirectUri を付けて Google の token に交換し、Google のユーザー情報（id・メール・メールが確認済みか・名前・画像）を返す。
@@ -49,9 +45,8 @@ export class GoogleOAuthClient implements IGoogleOAuthClient {
   }
 
   public async getUserInfo(code: string, redirectUri: string): Promise<GoogleUserInfo> {
-    /**
-     * redirect_uri がリクエストごとに変わるので、OAuth2Client はリクエストごとに作る
-     */
+    // code を token に交換するときの redirect_uri は、認証のときの URL と一致させる必要があり、呼び出しごとに違いうるので、
+    // OAuth2Client は呼び出しごとに作る
     const oauth2Client = new OAuth2Client(this._clientId, this._clientSecret, redirectUri)
     const { tokens } = await oauth2Client.getToken(code)
     oauth2Client.setCredentials(tokens)

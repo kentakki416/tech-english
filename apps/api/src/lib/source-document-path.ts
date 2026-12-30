@@ -150,14 +150,10 @@ export const findDocumentsDirectory = (markdownPaths: string[]): string => {
  * 翻訳は対象パスの直下だけを外す。README は hasReadmePages が false のときだけ外す
  */
 export const buildDefaultExcludeGlobs = (targetPath: string, options: { hasReadmePages: boolean }): string[] => {
-  /**
-   * glob はリポジトリのルートからのパスに当たるので、対象パスを頭に付ける（付けないと、`_` で始まるディレクトリの除外に Go の `_content` がすべて掛かる）
-   */
+  // glob はリポジトリのルートからのパスに当たるので、対象パスを頭に付ける（付けないと、`_` で始まるディレクトリの除外に Go の `_content` がすべて掛かる）
   const prefix = targetPath === "" ? "" : `${targetPath}/`
   const suffixes = [
-    /**
-     * 翻訳は対象パスの直下だけにする（MDN の `id/` のようなページを外さないため）
-     */
+    // 翻訳は対象パスの直下だけにする（MDN の `id/` のようなページを外さないため）
     `{${LOCALE_DIRECTORY_NAMES.join(",")}}/**/*`,
     ...DEFAULT_EXCLUDE_GLOB_SUFFIXES,
     ...(options.hasReadmePages ? [] : [README_EXCLUDE_GLOB_SUFFIX]),

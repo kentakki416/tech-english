@@ -49,9 +49,7 @@ export const isBlockedAddress = (address: string, family: number): boolean => {
  * URL のホストが IP アドレスそのもので、接続しないアドレスの範囲にあるかを判定する。ホストが名前なら false を返す
  */
 export const isBlockedIpLiteral = (hostname: string): boolean => {
-  /**
-   * URL の hostname は IPv6 を [] で囲む
-   */
+  // URL の hostname は IPv6 を [] で囲む
   const address = hostname.replace(/^\[(.*)\]$/, "$1")
   const family = isIP(address)
   return family !== 0 && isBlockedAddress(address, family)

@@ -13,12 +13,10 @@ export class AdminAuthDevLoginController {
   constructor(private _repo: { adminRepository: AdminRepository; refreshTokenRepository: RefreshTokenRepository }) {}
 
   /**
-   * 開発用に、`@dev.local` の admin として Google を通さずにログインし、admin の access token・refresh token と admin の情報を返す。email が `@dev.local` で終わらないか、`admins` テーブルに無ければ 404 を返す。production では常に 404 を返す
+   * 開発用に、`@dev.local` の admin として Google を通さずにログインし、admin の access token・refresh token と admin の情報を返す。email が `@dev.local` で終わらないか `admins` テーブルに無ければ 404、production では 404 を返す
    */
   public async execute(req: Request, res: Response) {
-    /**
-     * production では index.ts がこの Controller を生成しないが、誤って登録されても動かないように、ここでも 404 を返す
-     */
+    // production で誤ってルートに登録されても動かないように、ここでも 404 を返す
     if (process.env.NODE_ENV === "production") {
       return res.status(404).json({ error: "Not Found", status_code: 404 })
     }

@@ -79,9 +79,7 @@ app.use(
     summary: new VocabularySummaryController({ userRepository, userSubscriptionRepository, vocabularyRepository }, { promoProUntil: null }),
   }),
 )
-/**
- * 答えを 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
- */
+// 答えを 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
 app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
@@ -336,9 +334,7 @@ describe("POST /api/vocabulary/review", () => {
 })
 
 describe("POST /api/vocabulary/review（Free の単語帳の上限）", () => {
-  /**
-   * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15 00:30、UTC では 2026-10-14
-   */
+  // テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15 00:30、UTC では 2026-10-14
   const NOW = new Date("2026-10-14T15:30:00.000Z")
 
   /**

@@ -24,9 +24,7 @@ import {
 const convertExerciseToPublicResponse = (exercise: GrammarCatalogExercise): GrammarPublicExercise => {
   const base = {
     context_ja: exercise.contextJa,
-    /**
-     * ヒントは答えを明かさないので写す
-     */
+    // ヒントは答えを明かさないので写す
     hint_ja: exercise.hintJa,
     key: exercise.key,
     prompt_ja: exercise.promptJa,

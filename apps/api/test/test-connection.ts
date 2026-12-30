@@ -49,6 +49,9 @@ type TestConnection = {
  */
 export const isTestDatabaseName = (name: string): boolean => name.endsWith("_test") && !name.includes("_dev")
 
+/**
+ * env の TEST_DB_NAME からテスト用の DB 名を決める。未設定なら tech-english_test を返し、テスト用の名前にできない値なら throw する
+ */
 const resolveTestDbName = (testDbName: string | undefined): string => {
   if (!testDbName) return DEFAULT_TEST_DB_NAME
   if (!TEST_DB_NAME_PATTERN.test(testDbName) || !isTestDatabaseName(testDbName)) {
@@ -59,26 +62,28 @@ const resolveTestDbName = (testDbName: string | undefined): string => {
   return testDbName
 }
 
+/**
+ * env の TEST_REDIS_DB からテスト用の Redis の DB の番号を決める。未設定なら 1 を返し、1〜15 の整数でなければ throw する
+ */
 const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
   if (!testRedisDb) return DEFAULT_TEST_REDIS_DB
   const db = Number(testRedisDb)
-  /**
-   * 0 は開発用（.env.local の REDIS_URL）なので受け付けない
-   */
+  // 0 は開発用（.env.local の REDIS_URL）なので受け付けない
   if (!/^\d+$/.test(testRedisDb) || db < 1 || db > MAX_TEST_REDIS_DB) {
     throw new Error(`TEST_REDIS_DB must be an integer from 1 to ${MAX_TEST_REDIS_DB} (got "${testRedisDb}")`)
   }
   return db
 }
 
+/**
+ * envName の接続先の URL を読む。URL として読めなければ、値を含めずに envName だけを出して throw する
+ */
 export const parseConnectionUrl = (connectionUrl: string, envName: string): URL => {
   try {
     return new URL(connectionUrl)
   } catch {
-    /**
-     * new URL の TypeError は input に値（password を含みうる）をそのまま持ち、vitest はそれもログに出すので、値も cause も付けずに、
-     * どの env が悪いかだけを出して投げ直す
-     */
+    // new URL の TypeError は input に値（password を含みうる）をそのまま持ち、vitest はそれもログに出すので、値も cause も付けずに、
+    // どの env が悪いかだけを出して投げ直す
     throw new Error(`${envName} is not a valid URL (percent-encode characters such as "#" in the password)`)
   }
 }
@@ -100,11 +105,9 @@ const replaceConnectionUrlPathname = (envName: TestConnectionEnvName, connection
   const { invalidMessage, protocols } = TEST_CONNECTION_URL_RULES[envName]
   const url = parseConnectionUrl(connectionUrl, envName)
   url.pathname = pathname
-  /**
-   * スキームの後に // の無い値（postgresql:tech-english_dev や、localhost: をスキームとして読むスキームの無い localhost:6380）は、
-   * new URL が pathname の代入を無視する（ioredis は localhost:6380 に redis:// を補って DB 0 に繋ぐ）。
-   * 値の形によらず開発用の DB を TRUNCATE・FLUSHDB しないよう、スキームと、path が置き換わったかを確かめる
-   */
+  // スキームの後に // の無い値（postgresql:tech-english_dev や、localhost: をスキームとして読むスキームの無い localhost:6380）は、
+  // new URL が pathname の代入を無視する（ioredis は localhost:6380 に redis:// を補って DB 0 に繋ぐ）。
+  // 値の形によらず開発用の DB を TRUNCATE・FLUSHDB しないよう、スキームと、path が置き換わったかを確かめる
   if (!protocols.includes(url.protocol) || url.pathname !== pathname) {
     throw new Error(invalidMessage)
   }
@@ -118,10 +121,8 @@ const replaceConnectionUrlPathname = (envName: TestConnectionEnvName, connection
 export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection => {
   const dbName = resolveTestDbName(env.TEST_DB_NAME)
   const redisDb = resolveTestRedisDb(env.TEST_REDIS_DB)
-  /**
-   * DB だけ分けて Redis の番号を既定の 1 のまま（未設定か 1）にすると、既定で流す worktree と Redis の DB 1 を共有し、
-   * 互いの FLUSHDB で Redis を使うテストが落ちる
-   */
+  // DB だけ分けて Redis の番号を既定の 1 のまま（未設定か 1）にすると、既定で流す worktree と Redis の DB 1 を共有し、
+  // 互いの FLUSHDB で Redis を使うテストが落ちる
   if (dbName !== DEFAULT_TEST_DB_NAME && redisDb === DEFAULT_TEST_REDIS_DB) {
     throw new Error(
       `TEST_REDIS_DB must be set to a number other than ${DEFAULT_TEST_REDIS_DB} when TEST_DB_NAME is set to a non-default name (got TEST_DB_NAME "${dbName}", TEST_REDIS_DB "${env.TEST_REDIS_DB ?? ""}")`,
@@ -141,16 +142,12 @@ export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection =>
 export const overrideTestConnectionEnv = (env: NodeJS.ProcessEnv): void => {
   const { databaseUrl, redisUrl } = resolveTestConnection(env)
 
-  /**
-   * test/controller/setup.ts が全テーブルを TRUNCATE する。`pnpm test` は dotenvx で .env.local の DATABASE_URL（開発用の tech-english_dev）を
-   * 入れるので、未設定のときだけ補う形だと、テストのたびに開発用の DB を空にしてしまう
-   */
+  // `pnpm test` は dotenvx で .env.local の開発用の DATABASE_URL（tech-english_dev）を入れるので、設定されていても置き換える。
+  // 置き換えないと、テストのたびに test/controller/setup.ts の TRUNCATE が開発用の DB を空にする
   env.DATABASE_URL = databaseUrl
 
-  /**
-   * test/controller/setup.ts が flushdb する。`pnpm test` は dotenvx で .env.local の REDIS_URL（DB の番号なし＝開発用の DB 0）を入れるので、
-   * 未設定のときだけ補う形だと、テストのたびに開発用の Redis（refresh token など）を空にしてしまう
-   */
+  // `pnpm test` は dotenvx で .env.local の開発用の REDIS_URL（DB の番号なしで DB 0）を入れるので、設定されていても置き換える。
+  // 置き換えないと、テストのたびに test/controller/setup.ts の FLUSHDB が開発用の Redis（refresh token など）を空にする
   env.REDIS_URL = redisUrl
 }
 

@@ -24,9 +24,7 @@ export const passageRouter = (controllers: PassageRouterControllers): Router => 
     router.get("/", async (req, res) => controller.execute(req, res))
   }
 
-  /**
-   * GET /api/passage/random は /:id より先に登録する（"random" が :id に一致して 400 になるため）
-   */
+  // "random" が /:id の :id に一致して 400 にならないように、/:id より先に登録する
   if (controllers.random) {
     const controller = controllers.random
     router.get("/random", async (req, res) => controller.execute(req, res))
