@@ -114,17 +114,22 @@ describe("POST /api/events", () => {
       ["2 時間前", () => new Date(Date.now() - 2 * 60 * 60 * 1000)],
       ["10 分後", () => new Date(Date.now() + 10 * 60 * 1000)],
       ["1800 年", () => new Date("1800-01-01T00:00:00.000Z")],
-    ])("occurredAt が範囲の外（%s）でも 400 にせず、同じリクエストのほかのイベントとともに受理する", async (_label, buildOccurredAt) => {
+    ])("occurredAt が範囲の外（%s）でも 400 にせず、リクエストを受けた時刻に替えて、同じリクエストのほかのイベントとともに受理する", async (_label, buildOccurredAt) => {
       const { token } = await createTestUser()
 
+      const requestedAt = new Date()
       const res = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${token}`)
         .send({ events: [buildEvent({ occurredAt: buildOccurredAt().toISOString() }), buildEvent()] })
+      const respondedAt = new Date()
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ accepted: 2 })
       expect(eventTracker.inputs).toHaveLength(2)
+      const outOfRangeEventOccurredAtMs = eventTracker.inputs[0]?.occurredAt?.getTime()
+      expect(outOfRangeEventOccurredAtMs).toBeGreaterThanOrEqual(requestedAt.getTime())
+      expect(outOfRangeEventOccurredAtMs).toBeLessThanOrEqual(respondedAt.getTime())
     })
 
     // クライアントが他人の ID を名乗れないことを確かめる
