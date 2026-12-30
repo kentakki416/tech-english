@@ -47,7 +47,28 @@ describe("LocalStorage", () => {
       it.each(["../outside.mp3", "audio/../../outside.mp3", "..", "", "."])("baseDir の外か baseDir そのものを指す key %j は throw する", async (key) => {
         const storage = createStorage({ baseDir: join(baseDir, "media"), publicUrlPrefix: "http://localhost:8080/media", type: "local" })
 
-        await expect(storage.save(key, Buffer.from("mp3"))).rejects.toThrow()
+        await expect(storage.save(key, Buffer.from("mp3"))).rejects.toThrow("path traversal")
+      })
+
+      it.each(["..\\outside.mp3", "%2e%2e/outside.mp3"])("key %j は、baseDir の中のその名前のパスに書き、外には書かない", async (key) => {
+        const mediaDir = join(baseDir, "media")
+        const storage = createStorage({ baseDir: mediaDir, publicUrlPrefix: "http://localhost:8080/media", type: "local" })
+
+        await storage.save(key, Buffer.from("mp3"))
+
+        expect(await readFile(join(mediaDir, key), "utf8")).toBe("mp3")
+        await expect(readFile(join(baseDir, "outside.mp3"))).rejects.toThrow()
+      })
+
+      it("baseDir の外のファイルの絶対パスを key にしても、baseDir の中に書き、外には書かない", async () => {
+        const mediaDir = join(baseDir, "media")
+        const outsidePath = join(baseDir, "outside.mp3")
+        const storage = createStorage({ baseDir: mediaDir, publicUrlPrefix: "http://localhost:8080/media", type: "local" })
+
+        await storage.save(outsidePath, Buffer.from("mp3"))
+
+        expect(await readFile(join(mediaDir, outsidePath), "utf8")).toBe("mp3")
+        await expect(readFile(outsidePath)).rejects.toThrow()
       })
     })
   })
@@ -68,7 +89,7 @@ describe("LocalStorage", () => {
       it("baseDir の外を指す key は throw する", async () => {
         const storage = createStorage({ baseDir: join(baseDir, "media"), publicUrlPrefix: "http://localhost:8080/media", type: "local" })
 
-        await expect(storage.delete("../outside.mp3")).rejects.toThrow()
+        await expect(storage.delete("../outside.mp3")).rejects.toThrow("path traversal")
       })
     })
   })
