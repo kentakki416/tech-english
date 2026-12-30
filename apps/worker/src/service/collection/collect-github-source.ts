@@ -99,6 +99,7 @@ const collectFile = async (
 
 /**
  * GitHub リポジトリのソースを 1 つ収集し、取得した文書数・作った本文候補の数と終わり方を返す。
+ * 最新コミットと抽出の版が前回の収集と同じなら、ファイルを取らずに収集した時刻だけを記録し、up_to_date を返す。
  * 全件を処理できてツリーも完全なときだけ、completed として commit SHA と抽出の版を記録する（それ以外は記録せず、次回に続きから処理する）
  */
 export const collectGitHubSource = async (
