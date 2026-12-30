@@ -22,7 +22,7 @@ export default function UserAvatar({ avatarUrl, name, size }: Props) {
   if (avatarUrl) {
     return (
       <div className={`shrink-0 overflow-hidden rounded-full ${className}`}>
-        {/**
+        {/*
          * 画像は Google などの外部の URL なので、最適化せずにそのまま読む（next.config の remotePatterns を増やさない）。
          * referrer を送ると Google のアイコンは弾かれることがあるので送らない
          */}

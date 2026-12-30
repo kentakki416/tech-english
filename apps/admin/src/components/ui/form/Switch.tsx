@@ -10,7 +10,7 @@ interface SwitchProps {
 }
 
 /**
- * 入・切のスイッチとラベル。押すと入・切を切り替えて onChange に渡し、disabled なら何もしない。color で入のときの色を変える
+ * 入・切のスイッチとラベル。押すと入・切を切り替えて onChange に渡し、disabled なら何もしない
  */
 export default function Switch({
   label,

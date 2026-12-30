@@ -8,7 +8,7 @@ import { formatBlockLabel, type PassageErrorMarks, type PassageForm } from "@/fe
 import { labelClass, textareaClass } from "@/libs/ui-classes"
 
 /**
- * 問題の確認・修正の画面の本文のタブ。ブロックごとの英文を編集し、保存で空と指摘されたブロックに印を付ける。ブロックの数と種類は変えられない
+ * 問題の確認・修正の画面の本文のタブ。ブロックごとの英文を編集し、保存で空と指摘されたブロックに印を付ける
  */
 export function BodyTab({
   blocks,

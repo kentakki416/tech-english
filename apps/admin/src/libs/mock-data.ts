@@ -1,9 +1,4 @@
-/**
- * admin のデザインモック（/mock 配下）用のダミーデータ
- *
- * API を呼ばずに画面を表現するためのハードコード値。本実装では `@repo/api-schema/admin/` の
- * レスポンス型に置き換わる。ソースの CSS セレクタは実在のサイトを確認した値ではない。
- */
+// admin のデザインモック（/mock の下）の画面に出すダミーデータ。ソースの CSS セレクタは、実在のサイトで確かめた値ではない
 
 export type AdminSourceKind = "docs" | "github"
 
@@ -297,7 +292,7 @@ export type AdminQuestion = {
   id: number
   choices: string[]
   /**
-   * vocabulary は持たない
+   * 選択肢の和訳。type が vocabulary の設問には無い
    */
   choicesJa?: string[]
   correctChoiceIndex: number
@@ -465,7 +460,7 @@ export const MOCK_QUESTIONS: AdminQuestion[] = [
 ]
 
 /**
- * 制限時間の計算式：英単語数 ÷ 想定 WPM × 60 ＋ 設問数 × 40 を 30 秒単位に切り上げ
+ * 問題の制限時間（秒）を、英単語数・難易度・設問数から計算して返す
  */
 export const calculateTimeLimitSeconds = (wordCount: number, difficulty: 1 | 2 | 3, questionCount: number): number => {
   const wpm = { 1: 100, 2: 120, 3: 140 }[difficulty]
@@ -516,7 +511,7 @@ export type MockOverview = {
 }
 
 /**
- * 日付（YYYY-MM-DD）に日数を足す。モックの日付は 2026-10-15（木）を今日にする
+ * 日付（YYYY-MM-DD）に days 日を足した日付を返す
  */
 const addDays = (date: string, days: number): string => {
   const value = new Date(`${date}T00:00:00Z`)
@@ -640,8 +635,7 @@ export type PassageStatsRow = {
 }
 
 /**
- * 問題ごとの成績のもと。期間ごとに、解いた回数の合計が数字のカードの解いた回数と同じになるよう増減させる。
- * 公開中の問題と、非公開に戻したが解かれた問題（Errors are values）
+ * 期間ごとの問題の成績のもとにする行。公開中の問題と、非公開に戻したが解かれた問題（Errors are values）を持つ
  */
 const PASSAGE_STATS_BASE: PassageStatsRow[] = [
   {
@@ -743,7 +737,7 @@ const PASSAGE_STATS_BASE: PassageStatsRow[] = [
 ]
 
 /**
- * 解いた回数を factor 倍にする（0 になった行は比率を null にする）。解かれていない下書きは除く（API と同じく、公開中か解かれた問題だけ）
+ * 各行の解いた回数を factor 倍にした行を返す。0 になった行は比率を null にし、公開中でなく解かれてもいない行は除く
  */
 const scalePassageStats = (rows: PassageStatsRow[], factor: number): PassageStatsRow[] =>
   rows
@@ -779,6 +773,9 @@ const scalePassageStatsToTotal = (rows: PassageStatsRow[], total: number): Passa
  */
 export const convertToUnsolvedPassageStats = (rows: PassageStatsRow[]): PassageStatsRow[] => scalePassageStats(rows, 0)
 
+/**
+ * 期間ごとの問題の成績。解いた回数の合計を、その期間の数字のカード（MOCK_OVERVIEWS）の解いた回数にそろえる
+ */
 export const MOCK_PASSAGE_STATS: Record<AdminStatsPeriod, PassageStatsRow[]> = {
   "30d": scalePassageStatsToTotal(PASSAGE_STATS_BASE, MOCK_OVERVIEWS["30d"].solvedAttempts),
   "7d": scalePassageStatsToTotal(PASSAGE_STATS_BASE, MOCK_OVERVIEWS["7d"].solvedAttempts),

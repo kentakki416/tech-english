@@ -45,9 +45,7 @@ export function SourceDeleteModal({ activeStatuses, onClose, source }: {
    * モーダルを閉じる。削除を送っている間は閉じずに何もしない
    */
   const closeUnlessPending = () => {
-    /**
-     * 送信中に閉じると、遅れて届いた成功が別のモーダルを閉じてしまうので、送信中は閉じさせない
-     */
+    // 送信中に閉じると、遅れて届いた成功が別のモーダルを閉じてしまうので、送信中は閉じさせない
     if (!isPending) onClose()
   }
 

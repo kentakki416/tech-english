@@ -75,8 +75,7 @@ const ARROW_OUTER_SIDE: Record<TooltipPlacement, "bottom" | "left" | "right" | "
 }
 
 /**
- * マウスを乗せる・フォーカスすると説明の吹き出しを出す。見た目と動きは TailAdmin のデモと同じ。
- * 吹き出しは body の直下に出すので、overflow: hidden の親（表の枠など）の中でも切れない
+ * children にマウスを乗せる・フォーカスすると、content の吹き出しを出す
  */
 export default function Tooltip({
   children,
@@ -85,9 +84,7 @@ export default function Tooltip({
   variant = "default",
 }: TooltipProps) {
   const [isOpen, setIsOpen] = useState(false)
-  /**
-   * 矢印の要素は ref ではなく state で持つ（描画中に ref を読まないよう、React Compiler の規則に合わせる）
-   */
+  // 矢印の要素は ref ではなく state で持つ（描画中に ref を読まないよう、React Compiler の規則に合わせる）
   const [arrowElement, setArrowElement] = useState<HTMLDivElement | null>(null)
   const hasArrow = variant === "default" || variant === "dark"
 
@@ -117,14 +114,10 @@ export default function Tooltip({
     useRole(context, { role: "tooltip" }),
   ])
 
-  /**
-   * トリガーに呼び出し側が付けた ref があれば、floating-ui の ref とまとめて付ける（上書きして消さない）
-   */
+  // トリガーに呼び出し側が付けた ref があれば、floating-ui の ref とまとめて付ける（上書きして消さない）
   const triggerRef = useMergeRefs([setReference, children.props.ref as React.Ref<Element> | undefined])
 
-  /**
-   * flip で反対側に出たときは、矢印の辺と位置も実際の placement で決める
-   */
+  // flip で反対側に出たときは、矢印の辺と位置も実際の placement で決める
   const side = resolvedPlacement.split("-")[0] as TooltipPlacement
   const arrowX = middlewareData.arrow?.x
   const arrowY = middlewareData.arrow?.y
@@ -132,6 +125,7 @@ export default function Tooltip({
   return (
     <>
       {cloneElement(children, getReferenceProps({ ...children.props, ref: triggerRef }))}
+      {/* 吹き出しは body の直下に出して、overflow: hidden の親（表の枠など）の中でも切れないようにする */}
       {isOpen && (
         <FloatingPortal>
           <div

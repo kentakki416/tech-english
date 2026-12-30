@@ -47,7 +47,7 @@ const describeCollectionRun = (run: SourceCollectionRun): string => {
  */
 export function SourceCollectionCard({ activeStatuses, hasUnsavedChanges, isEnabled, run, sourceId }: {
   /**
-   * 収集中の状態の値（@repo/api-schema の値を Server Component から受け取る）
+   * 収集中として扱う、収集の記録の状態
    */
   activeStatuses: readonly SourceCollectionRunStatus[]
   hasUnsavedChanges: () => boolean
@@ -64,10 +64,8 @@ export function SourceCollectionCard({ activeStatuses, hasUnsavedChanges, isEnab
   const isActive = run !== null && activeStatuses.includes(run.status)
   useCollectionRunRefresh(isActive)
 
-  /**
-   * 依頼が通らなかった理由の文言。読み直しで状態が変わった後に合わなくなるものは出さない
-   * （running は収集が終わったら消す。disabled は無効の案内と同じ文なので出さない）
-   */
+  // 依頼が通らなかった理由のうち、読み直しで状態が変わった後に合わなくなるものは出さない
+  // （running は収集が終わったら消す。disabled は無効の案内と同じ文なので出さない）
   const failureMessage = failureReason === null
     || (failureReason === "running" && !isActive)
     || failureReason === "disabled"
@@ -78,9 +76,7 @@ export function SourceCollectionCard({ activeStatuses, hasUnsavedChanges, isEnab
    * このソースの収集を Server Action で依頼する。未保存の変更があれば依頼せずに理由を出し、通ったらソース一覧へ移り、通らなければ理由を出す
    */
   const requestCollection = () => {
-    /**
-     * 未保存の変更があれば依頼しない。一覧に移ると編集が消え、収集も保存前の対象パスで走るため
-     */
+    // 一覧に移ると編集が消え、収集も保存前の対象パスで走るので、未保存の変更があれば依頼しない
     if (hasUnsavedChanges()) {
       setFailureReason("unsaved")
       return

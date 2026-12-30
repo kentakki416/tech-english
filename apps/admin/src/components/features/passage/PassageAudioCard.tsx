@@ -30,9 +30,7 @@ const MAX_AUDIO_ATTEMPTS = 3
  * 失敗は失敗した回数を出す
  */
 const listAudioMessages = (audio: AdminPassageAudio): string[] => {
-  /**
-   * 準備中・生成中で前に作った音声があるのは、公開し直した後の確認待ちのとき（非公開に戻した問題の作成済みの音声も、API が準備中として返す）
-   */
+  // 準備中・生成中でも、前に作った音声があれば前回の作成日時を出す
   const previousGeneratedMessages = audio.generated_at ? [`前回の作成：${formatDateTime(audio.generated_at)}`] : []
   switch (audio.status) {
   case "pending":
@@ -51,7 +49,7 @@ const listAudioMessages = (audio: AdminPassageAudio): string[] => {
 
 /**
  * 問題の読み上げの音声のカード。状態と作成日時、作成の失敗・作り直しの失敗のエラーを出す。
- * 失敗なら「再試行」、作成済みなら確認のダイアログの後に「作り直す」を Server Action に送り、成功したら詳細を取り直す
+ * 失敗なら「再試行」、作成済みで作り直しを依頼していなければ確認のダイアログの後に「作り直す」を Server Action に送り、成功したら詳細を取り直す
  */
 export function PassageAudioCard({ audio, passageId }: Props) {
   const router = useRouter()
@@ -59,14 +57,10 @@ export function PassageAudioCard({ audio, passageId }: Props) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
   const { color, label } = AUDIO_STATUS_LABELS[audio.status]
-  /**
-   * 再試行は下書きに戻した問題でも押せる（音声が作られるのは公開し直した後）
-   */
+  // 再試行のボタンは、問題が下書きに戻っていても音声が失敗なら出す
   const isFailed = audio.status === "failed"
   const canRegenerate = audio.status === "ready" && audio.regenerate_requested_at === null
-  /**
-   * 作成済みでエラーがあるのは、voice の変更・作り直しに失敗して前の音声を出し続けているとき
-   */
+  // 作成済みでエラーがあるのは、voice の変更・作り直しに失敗して前の音声を出し続けているとき
   const hasReadyError = audio.status === "ready" && audio.last_error !== null
 
   /**

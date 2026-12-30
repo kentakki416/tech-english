@@ -7,9 +7,7 @@ import Link from "next/link"
 export function MockStatePanel({ current, states }: { current: string, states: { href: string, key: string, label: string }[] }) {
   const currentLabel = states.find(state => state.key === current)?.label ?? states[0]?.label
 
-  /**
-   * 製品の UI ではないことが分かるよう破線の枠にし、普段は畳んで画面の右下に置く
-   */
+  // 製品の UI ではないことが分かるよう破線の枠にし、普段は畳んで画面の右下に置く
   return (
     <details className="group fixed right-4 bottom-4 z-99 max-w-[calc(100vw-2rem)] rounded-xl border border-dashed border-gray-400 bg-white/95 text-xs shadow-theme-lg backdrop-blur dark:border-gray-600 dark:bg-gray-900/95">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-gray-600 marker:hidden dark:text-gray-300">

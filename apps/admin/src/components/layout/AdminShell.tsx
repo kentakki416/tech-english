@@ -27,9 +27,7 @@ export default function AdminShell({ children, ...headerProps }: AdminShellProps
     <div className="min-h-screen xl:flex">
       <AppSidebar />
       <Backdrop />
-      {/**
-        * flex item は既定で中身の最小幅より縮まないため、min-w-0 で縮められるようにする（広い表がページを広げず、カードの中でスクロールする）
-        */}
+      {/* flex item は既定で中身の最小幅より縮まないため、min-w-0 で縮められるようにする（広い表がページを広げず、カードの中でスクロールする） */}
       <div className={`min-w-0 flex-1 transition-all duration-300 ease-in-out ${mainContentMargin}`}>
         <AppHeader {...headerProps} />
         <div className="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">{children}</div>

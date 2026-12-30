@@ -14,7 +14,7 @@ import { apiClient } from "@/libs/api-client"
 const BASE_PATH = "/api/admin/url-import"
 
 /**
- * 取り込めない理由（400）は apiClient の ApiClientError の body の details[0].code で呼び出し側が見分ける
+ * URL から追加の API を呼ぶ。取り込めない理由は、400 の ApiClientError の body の details[0].code に入る
  */
 export const urlImportApi = {
   /**

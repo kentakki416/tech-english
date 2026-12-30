@@ -124,7 +124,7 @@ const convertPassageToRow = (passage: PassageListItem): PassageRow => ({
 
 /**
  * 問題一覧の画面。状態ごとの件数のカードと、選んだ状態の問題の表を出し、カードを押すとその状態の一覧（?status=）に移る。
- * 表の並びは API の順のまま（下書きは要確認 → 更新が古い順、それ以外は更新が新しい順）
+ * 表の並びは API が返した順のまま
  */
 export function PassageTable({
   isTruncated,
@@ -143,7 +143,7 @@ export function PassageTable({
   const orderDescription = status === "draft" ? "要確認の印が付いたものを先頭に、古い順に並べています。" : "新しい順に並べています。"
 
   /**
-   * status の問題一覧に移る。今の状態と同じなら何もしない
+   * nextStatus の問題一覧に移る。今の状態と同じなら何もしない
    */
   const selectStatus = (nextStatus: AdminPassageStatus) => {
     if (nextStatus === status) return

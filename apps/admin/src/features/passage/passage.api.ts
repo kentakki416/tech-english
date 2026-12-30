@@ -39,7 +39,7 @@ const BASE_PATH = "/api/admin/passage"
 const LIST_PAGE_SIZE = 200
 
 /**
- * 表（DataTable）は検索・Filter・ページ送りを画面内で行うため、1 つの状態の行をまとめて取る
+ * 1 つの状態の問題を取る件数の上限。表（DataTable）は検索・Filter・ページ送りを画面内で行うので、ページごとではなくまとめて取る
  */
 const MAX_LIST_ROWS = 1000
 
@@ -52,9 +52,6 @@ export type AdminPassageList = {
   statusCounts: GetAdminPassageListResponse["status_counts"]
 }
 
-/**
- * 400 / 404 / 409 は apiClient の ApiClientError（status / body）で呼び出し側が見分ける
- */
 export const passageApi = {
   /**
    * 問題の詳細（確認・修正の画面に出す本文・設問・語句・音声など）を取得する。問題が無ければ（404）null
@@ -71,8 +68,7 @@ export const passageApi = {
   },
 
   /**
-   * 1 つの状態の行を、cursor をたどって最大 MAX_LIST_ROWS 件まで取る。並びは API の順のまま
-   * （下書きは要確認 → 更新が古い順、それ以外は更新が新しい順）
+   * 1 つの状態の問題を、cursor をたどって最大 MAX_LIST_ROWS 件まで取る。並びは API が返した順のまま
    */
   getListByStatus: async (status: AdminPassageStatus): Promise<AdminPassageList> => {
     const passages: GetAdminPassageListResponse["passages"] = []
@@ -100,7 +96,7 @@ export const passageApi = {
   },
 
   /**
-   * 問題を公開する
+   * 問題を公開し、変わった状態を返す
    */
   publish: async (id: number): Promise<PublishAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/publish`, {})
@@ -108,7 +104,7 @@ export const passageApi = {
   },
 
   /**
-   * 問題を再生成する。生成した内容を消して収集済み（collected）に戻す（挑戦が 1 件でもあれば 409）
+   * 問題の生成した内容を消して収集済み（collected）に戻し、変わった状態を返す
    */
   regenerate: async (id: number): Promise<RegenerateAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/regenerate`, {})
@@ -116,8 +112,7 @@ export const passageApi = {
   },
 
   /**
-   * 作成済みの読み上げの音声の作り直しを依頼する（ready のときだけ。それ以外の状態・音声の行が無ければ 409）。
-   * 作り直すまでは前の音声のまま
+   * 作成済みの読み上げの音声の作り直しを依頼する。作り直すまでは前の音声のまま
    */
   regenerateAudio: async (id: number): Promise<RegenerateAdminPassageAudioResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/audio/regenerate`, {})
@@ -141,7 +136,7 @@ export const passageApi = {
   },
 
   /**
-   * 却下を取り消す（設問があれば下書き、無ければ生成待ちに戻る）
+   * 問題の却下を取り消し、戻した状態を返す
    */
   restore: async (id: number): Promise<RestoreAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/restore`, {})
@@ -149,7 +144,7 @@ export const passageApi = {
   },
 
   /**
-   * 失敗した読み上げの音声を pending に戻す（failed のときだけ。それ以外の状態・音声の行が無ければ 409）
+   * 失敗した読み上げの音声を pending に戻し、作り直させる
    */
   retryAudio: async (id: number): Promise<RetryAdminPassageAudioResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/audio/retry`, {})

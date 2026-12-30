@@ -2,10 +2,8 @@ import Form from "next/form"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-/**
- * 並べ替え・絞り込み・ページ送りを URL のクエリで行う表の部品（Server Component）。
- * 見た目はテンプレートの DataTable にそろえる
- */
+// 並べ替え・絞り込み・ページ送りを URL のクエリで行う表の部品（Server Component）。
+// 見た目はテンプレートの DataTable にそろえる
 
 export const tableFrameClass = "overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/5 dark:bg-white/3"
 
@@ -18,7 +16,7 @@ export const tableCellClass = "px-5 py-4 text-theme-sm whitespace-nowrap text-gr
 const searchInputClass = "h-10 w-full rounded-lg border border-gray-300 bg-white pr-4 pl-10 text-sm text-gray-700 focus:border-brand-500 focus:outline-none sm:w-[250px] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
 
 /**
- * 並べ替えのできる列の見出しのセル。押すと href へ、スクロールの位置を変えずに移る。選んでいる列には今の向き（▲ 昇順・▼ 降順）を、ほかの列には薄い ▼ を出す
+ * 並べ替えのできる列の見出しのセル。押すとスクロールの位置を変えずに href へ移り、選んでいる列には今の向き（▲ 昇順・▼ 降順）を、ほかの列には薄い ▼ を出す
  */
 export function SortableHeaderCell({ href, isActive, label, order }: { href: string, isActive: boolean, label: string, order: "asc" | "desc" }) {
   return (
@@ -58,7 +56,7 @@ export function TableSearchForm({ action, hiddenValues, placeholder, query }: { 
 const pageButtonClass = "flex h-10 min-w-10 items-center justify-center rounded-lg px-3 text-sm font-medium"
 
 /**
- * ページ送りのリンク（Previous・今のページと前後 1 ページの番号・Next）。最初・最後のページでは Previous・Next を押せなくする。
+ * ページ送りのリンク（Previous・今のページと前後 1 ページの番号・Next）を並べ、最初・最後のページでは Previous・Next を押せなくする。
  * 範囲外のページ（件数が減った後の古い URL など）では、Previous を最後のページへのリンクにする
  */
 export function PaginationLinks({ buildHref, page, totalPages }: { buildHref: (page: number) => string, page: number, totalPages: number }) {

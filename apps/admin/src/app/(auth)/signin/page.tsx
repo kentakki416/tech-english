@@ -21,30 +21,22 @@ type Props = {
 }
 
 /**
- * サインイン画面を表示する。「Google でサインイン」で startGoogleOAuth から Google の認可画面に送り、production 以外は「dev admin でログイン」も出す。
- * `?error=` の理由があれば囲みで出し、理由が無く使える access token の cookie があれば、画面を出さずに戻り先（`?redirect=`）に移る
+ * サインイン画面。失敗の理由（`?error=` があれば）と Google でサインインするボタン、production でなければ dev admin でログインするリンクを表示する。
+ * `?error=` が無く、期限の近くない access token の cookie があれば、画面を出さずに戻り先（`?redirect=`）に送る
  */
 export default async function SignIn({ searchParams }: Props) {
   const { error, redirect: redirectParam } = await searchParams
   const redirectPath = resolveSafeRedirectPath(redirectParam)
 
   const accessToken = await getAccessToken()
-  /**
-   * 有効な access の cookie があれば元の画面に戻す。proxy の更新が、同時に来た別のリクエストに
-   * 先を越されて 401 になった場合（新しい cookie は先のリクエストで届いている）の受け口。
-   *
-   * `?error=` があるときは戻さない。外のサイトのリンクから開かれた（cross-site）/api/auth/signout は cookie を
-   * 消さずにここへ送るので、api が認めない access の cookie（偽物・鍵を作り直す前のもの）が期限内のまま残る。
-   * 戻すと、画面 → api の 401 → signout → ここ → 画面…と往復が止まらない。
-   * サインインしたままの人にサインイン画面を見せても害はない
-   */
+  // proxy の更新が同時に来た別のリクエストに先を越されて失敗しても、新しい cookie はそのリクエストで届いているので、使える access token があれば元の画面に戻す。
+  // `?error=` があるときは戻さない。外のサイトのリンクから開かれた signout は cookie を消さずにここへ送るので、api が認めない access token
+  // （偽物・鍵を作り直す前のもの）が期限内のまま残り、戻すと画面 → api の 401 → signout → ここ、の往復が止まらない
   if (!error && accessToken && !shouldRefreshAccessToken(accessToken)) {
     redirect(redirectPath)
   }
 
-  /**
-   * Object.hasOwn で引く（`?error=__proto__` で Object.prototype を取り出して描画で落ちないように）
-   */
+  // `?error=__proto__` で Object.prototype のプロパティを取り出して描画で落ちないよう、Object.hasOwn で確かめてから引く
   const errorMessage = error
     ? Object.hasOwn(SIGN_IN_ERROR_MESSAGES, error)
       ? SIGN_IN_ERROR_MESSAGES[error as SignInError]
@@ -86,9 +78,7 @@ export default async function SignIn({ searchParams }: Props) {
                 </span>
               </div>
             </div>
-            {/**
-             * Route Handler（cookie を書いて / に送る）なので、先読みされる Link ではなく a にする
-             */}
+            {/* Route Handler（cookie を書いて / に送る）なので、先読みされる Link ではなく a にする */}
             <a
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/3 dark:hover:text-gray-300"
               href="/api/dev/login"

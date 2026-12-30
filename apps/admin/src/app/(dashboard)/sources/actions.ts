@@ -20,7 +20,7 @@ import { SOURCE_CREATE_PATHS, SOURCE_LIST_PATHS } from "@/features/source/source
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * errors はリクエストのフィールド名（snake_case）ごと
+ * ソースの登録・更新のフォームの状態。errors はリクエストのフィールド名（snake_case）ごとの入力の誤り
  */
 export type SourceFormState = {
   errors?: Record<string, string[] | undefined>
@@ -40,12 +40,13 @@ const isMissingTagError = (error: ApiClientError): boolean => {
 }
 
 /**
- * ソースの登録・更新の API の失敗を、フォームの状態にする。409 は重複の文言、400（存在しないタグ）はタグの欄のエラー、
- * それ以外はログに出して fallbackMessage にする。存在しないタグのときは、ピッカーの tags が古いので revalidatePaths の画面を作り直させる
+ * ソースの登録・更新の API の失敗を、フォームの状態にする。409 は重複の文言、存在しないタグの 400 はタグの欄のエラーにして revalidatePaths の画面を作り直させ、
+ * それ以外はログに出して fallbackMessage にする
  */
 const convertApiErrorToFormState = (error: unknown, fallbackMessage: string, revalidatePaths: string[]): SourceFormState => {
   if (error instanceof ApiClientError && error.status === 409) return { message: DUPLICATE_MESSAGE }
   if (error instanceof ApiClientError && error.status === 400 && isMissingTagError(error)) {
+    // タグのピッカーの tags が古いので、画面を作り直させる
     revalidatePaths.forEach((path) => revalidatePath(path))
     return { errors: { tag_ids: [MISSING_TAG_MESSAGE] } }
   }
@@ -72,10 +73,8 @@ export const createSourceAction = async (
   }
 
   revalidatePath("/sources")
-  /**
-   * 登録の後に今すぐ収集を押せるよう、編集画面へ移る。
-   * redirect は NEXT_REDIRECT という例外で実現されるため、try-catch の外に書く
-   */
+  // 登録の後に今すぐ収集を押せるよう、編集画面へ移る。
+  // redirect は NEXT_REDIRECT という例外で実現されるため、try-catch の外に書く
   redirect(`/sources/${id}`)
 }
 
@@ -112,10 +111,8 @@ export type SourceCollectionRequestResult = { ok: false, reason: SourceCollectio
 const convertCollectionRequestErrorToReason = (error: ApiClientError): SourceCollectionRequestFailureReason => {
   if (error.status === 409) return "running"
   if (error.status === 400) return "disabled"
-  /**
-   * 404 はこの環境に今すぐ収集のルートが無い（api の SOURCE_COLLECTION_TYPE=none）ときとして扱う。
-   * 開いている間にソースが消されたときも 404 になるが、読み直しで編集画面が notFound になるので、この理由は画面に出ない
-   */
+  // 今すぐ収集のルートが無い環境は 404 を返す。開いている間にソースが消されたときも 404 になるが、
+  // 読み直しで編集画面が notFound になるので、この理由は画面に出ない
   if (error.status === 404) return "unavailable"
   return "failed"
 }
@@ -124,9 +121,7 @@ const convertCollectionRequestErrorToReason = (error: ApiClientError): SourceCol
  * ソースの今すぐ収集を依頼し、結果を返す。依頼が通ったらソースの一覧と編集画面を、通らなかったときも編集画面を読み直させる。redirect はしない
  */
 export const requestSourceCollectionAction = async (sourceId: number): Promise<SourceCollectionRequestResult> => {
-  /**
-   * 引数はブラウザから届くので、API と同じスキーマで検証してからパスに使う
-   */
+  // 引数はブラウザから届くので、API と同じスキーマで検証してからパスに使う
   const parsedPathParams = createSourceCollectionRunPathParamSchema.safeParse({ id: sourceId })
   if (!parsedPathParams.success) return { ok: false, reason: "failed" }
   const { id } = parsedPathParams.data
@@ -136,16 +131,12 @@ export const requestSourceCollectionAction = async (sourceId: number): Promise<S
   } catch (error) {
     unstable_rethrow(error)
     if (!(error instanceof ApiClientError)) throw error
-    /**
-     * 通らなかったときも読み直す（409 は別の管理者が先に押したので、最新の記録が収集中で返り、画面が収集中と読み直しに切り替わる）
-     */
+    // 409 は別の管理者が先に押したときで、読み直すと最新の記録が収集中で返り、画面が収集中の表示と読み直しに切り替わる
     revalidatePath(`/sources/${id}`)
     return { ok: false, reason: convertCollectionRequestErrorToReason(error) }
   }
-  /**
-   * 収集は worker が裏で行うので、依頼が通ったら一覧を読み直して「収集中」を出す。
-   * ここでは redirect しない（redirect はブラウザ側で例外になり、呼び出し元の失敗の扱いに入るので、遷移は呼び出し元が行う）
-   */
+  // 収集は worker が裏で行うので、依頼が通ったら一覧を読み直して「収集中」を出す。
+  // ここでは redirect しない（redirect はブラウザ側で例外になり、呼び出し元の失敗の扱いに入るので、遷移は呼び出し元が行う）
   revalidatePath("/sources")
   revalidatePath(`/sources/${id}`)
   return { ok: true }
@@ -174,16 +165,12 @@ export const deleteSourceAction = async (sourceId: number): Promise<SourceDelete
   } catch (error) {
     unstable_rethrow(error)
     if (!(error instanceof ApiClientError)) throw error
-    /**
-     * 409・404 は一覧のデータが古いので、削除できなかったときも読み直す
-     */
+    // 409・404 は一覧のデータが古いので、削除できなかったときも読み直す
     revalidatePath("/sources")
     return { ok: false, reason: convertDeleteErrorToReason(error) }
   }
   revalidatePath("/sources", "layout")
-  /**
-   * タグのソースの件数と問題の一覧も変わるので、その画面も作り直す
-   */
+  // タグのソースの件数と問題の一覧も変わるので、その画面も作り直す
   revalidatePath("/tags")
   revalidatePath("/passages")
   return { ok: true }
