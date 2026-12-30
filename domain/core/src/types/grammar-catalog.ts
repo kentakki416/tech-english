@@ -138,7 +138,7 @@ export type GrammarCatalogPart = {
 }
 
 /**
- * 正解（answer・answers・accepted）と解説を含む。api の中だけで使い、正解を除いてから返す
+ * 正解（answer・answers・accepted）と解説を含む。ユーザーには正解を除いて返す
  */
 export type GrammarCatalog = {
   parts: GrammarCatalogPart[]

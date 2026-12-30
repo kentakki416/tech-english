@@ -16,7 +16,5 @@ export const pickTrialPassageId = (candidateIds: readonly number[], date: string
  * ログインせずに採点してよい問題かを判定する。today（`YYYY-MM-DD`）かその前日に試せる問題なら true
  */
 export const isTrialPassageGradable = (candidateIds: readonly number[], passageId: number, today: string): boolean =>
-  /**
-   * 日付が変わる前に開いた問題を、変わった後に送っても採点できるよう、前日の問題も受け付ける
-   */
+  // 日付が変わる前に開いた問題を、変わった後に送っても採点できるよう、前日の問題も受け付ける
   [today, addDaysToDate(today, -1)].some((date) => pickTrialPassageId(candidateIds, date) === passageId)

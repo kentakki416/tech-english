@@ -63,7 +63,7 @@ export type GitHubRepositorySource = SourceBase & {
 }
 
 /**
- * サイトのページを取得するソース（ローカルの URL から追加だけが使う。収集はしない）
+ * サイトのページを取得するソース
  */
 export type WebsiteSource = SourceBase & {
   /**

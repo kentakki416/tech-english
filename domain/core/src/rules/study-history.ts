@@ -14,9 +14,7 @@ import { isGrammarTestPassed } from "./grammar"
  * 章末テストの採点 1 件を、学習履歴の章末テストの行にする。正解の数と設問の数は採点の時点の値
  */
 const convertGrammarTestRecordToStudy = (record: GrammarStudyRecord): GrammarTestStudy => {
-  /**
-   * 章末テストの採点は正解の数と設問の数を必ず持つ。型の上では null になりうるので 0 に寄せる
-   */
+  // 章末テストの採点は正解の数と設問の数を必ず持つ。型の上では null になりうるので 0 に寄せる
   const correctCount = record.correctCount ?? 0
   const exerciseCount = record.exerciseCount ?? 0
   return {
@@ -115,9 +113,7 @@ export const buildStudyHistoryDays = <Attempt extends ReadingStudyRecord>({
     .sort(([left], [right]) => right.localeCompare(left))
     .map(([date, dayEntries]) => ({
       date,
-      /**
-       * sort は安定なので、同じ時刻の行は entries に入れた順（読解・文法・単語帳）のまま
-       */
+      // sort は安定なので、同じ時刻の行は entries に入れた順（読解・文法・単語帳）のまま
       entries: [...dayEntries].sort((left, right) => getStudyHistoryEntryTime(right).getTime() - getStudyHistoryEntryTime(left).getTime()),
       studySeconds: dayEntries.reduce((sum, entry) => sum + getStudyHistoryEntrySeconds(entry), 0),
     }))

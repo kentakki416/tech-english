@@ -1,5 +1,5 @@
 /**
- * robots.txt の User-agent と照合するボットの名前。サイトの管理者はこの名前で止められる（robots.txt を守る）
+ * robots.txt の User-agent と照合するボットの名前。サイトの管理者はこの名前で収集を止められる
  */
 export const CRAWLER_NAME = "TechEnglishBot"
 

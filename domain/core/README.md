@@ -34,13 +34,13 @@ Repository 実装が「DB row → domain」を変換し、Controller が「domai
 プランのサンプル（値・型・ルールを `const/` / `types/` / `rules/` に分ける。詳細は[ディレクトリ構成](#ディレクトリ構成)）:
 
 ```typescript
-/** src/const/plan.ts ── 値だけを持つ */
+// src/const/plan.ts ── 値だけを持つ
 export const PLANS = ["free", "pro"] as const
 
-/** src/types/plan.ts ── 型は定数から導出する（値を書き写さない） */
+// src/types/plan.ts ── 型は定数から導出する（値を書き写さない）
 export type Plan = (typeof PLANS)[number]
 
-/** src/rules/plan.ts ── 検証用の type guard と業務ルール */
+// src/rules/plan.ts ── 検証用の type guard と業務ルール
 export const isPlan = (value: string): value is Plan => (PLANS as readonly string[]).includes(value)
 export const isPlanAtLeast = (plan: Plan, required: Plan): boolean => PLANS.indexOf(plan) >= PLANS.indexOf(required)
 ```
@@ -88,7 +88,7 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 ```typescript
 import type { ReadingAttempt } from "@repo/domain"
 
-/** apps/api/src/repository/reading-attempt-repository.ts ── 挑戦を始めるときに使う項目だけを取る */
+// apps/api/src/repository/reading-attempt-repository.ts ── 挑戦を始めるときに使う項目だけを取る
 export type CreateReadingAttemptInput = Pick<ReadingAttempt, "passageId" | "startedAt" | "timeLimitSeconds" | "userId">
 ```
 
@@ -137,11 +137,11 @@ graph LR
 例: 「Free は 1 日に始められる新しい問題の数に上限がある（解き直しは数えない）」
 
 ```typescript
-/** domain/core/src/rules/plan.ts ── 判定だけ。今日始めた数は引数で受け取る */
+// domain/core/src/rules/plan.ts ── 判定だけ。今日始めた数は引数で受け取る
 export const isDailyNewPassageLimitReached = (usage: DailyNewPassageUsage): usage is DailyNewPassageUsage & { limit: number } =>
   !usage.hasAttemptedPassage && usage.limit !== null && usage.usedCount >= usage.limit
 
-/** apps/api/src/service/attempt-service.ts ── 取得して rules を呼ぶ */
+// apps/api/src/service/attempt-service.ts ── 取得して rules を呼ぶ
 const usage = await findDailyNewPassageUsage({ now: input.now, passageId: input.passageId, user }, repo, { promoProUntil: deps.promoProUntil }, PRIMARY_READ)
 if (isDailyNewPassageLimitReached(usage)) {
   return err(forbiddenError("Daily new passage limit reached", [...]))

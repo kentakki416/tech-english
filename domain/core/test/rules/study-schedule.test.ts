@@ -42,9 +42,7 @@ describe("convertDateToStudyWeekday", () => {
       ["2026-12-07", "mon"],
       ["2026-12-09", "wed"],
       ["2026-12-13", "sun"],
-      /**
-       * 年と月をまたぐ週
-       */
+      // 年と月をまたぐ週
       ["2027-01-01", "fri"],
     ] as const)("%s は %s", (date, expected) => {
       expect(convertDateToStudyWeekday(date)).toBe(expected)

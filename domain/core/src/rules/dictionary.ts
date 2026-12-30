@@ -45,9 +45,7 @@ const normalizeWord = (word: string): string =>
  * 語をキーにした表 table から key の値を引く。表に無ければ null
  */
 const findInWordTable = (table: Readonly<Record<string, string>>, key: string): string | null =>
-  /**
-   * Object.prototype のキー（constructor など）を拾わないよう、自分のプロパティだけを見る
-   */
+  // Object.prototype のキー（constructor など）を拾わないよう、自分のプロパティだけを見る
   Object.prototype.hasOwnProperty.call(table, key) ? table[key] ?? null : null
 
 /**
@@ -111,10 +109,8 @@ const generateSuffixCandidates = (word: string): string[] => {
     ...generateYCandidates(word, "iest"),
     ...generateEdErEstCandidates(word, "er"),
     ...generateEdErEstCandidates(word, "est"),
-    /**
-     * -er の名詞の複数形（browsers・identifiers）は、-er の形（browser）が辞書に無いことが多いので、-s を外した形にも語尾の規則を当てる。
-     * 最後に置くのは、-s を外した形などが辞書にある語の引く見出し語を変えないため
-     */
+    // -er の名詞の複数形（browsers・identifiers）は、-er の形（browser）が辞書に無いことが多いので、-s を外した形にも語尾の規則を当てる。
+    // 最後に置くのは、-s を外した形などが辞書にある語の引く見出し語を変えないため
     ...(word.endsWith("ers") ? generateSuffixCandidates(word.slice(0, -1)) : []),
   ]
 }
@@ -256,9 +252,7 @@ const shortenGeneralMeaning = (meaningJa: string): string => {
         .filter((gloss): gloss is string => gloss !== null),
     ),
   ]
-  /**
-   * EJDict-hand は大文字の略語（CAT = clear air turbulence）や元素記号の語義を同じ見出し語の先頭に入れているため
-   */
+  // EJDict-hand は大文字の略語（CAT = clear air turbulence）や元素記号の語義を同じ見出し語の先頭に入れているので、英語で始まる訳語を除く
   const japaneseGlosses = headGlosses.filter((gloss) => !isEnglishLedGloss(gloss))
   const [firstGloss, ...restGlosses] = (japaneseGlosses.length > 0 ? japaneseGlosses : headGlosses).slice(0, SHORT_MEANING_MAX_GLOSSES)
   if (firstGloss === undefined) return truncateShortMeaning(meaningJa.trim())
@@ -284,8 +278,6 @@ export const shortenDictionaryMeaning = (entry: Pick<DictionaryEntry, "headword"
  */
 export const shortenWordLookupMeaning = (lookup: Pick<AttemptWordLookup, "lemma" | "source"> & { meaningJa: string | null }): string | null => {
   if (lookup.meaningJa === null) return null
-  /**
-   * 用語集の意味は、その文での意味を 1 つだけ短く書いたもの
-   */
+  // 用語集の意味は、その文での意味を 1 つだけ短く書いたものなので、短くしない
   return lookup.source === "dictionary" ? shortenDictionaryMeaning({ headword: lookup.lemma, meaningJa: lookup.meaningJa }) : lookup.meaningJa
 }
