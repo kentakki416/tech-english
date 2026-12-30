@@ -26,10 +26,10 @@ ioredis の接続クライアントを生成する **factory + 型 re-export** �
 > DB も同じ事情がある（pg の Pool がアイドル中の接続の切断で `error` を emit する）ため、`@repo/db` の `createDrizzleClient` も `onError` を受け取って必ずリスナを張る。
 
 ```ts
-/** factory 内部（抜粋）: onError 省略時も必ず error リスナを張る */
+// factory 内部（抜粋）: onError 省略時も必ず error リスナを張る
 client.on("error", config.onError ?? ((e) => console.error("[redis]", e.message)))
 
-/** 利用側: app の logger を注入してログに残す */
+// 利用側: app の logger を注入してログに残す
 const redis = createRedisClient({
   onError: (e) => logger.error("redis connection error", e),
   url: env.REDIS_URL,
