@@ -94,7 +94,7 @@ export interface PassageAudioRepository {
     options: { calculateTextHash: CalculateTextHash; now: Date },
   ): Promise<AudioClaimResult>
   /**
-   * 問題の音声の行を消す
+   * 問題の音声の行を消す。保存先の mp3 は消さない
    */
   deleteByPassageId(passageId: number): Promise<void>
   /**

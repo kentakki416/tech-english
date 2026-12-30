@@ -4,7 +4,7 @@ import { passageIdSchema } from "../passage-id"
 
 export type GenerateQuestionsArgs = {
   /**
-   * 生成する 1 件の問題の id。無ければ collected の問題を古い順に生成する
+   * 生成する 1 件の問題の id。無ければ collected の問題から生成する
    */
   passageId?: number
 }

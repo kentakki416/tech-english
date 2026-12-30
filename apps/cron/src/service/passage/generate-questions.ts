@@ -351,7 +351,7 @@ const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: { passag
 
 /**
  * collected の本文候補を 1 件ずつ確保して設問・和訳・用語集を生成し、下書きにして件数を返す。
- * 下書きが上限に達していれば生成せず、1 件の失敗では止めず、設定の誤りと、passageId で指定した 1 件を取れないときは throw する
+ * passageId の指定が無く、下書きが上限に達していれば生成せず、1 件の失敗では止めず、設定の誤りと、passageId で指定した 1 件を取れないときは throw する
  */
 export const generateQuestions = async (
   input: GenerateQuestionsInput,
