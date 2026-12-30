@@ -251,9 +251,7 @@ export function StudyCalendar({
 
       {view === "year" ? (
         <View style={styles.yearRow}>
-          {/**
-            * 曜日の列は横スクロールの外に置いて動かさない
-            */}
+          {/* 曜日の列は横スクロールの外に置いて動かさない */}
           <View style={styles.weekdayColumn}>
             {WEEKDAY_LABELS.map((label, index) => (
               <Text key={label} style={styles.weekdayLabel}>{index % 2 === 0 ? label : ""}</Text>
@@ -268,9 +266,7 @@ export function StudyCalendar({
             <View style={styles.weeks}>
               {weeks.map((week, weekIndex) => (
                 <View key={weekIndex} style={styles.week}>
-                  {/**
-                    * 1 年の日のマスは MIN_TOUCH_SIZE にしない。同じ日は「今月」の表示のマスと前の月・次の月で選べるため
-                    */}
+                  {/* 1 年の日のマスは MIN_TOUCH_SIZE にしない。同じ日は「今月」の表示のマスと前の月・次の月で選べるため */}
                   {week.map((day, dayIndex) => day === null ? (
                     <View key={`blank-${dayIndex}`} style={styles.cell} />
                   ) : (
@@ -383,9 +379,7 @@ export function StudyCalendar({
             </Pressable>
           ))
         )}
-        {/**
-          * 挑戦の取得に失敗しても、カレンダーのデータで分かっている単語帳の行は出す
-          */}
+        {/* 挑戦の取得に失敗しても、カレンダーのデータで分かっている単語帳の行は出す */}
         {selectedAttempts !== undefined && selectedDay !== undefined && selectedCardCount > 0 && (
           <Pressable
             accessibilityLabel={`単語帳 ${selectedCardCount} 枚（覚えた ${selectedDay.remembered_count}）`}
@@ -400,9 +394,7 @@ export function StudyCalendar({
             <Text style={appStyles.caption}>{selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）</Text>
           </Pressable>
         )}
-        {/**
-          * mobile に文法の画面は無いので、文法の行は押せない文字にする
-          */}
+        {/* mobile に文法の画面は無いので、文法の行は押せない文字にする */}
         {selectedAttempts !== undefined && selectedGrammarRows.map(row => (
           <View key={row.title} accessible accessibilityLabel={`${row.title} ${row.value}`} style={styles.attemptRow}>
             <View style={styles.leadColumn} />

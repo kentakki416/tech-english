@@ -171,9 +171,7 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/**
-            * 続ける動機になる連続日数と目標のパネルを、カレンダー・到達度・種類別より先に置く
-            */}
+          {/* 続ける動機になる連続日数と目標のパネルを、カレンダー・到達度・種類別より先に置く */}
           <View style={[appStyles.card, styles.panel]}>
             <StreakPanel isEmpty={isFirstTime} streak={homeData.stats.streak} />
             <View style={appStyles.divider} />
@@ -194,9 +192,7 @@ export default function HomeScreen() {
             <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={openVocabulary} />
           </View>
 
-          {/**
-            * 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す
-            */}
+          {/* 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す */}
           {(hasReadingRecord || homeData.stats.totals.study_seconds > 0) && (
             <View style={styles.section}>
               <MasterySummary noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />

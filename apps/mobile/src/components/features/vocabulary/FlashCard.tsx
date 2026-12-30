@@ -277,9 +277,7 @@ export function FlashCard({
             {...panResponder.panHandlers}
             style={{ transform: [{ translateY: riseY }, { scale: riseScale }, { translateX: dragX }, { rotate: tilt }] }}
           >
-            {/**
-              * web 表示では react-native-web が button の役割を <button> にし、中の発音のボタンと入れ子になるので役割を付けない
-              */}
+            {/* web 表示では react-native-web が button の役割を <button> にし、中の発音のボタンと入れ子になるので役割を付けない */}
             <Pressable
               ref={cardRef}
               accessibilityActions={accessibilityActions}

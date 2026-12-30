@@ -165,18 +165,14 @@ export default function VocabularyScreen() {
                     </View>
                     {summary.new_words_resume_tomorrow && <Text style={styles.todayNote}>新しい単語は明日また出ます。今日は復習だけです。</Text>}
                     {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
-                    {/**
-                      * 区切りごとに Text を分けて、語の途中（「カー」「ド」など）で折り返さないようにする
-                      */}
+                    {/* 区切りごとに Text を分けて、語の途中（「カー」「ド」など）で折り返さないようにする */}
                     {remainingSegments.length > 0 && (
                       <View accessibilityLabel={remainingSegments.join("")} accessible style={styles.remaining}>
                         {remainingSegments.map(segment => <Text key={segment} style={appStyles.caption}>{segment}</Text>)}
                       </View>
                     )}
                     <DeckPreview card={vocabularyTopData.firstCard} isDimmed={false} />
-                    {/**
-                      * navigate にして、素早く 2 回押しても 1 回分の画面を 2 枚積まない
-                      */}
+                    {/* navigate にして、素早く 2 回押しても 1 回分の画面を 2 枚積まない */}
                     <PrimaryButton label={`はじめる（${todayCount} 枚）`} onPress={() => router.navigate("/vocabulary/session")} />
                     <Text style={styles.todayHint}>1〜2 分で終わります。途中でやめても、答えた分は残ります。</Text>
                   </>
@@ -189,9 +185,7 @@ export default function VocabularyScreen() {
                     )}
                     {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
                     <DeckPreview card={undefined} isDimmed />
-                    {/**
-                      * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
-                      */}
+                    {/* 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める */}
                     <SecondaryButton
                       label={summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "読解の一覧へ" : "問題を解いて単語を増やす"}
                       onPress={() => router.navigate("/passages")}
@@ -206,9 +200,7 @@ export default function VocabularyScreen() {
                   <CountStat label="定着した単語" unit="語" value={summary.mastered_count} />
                 </View>
                 <Text style={[appStyles.caption, styles.intervalLabel]}>復習の間隔</Text>
-                {/**
-                  * 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 320 で「定着した単語」が語の途中で折り返す）
-                  */}
+                {/* 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 320 で「定着した単語」が語の途中で折り返す） */}
                 <View accessibilityLabel={`覚えた、${VOCABULARY_INTERVAL_LABELS.join("、")}、定着した単語`} accessible style={styles.interval}>
                   <Text style={styles.intervalStep}>覚えた</Text>
                   {VOCABULARY_INTERVAL_LABELS.map(label => (

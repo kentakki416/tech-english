@@ -97,15 +97,11 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: "transparent" }
           }}
         >
-          {/**
-            * ログイン中だけ開ける画面。ログイン状態が変わると expo-router が開ける画面へ自動で移る
-            */}
+          {/* ログイン中だけ開ける画面。ログイン状態が変わると expo-router が開ける画面へ自動で移る */}
           <Stack.Protected guard={status === "signedIn"}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="modal" options={{ contentStyle: MODAL_CONTENT_STYLE }} />
-            {/**
-              * 開始確認は下から出るモーダル（閉じるボタンを画面が持つ）。解答・結果は上部バーを画面が持つ
-              */}
+            {/* 開始確認は下から出るモーダル（閉じるボタンを画面が持つ）。解答・結果は上部バーを画面が持つ */}
             <Stack.Screen name="passages/[id]" options={{ contentStyle: MODAL_CONTENT_STYLE, headerShown: false, presentation: "modal" }} />
             <Stack.Screen name="passages/random" options={{ contentStyle: MODAL_CONTENT_STYLE, headerShown: false, presentation: "modal" }} />
             <Stack.Screen name="attempts/[id]/index" options={{ headerShown: false }} />
@@ -117,14 +113,10 @@ export default function RootLayout() {
           <Stack.Protected guard={status === "signedOut"}>
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />
           </Stack.Protected>
-          {/**
-            * デザインモック（design-mock skill）。独自のヘッダーを持つので既存のヘッダーは出さない
-            */}
+          {/* デザインモック（design-mock skill）。独自のヘッダーを持つので既存のヘッダーは出さない */}
           <Stack.Screen name="mock" options={{ headerShown: false }} />
         </Stack>
-        {/**
-          * Stack より後に置き、ナビゲーションの準備ができてから遷移させる（エフェクトは前の兄弟から順に実行される）
-          */}
+        {/* Stack より後に置き、ナビゲーションの準備ができてから遷移させる（エフェクトは前の兄弟から順に実行される） */}
         <StudyReminderEffects />
         <StatusBar style="auto" />
       </ThemeProvider>

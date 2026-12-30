@@ -535,9 +535,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
           onWordCard={showWordCard}
         />
 
-        {/**
-          * 読み上げのミニプレーヤー。単語のカード（zIndex 35）と一時停止の表示（40）より下に重ね、一時停止中は押せないようにする
-          */}
+        {/* 読み上げのミニプレーヤー。単語のカード（zIndex 35）と一時停止の表示（40）より下に重ね、一時停止中は押せないようにする */}
         {!isSheetOpen && (
           <View style={[styles.readAloudWrapper, { bottom: closedSheetHeight + READ_ALOUD_BAR_GAP }]}>
             {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onPress={resumeFollowing} />}
@@ -574,9 +572,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
           onToggleTranslation={toggleQuestionTranslation}
         />
 
-        {/**
-          * 本文・設問シート・単語のカードは覆い、再開のボタンがある上部バーは覆わない
-          */}
+        {/* 本文・設問シート・単語のカードは覆い、再開のボタンがある上部バーは覆わない */}
         {isPaused && <PauseOverlay onResume={() => setIsPaused(false)} />}
       </View>
 

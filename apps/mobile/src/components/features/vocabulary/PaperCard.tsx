@@ -43,9 +43,7 @@ export function PaperSheet({ children, style, tone = "front" }: { children: Reac
   const gradientId = `paper-${tone}-${useId().replace(/[^\w-]/g, "")}`
   return (
     <View style={[styles.sheet, style]}>
-      {/**
-        * 影は外側、角の切り取りは内側の View に分ける（同じ View に overflow: hidden と影を付けると、iOS では影も切られる）
-        */}
+      {/* 影は外側、角の切り取りは内側の View に分ける（同じ View に overflow: hidden と影を付けると、iOS では影も切られる） */}
       <View style={styles.sheetClip}>
         <Svg height="100%" pointerEvents="none" style={StyleSheet.absoluteFill} width="100%">
           <Defs>
@@ -77,9 +75,7 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
     <View style={size === "lg" ? styles.headingLarge : [styles.headingSmall, pronunciation && styles.headingSmallWithSound]}>
       {size === "lg" ? (
         <View style={styles.surfaceRow}>
-          {/**
-            * 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
-            */}
+          {/* 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す） */}
           {pronunciation && <View style={styles.surfaceSpacer} />}
           <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.surfaceLarge}>{card.surface}</Text>
           {wordButton}

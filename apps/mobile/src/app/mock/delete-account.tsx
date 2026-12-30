@@ -67,9 +67,7 @@ export default function MockDeleteAccountScreen() {
             style={styles.input}
             value={confirmation}
           />
-          {/**
-            * App Store の要件どおり、web に誘導せずアプリ内で削除まで完結させる
-            */}
+          {/* App Store の要件どおり、web に誘導せずアプリ内で削除まで完結させる */}
           <Pressable
             disabled={!isMatched}
             onPress={() => setIsDone(true)}

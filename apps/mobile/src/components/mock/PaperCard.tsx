@@ -105,9 +105,7 @@ function WordHeading({ card, pronunciation, size }: { card: MockVocabularyCard, 
     return (
       <View style={styles.headingLarge}>
         <View style={styles.surfaceRow}>
-          {/**
-            * 左にボタンと同じ幅の空きを置き、語句を中央に保ったまま長い語句を折り返せるようにする
-            */}
+          {/* 左にボタンと同じ幅の空きを置き、語句を中央に保ったまま長い語句を折り返せるようにする */}
           {pronunciation && <View style={styles.surfaceSpacer} />}
           <Text style={styles.surfaceLarge}>{card.surface}</Text>
           {pronunciation && <WordSoundButton lemma={card.lemma} pronunciation={pronunciation} size="lg" />}

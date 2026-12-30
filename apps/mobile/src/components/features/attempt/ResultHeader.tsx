@@ -97,9 +97,7 @@ function WordLookupSection({ lookups }: { lookups: ResultWordLookup[] }) {
     <View style={styles.section}>
       <View style={styles.lookupHeader}>
         <Text style={appStyles.sectionTitle}>調べた単語</Text>
-        {/**
-          * 結果画面はタブの上に積んだスタックなので、dismissTo で単語帳のタブへ戻る
-          */}
+        {/* 結果画面はタブの上に積んだスタックなので、dismissTo で単語帳のタブへ戻る */}
         {lookups.length > 0 && (
           <Pressable accessibilityRole="link" style={styles.lookupLinkTouchArea} onPress={() => router.dismissTo("/vocabulary")}>
             <Text style={styles.lookupLink}>単語帳で復習する</Text>

@@ -144,9 +144,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
       <ResultTopBar />
 
       <View style={styles.body}>
-        {/**
-          * 画面全体を本文の FlatList 1 つに載せ、本文より上の区画は ListHeaderComponent にする（ScrollView の中に FlatList を入れると画面外のブロックも描画されてしまうため）
-          */}
+        {/* 画面全体を本文の FlatList 1 つに載せ、本文より上の区画は ListHeaderComponent にする（ScrollView の中に FlatList を入れると画面外のブロックも描画されてしまうため） */}
         <PassageReader
           ref={readerRef}
           ListHeaderComponent={header}
@@ -165,9 +163,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
           onWordCard={showWordCard}
         />
 
-        {/**
-          * body は下端の操作の上で終わるので、その上に浮かぶ。単語のカード（zIndex 35）より下に重ねる
-          */}
+        {/* body は下端の操作の上で終わるので、その上に浮かぶ。単語のカード（zIndex 35）より下に重ねる */}
         <View style={styles.readAloudWrapper}>
           {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onPress={resumeFollowing} />}
           <ReadAloudBar

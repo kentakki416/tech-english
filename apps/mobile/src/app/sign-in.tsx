@@ -72,9 +72,7 @@ export default function SignInScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
       <StatusBar style="light" />
-      {/**
-        * 単語のカードを、下のログインの区画の高さに依らずその上に出すため、本文の領域を包んでその中で下に寄せる
-        */}
+      {/* 単語のカードを、下のログインの区画の高さに依らずその上に出すため、本文の領域を包んでその中で下に寄せる */}
       <View style={styles.body}>
         <ScrollView contentContainerStyle={styles.content}>
           <Wordmark />
@@ -86,9 +84,7 @@ export default function SignInScreen() {
               <Text style={appStyles.caption}>React 公式ドキュメント</Text>
             </View>
             <View style={{ paddingRight: 14, paddingTop: 14 }}>
-              {/**
-                * 画面全体の ScrollView の中に置くので、本文の FlatList はスクロールさせない（1 段落だけ）
-                */}
+              {/* 画面全体の ScrollView の中に置くので、本文の FlatList はスクロールさせない（1 段落だけ） */}
               <PassageReader
                 blocks={DEMO_BLOCKS}
                 fontSize={15}

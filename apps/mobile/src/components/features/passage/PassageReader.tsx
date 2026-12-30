@@ -365,9 +365,7 @@ function BlockRow({
                 />
               ))}
             </Text>
-            {/**
-              * 長押し中の和訳は英文の要素を残したまま上に重ねる（英文を差し替えると押している要素が消えて onPressOut が来なくなるため）
-              */}
+            {/* 長押し中の和訳は英文の要素を残したまま上に重ねる（英文を差し替えると押している要素が消えて onPressOut が来なくなるため） */}
             {isPeekVisible && (
               <View style={styles.peek} onLayout={measurePeek}>
                 <TranslationText fontSize={fontSize} isHeading={isHeading} text={translation} />
