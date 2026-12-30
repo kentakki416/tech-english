@@ -1,9 +1,5 @@
 /**
- * 分析用データウェアハウスへの書き込み抽象。
- *
- * **意図的に insertAll と close だけに絞っている。** クエリ・DDL・マイグレーションは
- * バックエンドごとに差が大きく（ClickHouse は database / BigQuery は dataset、
- * TTL の構文も別物）、汎用化すると必ず漏れるため抽象化の対象外とする。
+ * 分析用のデータウェアハウスに行を書き込む
  */
 export interface DataWarehouse {
   /**

@@ -11,10 +11,7 @@ import {
 import { renderViewSql } from "../../../clickhouse/migrate/render-view-sql"
 import { CDC_TABLES_PATH, MIGRATIONS_DIR, VIEWS_DIR } from "../../../clickhouse/migrate/paths"
 
-/**
- * リポジトリにある実際の定義ファイルを検査する。
- * migration コマンドを流す前（PR の CI）に、一覧と view のずれや版番号の重複に気づけるようにする。
- */
+// migration コマンドを流す前（PR の CI）に、一覧と view のずれや版番号の重複に気づけるよう、リポジトリの実際の定義ファイルを検査する
 describe("リポジトリの定義ファイル", () => {
   it("migrations/ のファイル名に問題が無い", async () => {
     expect(verifyMigrationFileNames(await readMigrationFileNames(MIGRATIONS_DIR))).toEqual([])

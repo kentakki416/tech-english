@@ -23,25 +23,17 @@ type LocalCdcParams = {
  */
 export const rebuildLocalCdc = async (client: ClickHouseClient, params: LocalCdcParams): Promise<void> => {
   const { database, host, password, user } = params.postgres
-  /**
-   * 文字列リテラルに埋め込むため、閉じ引用符とエスケープになる文字を拒否する
-   */
+  // 文字列リテラルに埋め込むので、閉じ引用符とエスケープになる文字を拒否する
   if ([database, host, password, user].some((value) => /['\\]/.test(value))) {
     throw new Error("LOCAL_CDC_POSTGRES_* must not contain a single quote or a backslash")
   }
 
+  // 別のプロジェクトの pg_cdc なら、消す前に止める
   await verifyExistingCdcDatabaseIsOwn(client, params.postgres)
-  /**
-   * MaterializedPostgreSQL は Postgres 側で列が変わるとそのテーブルの同期を止める。
-   * テーブル単位の DETACH PERMANENTLY → ATTACH では、ClickHouse 24.10 で付け直した後の変更が
-   * 反映されなかったため、database ごと作り直す。replication slot と publication も
-   * DROP DATABASE で消え、CREATE DATABASE で作り直される。ローカルのデータは少ないので
-   * 毎回の全件取り込みは数秒で終わる。
-   */
+  // MaterializedPostgreSQL は Postgres で列が変わるとそのテーブルの同期を止める。テーブル単位で付け直しても（DETACH PERMANENTLY → ATTACH）、
+  // ClickHouse 24.10 では付け直した後の変更が取り込まれなかったので、database ごと作り直す
   await client.command({ query: `DROP DATABASE IF EXISTS ${CDC_DATABASE} SYNC` })
-  /**
-   * 対象が空のまま作ると、MaterializedPostgreSQL は DB の全テーブルを取り込んでしまう
-   */
+  // 対象が空のまま作ると、MaterializedPostgreSQL は DB の全テーブルを取り込んでしまう
   if (params.tables.length === 0) return
 
   await client.command({
@@ -49,6 +41,7 @@ export const rebuildLocalCdc = async (client: ClickHouseClient, params: LocalCdc
       ENGINE = MaterializedPostgreSQL('${host}', '${database}', '${user}', '${password}')
       SETTINGS materialized_postgresql_tables_list = '${params.tables.join(",")}'`,
   })
+  // CREATE DATABASE はすぐに返り、テーブルは後から非同期に現れるので、全部現れるまで待つ
   await waitForCdcTables(client, params.tables, params.timeoutMs)
 }
 
@@ -73,17 +66,14 @@ const findCdcEngineFull = async (client: ClickHouseClient): Promise<string | und
 }
 
 /**
- * 既にある pg_cdc が、このプロジェクトの Postgres を取り込むものか確かめる。違えば何もせずに止める（throw する）。pg_cdc が無ければ何もしない
+ * 既にある pg_cdc が、このプロジェクトの Postgres を取り込むものか確かめ、違えば throw する。pg_cdc が無ければ何もしない
  */
 export const verifyExistingCdcDatabaseIsOwn = async (
   client: ClickHouseClient,
   postgres: Pick<LocalCdcParams["postgres"], "database" | "host">,
 ): Promise<void> => {
   const engineFull = await findCdcEngineFull(client)
-  /**
-   * 同じテンプレートから作った別プロジェクトの ClickHouse が同じポート（8124）で動いていると、
-   * 接続先を取り違えたまま、作り直しでは別プロジェクトの CDC を消し、none では別プロジェクトの CDC を消すよう警告してしまうため。
-   */
+  // 同じテンプレートから作った別のプロジェクトの ClickHouse が同じポートで動いていると、そのプロジェクトの pg_cdc が見える
   if (engineFull !== undefined && !isLocalCdcDatabaseOf(engineFull, postgres)) {
     throw new Error(
       `refusing to touch ${CDC_DATABASE}: it does not replicate ${postgres.host}/${postgres.database} (${engineFull}). `
@@ -98,9 +88,6 @@ export const verifyExistingCdcDatabaseIsOwn = async (
  */
 const waitForCdcTables = async (client: ClickHouseClient, tables: string[], timeoutMs: number): Promise<void> => {
   const deadline = Date.now() + timeoutMs
-  /**
-   * CREATE DATABASE は即座に返り、テーブルは非同期にアタッチされるため、全テーブルが現れるまで待つ
-   */
   for (;;) {
     const existingTables = await findExistingTables(client, CDC_DATABASE, tables)
     const missingTables = tables.filter((table) => !existingTables.includes(table))

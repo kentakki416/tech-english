@@ -1,6 +1,6 @@
 export type JobMessage<T> = {
   /**
-   * 0 オリジン（初回の実行で 0）
+   * これまでに失敗した回数。初回の実行で 0
    */
   attemptsMade: number
   data: T
@@ -23,7 +23,7 @@ export type StartWorkerOptions<T> = {
 
 export interface JobConsumer {
   /**
-   * 新規取得を止め、in-flight ジョブの完了を待ってから resolve する
+   * 新しいジョブの取得を止め、処理中のジョブが終わるのを待ってから resolve する
    */
   close(): Promise<void>
 }

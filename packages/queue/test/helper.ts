@@ -4,9 +4,6 @@ import { createRedisClient, type Redis } from "@repo/redis"
  * テストの実 Redis（REDIS_URL、無ければ localhost:6380）への接続を、BullMQ の Worker が使える設定（`maxRetriesPerRequest: null`）で作る
  */
 export const createTestRedis = (): Redis =>
-  /**
-   * キー名・BullMQ の状態遷移・リトライの挙動は mock では検出できないので、Redis はモックしない
-   */
   createRedisClient({
     options: { maxRetriesPerRequest: null },
     url: process.env.REDIS_URL ?? "redis://localhost:6380",
@@ -16,10 +13,7 @@ export const createTestRedis = (): Redis =>
  * テストで使った queue のキー（`bull:{queueName}:*`）だけを削除する
  */
 export const cleanupQueueKeys = async (redis: Redis, queueName: string): Promise<void> => {
-  /**
-   * **FLUSHDB は絶対に使わない。** ローカルの Redis は他プロジェクトと共有されうるため、
-   * 過去に別プロジェクトのデータを消す事故を起こしている。必ず prefix で絞る。
-   */
+  // ローカルの Redis はほかのプロジェクトと共有していることがあるので、FLUSHDB を使わず、この queue のキーだけを消す
   const keys = await redis.keys(`bull:${queueName}:*`)
   if (keys.length > 0) await redis.del(...keys)
 }

@@ -1,6 +1,3 @@
-/**
- * 実装によっては一部が無視される (best-effort)。jobId はデデュープに使われる
- */
 export type EnqueueOptions = {
   delayMs?: number
   jobId?: string
