@@ -1,6 +1,8 @@
 import { z } from "zod"
 
-import { BILLING_INTERVALS, CHECKOUT_BLOCK_ERROR_CODES, PLANS, SUBSCRIPTION_STATUSES } from "@repo/domain"
+import { BILLING_INTERVALS, PLANS, SUBSCRIPTION_STATUSES } from "@repo/domain"
+
+import { checkoutBlockReasonSchema } from "./billing"
 
 export { PLAN_LIMIT_ERROR_CODES } from "@repo/domain"
 
@@ -38,7 +40,7 @@ const entitlementsSchema = z.object({
  */
 export const getUserPlanResponseSchema = z.object({
   checkout: z.object({
-    block_reason: z.nativeEnum(CHECKOUT_BLOCK_ERROR_CODES).nullable(),
+    block_reason: checkoutBlockReasonSchema.nullable(),
     can_start: z.boolean(),
     is_yearly_trial_available: z.boolean(),
     promo_ends_at: z.string().nullable(),
