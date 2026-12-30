@@ -6,15 +6,11 @@ import { registerTsRequireResolution } from "./support/resolve-ts-require"
 
 const { getStartedSdk } = forTesting
 
-/**
- * SDK を実際に起動すると、このプロセスで読み込むモジュールに計装が掛かる。起動するテストはこのファイルにだけ置く
- */
+// SDK を実際に起動すると、このプロセスで読み込むモジュールに計装が掛かる。起動するテストはこのファイルにだけ置く
 describe("startTelemetry（起動する条件）", () => {
   beforeAll(() => {
     registerTsRequireResolution()
-    /**
-     * 止めるときに送るメトリクスが無いようにする。送り先が無いと、送信を待って上限の 5 秒まで止まらない
-     */
+    // 止めるときに送るメトリクスが無いようにする。送り先が無いと、送信を待って上限の 5 秒まで止まらない
     vi.stubEnv("OTEL_METRICS_EXPORTER", "none")
   })
 
@@ -43,9 +39,7 @@ describe("startTelemetry（起動する条件）", () => {
 
   it("serviceVersion を、送る span の resource の service.version に入れる", () => {
     startTelemetry(options)
-    /**
-     * SDK が作る span は resource を持つが、API の Span の型には無いので、SDK の span の形として読む
-     */
+    // SDK が作る span は resource を持つが、API の Span の型には無いので、SDK の span の形として読む
     const span = trace.getTracer("test").startSpan("with-version") as unknown as { resource: { attributes: Record<string, unknown> } }
 
     expect(span.resource.attributes["service.version"]).toBe("abc123def456")

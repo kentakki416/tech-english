@@ -1,7 +1,7 @@
 import { registerHooks } from "node:module"
 
 /**
- * src のモジュールが拡張子を付けずに require した相対パスを、同じ名前の .ts のファイルに解決する Node の hook を登録する
+ * 拡張子を付けずに読み込んだ相対パスが解決できないとき、同じ名前の .ts のファイルに解決する Node の hook を登録する
  */
 export const registerTsRequireResolution = (): void => {
   registerHooks({
