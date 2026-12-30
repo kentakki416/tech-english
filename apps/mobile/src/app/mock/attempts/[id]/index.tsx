@@ -137,7 +137,7 @@ export default function MockAttemptScreen() {
   }
 
   /**
-   * 段落の和訳を出し入れする（和訳を出している段落の添字の集合に足す・から外す）
+   * 段落の和訳を出し入れする
    */
   const toggleBlockTranslation = (blockIndex: number) =>
     setTranslatedBlocks((currentTranslatedBlocks) => {

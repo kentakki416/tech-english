@@ -40,7 +40,7 @@ const TAB_WIDTH = 40
 export const calculateClosedSheetHeight = (bottomInset: number): number => SHEET_BAR_HEIGHT + bottomInset
 
 /**
- * 設問シートを表示する。閉じた状態は下端のバー（「設問　回答 2 / 4　Q3 を開く」）で、バーを押すと onToggle を呼び、画面の高さの 78% まで 300ms かけて開く（「本文に戻る」）。
+ * 解答画面の下端に設問シートを表示する。閉じた状態はバー（「設問　回答 2 / 4　Q3 を開く」）だけで、バーを押すと onToggle を呼び、isOpen に合わせて開閉する。
  * 開いた中では、設問のタブと前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation、「提出する」で onOpenSubmitConfirm を呼ぶ
  */
 function QuestionSheet({
@@ -184,7 +184,7 @@ function QuestionSheet({
 }
 
 /**
- * 毎秒のタイマーで画面が描き直されるので memo する（回答・設問の移動のときだけ描き直す）
+ * 解答画面は毎秒のタイマーで描き直されるので memo し、props が変わったときだけ描き直す
  */
 const MemoizedQuestionSheet = memo(QuestionSheet)
 

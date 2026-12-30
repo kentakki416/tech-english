@@ -28,7 +28,7 @@ import { ResultHeader } from "./ResultHeader"
 import { ResultTopBar } from "./ResultTopBar"
 
 /**
- * 本文の右の余白（モックの本文の区画と同じ）。本文より上の区画はこの分だけ右にはみ出させて全幅にする
+ * 本文の右の余白。本文より上の区画はこの分だけ右にはみ出させて全幅にする
  */
 const PASSAGE_PADDING_RIGHT = 18
 
@@ -38,14 +38,8 @@ const PASSAGE_PADDING_RIGHT = 18
 const CONTENT_BOTTOM_SPACE = 32
 
 /**
- * 提出した挑戦の結果・解説画面の本体。本文の上にスコアと時間・設問ごとの結果・調べた単語・出典の区画を置き、下端に次の操作を出す。
- *
- * - 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない）
- * - 「本文の根拠を見る」でその設問の根拠をハイライトし、根拠のブロックまで scrollToIndex する
- * - 本文は解答画面と同じ部品で、単語のカード・段落の「訳」・長押しの和訳・読み上げが使える。
- *   調べた単語・聞いた段落は記録しない（onLookupWord・onBlockListened を渡さない）。開いただけでは再生しない
- * - 読み上げのミニプレーヤーは下端の操作（もう一度解く・次の問題を解く）の上に浮かべる
- * - 読み上げの Pro だけの使い方（速度の変更・段落ごとの再生・単語の追従）は、今のプランで使えるときだけ出す
+ * 提出した挑戦の結果・解説画面。本文の上にスコアと時間・設問ごとの結果・調べた単語・出典の区画を置き、下端に次の操作を出す。
+ * 本文では解答画面と同じく単語のカード・和訳・読み上げを使えるが、調べた単語・聞いた段落は記録しない
  */
 export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   const readerRef = useRef<FlatList<AttemptBlock>>(null)
@@ -58,7 +52,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   const autoScroll = useReadingAutoScroll(readerRef, readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
 
-  // 開いたときはスクロールしない（画面の上から読み始めるため）
+  // 最初は、根拠のある設問のうち最初の不正解の設問の根拠をハイライトし、スクロールはしない（画面の上から読み始めるため）
   const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(
     () => questions.find(question => !question.is_correct && question.evidence !== null)?.id ?? null,
   )
@@ -66,7 +60,6 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   // 長押しで和訳を重ねている段落
   const [peekBlock, setPeekBlock] = useState<number | null>(null)
 
-  // 和訳のあるブロック（code 以外）。長押しの和訳はこのブロックだけ
   const translatableBlockIndexes = useMemo(
     () => new Set(blocks.flatMap((block, index) => (block.type !== "code" && block.translation_ja !== null ? [index] : []))),
     [blocks],

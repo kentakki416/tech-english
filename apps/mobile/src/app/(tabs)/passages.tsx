@@ -68,7 +68,7 @@ export default function PassagesScreen() {
   }
 
   /**
-   * 問題の開始確認を開く
+   * id の問題の開始確認の画面を開く
    */
   const openPassage = useCallback((id: number) => router.push(`/passages/${id}`), [router])
 

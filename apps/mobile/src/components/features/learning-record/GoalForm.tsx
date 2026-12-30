@@ -44,8 +44,7 @@ const convertBlankToNull = (value: string): string | null =>
 
 /**
  * 学習の目標（目標の文・目標日）と予定（学ぶ曜日と 1 日の分数）の入力欄を表示し、「保存」で API に保存する。
- * 予定から出る週の目標をその場で出し、曜日を 1 つも選んでいなければ予定なしで保存することを出す。
- * 入力が検証を通らない・保存に失敗したときはその文を、保存できたら「保存しました」を出す
+ * 予定から出る週の目標（曜日を選んでいなければ予定なし）と、検証・保存の失敗の文、保存できたら「保存しました」をその場で出す
  */
 export function GoalForm({ goal }: { goal: Goal }) {
   const [goalText, setGoalText] = useState(goal?.goal_text ?? "")

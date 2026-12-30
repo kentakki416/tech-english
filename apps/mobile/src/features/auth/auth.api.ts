@@ -11,8 +11,7 @@ import {
 import { apiClient } from "@/libs/api-client"
 
 /**
- * ログアウトの打ち切り（study-reminder の取得・保存と同じ 15 秒）。axios の既定（0）と Android の通信の既定は無制限で、
- * 応答が無いとログアウト（signOut は失効を待ってからリマインダーの予約を取り消す）がいつまでも終わらないため
+ * ログアウトの応答を待つ上限。応答の無い通信があると、失効を待つログアウトがいつまでも終わらないため
  */
 const LOGOUT_TIMEOUT_MS = 15_000
 

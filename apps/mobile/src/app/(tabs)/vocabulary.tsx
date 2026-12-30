@@ -61,16 +61,14 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 }
 
 /**
- * 単語帳のタブ。今日の分（復習・新しい単語の数と束の見本）・復習中と定着した単語の数・復習の間隔を表示する。
- * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ読解の一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す。
- * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す
+ * 単語帳のタブ。今日の分（復習・新しい単語の数、Free の上限の残りと案内、束の見本）・復習中と定着した単語の数・復習の間隔を表示し、
+ * 「はじめる」で 1 回分の画面を開く。単語がまだ無ければ読解の一覧への案内を出す
  */
 export default function VocabularyScreen() {
   const router = useRouter()
   const [vocabularyTopData, setVocabularyTopData] = useState<VocabularyTopData | null>(null)
   const [hasError, setHasError] = useState(false)
-  // 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる。
-  // 答えた直後に戻ると、保存（POST）より先にこの取得が届き、1 枚分古い数が次に開くまで残ることがある（数は目安なので許容する）
+  // 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる
   const requestSeqRef = useRef(0)
 
   /**
@@ -79,7 +77,7 @@ export default function VocabularyScreen() {
   const fetchVocabularyTop = useCallback(async () => {
     const requestSeq = ++requestSeqRef.current
     try {
-      // 束の見本に今日の 1 枚目を出すため、1 回分も一緒に取る（読み取りだけで何も書き込まない）。1 回分の取得に失敗しても見本の 1 枚目を出さないだけ（web と同じ）
+      // 束の見本に今日の 1 枚目を出すため、1 回分も一緒に取る。1 回分の取得に失敗しても見本の 1 枚目を出さないだけ（web と同じ）
       const [summary, session] = await Promise.all([
         vocabularyApi.getSummary(),
         vocabularyApi.getSession().catch((error: unknown) => {
@@ -98,7 +96,8 @@ export default function VocabularyScreen() {
     }
   }, [])
 
-  // 1 回分から戻ったときに数が変わるので、フォーカスのたびに取り直す（フォーカス中にアプリが前面に戻ったときも）
+  // 1 回分から戻ったときに数が変わるので、フォーカスのたびに取り直す（フォーカス中にアプリが前面に戻ったときも）。
+  // 答えた直後に戻ると、保存（POST）より先にこの取得が届き、1 枚分古い数が次に開くまで残ることがある（数は目安なので許容する）
   useFocusEffect(
     useCallback(() => {
       void fetchVocabularyTop()

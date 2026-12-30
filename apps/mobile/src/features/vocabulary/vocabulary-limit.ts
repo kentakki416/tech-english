@@ -49,12 +49,12 @@ export const shouldShowNextDueDate = (blockingLimits: VocabularyBlockingLimits):
  * 上限までの残り（remaining。null は上限なし）から「{label} あと N 枚」を作る。上限が無い（Pro）か、残りが無ければ null
  */
 const formatRemaining = (label: string, remaining: number | null): string | null =>
+  // 残りが無いことは上限の案内で伝えるので、「あと 0 枚」は出さない
   remaining === null || remaining === 0 ? null : `${label} あと ${remaining} 枚`
 
 /**
  * Free の残りの数（今日まだ答えられる復習と、まだ作れるカード）の 1 行（「Free プランの残り：今日の復習 あと N 枚・カード あと N 枚」）を、
- * 折り返してよい区切りごとに分けて返す。つなぐと 1 行の文になる。上限の無い Pro と、残りが無いもの（上限に当たったことは案内で伝える）は出さず、
- * どちらも出さなければ空の配列
+ * 折り返してよい区切りごとに分けて返す。上限の無い Pro と残りが無いものは出さず、どちらも出さなければ空の配列
  */
 export const listVocabularyRemainingSegments = ({ usage }: Pick<GetVocabularySummaryResponse, "usage">): string[] => {
   const parts = [

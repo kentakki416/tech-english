@@ -33,7 +33,7 @@ export type ReaderHighlight = {
 }
 
 /**
- * 形は web の PassageReader と同じ（onPlayBlock に null を渡せることだけが違う）
+ * 本文に出す読み上げの状態と、段落の再生の操作。形は web の PassageReader と同じ（onPlayBlock に null を渡せることだけが違う）
  */
 export type ReaderReadAloud = {
   /**
@@ -75,24 +75,24 @@ type PassageReaderProps = {
    */
   readAloud?: ReaderReadAloud | null
   /**
-   * React 19 なので forwardRef を使わず props で受ける（結果画面の scrollToIndex と読み上げの自動スクロールに使う。viewOffset は BLOCK_SCROLL_VIEW_OFFSET）
+   * 本文の FlatList。React 19 なので forwardRef を使わず props で受ける
    */
   ref?: React.Ref<FlatList<AttemptBlock>>
   /**
-   * 縦の ScrollView の中に置くとき（ログイン画面のデモ）は false にする。入れ子の VirtualizedList の警告を出さないため
+   * 縦の ScrollView の中に置くときは false にする。入れ子の VirtualizedList の警告を出さないため
    */
   scrollEnabled?: boolean
   showAllTranslations?: boolean
   translatedBlocks: Set<number>
   onLookupDictionary: LookupDictionary
   /**
-   * 意味が見つかったときだけ呼ぶ（解答画面が調べた単語として記録する）
+   * 単語の意味が見つかったときだけ呼ぶ
    */
   onLookupWord?: (lookup: WordLookupRecord) => void
   onPeekEnd?: () => void
   onPeekStart?: (blockIndex: number) => void
   /**
-   * 本文を指で動かし始めたとき（読み上げの自動スクロールを止める）。FlatList にそのまま渡す
+   * 本文を指で動かし始めたときに呼ぶ（FlatList の onScrollBeginDrag にそのまま渡す）
    */
   onScrollBeginDrag?: () => void
   onToggleTranslation?: (blockIndex: number) => void
@@ -245,7 +245,7 @@ function SegmentText({ blockIndex, fontSize, isHighlighted, isReading, segment, 
   // can_look_up が無い（古い api）ときも押せる単語にする
   const canLookUp = segment.can_look_up !== false
   // RN の Text は選択範囲を取得できないので、単語ごとの入れ子の <Text onPress> で押させる。
-  // RN の Responder は長押しが成立すると onPress を呼ばないので、長押しではカードは出ない
+  // onLongPress を渡すと、RN の Responder は長押しが成立したときに onPress を呼ばないので、長押しではカードは出ない
   return (
     <Text
       style={[isHighlighted && styles.highlight, isReading && styles.readingWord]}
@@ -392,10 +392,8 @@ const MemoizedBlockRow = memo(BlockRow)
 const extractBlockKey = (_block: AttemptBlock, index: number): string => String(index)
 
 /**
- * 問題の本文を、ブロックごとに FlatList の 1 行にして表示する。セグメントは api が分割したもの（blocks[].segments）をそのまま描画する（分割は api の 1 か所だけ）
- *
- * - 単語を押すと onWordCard で単語のカードを出す。用語集の語句（glossary_entry_id）は「この文での意味」、それ以外は onLookupDictionary で英和辞書を引く
- * - 長押しはブロックの本文を包む Pressable と単語の <Text> の両方で受け、押している間だけ和訳を重ねる。読み上げ中の段落でも重ねる
+ * 問題の本文を、ブロックごとに FlatList の 1 行にして、api が分割したセグメント（blocks[].segments）のまま表示する。
+ * 単語を押すと onWordCard で単語のカード（用語集の語句は「この文での意味」、それ以外は onLookupDictionary で引いた英和辞書の意味）を出し、長押ししている間は和訳を重ねる
  */
 export function PassageReader({
   blocks,
@@ -459,7 +457,7 @@ export function PassageReader({
 
   /**
    * 失敗した scrollToIndex をやり直す。描画済みのブロックの平均の高さから見積もった位置まで先にスクロールして描画させ、
-   * 100ms 後にもう一度 scrollToIndex する。やり直すのは MAX_SCROLL_TO_INDEX_RETRIES 回まで
+   * SCROLL_TO_INDEX_RETRY_DELAY_MS 後にもう一度 scrollToIndex する。やり直すのは MAX_SCROLL_TO_INDEX_RETRIES 回まで
    */
   const retryScrollToIndex = useCallback((info: { averageItemLength: number, index: number }) => {
     const retryAttempt = retryAttemptRef.current + 1

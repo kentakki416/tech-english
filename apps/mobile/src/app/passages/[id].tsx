@@ -22,9 +22,6 @@ import { passageApi } from "@/features/passage/passage.api"
 import { findStartAttemptLimitDetail } from "@/features/plan/daily-limit-guidance"
 import { formatSeconds } from "@/libs/format"
 
-/**
- * 「閉じる」の文字の行の高さ
- */
 const CLOSE_LINE_HEIGHT = 22
 
 type ResumeSummary = {
@@ -56,10 +53,8 @@ const buildResumeSummary = async (passage: GetPassageResponse): Promise<ResumeSu
 }
 
 /**
- * 問題の開始確認の画面。出典・題名・難易度・英単語数・制限時間・設問の数と、注意書きか挑戦中の再開の案内を表示し、本文はまだ見せない。
- * 「開始する」「再開する」で挑戦を始めて解答画面に置き換え、「閉じる」で閉じる。
- * 公開を終了した問題（can_start が false。API は自分の挑戦中があるときだけ返す）は「再開する」だけを出し、開始のボタンは出さない。
- * Free の 1 日の上限に開いた時点で当たっているか、「開始する」で当たったら、注意書きとボタンの代わりに上限の案内を出す
+ * 問題の開始確認の画面。出典・題名・難易度・英単語数・制限時間・設問の数と、注意書きか挑戦中の再開の案内を出し（本文はまだ見せない）、「開始する」「再開する」で挑戦を始めて解答画面に置き換える。
+ * 公開を終了した問題（can_start が false）は「再開する」だけを出し、Free の 1 日の上限に当たっているときは注意書きとボタンの代わりに上限の案内を出す
  */
 export default function PassageStartScreen() {
   const router = useRouter()
@@ -105,9 +100,7 @@ export default function PassageStartScreen() {
    */
   const closePassageStart = () => {
     if (router.canGoBack()) router.back()
-    /**
-     * 通知などから直接開いて戻り先が無いときは読解のタブへ
-     */
+    // 通知などから直接開くと戻り先が無い
     else router.replace("/passages")
   }
 

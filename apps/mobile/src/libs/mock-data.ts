@@ -1,9 +1,4 @@
-/**
- * web のモックと同じ内容
- *
- * API を呼ばずに画面を表現するためのハードコード値。本実装では `@repo/api-schema` の
- * レスポンス型に置き換わる。本文の英文はモック用に書いたもので、実在の文書の引用ではない。
- */
+// API を呼ばずにモックの画面を描くための固定値。web のモックと同じ値にする。本文の英文はモック用に書いたもので、実在の文書の引用ではない
 
 export type MockBlockType = "code" | "heading" | "list_item" | "paragraph" | "quote"
 
@@ -30,7 +25,7 @@ export type MockQuestion = {
   id: number
   choices: string[]
   /**
-   * vocabulary は null（選択肢を訳さない）
+   * type が vocabulary の設問は null（選択肢を訳さない）
    */
   choicesJa: string[] | null
   correctChoiceIndex: number

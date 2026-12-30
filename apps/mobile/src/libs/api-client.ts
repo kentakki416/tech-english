@@ -8,10 +8,8 @@ import { clearStoredTokens, getStoredTokens, saveTokens } from "@/features/auth/
 import { useAuthStore } from "@/features/auth/auth.store"
 
 /**
- * refresh の応答を待つ上限。応答の無い通信があると refreshPromise が決着せず、それ以降に 401 になったリクエストが
- * すべて待ち続けるため。モバイルの回線は遅いことがあるので、web（server 間の通信で 5 秒）より長くし、ほかの API と
- * 同じ 15 秒にする（打ち切った後に api が更新を終えていても、api は旧 refresh token を短い猶予の間だけ受け付けるので、
- * 次の refresh で同じ新しい token を受け取れる）
+ * refresh の応答を待つ上限。応答の無い通信があると refreshPromise が決着せず、それ以降に 401 になったリクエストがすべて待ち続けるため。
+ * 打ち切った後に api が更新を終えていても、api は古い refresh token を短い間だけ受け付けるので、次の refresh で同じ新しい token を受け取れる
  */
 const REFRESH_TIMEOUT_MS = 15_000
 
@@ -27,10 +25,7 @@ const REQUEST_TIMEOUT_MS = 15_000
 type RetryableRequestConfig = InternalAxiosRequestConfig & { isRetry?: boolean }
 
 /**
- * api を呼ぶ HTTP クライアント
- *
- * - 保存済みの access token を Bearer で付ける
- * - 401 なら refresh token でトークンを更新し、同じリクエストを 1 回だけ再送する
+ * api を呼ぶ HTTP クライアント。保存済みの access token を Bearer で付け、401 なら refresh token でトークンを更新して同じリクエストを 1 回だけ再送する
  */
 export const apiClient = createAxiosInstance({ baseURL: env.EXPO_PUBLIC_API_URL, timeout: REQUEST_TIMEOUT_MS })
 
@@ -92,9 +87,6 @@ const tryRefresh = async (): Promise<boolean> => {
  * 強制ログアウトする。保存したトークンとメモリに持つ挑戦（attempt.store）を消して、未ログインにする（ログイン画面に戻る）。リマインダーの予約は残す
  */
 const expireSession = async (): Promise<void> => {
-  // ユーザーが押すログアウト（`src/features/auth/auth.session.ts` の `signOut`）とは別の経路にしている。
-  // 強制ログアウトでは通知の予約を取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
-  // リマインダーの設定の store は、ログイン状態の変化を見て useStudyReminderSync が空にする
   await clearStoredTokens()
   useAttemptStore.getState().clearStoreAttempts()
   useAuthStore.getState().setStatus("signedOut")

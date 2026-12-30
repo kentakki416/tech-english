@@ -50,9 +50,8 @@ const requestPermission = async (): Promise<NotificationPermission | null> => {
 }
 
 /**
- * 学習のリマインダーの区画に、オン・オフのスイッチと、オンのときは曜日と時刻を表示する。通知が許可されていなければ案内を出す。
- * 変更はその場で保存して予約を作り直す（保存ボタンは置かない）。
- * 値はログイン直後・前面復帰の同期（useStudyReminderSync）で取得済みの store から読み、取得前はスイッチを押せない
+ * 学習のリマインダーの区画に、オン・オフのスイッチと、オンのときは曜日と時刻を表示し、変更はその場で保存して予約を作り直す（保存ボタンは置かない）。
+ * 通知が許可されていなければ案内を出し、設定を store に取得する前はスイッチを押せない
  */
 export function ReminderSection() {
   const setting = useStudyReminderStore((state) => state.setting)
@@ -68,9 +67,8 @@ export function ReminderSection() {
   )
 
   /**
-   * オンにするときは表示を先に切り替え、許可を求めてから保存する。拒否されてもオンのまま保存する（案内が出る）。
-   * 許可を待つ間は編集中として扱い（前面復帰の同期で表示を戻さない）、保存する値は待った後の最新の画面の値から作る。
-   * オフは許可を求めずに保存する
+   * リマインダーのオン・オフを切り替えて保存する。オンにするときは表示を先に切り替え、通知の許可を求めてから、待った後の最新の画面の値で保存する
+   * （拒否されてもオンのまま保存し、案内が出る）。オフは許可を求めずに保存する
    */
   const changeEnabled = async (isEnabled: boolean) => {
     const currentSetting = useStudyReminderStore.getState().setting
@@ -81,6 +79,7 @@ export function ReminderSection() {
     }
     useStudyReminderStore.getState().editSetting({ ...currentSetting, is_enabled: true })
     setIsRequestingPermission(true)
+    // 許可を待つ間は編集中として扱い、前面復帰の同期で表示を戻さない
     await runWhileAwaitingPermission(requestPermission)
     setIsRequestingPermission(false)
     // 待っている間にログアウトした（画面の値が空になった）なら保存しない

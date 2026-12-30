@@ -18,8 +18,7 @@ type LoadState = "error" | "loading" | "ready"
 type HistorySection = { data: LearningRecordAttemptResponse[], date: string }
 
 /**
- * 上部バーの左（「‹ マイページ」）と右の余白の幅。画面名を中央に置くため左右で揃える。
- * モックの 80 では矢印と 5 文字が収まらず 2 行に折り返すので広げている
+ * 上部バーの左（「‹ マイページ」）と右の余白の幅。画面名を中央に置くため左右で揃え、左の矢印と 5 文字が 1 行に収まる幅にする
  */
 const HEADER_SIDE_WIDTH = 100
 
@@ -86,7 +85,6 @@ export default function HistoryScreen() {
     setIsLoadingMore(true)
     try {
       const page = await learningRecordApi.getAttempts({ cursor: nextCursor })
-      // 同じ挑戦を 2 回出さない（念のため id で重複を除く）
       setAttempts(current => {
         const loadedAttemptIds = new Set(current.map(attempt => attempt.id))
         return [...current, ...page.attempts.filter(attempt => !loadedAttemptIds.has(attempt.id))]

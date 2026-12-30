@@ -27,7 +27,7 @@ const convertLocalDateToDateString = (value: Date): string =>
 
 /**
  * 目標日の入力欄を表示する。押すと日付の選択を出し（iOS はモーダルの中のカレンダー、Android は標準のダイアログ）、選んだ日付で onChange を呼ぶ。
- * 目標日は空欄にできるので、日付が入っているときは横に「日付を消す」を置く。value は `YYYY-MM-DD`（空欄は ""）
+ * 日付が入っているときは横に「日付を消す」を置く。value は `YYYY-MM-DD`（空欄は ""）
  */
 export function TargetDateField({ value, onChange }: { value: string, onChange: (value: string) => void }) {
   const [isIosPickerVisible, setIsIosPickerVisible] = useState(false)

@@ -10,9 +10,7 @@ import { passageApi } from "@/features/passage/passage.api"
 import { STUDY_REMINDER_HREF } from "@/features/study-reminder/study-reminder.schedule"
 import { useStudyReminderStore } from "@/features/study-reminder/study-reminder.store"
 
-/**
- * 静的なルートの `passages/random` は動的な `passages/[id]` より優先して照合される（expo-router の仕様）
- */
+// 静的なルートの `passages/random` は動的な `passages/[id]` より優先して照合される（expo-router の仕様）
 
 /**
  * 公開中の問題からランダムに選んだ 1 問の開始確認に置き換える画面。選ぶ間は読み込み中を表示し、公開中の問題が無い・取得に失敗したときは読解のタブへ戻る。

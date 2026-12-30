@@ -3,7 +3,7 @@ import type { GetVocabularySessionResponse, GetVocabularySummaryResponse } from 
 type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
 /**
- * 1 回の最大枚数（API の VOCABULARY_SESSION_SIZE と同じ値。mobile は @repo/domain に依存しないので、表示の目安としてここに置く。web と同じ）
+ * 1 回の最大枚数。api の VOCABULARY_SESSION_SIZE と同じ値（mobile は @repo/domain を import できないので、表示の目安としてここに写す。web と同じ）
  */
 export const VOCABULARY_SESSION_SIZE = 10
 

@@ -39,7 +39,7 @@ Notifications.setNotificationHandler({
 const NAVIGATION_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: "transparent" } }
 
 /**
- * 下から出るモーダルは下の画面が透けないよう塗る（中に AppBackdrop を敷く）
+ * 下から出るモーダルの地の色。下の画面が透けないよう塗る
  */
 const MODAL_CONTENT_STYLE = { backgroundColor: THEME_COLORS.canvas }
 

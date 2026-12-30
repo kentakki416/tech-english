@@ -6,7 +6,7 @@ import { AppState } from "react-native"
 import { requestAudioMode } from "@/libs/audio-mode"
 
 /**
- * 再生中のもの。word は単語の発音、sentence は 1 文
+ * 鳴らす発音の種類。word は単語の発音、sentence は 1 文
  */
 export type PronunciationTarget = "sentence" | "word"
 
@@ -58,9 +58,8 @@ const WORD_FALLBACK_MS = 3000
 const STATUS_UPDATE_INTERVAL_MS = 100
 
 /**
- * 単語帳のカードの発音（単語の発音・1 文）を、expo-audio の player 1 つで鳴らす。再生中のもの・止める関数・鳴らすと止めるを切り替える関数を返す。
- * 押したら音声のモード（消音モードでも鳴らし、ほかのアプリの音楽は小さくする）を待って replace し、読み込めたら区間の始めに合わせて鳴らし、
- * 区間の終わり（単語は mp3 の終わり + 余白）で止める。アプリが前面でなくなったとき・画面を離れるときも止める
+ * 単語帳のカードの発音（単語の発音・1 文）を expo-audio の player 1 つで鳴らし、再生中のもの・止める関数・鳴らすと止めるを切り替える関数を返す。
+ * 区間の始めから鳴らして区間の終わり（単語は mp3 の終わり + 余白）で止め、アプリが前面でなくなったとき・画面を離れるときも止める
  */
 export function usePronunciation(): Pronunciation {
   const player = useAudioPlayer(null, { updateInterval: STATUS_UPDATE_INTERVAL_MS })
@@ -83,9 +82,7 @@ export function usePronunciation(): Pronunciation {
     try {
       player.pause()
     } catch {
-      /**
-       * useAudioPlayer が先に player を解放していたら（画面を離れたとき）pause は投げるので無視する（解放で再生も止まっている）
-       */
+      // useAudioPlayer が先に player を解放していたら（画面を離れたとき）pause は投げるので無視する（解放で再生も止まっている）
     }
   }, [player])
 
@@ -159,9 +156,7 @@ export function usePronunciation(): Pronunciation {
       return
     }
     if (active.phase === "loading" && player.isLoaded) playFromSegmentStart(active)
-    /**
-     * web の expo-audio は play() の時点で player.playing を true にするので、再生位置が区間の始めより進んだかでも確かめる
-     */
+    // web の expo-audio は play() の時点で player.playing を true にするので、再生位置が区間の始めより進んだかでも確かめる
     else if (active.phase === "starting" && player.playing && player.currentTime * 1000 > (active.source.startMs ?? 0)) scheduleStopAtSegmentEnd(active)
   })
 

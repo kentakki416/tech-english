@@ -34,7 +34,7 @@ const readInitialLoadState = (attemptId: number | null): LoadState => {
 
 /**
  * 挑戦の解答画面。挑戦中なら解答（SolvingScreen）を表示し、提出済みなら結果画面に置き換え、期限切れなら期限切れの知らせと読解の一覧へのボタンを出す。
- * 表示できない・読み込めないときはその知らせと、読解の一覧へ・再読み込みのボタンを出す
+ * 表示できない挑戦にはその知らせと読解の一覧へのボタンを、読み込めなかったときはその知らせと再読み込みのボタンを出す
  */
 export default function AttemptScreen() {
   const router = useRouter()

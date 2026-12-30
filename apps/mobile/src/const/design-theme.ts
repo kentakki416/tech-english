@@ -1,8 +1,4 @@
-/**
- * 本番の画面で使うデザイントークン（値は web の `globals.css` の @theme の琥珀のテーマのもの。web は黄緑のテーマで、mobile の作業を始めるときにそろえる）
- *
- * 日本語の UI は OS の標準書体を使い、英文（Literata）とコード（IBM Plex Mono）だけフォントを同梱する。
- */
+// 本番の画面で使うデザイントークン。値は web の `globals.css` の @theme の琥珀のテーマのもの（web は黄緑のテーマで、mobile の作業を始めるときにそろえる）
 
 export const THEME_COLORS = {
   amber: "#f3b24c",
@@ -25,7 +21,7 @@ export const THEME_COLORS = {
   heat3: "#a57a32",
   heat4: "#f3b24c",
   /**
-   * 単語帳の紙のカードの文字（墨色）。web の `--color-ink*` と同じ値
+   * 単語帳の紙のカードの文字（墨色）。inkAmber のほかは web の `--color-ink*` と同じ値
    */
   ink: "#2b261f",
   inkAmber: "#94600f",
@@ -46,14 +42,16 @@ export const THEME_COLORS = {
 } as const
 
 /**
- * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）。
- * 見た目が小さい部品は hitSlop で広げず、Pressable 自体をこの大きさにして見た目は内側の View で描く（hitSlop の範囲は親の View の外では押せないため）。
+ * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）。hitSlop は親の View の外では押せないので、見た目が小さい部品も Pressable をこの大きさにし、見た目は内側の View で描く。
  * 広げた分が後ろに並ぶ要素と重なると、重なった所はその要素の側が押されるので、押せる範囲（重なる要素が親の兄弟なら、その親）に zIndex: 1 を付ける
  */
 export const MIN_TOUCH_SIZE = 44
 
 export const HEAT_COLORS = [THEME_COLORS.heat0, THEME_COLORS.heat1, THEME_COLORS.heat2, THEME_COLORS.heat3, THEME_COLORS.heat4]
 
+/**
+ * 英文（Literata）とコード（IBM Plex Mono）のフォント。日本語の UI は OS の標準書体を使うので、フォントを同梱しない
+ */
 export const THEME_FONTS = {
   code: "IBMPlexMono_400Regular",
   codeMedium: "IBMPlexMono_500Medium",

@@ -99,7 +99,6 @@ const restoreProgress = async (
   return {
     answers,
     elapsedSeconds: Number.isFinite(savedProgress.elapsedSeconds) ? Math.max(0, Math.floor(savedProgress.elapsedSeconds)) : 0,
-    // 聞いた段落は読み上げより前の保存に、和訳を出した設問は設問の和訳より前の保存には無い
     listenedBlockIndexes: [...new Set(savedProgress.listenedBlockIndexes)].filter(index => blockIndexes.readable.has(index)),
     translatedBlockIndexes: [...new Set(savedProgress.translatedBlockIndexes)].filter(index => blockIndexes.translatable.has(index)),
     translatedQuestionIds: [...new Set(savedProgress.translatedQuestionIds)].filter(id => translatableQuestionIds.has(id)),
@@ -108,14 +107,8 @@ const restoreProgress = async (
 }
 
 /**
- * 挑戦中の問題を解く画面の本体。上部バー・本文・設問シート・一時停止・提出の確認を並べ、提出に成功したら結果画面に置き換える。
- *
- * - タイマーはアプリが前面にあり、端末の途中経過を戻し終え、一時停止・期限切れ・提出中でない間だけ進む
- * - 途中経過（回答・経過秒数・和訳を見た段落・調べた単語・読み上げを聞いた段落）は AsyncStorage に保存する。
- *   回答・アシストが変わったとき、経過秒数が 5 秒進むごと、アプリが前面でなくなったとき、画面を離れるときに書き、期限切れになったら消す
- * - 読み上げのミニプレーヤーは閉じた設問シートの上に浮かべる（設問シートを開いている間は出さない）。
- *   上部バーの一時停止・期限切れ・提出で読み上げも止める
- * - 読み上げの Pro だけの使い方（速度の変更・段落ごとの再生・単語の追従）は、今のプランで使えるときだけ出す
+ * 挑戦中の問題を解く画面。上部バー・本文・読み上げ・設問シート・提出の確認を並べ、途中経過を端末に保存しながら解かせ、提出に成功したら結果画面に置き換える。
+ * 期限が切れたら期限切れの案内だけを出す
  */
 export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   const router = useRouter()
@@ -125,13 +118,12 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   const { closeWordCard, showWordCard, wordCard } = useWordCard()
   const { questions } = attempt
 
-  // 和訳のあるブロック（code 以外）。全文訳で「見た段落」に足す対象
   const translatableBlockIndexes = useMemo(
     () => new Set(attempt.blocks.flatMap((block, index) => (block.type !== "code" && block.translation_ja !== null ? [index] : []))),
     [attempt.blocks],
   )
 
-  // 読み上げるブロック（code 以外）。聞いた段落として戻してよい対象
+  // 読み上げるブロック（code は読み上げない）
   const readableBlockIndexes = useMemo(
     () => new Set(attempt.blocks.flatMap((block, index) => (block.type !== "code" ? [index] : []))),
     [attempt.blocks],
@@ -139,7 +131,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
 
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [currentIndex, setCurrentIndex] = useState(0)
-  // 端末に保存していた経過秒数（タイマーの初期値）
+  // 端末に保存していた経過秒数
   const [savedSeconds, setSavedSeconds] = useState(0)
   // 端末の途中経過を戻し終えたか。それまではタイマーを動かさず、保存もしない（保存を 0 で上書きしないため）
   const [isHydrated, setIsHydrated] = useState(false)
@@ -210,7 +202,6 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
         setViewedTranslationBlocks(new Set(restoredProgress.translatedBlockIndexes))
         setViewedTranslationQuestions(new Set(restoredProgress.translatedQuestionIds))
         setWordLookups(restoredProgress.wordLookups)
-        // 再開したときは最初の未回答の設問から
         setCurrentIndex(Math.max(0, attempt.questions.findIndex(question => restoredProgress.answers[question.id] === undefined)))
       }
       setIsHydrated(true)
@@ -242,18 +233,17 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     void writeAttemptProgress(attempt.id, progressRef.current)
   }, [attempt.id])
 
-  // 回答・和訳を見た段落と設問・調べた単語・聞いた段落が変わったとき
   useEffect(() => {
     if (isHydrated) saveProgress()
   }, [answers, isHydrated, listenedBlocks, saveProgress, viewedTranslationBlocks, viewedTranslationQuestions, wordLookups])
 
-  // 経過秒数が 5 秒進むごと（アプリがタスクキルされても 5 秒以内のずれで戻せるように）
+  // 経過秒数が 5 秒進むごとにも書く（アプリがタスクキルされても、5 秒以内のずれで戻せるように）
   const saveTick = Math.floor(elapsedSeconds / SAVE_INTERVAL_SECONDS)
   useEffect(() => {
     if (isHydrated) saveProgress()
   }, [isHydrated, saveProgress, saveTick])
 
-  // アプリが前面でなくなったとき（ホームに戻る・画面をロック）と、画面を離れるとき
+  // アプリが前面でなくなったとき（ホームに戻る・画面をロック）と、画面を離れるときにも書く
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "background" || state === "inactive") saveProgress()
@@ -295,7 +285,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   }, [attempt.expires_at, attempt.server_now, stopReadAloud])
 
   /**
-   * 挑戦を中断し、スタックにあるタブまで戻して読解の一覧のタブを開く。挑戦は残り、24 時間以内なら再開できる（途中経過は画面を離れるときに保存する）
+   * 挑戦を中断し、スタックにあるタブまで戻して読解の一覧のタブを開く。挑戦は残るので、24 時間以内なら再開できる
    */
   const interrupt = useCallback(() => router.dismissTo("/passages"), [router])
 
@@ -465,7 +455,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
       isSubmittedRef.current = true
       setStoreAttempt(attemptResult)
       setIsConfirmOpen(false)
-      // 途中経過は結果画面が消す（提出に失敗しても回答が残るように）
+      // 途中経過は結果画面が消す
       router.replace(`/attempts/${attempt.id}/result`)
     } catch (error) {
       setIsSubmitting(false)
@@ -546,8 +536,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
         />
 
         {/**
-          * 読み上げのミニプレーヤー。閉じた設問シートの上に浮かべ、設問シートを開いている間は出さない。
-          * 単語のカード（zIndex 35）と一時停止の表示（40）より下に重ねる（一時停止中は押せない）
+          * 読み上げのミニプレーヤー。単語のカード（zIndex 35）と一時停止の表示（40）より下に重ね、一時停止中は押せないようにする
           */}
         {!isSheetOpen && (
           <View style={[styles.readAloudWrapper, { bottom: closedSheetHeight + READ_ALOUD_BAR_GAP }]}>
@@ -586,7 +575,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
         />
 
         {/**
-          * 本文・設問シート・単語のカードを覆い隠し（透かさない）、上部バーは隠さない（再開のボタンがあるため）
+          * 本文・設問シート・単語のカードは覆い、再開のボタンがある上部バーは覆わない
           */}
         {isPaused && <PauseOverlay onResume={() => setIsPaused(false)} />}
       </View>

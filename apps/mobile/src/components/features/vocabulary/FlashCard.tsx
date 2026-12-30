@@ -85,13 +85,8 @@ const buildMeaningLabel = (card: VocabularyCard, isAllMeaningsShown: boolean): s
   ].filter((item): item is string => item !== null).join("。")
 
 /**
- * 単語帳のカード 1 枚と、答えるボタンを表示する。
- *
- * タップでめくり（横に回って真横で面を差し替える）、めくった後はボタンか左右のスワイプ（右が覚えた、左がまだ）で答える。
- * 答えると軽く振動し、カードが横に飛んでから onAnswer を呼ぶ。視差効果を減らす設定では動きを省いて切り替えだけにする。
- * 2 枚目からは、出たときに読み上げのフォーカスをカードへ移し、何枚目かを読み上げる。
- *
- * 発音（pronunciation）は 1 回分の画面で 1 つだけ持つものを受け取り、めくる・答えると止める。読み上げでは、発音はカスタムアクション「発音を聞く」「この文を聞く」で鳴らす
+ * 単語帳のカード 1 枚と、答えるボタンを表示する。タップでめくり、めくった後はボタンか左右のスワイプ（右が覚えた、左がまだ）で答えると、
+ * カードを横に飛ばしてから onAnswer を呼ぶ
  */
 export function FlashCard({
   card,
@@ -198,8 +193,8 @@ export function FlashCard({
   }
 
   /**
-   * カードをめくる・表に戻す。発音を止めて onFlip を呼び、真横（進み具合 0.5）まで回し切ってから面を差し替え、反対側から戻す。
-   * 途中でもう一度めくったら、前の動きの差し替えは取り消す。飛んでいく間は何もしない
+   * カードをめくる・表に戻す。発音を止めて onFlip を呼び、真横（進み具合 0.5）まで回し切ってから面を差し替えて反対側から戻す
+   * （視差効果を減らす設定では回さずに差し替える）。途中でもう一度めくったら前の動きの差し替えは取り消し、飛んでいく間は何もしない
    */
   const flip = () => {
     if (isLeaving) return
@@ -252,7 +247,7 @@ export function FlashCard({
     Animated.timing(riseProgress, { duration: RISE_DURATION_MS, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: USE_NATIVE_DRIVER }).start()
   }, [isReducedMotion, riseProgress])
 
-  // react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
+  // 2 枚目からは、出たカードへ読み上げのフォーカスを移す。react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (isFirst || Platform.OS === "web") return
     const timer = setTimeout(() => {

@@ -22,11 +22,7 @@ const STARS: { opacity: number, radius: number, x: number, y: number }[] = [
 const DOT_GRID_SIZE = 24
 
 /**
- * ページの背景（夜の部屋に読書灯がともっている）。web の `globals.css` の `.app-backdrop` と同じ構成
- *
- * 下から順に、上ほど明るい下地・周辺減光・夜の色（右下に青、左下に紫）・読書灯（上の中央から琥珀の光）・
- * ドットの方眼（下ほど消す）・星を重ねる。画面に固定して、スクロールしても動かない。
- * 操作は受けない（pointerEvents="none"）
+ * 画面の後ろに敷く背景（夜の部屋に読書灯がともっている）を、画面の大きさで描く。web の `globals.css` の `.app-backdrop` と同じ構成
  */
 export function AppBackdrop() {
   const { height, width } = useWindowDimensions()

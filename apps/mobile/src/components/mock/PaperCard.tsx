@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   /**
-   * 発音のボタン（36）と同じ幅。語句を中央に保つ
+   * 発音のボタン（36）と同じ幅
    */
   surfaceSpacer: {
     width: 36,

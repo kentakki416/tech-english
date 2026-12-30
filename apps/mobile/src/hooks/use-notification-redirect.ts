@@ -8,12 +8,10 @@ import { convertNotificationUrlToHref } from "@/features/study-reminder/study-re
 import { useStudyReminderStore } from "@/features/study-reminder/study-reminder.store"
 
 /**
- * リマインダーの通知をタップしたら、ランダムに 1 問の開始確認を開く。
- * 遷移先は store の pendingHref に入れ、ログイン済みになった時点で遷移する（遷移したら空にするので 1 回だけ開く）。
- * ログインが切れていれば Stack.Protected がログイン画面を出し、ログイン後にここで遷移する
+ * リマインダーの通知をタップしたら、ランダムに 1 問の開始確認を開く。遷移先は store の pendingHref に入れ、ログイン済みになったときに 1 回だけ遷移する
  */
 export function useNotificationRedirect() {
-  // secure-store の読み込み中（loading）は遷移しない（確認が終わってから判断する）
+  // secure-store の読み込み中（loading）は遷移しない
   const isSignedIn = useAuthStore((state) => state.status === "signedIn")
   const pendingHref = useStudyReminderStore((state) => state.pendingHref)
   const setPendingHref = useStudyReminderStore((state) => state.setPendingHref)
@@ -43,6 +41,7 @@ export function useNotificationRedirect() {
     return () => subscription.remove()
   }, [setPendingHref])
 
+  // ログインが切れていればログイン画面が出ているので、ログインしてから遷移する
   useEffect(() => {
     if (!isSignedIn || !pendingHref) return
     setPendingHref(null)

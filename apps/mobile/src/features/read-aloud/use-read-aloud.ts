@@ -82,7 +82,7 @@ type PlaybackUpdate = (current: ReadAloudPlayback | null) => ReadAloudPlayback |
 
 type ControllerEvents = {
   /**
-   * 音声の読み込みの失敗。再生は止めてから呼ぶ（呼び出し側は時刻表を捨てて、次の再生ボタンでマニフェストを取り直す）
+   * 音声の読み込みの失敗。再生を止めてから呼ぶ
    */
   onError: () => void
   onListened: (blockIndex: number) => void
@@ -96,9 +96,6 @@ type ReadAloudController = ReturnType<typeof createReadAloudController>
  */
 const LISTENED_THRESHOLD_MS = 1000
 
-/**
- * playbackStatusUpdate の間隔
- */
 const STATUS_UPDATE_INTERVAL_MS = 100
 
 /**
@@ -153,8 +150,7 @@ const fetchAudio = async (attemptId: number, blocks: AttemptBlock[]): Promise<Fe
 
 /**
  * expo-audio の player 1 つで読み上げの時刻表を再生する操作（開始・一時停止・再開・停止・速度の変更・再生の状態の反映）を作る。
- * パートごとに player を replace し、playbackStatusUpdate（100ms ごと）で読み上げ中の単語を追い、React の state は events.onPlaybackChange で変える。
- * 次のパートの先読みはしない（段落の間に短い間が空くのは許容する）
+ * パートごとに player を replace して最初から鳴らし（次のパートは先読みしないので、段落の間に短い間が空く）、再生の状態と読み上げ中の単語は events で知らせる
  */
 const createReadAloudController = (player: AudioPlayer, events: ControllerEvents) => {
   let timeline: ReadAloudTimeline | null = null
@@ -173,10 +169,9 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   let loadedPartDurationMs: number | null = null
   let previousPartDurationMs: number | null = null
   let replacedAt = 0
-  // 外から止めた（一時停止の操作・上部バーの一時停止・アプリが前面でなくなった・上に画面を積んだ。pause()）。
-  // 立っている間にパートの終わり（didJustFinish）が届いたら、次のパートを replace するだけで play() しない（止める直前にパートが終わっていると、
-  // 止めた後に終わりの更新が届いて次のパートが勝手に鳴るため）。再開（toggle）と、自分の操作で始めたとき（start）と、
-  // OS が再生を戻したとき（isResumedByOs）に下ろす
+  // 外から止めた（pause()）印。立っている間にパートの終わり（didJustFinish）が届いたら、次のパートを replace するだけで play() しない
+  // （止める直前にパートが終わっていると、止めた後に終わりの更新が届いて次のパートが勝手に鳴るため）。
+  // 再開（toggle）・始めたとき（start）・OS が再生を戻したとき（isResumedByOs）に下ろす
   let isPauseRequested = false
   // 外から止めた時刻と位置（パートを replace したときはその時刻と 0）。OS が再生を戻したかを、その後に届いた更新と比べて見分ける
   let pausedAt = 0
@@ -186,7 +181,7 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   // このパートの didJustFinish を処理したか（web・Android は終わりの更新が 2 回届くことがある）
   let hasFinishedPart = false
   let loadTimer: ReturnType<typeof setTimeout> | null = null
-  // 「聞いた段落」として通知したブロック。親も重複を除くので、二重に通知しても害は無い
+  // 「聞いた段落」として通知したブロック
   const listenedBlocks = new Set<number>()
 
   /**
@@ -283,16 +278,15 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   /**
-   * replace の後に届いた更新が、今のパートのものか。status.duration が今のパートの長さと合うものだけを今のパートのものとし、
-   * 長さがまだ分からない（0・NaN）更新と前のパートの長さの更新は捨てる。前のパートと長さで区別できないときは、再生位置が 1 秒未満のものだけにする
-   * （1 秒未満の短いパートどうしを切り替えた直後に限り、前のパートの終わりの更新を取り違えることがある。そのときは次のパートへ早く進む）。
-   * replace から 2 秒たっても合わなければ、長さを問わず今のパートのものとする
+   * replace の後に届いた更新が今のパートのものかを判定する。status.duration が今のパートの長さと合うものを今のパートのものとし（長さがまだ分からない 0・NaN は除く）、
+   * 前のパートと長さで区別できないときは再生位置が STALE_STATUS_MIN_MS 未満のものに限る。replace から STALE_STATUS_MAX_DELAY_MS たっても合わなければ、長さを問わず今のパートのものとする
    */
   const isCurrentPartStatus = (status: AudioStatus, partDurationMs: number): boolean => {
     if (Date.now() - replacedAt >= STALE_STATUS_MAX_DELAY_MS) return true
     const durationMs = status.duration * 1000
     if (!Number.isFinite(durationMs) || durationMs <= 0) return false
     if (Math.abs(durationMs - partDurationMs) > PART_DURATION_TOLERANCE_MS) return false
+    // STALE_STATUS_MIN_MS より短いパートどうしを切り替えた直後に限り、前のパートの終わりの更新を取り違えることがある（そのときは次のパートへ早く進む）
     const isAmbiguous = previousPartDurationMs !== null && Math.abs(previousPartDurationMs - partDurationMs) <= PART_DURATION_TOLERANCE_MS
     return !isAmbiguous || status.currentTime * 1000 < STALE_STATUS_MIN_MS
   }
@@ -310,12 +304,12 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   /**
-   * 外から止めた後に、自分の操作を通らずに再生が戻ったか（電話・Siri などの割り込みの終わりや、アプリが前面に戻ったときに、expo-audio の
-   * ネイティブが止める前に鳴っていた player を play し直す）。止めた・パートを替えた直後に届く古い更新（playing: true のまま）と
-   * 取り違えないよう、2 秒以上たってから、止めた位置より進んだ playing の更新だけを見る
+   * 外から止めた後に、自分の操作を通らずに再生が戻ったかを判定する（電話・Siri などの割り込みの終わりや、アプリが前面に戻ったときに、expo-audio の
+   * ネイティブが止める前に鳴っていた player を play し直す）。止めてから STALE_STATUS_MAX_DELAY_MS たった後の、止めた位置より進んだ playing の更新だけを見る
    */
   const isResumedByOs = (status: AudioStatus): boolean =>
     status.playing
+    // 止めた・パートを替えた直後に届く古い更新（playing: true のまま）と取り違えないよう、時間をおく
     && Date.now() - pausedAt >= STALE_STATUS_MAX_DELAY_MS
     && status.currentTime * 1000 > pausedPositionMs + RESUMED_POSITION_MARGIN_MS
 
@@ -404,9 +398,7 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
       try {
         player.pause()
       } catch {
-        /**
-         * useAudioPlayer が先に player を解放していたら何もしない（解放で再生も止まる）
-         */
+        // useAudioPlayer が先に player を解放していたら何もしない（解放で再生も止まる）
       }
     },
     // 今の再生位置（ブロック・パート・全文か段落か）を返す。待機中は null
@@ -422,8 +414,7 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
       timeline = input.timeline
       rate = input.rate
       isPauseRequested = false
-      // 消音モードでも鳴らし、ほかのアプリの音楽は止める。再生を始めるたびに頼む（画面を開いただけではほかのアプリの音を止めない。
-      // 単語帳のめくる音・発音でモードが変わっていても戻す。同じモードなら何もしない）。失敗しても再生は続ける。
+      // 画面を開いただけではほかのアプリの音を止めないよう、再生を始めるたびに頼む（単語帳のめくる音・発音で変わったモードも戻す）。
       // 設定は待たない（replace したパートの mp3 を読み込む間に終わる。待つとパートの開始と状態の更新の順が変わる）
       void requestAudioMode("readAloud")
       startPart(input.blockIndex, 0, input.mode, { shouldPlay: true })
@@ -440,16 +431,16 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
       // 画面を離れている間に届いたパートの終わりは捨てるので、終わったまま戻ってきたら次のパートから鳴らす
       // （そのまま play すると終わった位置から動かず、再生中の表示のまま止まる）
       const partDurationMs = findBlock(cursor.blockIndex)?.parts[cursor.partIndex]?.durationMs ?? 0
-      // 一時停止の間に、解答画面の選択肢の効果音で音声のモードが変わっていることがある。続きから鳴らすときはモードを戻してから play する
-      // （戻る前に鳴らすと、消音モードでは鳴らない）。次のパートから鳴らすときは、パートの mp3 を読み込む間に設定が終わるので待たない
       if (hasPlayedPart && !hasFinishedPart && isPlayerAtPartEnd(partDurationMs)) {
         hasFinishedPart = true
+        // 次のパートの mp3 を読み込む間に設定が終わるので待たない
         void requestAudioMode("readAloud")
         startNextPart(cursor)
         return
       }
       isStarting = true
       updateIsPlaying(true)
+      // 一時停止の間に、解答画面の選択肢の効果音で音声のモードが変わっていることがある。戻る前に鳴らすと消音モードでは鳴らないので、戻してから play する
       void requestAudioMode("readAloud").then(() => {
         if (isPauseRequested || !cursor) return
         player.play()
@@ -501,7 +492,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, onBlockListened
   const onBlockListenedRef = useRef(onBlockListened)
   // 初めて再生するときに作る
   const controllerRef = useRef<ReadAloudController | null>(null)
-  // 画面が見えているか（上に別の画面を積んでいる間は false）。その間の再生の状態の更新は捨てる
+  // 画面が見えているか（上に別の画面を積んでいる間は false）
   const isFocusedRef = useRef(isFocused)
 
   useEffect(() => {
@@ -516,8 +507,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, onBlockListened
     setAvailability(nextAvailability)
   }, [])
 
-  // 画面を開いた後に取得する（挑戦の取得のレスポンスを重くしない。押す前に「準備中」を出すため、押したときではなく開いたときに取る）。
-  // 画面を離れた後に届いた結果は捨てる
+  // 挑戦の取得のレスポンスを重くしないよう、画面を開いた後に取る。押す前に「準備中」を出すため、押したときではなく開いたときに取る
   useEffect(() => {
     let isActive = true
     /**
@@ -580,9 +570,8 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, onBlockListened
     return controllerRef.current
   }, [markPlaybackFailed, player])
 
-  // 画面を離れている（上に画面を積んでいる）間の更新は捨てる（その間は一時停止している。積んだ画面の player のパートの終わりの通知を
-  // 受けても、一時停止中なのに次のパートに差し替えないため。捨てたこの player の終わりは、戻って再開したときに toggle が拾う）
   useEventListener(player, "playbackStatusUpdate", (status) => {
+    // 上に画面を積んでいる間（一時停止している）の更新は捨てる。積んだ画面の player のパートの終わりの通知を受けても、次のパートに差し替えないため
     if (!isFocusedRef.current) return
     controllerRef.current?.applyPlaybackStatus(status)
   })
@@ -642,7 +631,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, onBlockListened
   }, [])
 
   /**
-   * 押すたびに読み上げの速度を 0.75 → 1 → 1.25 → 0.75 と変えて端末に保存し、再生中なら速度も変える（再生は止めない）。
+   * 読み上げの速度を次の速度（最後の次は最初）に変えて端末に保存し、再生中なら鳴っている音声にもすぐ効かせる（再生は止めない）。
    * 速度を変えられないときは何もしない
    */
   const cycleRate = useCallback(() => {
@@ -663,7 +652,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, onBlockListened
     return () => subscription.remove()
   }, [])
 
-  // 上に画面を積んで見えなくなったとき（結果画面の「もう一度解く」「次の問題を解く」は push なので、結果画面が残って鳴り続けるため）。
+  // 上に画面を積んで見えなくなったら一時停止する（push で積むと、この画面が残って鳴り続けるため）。
   // アンマウントでは呼ばない（解放した player を触らないよう、下の dispose に任せる）
   useEffect(() => {
     isFocusedRef.current = isFocused

@@ -110,7 +110,7 @@ export function useReadAloudMock({
   }, [])
 
   /**
-   * 読み上げを一時停止する
+   * 読み上げを一時停止する。読んでいる段落と単語の位置は残す
    */
   const pause = useCallback(() => setState(current => ({ ...current, isPlaying: false })), [])
   /**

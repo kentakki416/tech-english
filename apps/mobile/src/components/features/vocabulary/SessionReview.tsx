@@ -54,11 +54,8 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 }
 
 /**
- * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、今日の残りの枚数、保存できなかったカードの数、まだの単語の一覧を表示する。
- * 「もう一度送る」で onRetrySave、「次の N 枚へ」で onNextSession を呼び、「単語帳のトップへ」で前の画面に戻る。
- * 答えの保存が終わるたびに api の summary で今日の残りを数え直し、残りの文と次の行き先はその数で出す（数え直せなければ todayRemainingCount）。
- * 今日の残りが 0 枚で保存と数え直しも終わっていれば、「次の N 枚へ」の代わりにマイページのタブへ戻るボタンを出す。保存中・数え直し中は次へ進めない。
- * 出たときに読み上げのフォーカスを見出しへ移し、保存できなかったカードが増えたら iOS でも読み上げる（Android は accessibilityLiveRegion）
+ * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、今日の残りの枚数、保存できなかったカードの数、まだの単語の一覧と、次の行き先のボタンを表示する。
+ * 今日の残りは答えの保存が終わるたびに api の summary で数え直し、数え直せなければ todayRemainingCount で出す
  */
 export function SessionReview({
   answers,
@@ -113,11 +110,12 @@ export function SessionReview({
   const latestTodayRemainingCount = checkedTodayRemainingCount ?? todayRemainingCount
   const isRemainingPending = isSaving || isCheckingRemaining
 
-  // react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
+  // 出たときに読み上げのフォーカスを見出しへ移す。react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (Platform.OS !== "web" && titleRef.current) AccessibilityInfo.sendAccessibilityEvent(titleRef.current, "focus")
   }, [])
 
+  // Android は失敗の区画の accessibilityLiveRegion が読み上げるので、iOS だけ読み上げる
   useEffect(() => {
     if (failedCount > 0 && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(`保存できなかったカードが ${failedCount} 枚あります。`)
   }, [failedCount])

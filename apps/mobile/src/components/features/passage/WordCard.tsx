@@ -49,7 +49,7 @@ export function useWordCard(): {
   }, [])
 
   /**
-   * カードを閉じる
+   * 単語のカードを閉じ、出していた中身を捨てる
    */
   const closeWordCard = useCallback(() => setWordCard(null), [])
 

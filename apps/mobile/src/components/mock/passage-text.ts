@@ -1,8 +1,7 @@
 import type { MockGlossaryEntry } from "@/libs/mock-data"
 
 /**
- * 本実装では api が分割して返す。
- * モックでは同じ形をクライアントで作る。
+ * 本文の 1 区切り（単語・空白・記号・インラインコード）。用語集の語句なら glossaryId を持つ。本番は api が分けて返し、モックは同じ形をここで作る
  */
 export type Segment = {
   glossaryId?: number

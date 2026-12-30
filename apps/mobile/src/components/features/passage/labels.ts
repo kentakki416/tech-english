@@ -1,8 +1,6 @@
 import type { AttemptQuestion, PassageListItemResponse } from "@repo/api-schema"
 
-/**
- * 問題の表示ラベル（web の `labels.ts` と同じ）。値の集合は `@repo/api-schema` の型で網羅を検査する
- */
+// 問題の表示ラベル（web の `labels.ts` と同じ）。値の集合は `@repo/api-schema` の型で網羅を検査する
 
 export type PassageDifficulty = PassageListItemResponse["difficulty"]
 

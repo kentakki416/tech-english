@@ -100,8 +100,7 @@ const listGrammarDetailRows = (day: CalendarDay): GrammarDetailRow[] => [
 
 /**
  * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（年表示と月表示のマスの作り方は web と同じ）。
- * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する。
- * 挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
+ * 受け取った年表示の calendar より前の月と、選んだ日の挑戦はここで取得する。挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
  */
 export function StudyCalendar({
   calendar,
@@ -214,7 +213,7 @@ export function StudyCalendar({
   // カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
   const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
 
-  // 選んだ日の挑戦を取得する。マイページが取り直したとき（calendar が変わる）も取り直す（解いて戻ったときの今日の分）
+  // calendar が変わった（取り直した）ときも、解いて戻ったときの今日の分を出すために取り直す
   useEffect(() => {
     if (isKnownNoAttemptDay) return
     const date = selectedDate

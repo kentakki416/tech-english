@@ -13,9 +13,6 @@ import { PAPER_MAX_FONT_SCALE, SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
-/**
- * 「全部の意味」のボタンの高さ
- */
 const ALL_MEANINGS_BUTTON_HEIGHT = 26
 
 /**
@@ -444,7 +441,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   /**
-   * 発音のボタン（36）と同じ幅。語句を中央に保つ
+   * 発音のボタン（36）と同じ幅
    */
   surfaceSpacer: {
     width: 36,

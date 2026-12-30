@@ -25,8 +25,7 @@ let queue: Promise<void> = Promise.resolve()
 let pendingSave: UpdateUserReminderRequest | null = null
 
 /**
- * オンにして通知の許可を待っている間。編集中として扱い、取得・保存の結果で画面の値を戻さない
- * （Android は許可のダイアログで AppState が background → active になり、待っている間に前面復帰の同期が走る）
+ * オンにして通知の許可を待っている間。編集中として扱い、取得・保存の結果で画面の値を戻さない（Android では、許可を待っている間に前面に戻ったときの同期が走る）
  */
 let isAwaitingPermission = false
 
