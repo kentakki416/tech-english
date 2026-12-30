@@ -74,7 +74,7 @@ module.exports = [...baseConfig, ...dbBoundary]
 **検出できるのは `@repo/db` からの直接 import だけ。** repository 層の `interface` が戻り値に Drizzle の型を使った場合、その型は推論で service / jobs へ伝播するが lint では検出できない（実際に `apps/worker` で起きた）。
 
 ```ts
-/** ✗ lint は通るが Drizzle の行の型が jobs へ伝播する */
+// ✗ lint は通るが Drizzle の行の型が jobs へ伝播する
 import { users } from "@repo/db"            // repository/ 配下なので許可される
 
 export interface UserRepository {
