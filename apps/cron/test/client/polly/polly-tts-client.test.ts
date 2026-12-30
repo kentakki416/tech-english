@@ -24,7 +24,7 @@ const MARKS_NDJSON = [
 ].join("\n")
 
 /**
- * Polly の SDK の send の偽物を作る。mp3 の頼みには MP3_BYTES、単語の時刻の頼みには MARKS_NDJSON を、課金文字数 17 で返す。overrides で応答の項目を上書きする
+ * Polly の SDK の send の偽物を作る。mp3 のリクエストには MP3_BYTES、単語の時刻のリクエストには MARKS_NDJSON を、課金文字数 17 で返す。overrides で応答の項目を上書きする
  */
 const createFakeSend = (overrides: { audio?: Partial<SynthesizeSpeechCommandOutput>; marks?: Partial<SynthesizeSpeechCommandOutput> } = {}) =>
   vi.fn(async (command: SynthesizeSpeechCommand): Promise<SynthesizeSpeechCommandOutput> => {

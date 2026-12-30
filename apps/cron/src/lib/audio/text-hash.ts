@@ -15,10 +15,7 @@ export const calculateAudioTextHash = (input: { blocks: PassageBlock[]; voiceId:
   const payload = JSON.stringify({
     blocks: listReadAloudBlocks(input.blocks).map((block) => [block.blockIndex, block.text]),
     version: AUDIO_TEXT_VERSION,
-    /**
-     * voice を含めるのは、声を変えたときに保存キーを変え、CDN の長期キャッシュに古い声が残らないようにするため
-     * （voiceId は buildAudioVoiceId の値。fake は `fake:<voice>` なので、fake と Polly の切り替えでも hash が変わる）
-     */
+    // 声を変えたときに保存キーを変え、CDN の長期キャッシュに古い声が残らないよう、voice を含める
     voiceId: input.voiceId,
   })
   return createHash("sha256").update(payload).digest("hex")

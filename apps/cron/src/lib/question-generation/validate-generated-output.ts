@@ -86,17 +86,7 @@ const checkVocabularyTargetAndEvidence = (
 
 /**
  * LLM の出力が保存できる形かを検査し、合格なら出力を、不合格なら英語の理由を返す。
- *
- * - Zod（`generateQuestionsOutputSchema`）に合う
- * - `isSuitable = false` なら以降を検査せず合格
- * - 設問数が `calculateQuestionCount(wordCount)` と一致する
- * - 各設問の選択肢が、前後の空白を除いて小文字にしても重複しない
- * - 根拠と `vocabularyTarget` の blockIndex が範囲内で、code ブロックでない
- * - 詳細の設問の正解が、本文と同じ単語の並びを MAX_SHARED_WORDS_IN_DETAIL_ANSWER 語より長く含まない
- * - 語義以外の設問の正解が、ほかのどの選択肢よりも CORRECT_CHOICE_LENGTH_MARGIN_PERCENT % 以上長くない
- * - 語義の設問の対象の語句が対象のブロックにあり、根拠が同じブロックを指し、引用が対象の語句を含む（対象のブロックが正しいときだけ見る）
- *
- * 根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にしない
+ * `isSuitable = false` なら Zod の検査の後は見ずに合格にし、根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にしない
  */
 export const validateGeneratedOutput = (
   json: unknown,

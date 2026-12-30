@@ -17,9 +17,8 @@ const SIGNAL_EXIT_CODES = {
 } as const satisfies Partial<Record<NodeJS.Signals, number>>
 
 /**
- * DB client を作って task を 1 回実行し、終わったら DB を切断して、溜めたトレース・ログ・メトリクスを送り切ってから exit する。
- * task か DB の切断に失敗したら exit 1、成功したら exit 0 で終える。
- * SIGTERM・SIGINT を受けたら task の完了は待たずに DB を切断し（実行中のクエリ・トランザクションの完了は待つ）、送り切ってから `128 + シグナル番号` で exit する
+ * task を 1 回実行し、溜めたトレース・ログ・メトリクスを送り切ってから exit する。
+ * シグナルを受けたら task の完了を待たずに、シグナルに対応する終了コードで exit する
  */
 export const runTask = (name: string, task: (context: TaskContext) => Promise<void>): void => {
   const db = createDrizzleClient({
@@ -32,12 +31,10 @@ export const runTask = (name: string, task: (context: TaskContext) => Promise<vo
 
   let disconnecting: Promise<void> | undefined
   /**
-   * DB を切断する。何度呼んでも切断は 1 回だけで、失敗したら error のログを出して終了コードを 1 にする
+   * DB の接続を、実行中のクエリが終わるのを待ってから閉じる。何度呼んでも閉じるのは 1 回だけで、失敗したら error のログを出して終了コードを 1 にする
    */
   const disconnect = async (): Promise<void> => {
-    /**
-     * pg の Pool.end() は 2 回目の呼び出しを reject するので、1 回目の Promise を使い回す
-     */
+    // pg の Pool.end() は 2 回目の呼び出しを reject するので、1 回目の Promise を使い回す
     disconnecting ??= db.$disconnect().catch((err: unknown) => {
       logger.error(
         "db disconnect failed",
@@ -59,6 +56,7 @@ export const runTask = (name: string, task: (context: TaskContext) => Promise<vo
     logger.warn(`${name} interrupted`, { signal })
     await disconnect()
     await shutdownTelemetry()
+    // 中断した task は終わっていないので、0 で終えるとスケジューラが成功と取り違える
     process.exit(SIGNAL_EXIT_CODES[signal])
   }
   process.on("SIGTERM", () => void exitOnSignal("SIGTERM"))
@@ -67,9 +65,7 @@ export const runTask = (name: string, task: (context: TaskContext) => Promise<vo
   task({ db })
     .finally(disconnect)
     .catch((err: unknown) => {
-      /**
-       * 中断で DB を切断したために落ちた場合は、task の失敗ではないので error のログを出さない
-       */
+      // 中断で DB を切断したために落ちた場合は、task の失敗ではないので error のログを出さない
       if (isInterrupted) return
       logger.error(
         `${name} failed`,
@@ -79,14 +75,10 @@ export const runTask = (name: string, task: (context: TaskContext) => Promise<vo
     })
     .then(async () => {
       await shutdownTelemetry()
-      /**
-       * 中断されたときは、exitOnSignal がシグナルに対応する終了コードで exit する
-       */
+      // 中断されたときは、exitOnSignal がシグナルに対応する終了コードで exit する
       if (isInterrupted) return
-      /**
-       * shutdownTelemetry が待つのを打ち切っても、送っている途中の要求がプロセスを残すので、exit で終える。
-       * 引数を渡さず、task か DB の切断に失敗したときに付けた process.exitCode を終了コードにする
-       */
+      // shutdownTelemetry が待つのを打ち切っても、送っている途中の要求がプロセスを残すので、exit で終える。
+      // 引数を渡さず、task か DB の切断に失敗したときに付けた process.exitCode を終了コードにする
       process.exit()
     })
 }

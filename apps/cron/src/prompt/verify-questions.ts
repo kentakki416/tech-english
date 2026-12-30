@@ -38,7 +38,7 @@ The questions follow the passage:
 - For each question, return questionNumber (the number attribute of <question>) and choiceIndex (0 for A, 1 for B, 2 for C, 3 for D).`
 
 /**
- * 正解・解説・根拠は渡さない
+ * 検証のプロンプトに渡す設問。正解・解説・根拠は渡さない
  */
 export type VerifyQuestionsPromptQuestion = {
   /**

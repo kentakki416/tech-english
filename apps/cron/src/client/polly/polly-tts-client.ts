@@ -9,7 +9,7 @@ import { parseSpeechMarks } from "./parse-speech-marks"
 import type { SynthesizeAudioResult, SynthesizeInput, SynthesizeResult, TtsClient } from "./tts-client"
 
 /**
- * PollyTtsClient が使う SDK の部分。テストでは send だけの偽物を渡す
+ * PollyTtsClient が使う SDK の部分
  */
 export type PollySendApi = Pick<PollyClient, "send">
 
@@ -27,9 +27,10 @@ const readAudioStream = async (stream: SynthesizeSpeechCommandOutput["AudioStrea
 }
 
 /**
+ * Amazon Polly の SynthesizeSpeech（Neural）で音声と単語の時刻を作る。
+ *
  * - 音声（mp3）と単語の時刻（Speech Marks の word）は別々のリクエストで、どちらも課金される
- * - SampleRate は指定しない（Neural の mp3 の既定は 24000 Hz）
- * - 一時的なエラー（throttling・5xx）は SDK の既定のリトライに任せ、ここでは再試行しない
+ * - 一時的なエラー（throttling・5xx）は SDK のリトライに任せ、ここでは再試行しない
  */
 export class PollyTtsClient implements TtsClient {
   private _polly: PollySendApi
@@ -39,14 +40,11 @@ export class PollyTtsClient implements TtsClient {
   }
 
   /**
-   * Polly に音声（mp3）と単語の時刻（Speech Marks の word）を同時に頼み、mp3・単語の時刻・2 リクエストの課金文字数の合計を返す。
-   * 成功したリクエストの課金文字数は、もう片方が失敗しても recordBilledCharacters で記録してから throw する
+   * Polly に音声（mp3）と単語の時刻（Speech Marks の word）を同時に頼み、mp3・単語の時刻・2 リクエストの課金文字数の合計を返す
    */
   public async synthesize(input: SynthesizeInput): Promise<SynthesizeResult> {
     const baseCommandInput = this._buildBaseInput(input)
-    /**
-     * 片方が失敗しても、成功した方は課金されているので記録してから throw する（Promise.all だと成功した方の文字数を取れない）
-     */
+    // 片方が失敗しても、成功した方は課金されているので記録してから throw する（Promise.all だと成功した方の文字数を取れない）
     const responses = await Promise.allSettled([
       this._polly.send(new SynthesizeSpeechCommand({ ...baseCommandInput, OutputFormat: "mp3" })),
       this._polly.send(new SynthesizeSpeechCommand({ ...baseCommandInput, OutputFormat: "json", SpeechMarkTypes: ["word"] })),
@@ -70,9 +68,6 @@ export class PollyTtsClient implements TtsClient {
     }
   }
 
-  /**
-   * Polly に mp3 だけを 1 リクエストで頼み、課金文字数を recordBilledCharacters で記録してから、mp3 と課金文字数を返す
-   */
   public async synthesizeAudio(input: SynthesizeInput): Promise<SynthesizeAudioResult> {
     const response = await this._polly.send(new SynthesizeSpeechCommand({ ...this._buildBaseInput(input), OutputFormat: "mp3" }))
     const billedCharacters = response.RequestCharacters ?? 0
@@ -84,10 +79,8 @@ export class PollyTtsClient implements TtsClient {
    * 音声と単語の時刻のリクエストに共通の SynthesizeSpeech の入力（Neural の engine・プレーンテキスト・voice）を作る
    */
   private _buildBaseInput(input: SynthesizeInput) {
-    /**
-     * voice は確かめずに VoiceId として渡す。task が起動時に isPollyVoiceId で確かめていて、
-     * 不正な値は Polly が ValidationException で返す（isFatalAudioGenerationError）
-     */
+    // voice は確かめずに VoiceId として渡す（不正な値は Polly が ValidationException で返す）。
+    // SampleRate は指定しない（Neural の mp3 の既定は 24000 Hz）
     return { Engine: "neural", Text: input.text, TextType: "text", VoiceId: input.voiceId as VoiceId } as const
   }
 }

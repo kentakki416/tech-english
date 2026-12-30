@@ -50,8 +50,7 @@ const MAX_GENERATION_CALLS = 2
 const GENERATION_MAX_TOKENS = 16000
 
 /**
- * 生成の effort。adaptive thinking と一緒に明示して送る。Claude Sonnet 5.5 の既定（high）と同じ値だが、明示しておくと
- * GENERATION_MODEL を既定の違うモデル（Claude Opus 5.5 は medium）に変えても下がらない。
+ * 生成の effort。Claude Sonnet 5.5 の既定（high）と同じ値だが、明示しておくと GENERATION_MODEL を既定の違うモデル（Claude Opus 5.5 は medium）に変えても下がらない。
  * structured output では low / medium のときに思考が max_tokens まで続くことがあり、high 以上ではほぼ起きない（Anthropic のドキュメント）。
  * max_tokens は SDK の非ストリーミングの上限に近く上げられないので、effort を下げずに出力の予算を確保する
  */
@@ -163,9 +162,7 @@ const generateValidOutput = async (
       if (validation.ok) return { model: response.model, ok: true, output: validation.output, usage }
       retryErrors = validation.errors
     } catch (error) {
-      /**
-       * 思考のトークンも上限に含まれるので、同じ上限ですぐに作り直しても切れやすく、費用だけが増える。一時的な失敗として次の実行に回す
-       */
+      // 思考のトークンも上限に含まれるので、同じ上限ですぐに作り直しても切れやすく、費用だけが増える。一時的な失敗として次の実行に回す
       if (error instanceof LlmOutputTruncatedError) return { error, ok: false, reason: "truncated", usage }
       if (!(error instanceof LlmInvalidJsonError)) throw error
       retryErrors = [error.message]
@@ -248,8 +245,8 @@ const recordFailure = async (
 }
 
 /**
- * 1 件の本文候補から設問・和訳・用語集を生成して下書きに保存し、結果（draft・rejected・失敗など）を返す。
- * 生成 → 検証と後処理 → 解答キーを見ない検証 → 保存の順に進め、題材に不向きと判定されたら rejected にする。生成の API エラー・拒否などは throw する
+ * 1 件の本文候補から設問・和訳・用語集を生成し、解答キーを見ない検証をして下書きに保存し、結果を返す。
+ * 題材に不向きと判定されたら rejected にし、生成の API エラー・拒否と、検証モデルの設定の誤り（下書きを保存した後）は throw する
  */
 const generatePassageDraft = async (
   passage: ClaimedPassage,
@@ -262,9 +259,7 @@ const generatePassageDraft = async (
   if (!generation.ok && generation.reason === "truncated") {
     const errorDescription = describeError(generation.error)
     const outcome = await recordFailure(claim, errorDescription, repo)
-    /**
-     * 出力が上限で切れた（思考が長引いたか、出力が長すぎる）。output_tokens と上限を出して頻度を追えるようにする
-     */
+    // 出力が上限で切れた（思考が長引いたか、出力が長すぎる）。output_tokens と上限を出して頻度を追えるようにする
     logger.warn("passage generation failed", {
       error: errorDescription,
       generationUsage: generation.usage,
@@ -339,9 +334,7 @@ const generatePassageDraft = async (
     passageId: passage.id,
     verificationUsage: verification.usage,
   })
-  /**
-   * 検証モデルの ID の誤りなどは、下書きを保存した（生成の費用を無駄にしない）うえでタスクを止める
-   */
+  // 検証モデルの ID の誤りなどは、下書きを保存した（生成の費用を無駄にしない）うえでタスクを止める
   if (verification.fatalError) throw verification.fatalError
   return outcome
 }
@@ -357,13 +350,8 @@ const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: { passag
 }
 
 /**
- * generate:questions の本体。collected の本文候補から設問・和訳・用語集を生成して draft にする。
- *
- * 1. 下書きの件数が上限以上なら何もせず終える（passageId の指定時は見ない）
- * 2. generating のまま 30 分以上たった行を collected に戻す
- * 3. 上限の件数まで、1 件ずつ「collected のうち生成を優先したもの → 古いものの順で 1 行を generating にしながら取る（FOR UPDATE SKIP LOCKED）→ 処理する」を繰り返す。
- *    passageId の指定で取れなければ throw
- * 4. 1 件の失敗で他の件は止めない
+ * collected の本文候補を 1 件ずつ確保して設問・和訳・用語集を生成し、下書きにして件数を返す。
+ * 下書きが上限に達していれば生成せず、1 件の失敗では止めず、設定の誤りと、passageId で指定した 1 件を取れないときは throw する
  */
 export const generateQuestions = async (
   input: GenerateQuestionsInput,
@@ -389,10 +377,8 @@ export const generateQuestions = async (
   if (releasedCount > 0) logger.warn("stale generating passages were released", { releasedCount })
 
   for (let claimedCount = 0; claimedCount < claimLimit; claimedCount++) {
-    /**
-     * まとめて取らないのは、全件に同じ generation_started_at が入り、実行が 30 分を超えたときに後半の行が別の実行に回収・再取得されて
-     * LLM の費用が二重にかかるため（1 件ずつ取れば、各行の generation_started_at はその行を取った時刻になる）
-     */
+    // まとめて取らないのは、全件に同じ generation_started_at が入り、実行が 30 分を超えたときに後半の行が別の実行に回収・再取得されて
+    // LLM の費用が二重にかかるため（1 件ずつ取れば、各行の generation_started_at はその行を取った時刻になる）
     const passage = await repo.passageRepository.claimNextCollected({ now: deps.now(), passageId: input.passageId })
     if (!passage) {
       if (input.passageId === undefined) break
@@ -410,10 +396,8 @@ export const generateQuestions = async (
     try {
       outcome = await generatePassageDraft(passage, claim, input, repo, deps)
     } catch (error) {
-      /**
-       * 設定の誤りで全件の失敗回数を増やさないよう、失敗を記録せずに戻して止める（まだ取っていない行はそのまま残る）。
-       * 下書きを保存した後なら claim のガードで何も更新しない
-       */
+      // 設定の誤りで全件の失敗回数を増やさないよう、失敗を記録せずに戻して止める（まだ取っていない行はそのまま残る）。
+      // 下書きを保存した後なら claim のガードで何も更新しない
       if (isFatalLlmError(error)) {
         await repo.passageRepository.releaseClaim(claim)
         throw error

@@ -27,7 +27,7 @@ export type GenerateWordAudioInput = {
    */
   monthlyCharacterLimit: number
   /**
-   * word_audios.voice_id と text_hash に入れる voice（buildAudioVoiceId の値。fake は `fake:<voice>`）。音声合成にもそのまま渡す
+   * word_audios.voice_id と text_hash に入れ、音声合成にも渡す voice（buildAudioVoiceId の値）
    */
   voiceId: string
 }
@@ -37,9 +37,6 @@ export type GenerateWordAudioResult = {
    * 失敗が上限に達した語の数
    */
   failedCount: number
-  /**
-   * 月の上限（monthlyCharacterLimit）に達して止めたか
-   */
   isMonthlyLimitReached: boolean
   /**
    * 確保が 30 分を過ぎて別の実行に取り直されていた語の数（結果を捨てた）
@@ -53,9 +50,8 @@ export type GenerateWordAudioResult = {
 }
 
 /**
- * 1 語分の発音の mp3 を作って保存し、mp3 のキーと課金文字数を ready の outcome で返す（トランザクションの外）。
- * 課金された文字数は word_audio_id つきで記録する（失敗した語の分も数える）。
- * 設定の誤り（isFatalAudioGenerationError。Polly の資格情報・権限・voice、保存先の権限・bucket など）は throw し、それ以外の失敗は failed の outcome にする
+ * 1 語分の発音の mp3 を作って保存し、mp3 のキーと課金文字数を ready の outcome で返す。
+ * 課金された文字数は失敗した語の分も記録する。設定の誤り（isFatalAudioGenerationError）は throw し、それ以外の失敗は failed の outcome にする
  */
 const generateOneWordAudio = async (
   claim: ClaimedWordAudio,
@@ -66,12 +62,10 @@ const generateOneWordAudio = async (
   const textHash = calculateWordTextHash({ lemma: claim.lemma, voiceId })
   const audioKey = buildWordAudioKey(textHash)
   /**
-   * 課金された文字数を、この語の分として audio_synthesis_usages に 1 行記録する。0 以下なら記録しない
+   * 課金された文字数を、この語の分として audio_synthesis_usages に 1 行記録する
    */
   const recordBilledCharacters = async (characters: number): Promise<void> => {
-    /**
-     * CHECK 制約（characters > 0）に合わせ、課金の無い応答は記録しない
-     */
+    // CHECK 制約（characters > 0）に合わせ、課金の無い応答は記録しない
     if (characters <= 0) return
     await repo.audioSynthesisUsageRepository.record({ characters, now: deps.now(), target: { wordAudioId: claim.id } })
   }
@@ -87,7 +81,7 @@ const generateOneWordAudio = async (
 
 /**
  * voice の変更で作り直して ready にしたら、前の mp3 を消す（キーが同じなら消さない）。保存先の設定の誤りは throw して止め、
- * それ以外の失敗は warn を出すだけにする。ready にできなかったとき（lost_claim など）は何も消さない
+ * それ以外の失敗は warn を出すだけにする
  */
 const deletePreviousWordAudio = async (
   claim: ClaimedWordAudio,
@@ -95,9 +89,7 @@ const deletePreviousWordAudio = async (
   claimResult: WordAudioClaimResult,
   deps: { audioStorage: Storage },
 ): Promise<void> => {
-  /**
-   * lost_claim は何も消さない（取り直した実行が同じキーを使う）
-   */
+  // lost_claim は何も消さない（取り直した実行が同じキーを使う）
   if (outcome.kind !== "ready" || claimResult !== "ready") return
   if (claim.previousAudioKey === null || claim.previousAudioKey === outcome.audioKey) return
   try {
@@ -107,21 +99,14 @@ const deletePreviousWordAudio = async (
       logger.error("failed to delete a word audio file because of a storage configuration error", error, { key: claim.previousAudioKey })
       throw error
     }
-    /**
-     * 消せなかった mp3 は次に voice を変えるまで残るだけで、実害は無い
-     */
+    // 消せなかった mp3 は次に voice を変えるまで残るだけで、実害は無い
     logger.warn("failed to delete a word audio file", { error: describeError(error), key: claim.previousAudioKey })
   }
 }
 
 /**
- * generate:word-audio の本体。単語帳に出うる見出し語の発音の音声を作る。
- *
- * 1. generating のまま 30 分以上たった行を pending に戻す
- * 2. 作り直し待ち・voice の変更・まだ行の無い見出し語を確保する（短いトランザクション）
- * 3. 1 語ずつ、トランザクションの外で mp3 を作る。作る前に今月の課金文字数（読み上げと合算）+ 見出し語の文字数が月の上限を超えるなら、
- *    残りの確保を外して止める。1 語の失敗で他の語は止めない
- * 4. 確保した時刻を条件に結果を書き、voice の変更で作り直したなら前の mp3 を消す
+ * 単語帳に出うる見出し語の発音の mp3 を、確保した語ごとにトランザクションの外で作って結果を書き、件数を返す。
+ * 1 語の失敗では止めず、設定の誤りでは throw し、月の上限を超えるときは残りの確保を外して止める
  */
 export const generateWordAudio = async (
   input: GenerateWordAudioInput,
@@ -151,19 +136,14 @@ export const generateWordAudio = async (
   logger.info("word audio targets claimed", { count: claims.length })
 
   for (const [index, claim] of claims.entries()) {
-    /**
-     * Polly は文字数で課金するので、見出し語の文字数を見込みにする（SSML は使わない）
-     */
     const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(deps.now()))
+    // Polly は文字数で課金するので、見出し語の文字数を見込みにする（SSML は使わない）
     if (usedCharacters + claim.lemma.length > input.monthlyCharacterLimit) {
       logger.error(
         "generate-word-audio stopped because the monthly Polly character limit would be exceeded (raise AUDIO_MONTHLY_CHARACTER_LIMIT to continue)",
         undefined,
         { lemma: claim.lemma, monthlyCharacterLimit: input.monthlyCharacterLimit, usedCharacters },
       )
-      /**
-       * この語と残りの確保を、失敗回数を増やさずに外す（generating は pending に戻り、ready のまま確保した行は前の音声のまま）
-       */
       for (const remainingClaim of claims.slice(index)) await repo.wordAudioRepository.releaseClaim(remainingClaim)
       runResult.isMonthlyLimitReached = true
       break
@@ -178,9 +158,7 @@ export const generateWordAudio = async (
         deps,
       )
     } catch (error) {
-      /**
-       * 資格情報・権限・voice・保存先の誤りは全語で同じく失敗するので、失敗回数を増やさずに戻して止める（他の確保済みの語は 30 分後に回収される）
-       */
+      // 資格情報・権限・voice・保存先の誤りは全語で同じく失敗するので、失敗回数を増やさずに戻して止める（他の確保済みの語は 30 分後に回収される）
       await repo.wordAudioRepository.releaseClaim(claim)
       throw error
     }

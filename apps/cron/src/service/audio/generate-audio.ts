@@ -36,7 +36,7 @@ export type GenerateAudioInput = {
    */
   monthlyCharacterLimit: number
   /**
-   * passage_audios.voice_id と text_hash に入れる voice（buildAudioVoiceId の値。fake は `fake:<voice>`）。音声合成にもそのまま渡す（FakeTtsClient は voice を見ない）
+   * passage_audios.voice_id と text_hash に入れ、音声合成にも渡す voice（buildAudioVoiceId の値）
    */
   voiceId: string
 }
@@ -46,9 +46,6 @@ export type GenerateAudioResult = {
    * 失敗が上限に達した件数
    */
   failedCount: number
-  /**
-   * 月の上限（monthlyCharacterLimit）に達して止めたか
-   */
   isMonthlyLimitReached: boolean
   /**
    * 確保が 30 分を過ぎて別の実行に取り直されていた件数（結果を捨てた）
@@ -75,23 +72,18 @@ type AudioPlan =
   | { estimatedCharacters: number; keyRevision: number | undefined; kind: "generate"; textHash: string }
 
 /**
- * 1 件の処理の方針を決める。前の成功のマニフェストがあり、その本文のハッシュ（voice と AUDIO_TEXT_VERSION を含む）が今と同じで、
- * 作り直しの依頼も無ければ、行の状態を問わず unchanged（作り直さない）にする。それ以外は generate にして課金文字数の見込みを添え、
- * 作り直しの依頼で hash が同じときは保存キーに確保の時刻（keyRevision）を入れる
+ * 確保した 1 件の音声を作り直すかを決める。前の成功のマニフェストの本文の hash が今と同じで作り直しの依頼も無ければ unchanged、
+ * それ以外は generate にして課金文字数の見込みと、hash が同じときは保存キーに入れる確保の時刻（keyRevision）を添える
  */
 const planPassageAudio = (target: ClaimedAudioTarget, calculateTextHash: CalculateTextHash): AudioPlan => {
   const textHash = calculateTextHash(target.blocks)
   const hasSameText = target.previous !== null && target.previous.manifest !== null && target.previous.textHash === textHash
-  /**
-   * admin の再試行・手動の UPDATE などで pending に戻された ready の行でも Polly を呼ばない。
-   * manifest がある行の text_hash はその manifest のもので、その mp3 は別の生成が成功して置き換わるまで消さないので、そのまま使える
-   */
+  // admin の再試行・手動の UPDATE などで pending に戻された ready の行でも Polly を呼ばない。
+  // manifest がある行の text_hash はその manifest のもので、その mp3 は別の生成が成功して置き換わるまで消さないので、そのまま使える
   if (hasSameText && !target.isRegenerationRequested) return { kind: "unchanged", textHash }
   return {
     estimatedCharacters: estimateBilledCharacters(target.blocks),
-    /**
-     * 前の mp3 と別のキーにして、CDN の長期キャッシュに前の音声が残らないようにする
-     */
+    // 前の mp3 と別のキーにして、CDN の長期キャッシュに前の音声が残らないようにする
     keyRevision: hasSameText ? target.generationStartedAt.getTime() : undefined,
     kind: "generate",
     textHash,
@@ -99,9 +91,8 @@ const planPassageAudio = (target: ClaimedAudioTarget, calculateTextHash: Calcula
 }
 
 /**
- * 1 件分の音声を作る（トランザクションの外）。読み上げるブロックをパートに分けて音声合成し、mp3 を保存して、マニフェストと課金文字数を ready の outcome で返す。
- * 課金された文字数は Polly のリクエストごとに audio_synthesis_usages に記録する（失敗した問題の分も数える）。
- * 設定の誤り（isFatalAudioGenerationError。Polly の資格情報・権限・voice、保存先の権限・bucket など）は throw し、それ以外の失敗は failed の outcome にする
+ * 1 件分の読み上げるブロックをパートに分けて音声合成し、mp3 を保存して、マニフェストと課金文字数を ready の outcome で返す。
+ * 課金された文字数は失敗した問題の分も audio_synthesis_usages に記録する。設定の誤り（isFatalAudioGenerationError）は throw し、それ以外の失敗は failed の outcome にする
  */
 const generatePassageAudio = async (
   target: ClaimedAudioTarget,
@@ -111,12 +102,10 @@ const generatePassageAudio = async (
   deps: { audioStorage: Storage; now: () => Date; ttsClient: TtsClient },
 ): Promise<AudioClaimOutcome> => {
   /**
-   * 課金された文字数を、この問題の分として audio_synthesis_usages に 1 行記録する。0 以下なら記録しない
+   * 課金された文字数を、この問題の分として audio_synthesis_usages に 1 行記録する
    */
   const recordBilledCharacters = async (characters: number): Promise<void> => {
-    /**
-     * CHECK 制約（characters > 0）に合わせ、課金の無い応答（RequestCharacters が無い）は記録しない
-     */
+    // CHECK 制約（characters > 0）に合わせ、課金の無い応答（RequestCharacters が無い）は記録しない
     if (characters <= 0) return
     await repo.audioSynthesisUsageRepository.record({ characters, now: deps.now(), target: { passageId: target.passageId } })
   }
@@ -138,9 +127,7 @@ const generatePassageAudio = async (
           revision: plan.keyRevision,
           textHash: plan.textHash,
         })
-        /**
-         * save の戻り値の URL は使わない（マニフェストにはキーだけを保存する）
-         */
+        // save の戻り値の URL は使わない（マニフェストにはキーだけを保存する）
         await deps.audioStorage.save(audioKey, synthesized.audio)
         billedCharacters += synthesized.billedCharacters
         audioParts.push({ durationMs, key: audioKey, words })
@@ -155,7 +142,7 @@ const generatePassageAudio = async (
 }
 
 /**
- * 保存先の mp3 を keys の分だけ消し、すべて消せたら true を返す。保存先の設定の誤り（isFatalAudioGenerationError。権限・bucket など）は throw し、
+ * 保存先の mp3 を keys の分だけ消し、すべて消せたら true を返す。保存先の設定の誤り（isFatalAudioGenerationError）は throw し、
  * それ以外の失敗は warn を出して残りを続け、false を返す
  */
 const deleteAudioKeys = async (keys: string[], passageId: number, audioStorage: Storage): Promise<boolean> => {
@@ -164,9 +151,7 @@ const deleteAudioKeys = async (keys: string[], passageId: number, audioStorage: 
     try {
       await audioStorage.delete(key)
     } catch (error) {
-      /**
-       * 保存先の設定の誤りは以降の問題でも同じく消せず、mp3 が残り続けるのに気づけないので、throw して実行を止める
-       */
+      // 保存先の設定の誤りは以降の問題でも同じく消せず、mp3 が残り続けるのに気づけないので、throw して実行を止める
       if (isFatalAudioGenerationError(error)) {
         logger.error("failed to delete an audio file because of a storage configuration error", error, { key, passageId })
         throw error
@@ -190,10 +175,8 @@ const cleanUpAudioFiles = async (
 ): Promise<void> => {
   if (outcome.kind !== "ready") return
   const previousManifest = target.previous?.manifest ?? null
-  /**
-   * lost_claim は何も消さない（取り直した実行が同じキーに書いているかもしれないため）。
-   * 消せなかった mp3 は残っても実害は無いので、失敗は deleteAudioKeys の warn だけにする
-   */
+  // lost_claim は何も消さない（取り直した実行が同じキーに書いているかもしれないため）。
+  // 消せなかった mp3 は残っても実害は無いので、失敗は deleteAudioKeys の warn だけにする
   if (claimResult === "ready") {
     await deleteAudioKeys(listUnusedAudioKeys(previousManifest, outcome.manifest), target.passageId, deps.audioStorage)
   }
@@ -204,8 +187,7 @@ const cleanUpAudioFiles = async (
 
 /**
  * ライセンスなどで取り下げた問題の mp3 を残さないため、却下（rejected）された問題と、ソースの削除で消えた問題の音声を消し、消した件数を返す。
- * mp3 をすべて消せたら行を消し、消せなかった mp3 があれば行を残して次の実行でやり直す。
- * 非公開（draft）の問題と、確保中（generation_started_at が staleBefore 以降）の行は消さない
+ * mp3 をすべて消せたら行を消し、消せなかった mp3 があれば行を残して次の実行でやり直す
  */
 const purgeWithdrawnAudios = async (
   staleBefore: Date,
@@ -213,14 +195,10 @@ const purgeWithdrawnAudios = async (
   deps: { audioStorage: Storage },
 ): Promise<number> => {
   let purgedCount = 0
-  /**
-   * 非公開（draft）の問題は、再公開で同じ本文なら作り直さずに使うので消さない
-   */
+  // 非公開（draft）の問題は、再公開で同じ本文なら作り直さずに使うので消さない
   for (const withdrawnAudio of await repo.passageAudioRepository.findWithdrawn(staleBefore)) {
     const audioKeys = listUnusedAudioKeys(withdrawnAudio.manifest, null)
-    /**
-     * 消せなかった mp3 があれば行を残す（行のマニフェストが残りのキーを指すため）
-     */
+    // 行のマニフェストが残りのキーを指すので、消せなかった mp3 があれば行を残す
     if (!await deleteAudioKeys(audioKeys, withdrawnAudio.passageId, deps.audioStorage)) continue
     await repo.passageAudioRepository.deleteByPassageId(withdrawnAudio.passageId)
     logger.info("audio of a withdrawn passage was deleted", { keyCount: audioKeys.length, passageId: withdrawnAudio.passageId })
@@ -257,14 +235,8 @@ const summarizeOutcome = (outcome: AudioClaimOutcome) => {
 }
 
 /**
- * generate:audio の本体。公開済みの問題の読み上げの音声を作る。
- *
- * 1. generating のまま 30 分以上たった行を pending に戻す
- * 2. 取り下げた問題の音声（mp3 と行）を消す
- * 3. 対象を古い順に確保する（短いトランザクション。FOR UPDATE SKIP LOCKED）。voice の変更・作り直しの依頼の ready の行は ready のまま確保する
- * 4. 1 件ずつ、トランザクションの外で音声を作る。作る前に今月の課金文字数 + 見込みが月の上限を超えるなら、残りの確保を外して止める。
- *    1 件の失敗で他の件は止めない
- * 5. 確保した時刻を条件に結果を書き、使わなくなった mp3 を消す
+ * 取り下げた問題の音声を消してから、公開中の問題の読み上げの音声を、確保した問題ごとにトランザクションの外で作って結果を書き、件数を返す。
+ * 1 件の失敗では止めず、設定の誤りでは throw し、月の上限を超えるときは残りの確保を外して止める
  */
 export const generateAudio = async (
   input: GenerateAudioInput,
@@ -282,8 +254,8 @@ export const generateAudio = async (
     unchangedCount: 0,
   }
   /**
- * 本文から、今の voice を含めた読み上げの text_hash を求める
- */
+   * 本文から、今の voice を含めた読み上げの text_hash を求める
+   */
   const calculateTextHash: CalculateTextHash = (blocks) => calculateAudioTextHash({ blocks, voiceId: input.voiceId })
 
   const now = deps.now()
@@ -333,9 +305,6 @@ export const generateAudio = async (
             usedCharacters: monthlyUsage.usedCharacters,
           },
         )
-        /**
-         * この問題と残りの確保を、失敗回数を増やさずに外す（generating は pending に戻り、ready のまま確保した行は前の音声のまま）
-         */
         for (const remainingTarget of targets.slice(index)) await repo.passageAudioRepository.releaseClaim(remainingTarget)
         runResult.isMonthlyLimitReached = true
         break
@@ -349,10 +318,8 @@ export const generateAudio = async (
           deps,
         )
       } catch (error) {
-        /**
-         * 資格情報・権限・voice・保存先の誤りは全件で同じく失敗するので、失敗回数を増やさずに戻して止める（他の確保済みの行は 30 分後に回収される）。
-         * 全件が failed にならないようにし、保存の失敗は Polly の料金もかかるので早く止める
-         */
+        // 資格情報・権限・voice・保存先の誤りは全件で同じく失敗するので、失敗回数を増やさずに戻して止める（他の確保済みの行は 30 分後に回収される）。
+        // 全件が failed にならないようにし、保存の失敗は Polly の料金もかかるので早く止める
         await repo.passageAudioRepository.releaseClaim(target)
         throw error
       }
@@ -365,9 +332,7 @@ export const generateAudio = async (
       result: claimResult,
       ...summarizeOutcome(outcome),
     })
-    /**
-     * 削除で保存先の設定の誤りが起きたら throw して止める。この行の結果は書き終えているので戻さない（他の確保済みの行は 30 分後に回収される）
-     */
+    // 削除で保存先の設定の誤りが起きたら throw して止める。この行の結果は書き終えているので戻さない（他の確保済みの行は 30 分後に回収される）
     await cleanUpAudioFiles(target, outcome, claimResult, { audioStorage: deps.audioStorage })
 
     if (claimResult === "failed") runResult.failedCount++

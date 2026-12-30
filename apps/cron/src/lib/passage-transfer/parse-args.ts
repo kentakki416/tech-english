@@ -3,9 +3,6 @@ import { parseArgs } from "node:util"
 import { passageIdSchema } from "../passage-id"
 
 export type ExportPassagesArgs = {
-  /**
-   * 書き出す JSON のパス
-   */
   outPath: string
   /**
    * 書き出す問題の id。null は公開中の問題すべて
@@ -18,9 +15,6 @@ export type ImportPassagesArgs = {
    * false は計画を表示するだけで書き込まない
    */
   apply: boolean
-  /**
-   * 読む JSON のパス
-   */
   filePath: string
   /**
    * 書き込む先として指定した接続先（user@host:port/db）。apply のときは必ずある

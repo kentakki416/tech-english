@@ -9,8 +9,8 @@ import {
 import { isFatalAudioGenerationError } from "../../../src/lib/audio"
 
 /**
- * SDK がモデル化していないエラー（AWS 共通のエラーコード・資格情報の解決の失敗・S3 のエラーコード）は name だけを持つ Error で表す
- * （S3 の SDK はエラーコードを name にした S3ServiceException を投げる。cron は @aws-sdk/client-s3 に直接依存しないので name だけで表す）
+ * name だけを持つ Error を作る。SDK がモデル化していないエラー（AWS 共通のエラーコード・資格情報の解決の失敗）と、S3 のエラーを表す
+ * （S3 の SDK はエラーコードを name にした S3ServiceException を投げるが、cron は @aws-sdk/client-s3 に直接依存しない）
  */
 const createNamedError = (name: string): Error => Object.assign(new Error(`${name} occurred`), { name })
 

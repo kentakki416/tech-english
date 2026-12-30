@@ -1,7 +1,7 @@
 import { APIError, AuthenticationError, NotFoundError, PermissionDeniedError } from "@anthropic-ai/sdk"
 
 /**
- * モデルが応答を拒否した（`stop_reason: "refusal"`）。サーバー側のフォールバック（beta）は使わず、1 件の失敗として扱う
+ * モデルが応答を拒否した（`stop_reason: "refusal"`）。サーバー側のフォールバック（beta）は使わないので、拒否はこのエラーになる
  */
 export class LlmRefusalError extends Error {
   /**
@@ -17,8 +17,7 @@ export class LlmRefusalError extends Error {
 }
 
 /**
- * 出力が `max_tokens`（またはコンテキストの上限）で途中で切れた。思考（thinking）のトークンも `max_tokens` に含まれるので、
- * 思考が長引くと JSON を書き終える前に切れる。text が JSON として読めても完結していないので使わない
+ * 出力が `max_tokens`（またはコンテキストの上限）で途中で切れた
  */
 export class LlmOutputTruncatedError extends Error {
   /**
@@ -46,13 +45,8 @@ export class LlmInvalidJsonError extends Error {
 }
 
 /**
- * Claude API のエラーが、再試行しても直らない設定の誤り（次のどれか）かを判定する。
- *
- * - キーが無効（401）・権限が無い（403）
- * - モデル ID が存在しない（404。`GENERATION_MODEL` / `VERIFICATION_MODEL` の誤り）
- * - クレジットが足りない（`billing_error`）
- *
- * 429 / 5xx / タイムアウト / 接続エラーは SDK がリトライした後でも一時的な失敗として扱う（false）
+ * Claude API のエラーが、再試行しても直らない設定の誤り（キーが無効〈401〉・権限が無い〈403〉・モデル ID が存在しない〈404〉・
+ * クレジットが足りない〈`billing_error`〉）かを判定する。429 / 5xx / タイムアウト / 接続エラーは、SDK がリトライした後でも一時的な失敗として false を返す
  */
 export const isFatalLlmError = (error: unknown): boolean =>
   error instanceof AuthenticationError ||

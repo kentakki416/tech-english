@@ -61,15 +61,15 @@ class BilledFakeTtsClient implements TtsClient {
   private _fake = new FakeTtsClient()
 
   /**
- * FakeTtsClient の読み上げの結果をそのまま返す（課金文字数は記録しない）
- */
+   * FakeTtsClient の読み上げの結果をそのまま返す（課金文字数は記録しない）
+   */
   public async synthesize(input: SynthesizeInput) {
     return this._fake.synthesize(input)
   }
 
   /**
- * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
- */
+   * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
+   */
   public async synthesizeAudio(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     return { audio: (await this._fake.synthesizeAudio(input)).audio, billedCharacters: input.text.length }

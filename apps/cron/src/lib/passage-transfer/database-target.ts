@@ -1,6 +1,3 @@
-/**
- * Postgres の既定のポート（接続文字列にポートが無いとき）
- */
 const DEFAULT_POSTGRES_PORT = "5432"
 
 /**
@@ -11,9 +8,7 @@ export const describeDatabaseTarget = (databaseUrl: string): string => {
   const url = URL.canParse(databaseUrl) ? new URL(databaseUrl) : null
   if (url === null) throw new Error("DATABASE_URL is not a valid URL")
   const database = decodeURIComponent(url.pathname.replace(/^\//, ""))
-  /**
-   * PlanetScale の Postgres はブランチをユーザー名（`{role}.{branch_id}`）で振り分け、ホストと DB 名はブランチ間で同じになりうるので、ユーザー名も含めて見分ける
-   */
+  // PlanetScale の Postgres はブランチをユーザー名（`{role}.{branch_id}`）で振り分け、ホストと DB 名はブランチ間で同じになりうるので、ユーザー名も含めて見分ける
   const user = url.username === "" ? "" : `${decodeURIComponent(url.username)}@`
   return `${user}${url.hostname}:${url.port || DEFAULT_POSTGRES_PORT}/${database}`
 }

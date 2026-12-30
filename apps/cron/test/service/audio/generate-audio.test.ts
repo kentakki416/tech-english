@@ -96,8 +96,8 @@ class BilledFakeTtsClient implements TtsClient {
   private _fake = new FakeTtsClient()
 
   /**
- * 音声と単語の時刻の 2 リクエスト分として、テキストの長さを 2 回記録してから、FakeTtsClient の結果を課金文字数（テキストの長さ × 2）つきで返す
- */
+   * 音声と単語の時刻の 2 リクエスト分として、テキストの長さを 2 回記録してから、FakeTtsClient の結果を課金文字数（テキストの長さ × 2）つきで返す
+   */
   public async synthesize(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     await input.recordBilledCharacters(input.text.length)
@@ -106,8 +106,8 @@ class BilledFakeTtsClient implements TtsClient {
   }
 
   /**
- * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
- */
+   * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
+   */
   public async synthesizeAudio(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     return { audio: (await this._fake.synthesizeAudio(input)).audio, billedCharacters: input.text.length }
@@ -156,9 +156,7 @@ describe("generateAudio", () => {
       const [releaseOrder] = repo.passageAudioRepository.releaseStaleGenerating.mock.invocationCallOrder
       const [claimOrder] = repo.passageAudioRepository.claimTargets.mock.invocationCallOrder
       expect(releaseOrder).toBeLessThan(claimOrder ?? 0)
-      /**
-       * Repository に渡す hash の関数は voice を閉じ込めている
-       */
+      // Repository に渡す hash の関数は voice を閉じ込めている
       const [claimInput] = repo.passageAudioRepository.claimTargets.mock.calls[0] ?? []
       expect(claimInput?.calculateTextHash(BLOCKS)).toBe(TEXT_HASH)
     })
@@ -191,9 +189,7 @@ describe("generateAudio", () => {
       const [paragraph] = outcome.manifest.blocks[1]?.parts ?? []
       expect(paragraph?.key).toBe(`passages/42/${TEXT_HASH}/1-0.mp3`)
       expect(paragraph?.durationMs).toBeGreaterThan(0)
-      /**
-       * 単語の位置は元の本文（バッククォートを含む）の位置
-       */
+      // 単語の位置は元の本文（バッククォートを含む）の位置
       const text = BLOCKS[1]?.text ?? ""
       expect(paragraph?.words.map(([, , startOffset, endOffset]) => text.slice(startOffset, endOffset))).toEqual([
         "Some", "components", "need", "to", "stay", "in", "sync", "with", "window", "events",
@@ -219,9 +215,7 @@ describe("generateAudio", () => {
       if (outcome.kind !== "ready") throw new Error(`unexpected outcome: ${outcome.kind}`)
       const parts = outcome.manifest.blocks[0]?.parts ?? []
       expect(parts).toHaveLength(2)
-      /**
-       * 2 つめのパートの単語も元の本文の位置を指す
-       */
+      // 2 つめのパートの単語も元の本文の位置を指す
       const secondWords = parts[1]?.words ?? []
       const lastWord = secondWords[secondWords.length - 1]
       expect(longText.slice(lastWord?.[2], lastWord?.[3])).toBe("retries")
@@ -555,9 +549,7 @@ describe("generateAudio", () => {
         expect(repo.passageAudioRepository.releaseClaim).toHaveBeenCalledTimes(1)
         expect(repo.passageAudioRepository.releaseClaim).toHaveBeenCalledWith(buildTarget())
         expect(repo.passageAudioRepository.completeClaim).not.toHaveBeenCalled()
-        /**
-         * 1 件目の最初のパートで止まり、2 件目の音声合成（Polly の料金）は呼ばない
-         */
+        // 1 件目の最初のパートで止まり、2 件目の音声合成（Polly の料金）は呼ばない
         expect(synthesize).toHaveBeenCalledTimes(1)
         expect(deps.audioStorage.save).toHaveBeenCalledTimes(1)
       },

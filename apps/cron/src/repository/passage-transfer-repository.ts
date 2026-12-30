@@ -2,8 +2,7 @@ import type { ExistingTransferPassage, PassageImportPlan, StoredTransferPassage,
 
 export interface PassageTransferRepository {
   /**
-   * 取り込みの計画のうち、足すソース・タグと、足す・置き換える問題を 1 つのトランザクションで書く。移す先にあるソースは書かない。
-   * 問題は公開中として書き、置き換える問題の公開日時は now にする。
+   * 取り込みの計画のうち、足すソース・タグと、足す・置き換える問題を公開中として 1 つのトランザクションで書く（置き換える問題の公開日時は now）。
    * 置き換える問題に計画の後で挑戦が入っていたら throw する（トランザクションごと戻る）
    */
   applyImport(plan: PassageImportPlan, now: Date): Promise<void>

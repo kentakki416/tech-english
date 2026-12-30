@@ -52,12 +52,6 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
     this._db = db
   }
 
-  /**
-   * 短いトランザクションで ① passages に passage_audios を left join して対象を選び、passages の行をロックする（FOR UPDATE OF passages SKIP LOCKED）
-   * ② generating で確保する行は insert し、既にある行は ON CONFLICT で generating にする
-   * ③ ready のまま確保する行は generation_started_at だけを更新する（updated_at は今の値のまま）。
-   * ②③ の更新にも確保の条件（pending か、確保中でない ready）を付け、RETURNING で返った行だけを、select の順で返す
-   */
   public async claimTargets(input: {
     calculateTextHash: CalculateTextHash
     limit: number
@@ -101,16 +95,12 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
         )
         .orderBy(asc(passages.publishedAt), asc(passages.id))
         .limit(input.limit)
-        /**
-         * left join の nullable 側はロックできないので、passages の行をロックする
-         */
+        // left join の nullable 側はロックできないので、passages の行をロックする
         .for("update", { of: passages, skipLocked: true })
       if (candidates.length === 0) return []
 
-      /**
-       * ロックするのは passages で更新するのは passage_audios なので、別の実行がほんの少し前に確保した行を古いスナップショットで取り直さないよう、
-       * 更新にも確保の条件を付け、RETURNING で返った行だけを確保できたものとする
-       */
+      // ロックするのは passages で更新するのは passage_audios なので、別の実行がほんの少し前に確保した行を古いスナップショットで取り直さないよう、
+      // 更新にも確保の条件を付け、RETURNING で返った行だけを確保できたものとする
       const claimedStatuses = new Map<number, AudioClaimStatus>()
       const generatingCandidates = candidates.filter((candidate) => resolveClaimStatus(candidate) === "generating")
       if (generatingCandidates.length > 0) {
@@ -139,9 +129,7 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
       if (readyCandidates.length > 0) {
         const claimedReadyRows = await tx
           .update(passageAudios)
-          /**
-           * updated_at を明示しないと $onUpdate が今の時刻を入れ、公開し直しの判定（updated_at < published_at）が崩れる
-           */
+          // updated_at を明示しないと $onUpdate が今の時刻を入れ、公開し直しの判定（updated_at < published_at）が崩れる
           .set({ generationStartedAt: input.now, updatedAt: sql`${passageAudios.updatedAt}` })
           .where(
             and(
@@ -155,9 +143,7 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
         for (const row of claimedReadyRows) claimedStatuses.set(row.passageId, "ready")
       }
 
-      /**
-       * RETURNING の順序は保証されないので、select の順（published_at → id）のまま確保できた行だけを返す
-       */
+      // RETURNING の順序は保証されないので、select の順（published_at → id）のまま確保できた行だけを返す
       return candidates.flatMap((candidate) => {
         const claimedStatus = claimedStatuses.get(candidate.passageId)
         if (!claimedStatus) return []
@@ -180,10 +166,6 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
     })
   }
 
-  /**
-   * 短いトランザクションで ① 確保した行を claim のガード付きで FOR UPDATE で読む（無ければ lost_claim）② ready / unchanged は今の本文の hash を
-   * 求め直し、違えば pending に戻す（text_changed）③ 結果を書く。failed は失敗回数を増やし、上限に達したかで failed か retry_later を返す
-   */
   public async completeClaim(
     claim: AudioClaim,
     outcome: AudioClaimOutcome,
@@ -208,9 +190,7 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
         }
       }
 
-      /**
-       * 確保の時刻までに出された作り直しの依頼はこの生成で応えたので消す。確保の後に出された依頼は残し、次の実行で作り直す
-       */
+      // 確保の時刻までに出された作り直しの依頼はこの生成で応えたので消す。確保の後に出された依頼は残し、次の実行で作り直す
       const regenerateRequestedAt = claimedRow.regenerateRequestedAt !== null && claimedRow.regenerateRequestedAt > claim.generationStartedAt
         ? claimedRow.regenerateRequestedAt
         : null
@@ -236,11 +216,9 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
       }
 
       if (outcome.kind === "unchanged") {
-        /**
-         * updated_at が進むので、api は公開し直しの後でも ready を返すようになる。manifest と generated_at は前の成功のまま
-         * （service は manifest がある行だけを unchanged にし、manifest と generated_at は ready の書き込みで一緒に入って消されないので、
-         * ready の CHECK 制約を満たす）。pending に戻された行（失敗の後など）からも来るので、失敗の回数とエラーは ready と同じく消す
-         */
+        // updated_at が進むので、api は公開し直しの後でも ready を返すようになる。unchanged は前の成功のマニフェストがある行なので、
+        // manifest と generated_at（ready の書き込みで一緒に入り、消されない）は前の成功のまま残り、ready の CHECK 制約を満たす。
+        // pending に戻された行（失敗の後など）からも来るので、失敗の回数とエラーは ready と同じく消す
         await tx
           .update(passageAudios)
           .set({
@@ -255,13 +233,9 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
         return "unchanged"
       }
 
-      /**
-       * 失敗のときは manifest と text_hash を書かず、前の成功のまま残す（前の mp3 のキーを後で消すため）
-       */
+      // 失敗のときは manifest と text_hash を書かず、前の成功のまま残す（前の mp3 のキーを後で消すため）
       if (claim.claimedStatus === "ready") {
-        /**
-         * ready のまま確保した行は failed にせず、前の音声を出し続ける（updated_at も進めない）。失敗が上限に達した行は claimTargets が取らない
-         */
+        // ready のまま確保した行は failed にせず、前の音声を出し続ける（updated_at も進めない）。失敗が上限に達した行は claimTargets が取らない
         const [failedRow] = await tx
           .update(passageAudios)
           .set({
@@ -275,9 +249,7 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
         return (failedRow?.attemptCount ?? 0) >= outcome.maxAttempts ? "failed" : "retry_later"
       }
 
-      /**
-       * SET の右辺の列は更新前の値なので、CASE は「更新前の回数 + 1」で判定する
-       */
+      // SET の右辺の列は更新前の値なので、CASE は「更新前の回数 + 1」で判定する
       const [failedRow] = await tx
         .update(passageAudios)
         .set({
@@ -293,17 +265,10 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
     })
   }
 
-  /**
-   * `passage_audios` テーブルから問題の音声の行を消す
-   */
   public async deleteByPassageId(passageId: number): Promise<void> {
     await this._db.delete(passageAudios).where(eq(passageAudios.passageId, passageId))
   }
 
-  /**
-   * `passage_audios` テーブルの行のうち、問題が rejected か問題の行が無くなったもので、確保中（`generation_started_at` カラムが
-   * staleBefore 以降）でないものの passage_id と manifest を、passage_id の順に読む
-   */
   public async findWithdrawn(staleBefore: Date): Promise<WithdrawnPassageAudio[]> {
     return this._db
       .select({ manifest: passageAudios.manifest, passageId: passageAudios.passageId })
@@ -318,10 +283,6 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
       .orderBy(asc(passageAudios.passageId))
   }
 
-  /**
-   * 確保を外す。ready のまま確保した行は `generation_started_at` カラムだけを null にし（`updated_at` カラムは今の値のまま）、
-   * generating で確保した行は pending に戻す。確保が古ければ何も書かない
-   */
   public async releaseClaim(claim: AudioClaim): Promise<void> {
     if (claim.claimedStatus === "ready") {
       await this._db
@@ -336,9 +297,6 @@ export class DrizzlePassageAudioRepository implements PassageAudioRepository {
       .where(this._buildClaimCondition(claim))
   }
 
-  /**
-   * generating のまま `generation_started_at` カラムが startedBefore より前の行を pending に戻し、件数を返す
-   */
   public async releaseStaleGenerating(startedBefore: Date): Promise<number> {
     const rows = await this._db
       .update(passageAudios)
