@@ -81,7 +81,7 @@ export default async function SignIn({ searchParams }: Props) {
             {/* Route Handler（cookie を書いて戻り先に送る）なので、先読みされる Link ではなく a にする */}
             <a
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/3 dark:hover:text-gray-300"
-              href={redirectPath === "/" ? "/api/dev/login" : `/api/dev/login?${new URLSearchParams({ [REDIRECT_PARAM]: redirectPath })}`}
+              href={`/api/dev/login?${new URLSearchParams({ [REDIRECT_PARAM]: redirectPath })}`}
             >
               dev admin でログイン
             </a>
