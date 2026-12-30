@@ -1,4 +1,3 @@
-import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
 import type { JumpStep } from "@/features/path/jump-sequence"
 import {
   buildLumiJumpKeyframes,
@@ -12,7 +11,7 @@ import {
   LUMI_TAKEOFF_MS,
   TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
+import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_HEAD_HEIGHT, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 import { TOP_NAV_BAR_ID } from "@/libs/nav-bars"
 
@@ -279,7 +278,7 @@ export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<vo
  */
 export const calculatePathLumiJumpRise = ({ from, to }: { from: TilePoint, to: TilePoint }): number =>
   calculateLumiJumpRise({
-    headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
+    headHeight: PATH_LUMI_HEAD_HEIGHT,
     keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from, to })),
   })
 
