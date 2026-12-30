@@ -352,7 +352,7 @@ const authDevLoginController = process.env.NODE_ENV !== "production"
   ? new AuthDevLoginController({ refreshTokenRepository, userRepository })
   : undefined
 
-const eventCreateController = new EventCreateController(eventTracker)
+const eventCreateController = new EventCreateController({ eventTracker })
 
 const adminAuthDevLoginController = process.env.NODE_ENV !== "production"
   ? new AdminAuthDevLoginController({ adminRepository, refreshTokenRepository: adminRefreshTokenRepository })
