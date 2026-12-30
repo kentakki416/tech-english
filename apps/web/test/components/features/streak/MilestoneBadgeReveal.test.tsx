@@ -17,10 +17,10 @@ const countDepthLayers = (container: HTMLElement): number => container.querySele
 const findSpinningElement = (container: HTMLElement): Element | null => container.querySelector("[class*=\"animate-badge-spin\"]")
 
 /**
- * element に animationName の動きが終わった event を送る。
- * jsdom は AnimationEvent を持たず、そのとき React は webkitAnimationEnd を聞くので、animationend と両方を送る
+ * element に animationName の動きが終わった event を、animationend と webkitAnimationEnd の両方で送る
  */
 const dispatchAnimationEnd = (element: Element, animationName: string) => {
+  // jsdom は AnimationEvent を持たず、そのとき React は webkitAnimationEnd を聞くので、両方を送る
   for (const eventName of ["animationend", "webkitAnimationEnd"]) {
     fireEvent(element, Object.assign(new Event(eventName, { bubbles: true }), { animationName }))
   }

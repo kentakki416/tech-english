@@ -33,9 +33,7 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
   const levelDisplay = GRAMMAR_LEVEL_DISPLAY[chapter.level]
   return (
     <article className={CARD_CLASS}>
-      {/**
-        * 挿絵が届くまでは章の番号だけを置く
-        */}
+      {/* 挿絵が届くまでは章の番号だけを置く */}
       <div aria-hidden className={DOOR_CLASS}>
         <span className="font-display text-5xl leading-none font-black text-fg tabular-nums">{chapter.number}</span>
         {chapter.isLocked && <span className="absolute top-3 right-3 rounded-full bg-select px-2.5 py-0.5 text-xs font-bold text-on-select">PRO</span>}

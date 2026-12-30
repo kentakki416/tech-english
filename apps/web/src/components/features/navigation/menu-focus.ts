@@ -6,9 +6,7 @@ export const moveMenuFocusIndex = (current: number, length: number, key: string,
   if (length === 0) return null
   if (key === "Home") return 0
   if (key === "End") return length - 1
-  /**
-   * 開いている間はメニューの外へ出さないので、Tab / Shift+Tab も上下と同じに扱う
-   */
+  // 開いている間はメニューの外へ出さないので、Tab / Shift+Tab も上下と同じに扱う
   const isForward = key === "ArrowDown" || (key === "Tab" && !isShiftKey)
   const isBackward = key === "ArrowUp" || (key === "Tab" && isShiftKey)
   if (isForward) return current < 0 ? 0 : (current + 1) % length

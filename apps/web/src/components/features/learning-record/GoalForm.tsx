@@ -16,7 +16,7 @@ type Goal = GetUserGoalResponse["goal"]
 type SaveGoalAction = (prev: GoalFormState, formData: FormData) => Promise<GoalFormState>
 
 /**
- * 目標の文字数の上限（API の検証と同じ。超えたら文字数を wrong で出す）
+ * 目標の文字数の上限。api の検証と同じ値にする
  */
 const GOAL_TEXT_MAX = 200
 
@@ -31,9 +31,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
   const [goalText, setGoalText] = useState(goal?.goal_text ?? "")
   const [targetDate, setTargetDate] = useState(goal?.target_date ?? "")
   const [plan, setPlan] = useState(() => resolveStudySchedulePlan(goal))
-  /**
-   * 保存後に入力を変えたら「保存しました」を消す
-   */
+  // 保存後に入力を変えたら「保存しました」を消す
   const [isEditedAfterSubmit, setIsEditedAfterSubmit] = useState(false)
 
   /**

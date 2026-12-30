@@ -14,7 +14,7 @@ import { useRememberOnLeave } from "./use-remember-on-leave"
 const registerNotice = bottomNoticeStore.register
 
 /**
- * 画面の下に張り付けて重ねる知らせ。seenValue ごとに 1 回だけ出す（✕ を押すか、頁を閉じる・離れると seenValue を localStorage の seenStorageKey に覚え、
+ * 画面の下に張り付けて重ねる知らせ。seenValue ごとに 1 回だけ出す（✕ を押すか、画面を閉じる・離れると seenValue を localStorage の seenStorageKey に覚え、
  * 同じ値では次から出さない）。marker は文の前、action は文の下に置く。出している間は bottomNoticeStore に自分の要素を登録する
  */
 export function BottomNotice({
@@ -30,13 +30,9 @@ export function BottomNotice({
   seenStorageKey: string
   seenValue: string
 }) {
-  /**
-   * props で store を受けないのは、Server Component から関数を持つ値を渡せないため
-   */
+  // props で store を受けないのは、Server Component から関数を持つ値を渡せないため
   const seenStore = useMemo(() => createSeenStore(seenStorageKey), [seenStorageKey])
-  /**
-   * サーバーの描画とハイドレーションの間は知らせた扱いにして何も描かず、localStorage を読んでから出す
-   */
+  // サーバーの描画とハイドレーションの間は知らせた扱いにして何も描かず、localStorage を読んでから出す
   const lastSeenValue = useSyncExternalStore(seenStore.subscribe, seenStore.readSeen, () => seenValue)
   const [isClosed, setIsClosed] = useState(false)
   const isOpen = lastSeenValue !== seenValue && !isClosed
@@ -45,9 +41,7 @@ export function BottomNotice({
 
   if (!isOpen) return null
 
-  /**
-   * fixed で重ねると、ページに知らせの分の空きが無く、ページの終わり近くの要素を知らせの上へ送れないため sticky にする
-   */
+  // fixed で重ねると、ページに知らせの分の空きが無く、ページの終わり近くの要素を知らせの上へ送れないため sticky にする
   return (
     <div
       ref={registerNotice}

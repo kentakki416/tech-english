@@ -43,11 +43,11 @@ type UseReadAloudOptions = {
   attemptId: number
   blocks: AttemptBlock[]
   /**
-   * false なら（api のできることの can_change_playback_rate が false）、保存した速度に関わらず 1 倍で鳴らし、速度を変えない
+   * false なら、保存した速度に関わらず 1 倍で鳴らし、速度を変えない
    */
   canChangeRate: boolean
   /**
-   * false の間は音声の情報を取得しない（解答画面は、hydration の後に作り直す前の描画で取得しないよう false にする）。既定は true
+   * false の間は音声の情報を取得しない。既定は true
    */
   isEnabled?: boolean
   /**
@@ -73,7 +73,7 @@ type PlaybackUpdate = (current: ReadAloudPlayback | null) => ReadAloudPlayback |
 
 type PlayerEvents = {
   /**
-   * 音声の読み込みの失敗など。再生は止めてから呼ぶ（呼び出し側は時刻表を捨てて、次の再生ボタンでマニフェストを取り直す）
+   * 再生中に audio の error イベント（音声の読み込みの失敗など）が届いたとき、再生を止めてから呼ぶ
    */
   onError: () => void
   onListened: (blockIndex: number) => void
@@ -94,9 +94,7 @@ const LISTENED_THRESHOLD_MS = 1000
 const fetchAudioTimeline = async (attemptId: number, blocks: AttemptBlock[], signal: AbortSignal): Promise<FetchedAudio> => {
   const res = await fetch(`/api/attempts/${attemptId}/audio`, { signal })
   if (!res.ok) return { availability: "error", timeline: null }
-  /**
-   * レスポンスは Route Handler が api-schema で検証済みなので、ここでは型を付けるだけにする（Zod のスキーマを bundle に入れないため）
-   */
+  // レスポンスは Route Handler が api-schema で検証済みなので、ここでは型を付けるだけにする（Zod のスキーマを bundle に入れないため）
   const audioManifest = await res.json() as GetAttemptAudioResponse
   if (audioManifest.status !== "ready") return { availability: audioManifest.status, timeline: null }
   const timeline = buildReadAloudTimeline(blocks, audioManifest)
@@ -109,25 +107,16 @@ const fetchAudioTimeline = async (attemptId: number, blocks: AttemptBlock[], sig
  */
 const createReadAloudPlayer = (events: PlayerEvents) => {
   let audio: HTMLAudioElement | null = null
-  /**
-   * 次のパートを先に読み込む（ブラウザのキャッシュに載せる）だけの audio。再生はしない
-   */
+  // 次のパートを先に読み込む（ブラウザのキャッシュに載せる）だけの audio。再生はしない
   let preloadAudio: HTMLAudioElement | null = null
   let timeline: ReadAloudTimeline | null = null
   let cursor: PlaybackCursor | null = null
   let rate: ReadAloudRate = 1
   let wordIndex = -1
   let frameId: number | null = null
-  /**
-   * 外から止めた（一時停止の操作・上部バーの一時停止・タブの切り替えなど。pause() と toggle() の一時停止）。
-   * 立っている間にパートの終わり（ended）が届いたら、次のパートの src を差し替えるだけで鳴らさない（止める直前にパートが終わっていると、
-   * 止めた後に ended が届いて次のパートが勝手に鳴るため）。再開（audio の play イベント。toggle の再開に加えて、メディアキー・イヤホン・
-   * ブラウザのメディアコントロールで再開したときも）と、自分の操作で始めたとき（start）に下ろす
-   */
+  // pause() と toggle() の一時停止で立てる「外から止めた」印。立っている間に届いたパートの終わり（ended）では、次のパートの src を差し替えるだけで鳴らさない
+  // （止める直前にパートが終わっていると、止めた後に ended が届いて次のパートが勝手に鳴るため）。audio の play イベントと start で下ろす
   let isPauseRequested = false
-  /**
-   * 「聞いた段落」として通知したブロック。親も重複を除くので、二重に通知しても害は無い
-   */
   const listenedBlocks = new Set<number>()
 
   /**
@@ -171,9 +160,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
     const { blockIndex, partIndex } = cursor
     const positionMs = audio.currentTime * 1000
     const nextWordIndex = findWordIndexAt(part.words, positionMs)
-    /**
-     * 画面全体を毎フレーム描き直さないよう、React の state は単語が変わったときだけ更新する
-     */
+    // 画面全体を毎フレーム描き直さないよう、React の state は単語が変わったときだけ更新する
     if (nextWordIndex !== wordIndex) {
       wordIndex = nextWordIndex
       events.onPlaybackChange(current =>
@@ -200,9 +187,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
   const unloadAudio = () => {
     if (!audio) return
     audio.pause()
-    /**
-     * src="" は error イベントになるので使わない
-     */
+    // src="" は error イベントになるので使わない
     audio.removeAttribute("src")
     audio.load()
   }
@@ -225,9 +210,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
    */
   const playAudio = (element: HTMLAudioElement) => {
     element.play().catch(() => {
-      /**
-       * src を差し替えたときの中断（AbortError）も届くが、そのときは次の play が続いているので、止まったままのときだけ表示を合わせる
-       */
+      // src を差し替えたときの中断（AbortError）も届くが、そのときは次の play が続いているので、止まったままのときだけ表示を合わせる
       if (element.paused && cursor !== null) events.onPlaybackChange(current => current && { ...current, isPlaying: false })
     })
   }
@@ -236,11 +219,8 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
    * audio の play イベントで、止めた印を下ろし、playback を再生中にして単語を追い始める
    */
   const handlePlay = () => {
-    /**
-     * 再開したので「止めた」印も下ろす（メディアキー・AirPods・ブラウザのメディアコントロールは toggle を通らずに audio を再開するので、
-     * 下ろさないとパートの終わりで次のパートを用意するだけになり、段落の境目で止まる。shouldPlay: false の startPart は play しないので
-     * play イベントは来ず、止めた後に届いたパートの終わりで次のパートを一時停止のまま用意する動きとは矛盾しない）
-     */
+    // メディアキー・イヤホン・ブラウザのメディアコントロールは toggle を通らずに audio を再開するので、ここで印を下ろす。下ろさないと、パートの終わりで
+    // 次のパートを用意するだけになり、段落の境目で止まる（shouldPlay: false の startPart は play しないので、ここは通らない）
     isPauseRequested = false
     events.onPlaybackChange(current => current && { ...current, isPlaying: true })
     startTracking()
@@ -250,17 +230,15 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
    * audio の pause イベントで、単語を追うのをやめ、playback を一時停止の表示にする（パートの終わりの pause は除く）
    */
   const handlePause = () => {
-    /**
-     * パートの終わりにも pause が届く。続きのパートに進むかは ended で決めるので、その間は再生中のまま見せる
-     */
+    // パートの終わりにも pause が届く。続きのパートに進むかは ended で決めるので、その間は再生中のまま見せる
     if (audio?.ended) return
     stopTracking()
     events.onPlaybackChange(current => current && { ...current, isPlaying: false })
   }
 
   /**
-   * audio の ended イベントで、次のパートへ進む。同じブロックの次のパート → 全文なら次のブロック → 終わり の順で、外から止めた後に届いたときは、
-   * 次のパートを一時停止のまま用意する（再開すると次のパートの最初から鳴る）。次が無ければ止めたかに関わらず待機に戻す
+   * audio の ended イベントで、findNextCursor の位置のパートへ進む。外から止めた後に届いたときは、次のパートを一時停止のまま用意する（再開すると次のパートの最初から鳴る）。
+   * 次が無ければ、止めたかに関わらず待機に戻す
    */
   const handleEnded = () => {
     stopTracking()
@@ -274,12 +252,10 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
   }
 
   /**
-   * audio の error イベントで、再生を止めて待機に戻し、events.onError で失敗を知らせる。止めて src を外した後の error は見ない
+   * audio の error イベントで、再生中・一時停止中なら待機に戻し、events.onError で失敗を知らせる
    */
   const handleError = () => {
-    /**
-     * 停止で src を外したときは再生していないので無視する
-     */
+    // 停止で src を外した後に届いた error は、再生していないので無視する
     if (!cursor) return
     stop()
     events.onError()
@@ -292,9 +268,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
     if (audio) return audio
     const element = new Audio()
     element.preservesPitch = true
-    /**
-     * 再生中かは自分の操作ではなく audio の play / pause で決める（イヤホンが外れたなど、ブラウザが止めたときも表示を合わせる）
-     */
+    // 再生中かは自分の操作ではなく audio の play / pause で決める（イヤホンが外れたなど、ブラウザが止めたときも表示を合わせる）
     element.addEventListener("play", handlePlay)
     element.addEventListener("pause", handlePause)
     element.addEventListener("ended", handleEnded)
@@ -317,9 +291,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
     const element = new Audio()
     element.preload = "auto"
     element.src = nextPart.url
-    /**
-     * 参照を持っておくのは、解放されると読み込みが止まることがあるため
-     */
+    // 参照を持っておくのは、解放されると読み込みが止まることがあるため
     preloadAudio = element
   }
 
@@ -336,18 +308,14 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
     wordIndex = -1
     events.onPlaybackChange(current => ({
       blockIndex,
-      /**
-       * パートの終わりの pause は audio.ended のため handlePause が表示に反映しないので、鳴らさないときはここで一時停止の表示に合わせる
-       */
+      // パートの終わりの pause は audio.ended のため handlePause が表示に反映しないので、鳴らさないときはここで一時停止の表示に合わせる
       isPlaying: options.shouldPlay && (current?.isPlaying ?? false),
       mode,
       partIndex,
       wordIndex: -1,
     }))
     element.src = part.url
-    /**
-     * src を差し替えると playbackRate が defaultPlaybackRate に戻るので、差し替えた後に設定する
-     */
+    // src を差し替えると playbackRate が defaultPlaybackRate に戻るので、差し替えた後に設定する
     element.defaultPlaybackRate = rate
     element.playbackRate = rate
     if (options.shouldPlay) playAudio(element)
@@ -407,9 +375,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
      */
     toggle: () => {
       if (!audio || !cursor) return
-      /**
-       * paused だけで見ると、終わったパートを最初から鳴らし直してしまうので、ended のときは再生中として扱う
-       */
+      // paused だけで見ると、終わったパートを最初から鳴らし直してしまうので、ended のときは再生中として扱う
       if (audio.paused && !audio.ended) {
         isPauseRequested = false
         playAudio(audio)
@@ -422,7 +388,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
 
 /**
  * 挑戦の本文の読み上げを扱う。開くと音声の時刻表を取得し、全文・段落の再生、一時停止、停止、速度の変更の操作と、
- * 再生の状態・読み上げ中の単語の位置・進みを返す。返す関数はすべて参照が変わらず、タブが隠れると一時停止する
+ * 再生の状態・読み上げ中の単語の位置・進みを返す。返す関数は、canChangeRate が変わったときの setRate のほかは参照が変わらず、タブが隠れると一時停止する
  */
 export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = true, onBlockListened }: UseReadAloudOptions): {
   availability: ReadAloudAvailability
@@ -433,7 +399,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
   progress: number
   rate: ReadAloudRate
   /**
-   * 単語が無いとき null
+   * 読み上げ中の単語が無い（待機中・最初の単語の前）とき null
    */
   reading: ReadAloudReading | null
   pause: () => void
@@ -445,23 +411,16 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
   const [availability, setAvailability] = useState<ReadAloudAvailability>("loading")
   const [timeline, setTimeline] = useState<ReadAloudTimeline | null>(null)
   const [playback, setPlayback] = useState<ReadAloudPlayback | null>(null)
-  /**
-   * 増やすと音声の情報を取り直す（取得・再生の失敗の後に再生ボタンを押したとき）
-   */
+  // 増やすと音声の情報を取り直す
   const [fetchCount, setFetchCount] = useState(0)
   const [savedRate, saveRate] = useReadAloudRate()
   const rate: ReadAloudRate = canChangeRate ? savedRate : 1
 
-  /**
-   * 操作の関数の参照を変えないよう、最新の値を ref にも持つ（イベントハンドラーからだけ読む）
-   */
+  // 操作の関数の参照を変えないよう、最新の値を ref にも持つ（イベントハンドラーからだけ読む）
   const availabilityRef = useRef<ReadAloudAvailability>("loading")
   const timelineRef = useRef<ReadAloudTimeline | null>(null)
   const rateRef = useRef(rate)
   const onBlockListenedRef = useRef(onBlockListened)
-  /**
-   * 初めて再生するときに作る
-   */
   const playerRef = useRef<ReadAloudPlayer | null>(null)
 
   useEffect(() => {
@@ -480,10 +439,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
     setAvailability(nextAvailability)
   }, [])
 
-  /**
-   * 画面を開いた後に取得する（挑戦の取得のレスポンスを重くしない。押す前に「準備中」を出すため、押したときではなく開いたときに取る）。
-   * 画面を離れた後に届いた結果は捨てる
-   */
+  // 押す前に「準備中」を出すため、押したときではなく画面を開いた後に取得する（挑戦の取得のレスポンスに入れて重くしない）。画面を離れた後に届いた結果は捨てる
   useEffect(() => {
     if (!isEnabled) return
     const controller = new AbortController()
@@ -501,12 +457,10 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
   }, [attemptId, blocks, fetchCount, isEnabled, updateAvailability])
 
   /**
-   * 取得・再生に失敗したことにして、時刻表を捨て、音声の状態を error にする（次の再生ボタンでマニフェストを取り直す）
+   * 取得・再生に失敗したことにして、時刻表を捨て、音声の状態を error にする
    */
   const markPlaybackFailed = useCallback(() => {
-    /**
-     * 再公開で音声が作り直されて古い mp3 が消えていると、同じ時刻表の URL では失敗し続けるので、時刻表を捨てる
-     */
+    // 再公開で音声が作り直されて古い mp3 が消えていると、同じ時刻表の URL では失敗し続けるので、時刻表を捨てる
     timelineRef.current = null
     setTimeline(null)
     updateAvailability("error")
@@ -533,12 +487,9 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
 
   /**
    * 再生のボタンの操作。待機中なら最初のブロックから全文を鳴らし、再生中・一時停止中なら一時停止と再開を切り替える。
-   * 取得・再生に失敗した後は、音声の情報を取り直すだけにする
+   * 取得・再生に失敗した後は、音声の情報を取り直すだけにする（取り直した後にもう一度押すと再生する）
    */
   const togglePlay = useCallback(() => {
-    /**
-     * 取得・再生の失敗の後は取り直すだけ（取り直したら待機に戻り、もう一度押すと再生する）
-     */
     if (availabilityRef.current === "error") {
       updateAvailability("loading")
       setFetchCount(count => count + 1)
@@ -589,9 +540,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
     playerRef.current?.setRate(nextRate)
   }, [canChangeRate, saveRate])
 
-  /**
-   * 画面を離れたとき（タブの切り替え）は一時停止する。タイマーが止まるのと合わせる
-   */
+  // 経過の時間を数えるのもタブが隠れると止まるので、それに合わせて読み上げも一時停止する
   useEffect(() => {
     /**
      * タブが隠れたら一時停止する
@@ -613,9 +562,7 @@ export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = tru
   const reading: ReadAloudReading | null = playback && readingWord
     ? { blockIndex: playback.blockIndex, segmentEnd: readingWord.segmentEnd, segmentStart: readingWord.segmentStart }
     : null
-  /**
-   * 単語の単位で進める（ミニプレーヤーが幅の変化を補間する）
-   */
+  // 単語の単位で進める（ミニプレーヤーが幅の変化を補間する）
   const progress = playback && timeline
     ? calculateReadAloudProgress(timeline, { blockIndex: playback.blockIndex, mode: playback.mode, partIndex: playback.partIndex, positionMs: readingWord?.startMs ?? 0 })
     : 0

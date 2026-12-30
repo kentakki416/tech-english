@@ -51,9 +51,7 @@ export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject
     const writeTilt = () => {
       frameId = null
       if (!lastPointerPosition || isPausedRef.current) return
-      /**
-       * 角度は傾けない枠の位置から求める。傾けたカード自身の位置で求めると、傾くたびに位置が変わって揺れるため
-       */
+      // 角度は傾けない枠の位置から求める。傾けたカード自身の位置で求めると、傾くたびに位置が変わって揺れるため
       const rect = element.getBoundingClientRect()
       const pointerXRatio = clampToUnit((lastPointerPosition.clientX - rect.left) / rect.width)
       const pointerYRatio = clampToUnit((lastPointerPosition.clientY - rect.top) / rect.height)
@@ -71,9 +69,7 @@ export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject
       if (event.pointerType !== "mouse" || isReducedMotion()) return
       isPointerInsideRef.current = true
       lastPointerPosition = { clientX: event.clientX, clientY: event.clientY }
-      /**
-       * React の state は使わずに DOM に直接書き、1 フレーム 1 回にまとめる（マウスが動くたびに描き直さない）
-       */
+      // React の state は使わずに DOM に直接書き、1 フレーム 1 回にまとめる（マウスが動くたびに描き直さない）
       if (frameId === null) frameId = requestAnimationFrame(writeTilt)
     }
 
@@ -97,9 +93,7 @@ export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject
     }
   }, [])
 
-  /**
-   * 止めている間にマウスが外れていたら、再開したときに平らに戻す（外れたときの pointerleave は止めている間に来て捨てている）
-   */
+  // 止めている間にマウスが外れていたら、再開したときに平らに戻す（外れたときの pointerleave は止めている間に来て捨てている）
   useEffect(() => {
     isPausedRef.current = isPaused
     if (!isPaused && !isPointerInsideRef.current && tiltFrameRef.current) resetTilt(tiltFrameRef.current)

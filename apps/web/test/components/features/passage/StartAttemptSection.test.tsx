@@ -9,9 +9,7 @@ const action = vi.fn(async () => ({}))
 const NOTICE = <p>「開始する」を押すとタイマーが動きます。</p>
 
 beforeEach(() => {
-  /**
-   * jsdom は scrollIntoView を持たない
-   */
+  // jsdom は scrollIntoView を持たない
   Element.prototype.scrollIntoView = vi.fn()
 })
 

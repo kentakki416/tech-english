@@ -65,8 +65,7 @@ function MasteryFigure({ captions, unit, value }: { captions: readonly string[],
 
 /**
  * 読解・単語・文法・学習パスの到達度を 4 枚のカードで出し、見出しの行に読解・単語・文法を合わせたこれまでの学習時間を添える（学習時間が 0 なら出さない）。
- * 読解は解いた問題の数と挑戦した回数（readingAttemptCount）、正答率とアシストなしの正答率（readingNoAssistAccuracyPercent）、難易度ごとの内訳、
- * 単語は定着した単語の数、文法は完了した章の数と全部の章の数、学習パスは今のユニットと、ユニットごとの状態を形の違う点で並べる
+ * 読解のカードには挑戦した回数とアシストなしの正答率も添え、学習パスのカードにはユニットごとの状態を形の違う点で並べる
  */
 export function SkillMastery({
   mastery,

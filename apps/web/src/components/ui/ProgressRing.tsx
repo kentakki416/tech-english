@@ -31,14 +31,10 @@ export function ProgressRing({ children, ratio, size, tone }: { children?: React
     <span aria-hidden className={`relative grid shrink-0 place-items-center ${boxClassName}`}>
       <svg className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={strokeWidth} viewBox={`0 0 ${center * 2} ${center * 2}`}>
         <circle className="stroke-line-strong" cx={center} cy={center} r={radius} />
-        {/**
-          * 0% で丸い端だけの点を描かないよう、満たす分が無いときは線を描かない
-          */}
+        {/* 0% で丸い端だけの点を描かないよう、満たす分が無いときは線を描かない */}
         {percent > 0 && <circle className={RING_TONE_CLASS[tone]} cx={center} cy={center} pathLength={100} r={radius} strokeDasharray={`${percent} 100`} strokeLinecap="round" />}
       </svg>
-      {/**
-        * 絶対配置の輪（svg）より手前に描くよう、children を位置を持つ要素で包む
-        */}
+      {/* 絶対配置の輪（svg）より手前に描くよう、children を位置を持つ要素で包む */}
       <span className="relative grid place-items-center">{children}</span>
     </span>
   )

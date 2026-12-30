@@ -15,7 +15,7 @@ const PORTAL_FAILURE_MESSAGES: Record<NonNullable<OpenBillingPortalState["failur
 
 /**
  * 支払いの管理（Stripe Customer Portal。解約・カードの変更）を開くボタン。開けなければ理由の文を出す。
- * 戻るで bfcache から戻されたら頁を読み込み直す
+ * 戻るで bfcache から戻されたら画面を読み込み直す
  */
 export function BillingPortalForm() {
   const [state, formAction] = useActionState(openBillingPortalAction, { failure: null })

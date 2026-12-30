@@ -50,21 +50,21 @@ export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?:
   return (
     <div className="relative grid size-32 place-items-center">
       <span aria-hidden className={`absolute -bottom-1 h-3.5 w-24 ${MILESTONE_BADGE_FLOOR_SHADOW_CLASS} ${isStill ? "" : "motion-safe:animate-badge-shadow"}`} />
-      {/**
+      {/*
         * 光の粒はコインより先に置いてコインの後ろに描き、浮かんだばかりの数を隠さない。粒はコインの縁（中心から 56px）の外へ出たところから見えるので、
         * scale を 1 にして縁の外まで飛ばす
         */}
       <span className="absolute top-1/2 left-1/2">
         <LightBurst delayMs={BURST_DELAY_MS} isPlaying={!isStill} scale={1} />
       </span>
-      {/**
+      {/*
         * 出てくるときの薄さはこの包みで付け、回る要素（transform-3d）の opacity は動かさない。
         * 包みはコインより大きくし、下から小さく出てくるコインを包みの中に収める（Playwright の WebKit では、薄さを付けた包みの外が切れて描かれた）。
         * 包みを relative にして、先に置いた光の粒（absolute）より上に重ねる
         */}
       <div className={`relative grid size-32 place-items-center perspective-[700px] ${isStill ? "" : "motion-safe:animate-badge-appear"}`}>
         <div className={`relative size-28 transform-3d ${isStill ? "" : "motion-safe:animate-badge-spin"}`} onAnimationEnd={handleSpinEnd}>
-          {/**
+          {/*
             * 厚みと裏の面は回っている間だけ置き、止まった形に 3D の変形を残さない（3D を平らに描くブラウザでは、重ねた円が面の下からはみ出して見えるため）。
             * 厚みは濃い黄緑の円を 1px ずつ奥へ重ね、横を向いたときに側面が見えるようにする。奥ほど少し下にずらし、上から見下ろした厚みにする
             */}
@@ -78,7 +78,7 @@ export function MilestoneBadgeReveal({ isStill = false, milestone }: { isStill?:
               </span>
             </>
           )}
-          {/**
+          {/*
             * 回っている間は表も星にし、数は正面へ向き直った後に重ねて出す。3D を平らに描くブラウザ（Playwright の WebKit）では backface-visibility が効かず、
             * 裏返った表が左右反転で見えるので、反転しても同じ形の星だけを見せる
             */}

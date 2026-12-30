@@ -30,9 +30,7 @@ const SAMPLE_STREAK: StreakRewardSummary = { current: 4, earnedRescue: false, is
  */
 function ReadingCompletionStats({ results }: { results: boolean[] }) {
   const correctCount = results.filter(Boolean).length
-  /**
-   * 1 問 5 XP と最初の提出の 10 XP。この回の前の累計は 1,210 XP とする
-   */
+  // 1 問 5 XP と最初の提出の 10 XP。この回の前の累計は 1,210 XP とする
   const earnedXp = correctCount * 5 + 10
 
   return (
@@ -65,9 +63,7 @@ function ReadingCompletionStats({ results }: { results: boolean[] }) {
  */
 function ReadingCompletionHero({ results }: { results: boolean[] }) {
   return (
-    /**
-      * 区画は出たときに見出しへ focus を移すので、そのままだとページを開いた直後の Tab の起点が下の見本へ飛ぶ。inert の中では focus が移らない
-      */
+    // 区画は出たときに見出しへ focus を移すので、そのままだとページを開いた直後の Tab の起点が下の見本へ飛ぶ。inert の中では focus が移らない
     <div inert>
       <CompletionHero
         hasChime={false}
@@ -98,12 +94,13 @@ function LoadingWaitOverSkeleton({ variant }: { variant: LoadingWaitVariant }) {
 }
 
 /**
- * FireflyCage は時計を持たないので、描いた次のフレームで開き始め、開き切ったら open にする。
- * 動きを減らす設定では、ボードと同じく closed から直接 open にする
+ * 蛍籠を 52px と 156px の 2 つの大きさで描き、描いた次のフレームで開き始め、FIREFLY_CAGE_OPEN_MS の後に開き切った形（open）にする。
+ * 動きを減らす設定では、closed から直接 open にする
  */
 function OpeningFireflyCages() {
   const [state, setState] = useState<FireflyCageState>("closed")
 
+  // FireflyCage は時計を持たないので、opening から open に移す時刻をここで数える
   useEffect(() => {
     let timer = 0
     const frame = requestAnimationFrame(() => {
@@ -191,9 +188,7 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
     description: "読み込みが 1 秒を超えたときだけ骨組みの上に出し、5 秒で文を「時間がかかっています」に替え、10 秒で「もう一度読み込む」を足す。上がルミ、下が明かりの点（キャラクターを出さない画面）。見本の中は押せず、読み上げない",
     reducedMotionAppearance: "ルミの浮き沈みと点の明滅を止め、点は灯ったままにする。出る・文が替わる時刻は同じ",
     render: () => (
-      /**
-        * 何も読み込んでいないページで「時間がかかっています」を読み上げず、「もう一度読み込む」でこのページを開き直さない
-        */
+      // 何も読み込んでいないページで「時間がかかっています」を読み上げず、「もう一度読み込む」でこのページを開き直さない
       <div inert className="grid gap-3">
         <LoadingWaitOverSkeleton variant="lumi" />
         <LoadingWaitOverSkeleton variant="lights" />

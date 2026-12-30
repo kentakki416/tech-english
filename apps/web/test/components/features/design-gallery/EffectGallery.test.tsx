@@ -4,9 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { EFFECT_SAMPLES } from "@/components/features/design-gallery/effect-samples"
 import { EffectGallery } from "@/components/features/design-gallery/EffectGallery"
 
-/**
- * jsdom は matchMedia を持たない。数え上げは動きを減らす設定を読むので、減らさない設定として置く
- */
+// jsdom は matchMedia を持たない。数え上げは動きを減らす設定を読むので、減らさない設定として置く
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,

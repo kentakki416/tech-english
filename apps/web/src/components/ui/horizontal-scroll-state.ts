@@ -9,8 +9,6 @@ export const resolveHorizontalScrollState = ({ clientWidth, scrollLeft, scrollWi
 } => ({
   canScroll: scrollWidth - clientWidth > 1,
   hasMoreOnLeft: scrollLeft > 1,
-  /**
-   * scrollLeft は小数になり、右端まで動かしても scrollWidth - clientWidth と 1px 未満ずれることがある
-   */
+  // scrollLeft は小数になり、右端まで動かしても scrollWidth - clientWidth と 1px 未満ずれることがある
   hasMoreOnRight: scrollWidth - clientWidth - scrollLeft > 1,
 })

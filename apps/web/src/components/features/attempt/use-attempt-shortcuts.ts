@@ -21,16 +21,13 @@ type AttemptShortcutOptions = {
   onOpenShortcuts: () => void
   onRequestSubmit: () => void
   onToggleAllTranslations: () => void
-  /**
-   * 読み上げの再生・一時停止（準備中・失敗・取得中は呼ばれた側が何もしない）
-   */
   onToggleReadAloud: () => void
 }
 
 const CHOICE_KEYS = ["1", "2", "3", "4"]
 
 /**
- * 入力欄にフォーカスがあるときは、打った文字をショートカットとして扱わない
+ * キーを押した先が入力欄（input・select・textarea と編集できる要素）なら true を返す
  */
 const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName))
@@ -41,8 +38,7 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
  */
 export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
   /**
-   * 押したキーに当たるショートカットのコールバックを呼ぶ。変換中の入力と入力欄で打った文字は無視し、ダイアログが開いている間は Esc で閉じるだけにする。
-   * 毎秒描き直されても keydown の登録をやり直さないよう、最新の options を読む Effect Event にする
+   * 押したキーに当たるショートカットのコールバックを最新の options から呼ぶ。変換中の入力と入力欄で打った文字は無視し、ダイアログが開いている間は Esc で閉じるだけにする
    */
   const dispatchShortcutKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing || isEditableTarget(event.target)) return
@@ -58,9 +54,7 @@ export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
       options.onRequestSubmit()
       return
     }
-    /**
-     * ブラウザのショートカット（⌘ + 1 のタブ切り替えなど）は奪わない
-     */
+    // ブラウザのショートカット（⌘ + 1 のタブ切り替えなど）は奪わない
     if (event.metaKey || event.ctrlKey || event.altKey) return
 
     const key = event.key.toLowerCase()
@@ -72,6 +66,7 @@ export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
     else if (key === "?") options.onOpenShortcuts()
   })
 
+  // 毎秒描き直されても keydown の登録をやり直さないよう、options は Effect Event の dispatchShortcutKey で読み、登録は 1 回だけにする
   useEffect(() => {
     /**
      * window の keydown を dispatchShortcutKey に渡す

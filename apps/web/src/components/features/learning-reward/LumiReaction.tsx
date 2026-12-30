@@ -25,12 +25,12 @@ export function LumiReaction({
   return (
     <div className="relative mx-auto size-28 motion-safe:animate-completion-pop sm:size-32">
       <span aria-hidden className="absolute inset-x-[18%] bottom-0 h-[12%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_22%,transparent),transparent)]" />
-      {/**
+      {/*
         * 出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）はこの内の要素にかけ、絵の中の動き（まばたきなど）とぶつけない。
         * 足元（240 の枠の y = 208）を支点にかしげる
         */}
       <div className={`relative size-full origin-[50%_86.67%] ${REACTION_CLASS[reaction.motion]}`}>
-        {/**
+        {/*
           * img で読む SVG の中の表情は外から替えられないので、困った顔とやる気の顔の 2 枚を重ねて同じ時計で替える。静的なスタイルではやる気の顔だけが見える。
           * 困った顔は 810ms しか見えないので静止画にし、動くルミを 1 体にする
           */}

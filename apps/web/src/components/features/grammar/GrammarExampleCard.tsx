@@ -41,9 +41,7 @@ function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"
  * コードの箱の中の、例文の英文が入った 1 行を描く。学ぶ部分（highlight の区切り）は黄緑の地の mark で囲み、文字は書かれたとおりに出す
  */
 function CodeExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
-  /**
-   * コードの箱の中のバッククォートはコードの一部なので、インラインコードにしない
-   */
+  // コードの箱の中のバッククォートはコードの一部なので、インラインコードにしない
   return segments.map((segment, index) =>
     segment.highlight
       ? <mark key={index} className={CODE_MARK_CLASS}>{segment.text}</mark>
@@ -69,9 +67,7 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
       {codeLines.length > 0 && (
         <HorizontalScrollArea className="mt-3" frameClassName={CODE_FRAME_CLASS} ground="canvas" label={buildExampleCodeLabel(example)}>
           <pre className={`p-3 ${FRAMED_CODE_CLASS}`} lang="en">
-            {/**
-              * 行を block の要素にすると空の行の高さが 0 になって空行が消えるので、pre の中で改行の文字で区切る
-              */}
+            {/* 行を block の要素にすると空の行の高さが 0 になって空行が消えるので、pre の中で改行の文字で区切る */}
             {codeLines.map((line, index) => (
               <Fragment key={index}>
                 {index > 0 && "\n"}
@@ -89,9 +85,7 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
           <PaperExampleText segments={example.en_segments} />
         </p>
       )}
-      {/**
-        * 英文のすぐ下に和訳を置き、どの英文の訳かをカードで対応させる
-        */}
+      {/* 英文のすぐ下に和訳を置き、どの英文の訳かをカードで対応させる */}
       <p className="mt-2 flex gap-2 text-[15px] leading-[1.8] text-ink-muted group-data-[translation-hidden=true]/translation:hidden">
         <span aria-hidden className="mt-[5px] h-fit shrink-0 rounded-sm border border-ink-faint px-1 text-[11px] leading-4">訳</span>
         <span className="sr-only">和訳：</span>

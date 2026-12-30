@@ -6,9 +6,7 @@ type SourceKind = PassageListItemResponse["source"]["kind"]
  * 英文の取得元の種類を、GitHub はコードの括弧、公式ドキュメントは紙の形の印で描く。読み上げには出さない
  */
 export function SourceKindIcon({ kind }: { kind: SourceKind }) {
-  /**
-   * 他社のロゴ（GitHub のマーク・各ドキュメントのロゴ）は商標なので使わない
-   */
+  // 他社のロゴ（GitHub のマーク・各ドキュメントのロゴ）は商標なので使わない
   return (
     <svg aria-hidden className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
       {kind === "github"

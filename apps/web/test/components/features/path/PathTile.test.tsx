@@ -27,9 +27,7 @@ const renderRewardTile = (overrides: Partial<ComponentProps<typeof PathTile>> = 
  * 報酬のマスのリンクの中から、完了の ✓ の要素を探す。無ければ undefined
  */
 const findDoneBadge = (): HTMLElement | undefined =>
-  /**
-   * ✓ は飾り（aria-hidden）で、完了はリンクの読み上げのラベルで伝えているので、役割と名前でなく文字で探す
-   */
+  // ✓ は飾り（aria-hidden）で、完了はリンクの読み上げのラベルで伝えているので、役割と名前でなく文字で探す
   Array.from(screen.getByRole("link").querySelectorAll<HTMLElement>("span")).find(span => span.textContent === "✓")
 
 describe("PathTile", () => {
