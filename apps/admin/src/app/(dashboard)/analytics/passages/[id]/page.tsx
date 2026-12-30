@@ -38,8 +38,8 @@ const convertPathIdToPassageId = (id: string): number | null => {
 }
 
 /**
- * 問題の分析を表示する。URL の期間での問題の成績（解いた人数・正答率など）と、設問ごとの成績のカードを出し、期間のタブで期間を切り替える。
- * 「確認・修正を開く」で問題の確認・修正の画面に移る。問題が無ければ 404
+ * URL の ID の問題の、URL の期間での成績（解いた人数・正答率など）と設問ごとの成績を api から取り、問題の分析の画面を表示する。
+ * ID が不正なときと問題が無いときは 404 にする
  */
 export default async function PassageAnalyticsPage({ params, searchParams }: Props) {
   await connection()
@@ -64,9 +64,7 @@ export default async function PassageAnalyticsPage({ params, searchParams }: Pro
       <PageBreadcrumb pageTitle="問題の分析" />
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/**
-           * 「ダッシュボードに戻る」は同じ期間のダッシュボードへ（URL には期間しか持たないので、表の並べ替え・絞り込み・ページは戻さない）
-           */}
+          {/* この画面の URL には期間しか無いので、ダッシュボードの表の並べ替え・絞り込み・ページは戻さず、同じ期間のダッシュボードに戻る */}
           <Link className="text-theme-sm font-medium text-brand-500 hover:text-brand-600" href={buildDashboardHref({ period })}>
             ← ダッシュボードに戻る
           </Link>

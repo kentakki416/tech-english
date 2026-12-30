@@ -20,8 +20,7 @@ import { cardClass, outlineButtonClass } from "../../../_components/ui"
 import { QuestionStatsCard, REVIEW_MIN_ATTEMPTS } from "./QuestionStatsCard"
 
 /**
- * 「解いた回数が少ない」状態で出す解いた回数・人数（REVIEW_MIN_ATTEMPTS より少なく、要確認の印が付かない）。
- * 設問の数は挑戦があると変えられないので、どの設問の解答の数も解いた回数と同じ
+ * 「解いた回数が少ない」状態で出す解いた回数・人数。REVIEW_MIN_ATTEMPTS より少ないので、要確認の印が付かない
  */
 const FEW_STATE_SOLVED_ATTEMPTS = REVIEW_MIN_ATTEMPTS - 2
 

@@ -2,10 +2,8 @@ import type { ErrorDetail, GetAdminPassageResponse, UpdateAdminPassageRequest } 
 
 import type { AdminPassageDifficulty } from "./passage.labels"
 
-/**
- * 問題の確認・修正画面のフォームの状態と、詳細（API のレスポンス）・保存のリクエストとの変換。
- * Client Component から使うので `server-only` を付けない
- */
+// 問題の確認・修正画面のフォームの状態と、詳細（API のレスポンス）・保存のリクエストとの変換。
+// Client Component から使うので `server-only` を付けない
 
 type DetailBlock = GetAdminPassageResponse["blocks"][number]
 
@@ -14,9 +12,8 @@ type DetailGlossaryEntry = GetAdminPassageResponse["glossary"][number]
 type DetailQuestion = GetAdminPassageResponse["questions"][number]
 
 /**
- * clientKey は保存済みなら `id-12`、追加分は `new-1`。設問の対象の語句はこれで指す。
- * start_offset / end_offset は保存済みの本文（詳細の blocks[block_index].text）上の位置で、追加した語句と、語句・段落を変えた語句は null。
- * プレビューの下線に使い、保存のリクエストには含めない（位置は API が保存時に求め直す）
+ * フォームの語句。clientKey は保存済みなら `id-12`、追加分は `new-1` で、設問の対象の語句はこれで指す。
+ * start_offset / end_offset は保存済みの本文（詳細の blocks[block_index].text）上の位置で、追加した語句と、語句・段落を変えた語句は null（位置は API が保存時に求め直す）
  */
 export type PassageFormGlossaryEntry = Omit<DetailGlossaryEntry, "end_offset" | "id" | "start_offset"> & {
   clientKey: string
@@ -34,8 +31,7 @@ export type SurfaceRange = {
 }
 
 /**
- * clientKey は開いている設問・エラーの印の目印（保存済みなら `id-12`、追加分は `new-1`）。
- * verification_choice_index は表示用に持ったまま、保存のリクエストには含めない
+ * フォームの設問。clientKey は開いている設問とエラーの印の目印（保存済みなら `id-12`、追加分は `new-1`）で、verification_choice_index は表示にだけ使う
  */
 export type PassageFormQuestion = Omit<DetailQuestion, "id" | "order_index" | "target_glossary_entry_id"> & {
   clientKey: string
@@ -81,7 +77,7 @@ const NEW_KEY_PATTERN = /^new-(\d+)$/
 const TIME_LIMIT_PATTERN = /^(\d{1,3}):([0-5]\d)$/
 
 /**
- * 根拠の引用の比較で無視するバッククォート（API の hasQuote と同じ）
+ * 根拠の引用の比較で無視するバッククォート
  */
 const BACKQUOTE_PATTERN = /`/g
 
@@ -151,12 +147,11 @@ const isAlphanumericAt = (text: string, index: number): boolean =>
 
 /**
  * surface を生の本文から探し、前後が英数字でない（単語の途中でない）最初の出現の位置を返す。大文字小文字は区別し、見つからなければ null。
- * "It is cached in the cache." の cache は cached ではなく 2 つ目の cache を指す。規則は API が保存時に用語集の位置を求める @repo/domain の findSurfaceRange と同じ
+ * "It is cached in the cache." の cache は cached ではなく 2 つ目の cache を指す
  */
 export const findSurfaceRange = (text: string, surface: string): SurfaceRange | null => {
-  /**
-   * admin は @repo/domain を import できないため、domain の findSurfaceRange を写している。規則を変えるときは domain と一緒に変える
-   */
+  // admin は @repo/domain を import できないため、API が保存時に用語集の位置を求める domain の findSurfaceRange を写している。
+  // 規則を変えるときは domain と一緒に変える
   if (surface.length === 0) return null
   let startOffset = text.indexOf(surface)
   while (startOffset !== -1) {
@@ -170,9 +165,8 @@ export const findSurfaceRange = (text: string, surface: string): SurfaceRange | 
 }
 
 /**
- * プレビューで下線を引く語句の位置（生の本文上）。
- * 本文が保存済みのまま（savedText と同じ）で、保存済みの位置にその表記があれば API の位置をそのまま使う。
- * 追加した語句・本文を直したブロックの語句は、保存時に API が求める位置（findSurfaceRange）を返す
+ * 語句の生の本文上の位置を返す。本文が保存済みのまま（savedText と同じ）で保存済みの位置にその表記があれば API の位置を、
+ * ほかは保存時に API が求めるのと同じ位置（findSurfaceRange）を返す
  */
 export const locateGlossaryEntry = (
   entry: Pick<PassageFormGlossaryEntry, "end_offset" | "start_offset" | "surface">,
@@ -187,7 +181,7 @@ export const locateGlossaryEntry = (
 }
 
 /**
- * 根拠の引用がブロックの本文に含まれるか。バッククォートを除いた文字列同士で比べる（API の公開の検査・プレビューのハイライトと同じ）
+ * 根拠の引用がブロックの本文に含まれるかを返す。API の公開の検査と同じく、バッククォートを除いた文字列同士で比べる
  */
 export const hasQuoteInText = (text: string, quote: string): boolean => {
   const normalizedQuote = quote.replace(BACKQUOTE_PATTERN, "")
@@ -205,15 +199,17 @@ export type TimeLimitCalculation = {
 }
 
 /**
- * 制限時間（秒） = 英単語数 ÷ WPM × 60 ＋ 設問数 × 1 問の秒数 を rounding_seconds 単位に切り上げる。
- * 式の定数は API から受け取る（admin は @repo/domain を import できない）。切り上げは API と同じく整数で計算する
+ * 「計算式で再計算」の制限時間（秒）を、英単語数 ÷ WPM × 60 ＋ 設問数 × 1 問の秒数 を rounding_seconds 単位に切り上げて求める。
+ * 難易度の WPM が無いか 0 以下なら null
  */
 export const calculateTimeLimit = (
   formula: GetAdminPassageResponse["time_limit_formula"],
   input: { difficulty: AdminPassageDifficulty, questionCount: number, wordCount: number },
 ): TimeLimitCalculation | null => {
+  // 式の定数は、admin が @repo/domain を import できないので API から受け取る
   const wpm = formula.wpm_by_difficulty.find((item) => item.difficulty === input.difficulty)?.wpm
   if (wpm === undefined || wpm <= 0) return null
+  // 浮動小数の誤差で API と切り上げがずれないよう、API と同じく整数で計算する
   const numerator = input.wordCount * 60 + input.questionCount * formula.seconds_per_question * wpm
   return {
     rawSeconds: numerator / wpm,
@@ -255,7 +251,7 @@ export const convertDetailToForm = (detail: GetAdminPassageResponse): PassageFor
 
 /**
  * 確認・修正の画面のフォームの状態を、保存のリクエストにする。設問の targetGlossaryKey は glossary 配列の位置（target_glossary_index）に直し、
- * 空白だけの和訳・補足・品詞は null にする。制限時間の形が違うときは 0 秒にして、Server Action のスキーマ検証で不合格にする
+ * 空白だけの和訳・補足・品詞は null、形の違う制限時間は 0 秒にする
  */
 export const convertFormToRequest = (form: PassageForm): UpdateAdminPassageRequest => {
   const glossaryIndexByKey = new Map(form.glossary.map((entry, index) => [entry.clientKey, index]))
@@ -286,6 +282,7 @@ export const convertFormToRequest = (form: PassageForm): UpdateAdminPassageReque
           : null,
       type: question.type,
     })),
+    // 形の違う制限時間は 0 秒にして、Server Action のスキーマ検証で不合格にする
     time_limit_seconds: convertTimeLimitTextToSeconds(form.timeLimitText) ?? 0,
     title: form.title,
   }

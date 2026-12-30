@@ -9,7 +9,7 @@ const AUTH_PROVIDER_LABELS: Record<string, string> = {
 }
 
 /**
- * ログイン方法（auth_accounts.provider）の表示名。知らない値はそのまま出す
+ * ログイン方法の表示名を返す。知らない値はそのまま返す
  */
 export const formatAuthProvider = (provider: string): string => AUTH_PROVIDER_LABELS[provider] ?? provider
 
@@ -19,7 +19,7 @@ export const formatAuthProvider = (provider: string): string => AUTH_PROVIDER_LA
 const NO_NAME_LABEL = "（名前なし）"
 
 /**
- * ユーザーの名前があるかを返す。null・空文字・空白だけなら false（Google の名前は空文字のことがある）
+ * ユーザーの名前があるかを返す。null・空文字・空白だけなら false
  */
 export const hasUserName = (name: string | null): name is string => (name?.trim() ?? "") !== ""
 

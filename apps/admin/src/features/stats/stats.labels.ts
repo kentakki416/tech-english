@@ -12,12 +12,12 @@ const STATS_PERIOD_LABELS: Record<AdminStatsPeriod, string> = {
 export const STATS_PERIOD_ORDER = ["7d", "30d", "all"] as const satisfies readonly AdminStatsPeriod[]
 
 /**
- * 集計の期間の表示名（「直近 7 日」「直近 30 日」「全期間」）を返す
+ * 集計の期間の表示名（「直近 7 日」など）を返す
  */
 export const formatPeriodLabel = (period: AdminStatsPeriod): string => STATS_PERIOD_LABELS[period]
 
 /**
- * 表の見出しと問題の分析の数字で同じ名前にする
+ * 問題の成績の項目の表示名
  */
 export const PASSAGE_STATS_LABELS = {
   assistRates: "アシスト（和訳 / 設問訳 / 単語 / 読み上げ）",

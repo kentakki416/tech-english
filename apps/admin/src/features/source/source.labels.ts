@@ -2,10 +2,8 @@ import type { GetSourceResponse, SourceSuggestionErrorCode } from "@repo/api-sch
 
 import type { BadgeColor } from "@/components/ui/badge/Badge"
 
-/**
- * Client Component からも使うので `server-only` を付けない。
- * 値は `@repo/api-schema` の型で検査する（Zod のスキーマは bundle に入れないため import しない）
- */
+// Client Component からも使うので `server-only` を付けない。
+// 値は `@repo/api-schema` の型で検査する（Zod のスキーマは bundle に入れないため import しない）
 
 type SourceLicense = GetSourceResponse["source"]["license_spdx"]
 
@@ -37,7 +35,7 @@ export type SourceCollectionRun = NonNullable<GetSourceResponse["latest_collecti
 export type SourceCollectionRunStatus = SourceCollectionRun["status"]
 
 /**
- * 収集の状態のバッジ（queued と running はどちらも「収集中」）
+ * 収集の状態のバッジの色と文字
  */
 export const SOURCE_COLLECTION_RUN_STATUS_LABELS: Record<SourceCollectionRunStatus, { color: BadgeColor, label: string }> = {
   completed: { color: "success", label: "完了" },
@@ -64,7 +62,7 @@ export const SOURCE_COLLECTION_REQUEST_FAILURE_MESSAGES: Record<SourceCollection
 }
 
 /**
- * collecting は api の 409、not_found はほかの管理者が先に削除した、failed はそのほか
+ * collecting は収集中（api の 409）、not_found はほかの管理者が先に削除した、failed はそのほか
  */
 export type SourceDeleteFailureReason = "collecting" | "failed" | "not_found"
 

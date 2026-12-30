@@ -19,17 +19,14 @@ import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
 const redirectToSignInWithError = (req: NextRequest, error: SignInError, redirectTo: string): NextResponse => {
   const url = new URL("/signin", req.url)
   url.searchParams.set("error", error)
-  /**
-   * サインインし直した後に元の画面へ戻れるよう、戻り先も付ける
-   */
+  // サインインし直した後に元の画面へ戻れるよう、戻り先も付ける
   if (redirectTo !== "/") url.searchParams.set("redirect", redirectTo)
   return NextResponse.redirect(url)
 }
 
 /**
- * Google からの callback を受け、api の admin の Google 認証で code を検証し、
- * access / refresh token を cookie に保存して、サインイン前に開こうとしていた画面に戻す。
- * Google での拒否・state の不一致・admins に登録されていない Google アカウント（api が 403）・api の失敗は、サインイン画面に理由を付けて戻す
+ * Google のサインインから戻ったリクエストを受け、cookie の state と照合してから code を api で検証し、返ってきた access token と refresh token を cookie に保存して、サインインの前に開こうとしていた画面に送る。
+ * Google での拒否・パラメータの不足・state の不一致・api の 403（admin として認めないアカウント）・api の失敗は、理由を `?error=` に付けてサインイン画面に送る
  */
 export const GET = async (req: NextRequest) => {
   const url = new URL(req.url)
@@ -52,14 +49,10 @@ export const GET = async (req: NextRequest) => {
     return redirectToSignInWithError(req, "state_mismatch", redirectTo)
   }
 
-  /**
-   * api の障害（通信エラー・想定外の応答）でも素の 500 にせず、サインイン画面に戻す
-   */
+  // api の障害（通信エラー・想定外の応答）でも素の 500 にせず、サインイン画面に戻す
   try {
     const apiRes = await fetch(`${env.API_URL}/api/admin/auth/google`, {
-      /**
-       * redirect_uri は startGoogleOAuth と同じ値にする（Google は完全一致で照合する）
-       */
+      // Google は code を token に換えるときに、redirect_uri が認可のリクエストと完全に一致するかを確かめる
       body: JSON.stringify({ code, redirect_uri: GOOGLE_REDIRECT_URI }),
       headers: { "Content-Type": "application/json" },
       method: "POST",

@@ -12,7 +12,7 @@ interface TextareaProps {
 }
 
 /**
- * 複数行の入力欄。disabled・error で見た目を変え、hint を下に出す（error なら赤）。入力したら onChange に文字を渡す
+ * 複数行の入力欄。入力したら onChange に文字を渡し、hint を下に出す（error なら赤）
  */
 export default function TextArea({
   placeholder = "Enter your message",

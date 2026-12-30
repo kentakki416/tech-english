@@ -3,7 +3,7 @@
 export type SortOrder = "asc" | "desc"
 
 /**
- * key の値で並べ替える。null はどちらの向きでも最後、同じ値は ID の順（本実装の SQL の NULLS LAST・p.id と同じ）
+ * rows を key の値で order の向きに並べ替えた配列を返す。null はどちらの向きでも最後にし、同じ値は id の順にする
  */
 export const sortRowsWithNullsLast = <T extends { id: number }>(rows: T[], key: keyof T, order: SortOrder): T[] =>
   [...rows].sort((a, b) => {
