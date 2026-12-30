@@ -22,6 +22,8 @@ export class EventCreateController {
     }
 
     const { events } = parseRequest(createEventRequestSchema, req.body)
+    // 受け取った時刻は、イベントの時刻を Date に変える前に取る。変えた後に取ると変える間に進んだ分だけ遅れ、受け取った時点で受け付ける範囲の端にあった時刻が範囲の外になるため
+    const receivedAt = new Date()
 
     const result = await service.event.trackClientEvents(
       {
@@ -32,7 +34,7 @@ export class EventCreateController {
         })),
         userId,
       },
-      { eventTracker: this._deps.eventTracker, now: new Date() },
+      { eventTracker: this._deps.eventTracker, now: receivedAt },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)
