@@ -1,19 +1,18 @@
 import { Response } from "express"
 
 import { createEventRequestSchema, createEventResponseSchema } from "@repo/api-schema"
-import { isReportedOccurredAtWithinRange, resolveEventOccurredAt } from "@repo/domain"
 import type { EventTracker } from "@repo/events"
-import { logger } from "@repo/logger"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
+import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
+import * as service from "../../service"
 
 export class EventCreateController {
-  constructor(private _eventTracker: EventTracker) {}
+  constructor(private _deps: { eventTracker: EventTracker }) {}
 
   /**
-   * web から送られた行動イベントを、ログイン中のユーザーのものとして、web が申告したイベントの時刻（occurredAt。受け取った時刻から離れすぎていれば受け取った時刻）で記録に回し、受け付けた件数を返す。
-   * 受け取った時刻に替えたイベントがあれば、その件数を warn のログに出す
+   * web から送られた行動イベントを、ログイン中のユーザーのものとして記録に回し、受け付けた件数を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const userId = req.userId
@@ -23,26 +22,25 @@ export class EventCreateController {
     }
 
     const { events } = parseRequest(createEventRequestSchema, req.body)
-
+    // 受け取った時刻は、イベントの時刻を Date に変える前に取る。変えた後に取ると変える間に進んだ分だけ遅れ、受け取った時点で受け付ける範囲の端にあった時刻が範囲の外になるため
     const receivedAt = new Date()
-    const outOfRangeOccurredAtCount = events.filter(
-      (event) => !isReportedOccurredAtWithinRange(new Date(event.occurredAt), receivedAt),
-    ).length
-    // 受け取った時刻に替えたイベントは events テーブルで見分けられないので、時計が狂った端末があることをログで分かるようにする
-    if (outOfRangeOccurredAtCount > 0) {
-      logger.warn("Replaced out-of-range occurredAt with the received time", { count: outOfRangeOccurredAtCount })
-    }
-    this._eventTracker.trackAll(
-      events.map((event) => ({
-        name: event.name,
-        occurredAt: resolveEventOccurredAt(new Date(event.occurredAt), receivedAt),
-        properties: event.properties,
-        source: "web" as const,
-        userId,
-      })),
-    )
 
-    const response = parseResponse(createEventResponseSchema, { accepted: events.length })
+    const result = await service.event.trackClientEvents(
+      {
+        events: events.map((event) => ({
+          name: event.name,
+          properties: event.properties,
+          reportedOccurredAt: new Date(event.occurredAt),
+        })),
+        userId,
+      },
+      { eventTracker: this._deps.eventTracker, now: receivedAt },
+    )
+    if (!result.ok) {
+      return sendError(req, res, result.error)
+    }
+
+    const response = parseResponse(createEventResponseSchema, { accepted: result.value })
     return res.status(200).json(response)
   }
 }
