@@ -73,9 +73,7 @@ export const PRO_UPSELL_CTA = "plan_page"
 export const buildLockedChapterReaction = (): LumiReactionContent => ({
   alt: "うなずいて手を握り、励ますルミ",
   heading: "この章の問題は Pro で解けます",
-  /**
-   * 行き止まりにしないよう、Free でも読める解説と、この章を飛ばして進むボードを伝える
-   */
+  // 行き止まりにしないよう、Free でも読める解説と、この章を飛ばして進むボードを伝える
   message: "解説は Free でも読めます。ホームのボードは、この章を飛ばして次の章へ進みます",
   motion: "encourage",
 })

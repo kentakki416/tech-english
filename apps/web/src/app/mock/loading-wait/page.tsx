@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * 読み込み中の待ちの見本の頁
+ * 読み込み中の待ちの見本の画面。見出しと、待ちの表示が替わる時間の案内の下に、待ちの見本を表示する
  */
 export default function LoadingWaitPage() {
   return (

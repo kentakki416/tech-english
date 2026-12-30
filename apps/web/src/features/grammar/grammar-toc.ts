@@ -14,27 +14,27 @@ export type GrammarPageLink = {
 }
 
 /**
- * 文法の章のトップの頁の URL（`/grammar/{章のキー}`）を作る
+ * 文法の章のトップの画面の URL（`/grammar/{章のキー}`）を作る
  */
 export const buildGrammarChapterHref = (chapterKey: string): string => `/grammar/${chapterKey}`
 
 /**
- * 文法の節の頁の URL（`/grammar/{章のキー}/{節の名前}`）を、節のキーの最初の `.` を `/` にして作る（章のキーにも節の名前にも `.` は無い）
+ * 文法の節の画面の URL（`/grammar/{章のキー}/{節の名前}`）を、節のキーの最初の `.` を `/` にして作る（章のキーにも節の名前にも `.` は無い）
  */
 export const buildGrammarSectionHref = (sectionKey: string): string => `/grammar/${sectionKey.replace(".", "/")}`
 
 /**
- * 節の頁の確認問題の区画の id。`#` の先にすると、その区画を開く URL になる
+ * 節の画面の確認問題の区画の id。`#` の先にすると、その区画を開く URL になる
  */
 export const GRAMMAR_EXERCISES_ID = "exercises"
 
 /**
- * 文法の節の頁の、確認問題の区画を開く URL（`/grammar/{章のキー}/{節の名前}#exercises`）を作る
+ * 文法の節の画面の、確認問題の区画を開く URL（`/grammar/{章のキー}/{節の名前}#exercises`）を作る
  */
 export const buildGrammarExercisesHref = (sectionKey: string): string => `${buildGrammarSectionHref(sectionKey)}#${GRAMMAR_EXERCISES_ID}`
 
 /**
- * 章末テストの頁の URL（`/grammar/{章のキー}/test`）を作る
+ * 章末テストの画面の URL（`/grammar/{章のキー}/test`）を作る
  */
 export const buildGrammarTestHref = (chapterKey: string): string => `/grammar/${chapterKey}/test`
 
@@ -89,7 +89,7 @@ export const formatGrammarSectionLabel = (chapterNumber: number, section: Pick<G
   `${formatGrammarSectionNumber(chapterNumber, section.number)} ${section.title}`
 
 /**
- * 節の頁へのリンク（URL と「6-2 {題}」）を作る
+ * 節の画面へのリンク（URL と「6-2 {題}」）を作る
  */
 const buildSectionLink = (chapter: GrammarChapter, section: GrammarSectionSummary): GrammarPageLink => ({
   href: buildGrammarSectionHref(section.key),
@@ -97,7 +97,7 @@ const buildSectionLink = (chapter: GrammarChapter, section: GrammarSectionSummar
 })
 
 /**
- * 節の頁の前後のリンクを決める。前後は章の中だけで、章の最初の節に前は無く（null）、章の最後の節の次は章末テスト
+ * 節の画面の前後のリンクを決める。前後は章の中だけで、章の最初の節に前は無く（null）、章の最後の節の次は章末テスト
  */
 export const resolveAdjacentGrammarPages = (
   position: GrammarSectionPosition,
@@ -149,7 +149,7 @@ export type GrammarContinueTarget = {
 
 export type GrammarChapterPrimaryAction = {
   /**
-   * 行き先の節（または章末テスト）の名前と所要時間
+   * 行き先の説明。節は名前と所要時間、章末テストは題・問題の数・所要時間、受け直しは最高点と所要時間
    */
   caption: string
   href: string
@@ -179,7 +179,7 @@ export type GrammarStepAfterAllChapters = {
 
 export type GrammarChapterCardValue = {
   /**
-   * null は自分の進みを出さない（ログインしていないとき）
+   * null は自分の進みを出さない
    */
   completedSectionCount: number | null
   description: string
@@ -243,9 +243,7 @@ const summarizeGrammarChapterProgress = (chapter: GrammarChapter, progress: Gram
   const completedSectionCount = startedRows.filter(row => row.completed_at !== null).length
   const test = findGrammarTestProgress(progress, chapter.key)
   const areAllSectionsCompleted = chapter.sections.length > 0 && completedSectionCount === chapter.sections.length
-  /**
-   * 合格は問わず、別の札で出す。合格を条件にすると、不合格の人の章がいつまでも途中に見える（ボードのマスも採点で埋まる）
-   */
+  // 合格は問わず、別の札で出す。合格を条件にすると、不合格の人の章がいつまでも途中に見える（ボードのマスも採点で埋まる）
   const state: GrammarChapterState = areAllSectionsCompleted && test !== null
     ? "completed"
     : startedRows.length > 0 || test !== null ? "in_progress" : "not_started"
@@ -253,10 +251,10 @@ const summarizeGrammarChapterProgress = (chapter: GrammarChapter, progress: Gram
 }
 
 /**
- * 章末テストの最高点を「最高 7 / 9」にする。採点していなければ null。
- * 分母は採点したときの問題の数（合格の判定と同じ数で、教材の問題の数が後から変わっても点と合否が食い違わない）
+ * 章末テストの最高点を「最高 7 / 9」にする。分母は採点したときの問題の数。採点していなければ null
  */
 export const formatGrammarTestBestScore = (test: GrammarTestProgress): string | null =>
+  // 分母を合格の判定と同じ数にし、教材の問題の数が後から変わっても点と合否が食い違わないようにする
   test.best_correct_count === null ? null : `最高 ${test.best_correct_count} / ${test.exercise_count}`
 
 /**
@@ -265,9 +263,7 @@ export const formatGrammarTestBestScore = (test: GrammarTestProgress): string | 
 const buildGrammarRetakeTest = (chapter: GrammarChapter, summary: GrammarChapterProgressSummary): GrammarRetakeTest | null => {
   const { test } = summary
   const bestScore = test && formatGrammarTestBestScore(test)
-  /**
-   * 受け直しを出すのは完了の章だけ。章末テストだけ先に受けて節が残る章は、道の先（残りの節）を主にする
-   */
+  // 受け直しを出すのは完了の章だけ。章末テストだけ先に受けて節が残る章は、道の先（残りの節）を主にする
   if (summary.state !== "completed" || !test || test.is_passed || !bestScore) return null
   return {
     bestScore,
@@ -374,14 +370,10 @@ const buildTestContinueTarget = (chapter: GrammarChapter): GrammarContinueTarget
  */
 export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarContinueTarget | null => {
   const chapters = listUnlockedGrammarChapters(catalog, progress)
-  /**
-   * 最後に開いた節（時刻）で決めないのは、api が節ごとの最後の時刻を返さず、教科書は順に進むのが基本だから
-   */
+  // 最後に開いた節（時刻）で決めないのは、api が節ごとの最後の時刻を返さず、教科書は順に進むのが基本だから
   for (const chapter of chapters) {
     const summary = summarizeGrammarChapterProgress(chapter, progress)
-    /**
-     * 章末テストを出すのは、ボードの 1 本道で章末テストのマスがユニットの最後にあり、受けるまで現在地がそこに止まるため（次の章へ送ると、ボードの次のマスと食い違う）
-     */
+    // 章末テストを出すのは、ボードの 1 本道で章末テストのマスがユニットの最後にあり、受けるまで現在地がそこに止まるため（次の章へ送ると、ボードの次のマスと食い違う）
     if (summary.isOnlyTestRemaining) return buildTestContinueTarget(chapter)
     if (summary.state !== "in_progress") continue
     const section = findFirstIncompleteGrammarSection(chapter, progress)
@@ -395,9 +387,10 @@ export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse,
 }
 
 /**
- * 見える章をすべて終えた後に出す、章末テストの受け直しの行き先を返す。「続きから」の行き先が残っていれば null（見える章をすべて終えるまでは、受け直しより道の先を主にする）
+ * 見える章をすべて終えた後に出す、章末テストの受け直しの行き先を返す。「続きから」の行き先が残っていれば null
  */
 export const findGrammarRetakeTestAfterAllChapters = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarRetakeTest | null =>
+  // 見える章をすべて終えるまでは、受け直しより道の先を主にする
   resolveGrammarContinueTarget(catalog, progress) === null ? findFirstGrammarRetakeTest(catalog, progress) : null
 
 /**
@@ -493,7 +486,7 @@ export const formatGrammarCatalogCount = (catalog: GetGrammarCatalogResponse): s
 }
 
 /**
- * 目次の頁に出す、部ごとの章のカードの値（章の情報と自分の進み・受け直し）を作る。章の無い部は除く
+ * 目次の画面に出す、部ごとの章のカードの値（章の情報と自分の進み・受け直し）を作る。章の無い部は除く
  */
 export const buildGrammarPartValues = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarPartValue[] =>
   catalog.parts

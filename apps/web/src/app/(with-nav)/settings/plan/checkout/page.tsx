@@ -27,9 +27,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
   ])
   const interval = parseCheckoutInterval(intervalParam)
   const blockReason = userPlan.checkout.block_reason
-  /**
-   * 決済をつないでいない環境（billing_unavailable）は移さない。押したときに受付をまだ始めていないことを伝える
-   */
+  // 決済をつないでいない環境（billing_unavailable）は移さない。押したときに受付をまだ始めていないことを伝える
   if (interval === null || (blockReason !== null && blockReason !== "billing_unavailable")) redirect("/settings/plan")
 
   return (

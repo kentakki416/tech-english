@@ -58,7 +58,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 }
 
 /**
- * 単語帳のトップのモックの頁。今日の分（復習と新しい単語の数・はじめるリンク）か今日の分が終わったこと、束の見本、復習中と覚えた単語の数、復習の間隔を表示する。
+ * 単語帳のトップの画面のモック。今日の分（復習と新しい単語の数・はじめるリンク）か今日の分が終わったこと、束の見本、復習中と覚えた単語の数、復習の間隔を表示する。
  * ?state=empty では、まだ単語が無いときの案内を出す
  */
 export default async function MockVocabularyPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {

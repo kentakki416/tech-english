@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * デザインの見本の頁。目次と、ルミのポーズ・キャラクターの案・演出の部品・立体とゲームの手触りの方向の見本を表示する。見本を出さない環境では 404 にする
+ * デザインの見本の画面。目次と、ルミのポーズ・キャラクターの案・演出の部品・立体とゲームの手触りの方向の見本を表示する。見本を出さない環境では 404 にする
  */
 export default function DesignGalleryPage() {
   if (!isDesignGalleryEnabled()) notFound()

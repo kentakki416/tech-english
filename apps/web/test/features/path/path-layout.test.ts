@@ -276,9 +276,7 @@ describe("calculateScrollTarget", () => {
 })
 
 describe("calculateStepRevealTarget", () => {
-  /**
-   * 812px の画面で、上のバーと縮めた帯（120px）と下のタブ（72px）を除いた範囲
-   */
+  // 812px の画面で、上のバーと縮めた帯（120px）と下のタブ（72px）を除いた範囲
   const VISIBLE = { bottom: 740, top: 120 }
 
   describe("正常系", () => {

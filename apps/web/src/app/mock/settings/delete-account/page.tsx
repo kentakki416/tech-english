@@ -11,7 +11,7 @@ const STATES = [
 ]
 
 /**
- * アカウントの削除のモックの頁。?state=done では削除の完了を表示する
+ * アカウントの削除の画面のモック。?state=done では削除の完了を表示する
  */
 export default async function MockDeleteAccountPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams

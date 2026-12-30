@@ -10,9 +10,7 @@ import { LoadErrorScreen } from "@/components/ui/FallbackScreen"
  * もう一度読み込むボタンを押すと unstable_retry で取得からやり直す
  */
 export default function RootError({ error, unstable_retry }: ErrorInfo & { error: { digest?: string } }) {
-  /**
-   * ナビが無いので、ほかの画面へ移る道としてホームへのリンクを置く
-   */
+  // ナビが無いので、ほかの画面へ移る道としてホームへのリンクを置く
   return (
     <LoadErrorScreen digest={error.digest} onRetry={unstable_retry}>
       <ButtonLink href="/" variant="secondary">ホームへ戻る</ButtonLink>

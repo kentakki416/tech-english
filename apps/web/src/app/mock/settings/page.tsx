@@ -3,7 +3,7 @@ import { AppHeader } from "../_components/AppHeader"
 import { SettingsForm } from "./SettingsForm"
 
 /**
- * 設定のモックの頁
+ * 設定の画面のモック。上のバーと見出しの下に、設定のフォームを表示する
  */
 export default function MockSettingsPage() {
   return (

@@ -25,7 +25,7 @@ const STATES = [
 const formatStudyTime = (minutes: number): string => `${Math.floor(minutes / 60)}時間${minutes % 60}分`
 
 /**
- * 直近 14 日の学習の有無（連続日数の表示用）。今日を末尾にする
+ * 学習カレンダーの直近の日。今日を末尾にする
  */
 const RECENT_DAYS = createMockCalendar().slice(-14)
 
@@ -46,7 +46,7 @@ function PrimaryActions() {
 }
 
 /**
- * マイページのモックの頁。アバターと名前、学習カレンダー、累計と設問の種類別の正答率、連続学習日数・目標・最近の挑戦を表示する。
+ * マイページの画面のモック。アバターと名前、学習カレンダー、累計と設問の種類別の正答率、連続学習日数・目標・最近の挑戦を表示する。
  * ?state=empty では、まだ 1 問も解いていないときの案内を出す
  */
 export default async function MockHomePage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {

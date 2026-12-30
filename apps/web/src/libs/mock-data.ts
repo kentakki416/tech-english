@@ -1,7 +1,5 @@
-/**
- * API を呼ばずに画面を表現するためのハードコード値。本実装では `@repo/api-schema` の
- * レスポンス型に置き換わる。本文の英文はモック用に書いたもので、実在の文書の引用ではない。
- */
+// API を呼ばずに画面を表現するためのハードコード値。本実装では `@repo/api-schema` のレスポンス型に置き換わる。
+// 本文の英文はモック用に書いたもので、実在の文書の引用ではない。
 
 export type MockBlockType = "code" | "heading" | "list_item" | "paragraph" | "quote"
 
@@ -566,7 +564,7 @@ const convertStudyMinutesToLevel = (minutes: number): MockCalendarLevel =>
 
 /**
  * MOCK_TODAY までの直近 53 週（月曜始まり）の学習カレンダーを、毎回同じ中身で作る。挑戦の履歴（MOCK_ATTEMPT_HISTORY）と単語帳（MOCK_VOCABULARY_DAYS）の
- * ある日はそこから集計し、ほかの日は乱数で段階を決める。直近 12 日は連続で学習し、13 日前は休んだことにする
+ * ある日はそこから集計し、ほかの日は乱数で段階を決める。今日までの 12 日は連続で学習し、12 日前は休んだことにする
  */
 export const createMockCalendar = (): MockCalendarDay[] => {
   const today = new Date(`${MOCK_TODAY}T00:00:00Z`)
@@ -574,9 +572,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
   const calendarStart = new Date(today)
   calendarStart.setUTCDate(today.getUTCDate() - mondayOffset - 52 * 7)
 
-  /**
-   * サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う
-   */
+  // サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う
   let seed = 20261010
   /**
    * 固定シードの線形合同法で seed を進め、0 以上 1 未満の乱数を返す
@@ -593,9 +589,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
     const recordedAttempts = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date)
     const levelRoll = generateNextRandom()
 
-    /**
-     * 履歴にある日は履歴から集計する（カレンダーと一覧の数字を揃える）
-     */
+    // 履歴にある日は履歴から集計する（カレンダーと一覧の数字を揃える）
     if (recordedAttempts.length > 0) {
       const vocabularyDay = MOCK_VOCABULARY_DAYS[date] ?? { cardCount: 0, minutes: 0, rememberedCount: 0 }
       const studyMinutes = Math.round(recordedAttempts.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0) / 60) + vocabularyDay.minutes
@@ -610,9 +604,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
       continue
     }
 
-    /**
-     * 単語帳だけの日（挑戦は 0 で、単語帳の時間だけで色が付く）
-     */
+    // 単語帳だけの日（挑戦は 0 で、単語帳の時間だけで色が付く）
     const vocabularyOnlyDay = MOCK_VOCABULARY_DAYS[date]
     if (vocabularyOnlyDay) {
       calendarDays.push({
@@ -627,9 +619,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
     }
 
     let level: MockCalendarLevel = levelRoll < 0.42 ? 0 : levelRoll < 0.62 ? 1 : levelRoll < 0.8 ? 2 : levelRoll < 0.93 ? 3 : 4
-    /**
-     * 連続日数 12 日と合わせる
-     */
+    // MOCK_STATS の連続日数（streak.current）と合わせる
     if (daysAgo < 12 && level === 0) level = 2
     if (daysAgo === 12) level = 0
     calendarDays.push({

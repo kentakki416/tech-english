@@ -32,7 +32,7 @@ export const LANDING_BOARD_SAMPLE_UNIT = {
 } as const
 
 /**
- * 見本のマス。ユニットの 5 マスのうち、2 マスを終えて 3 マス目にいるところまでの 4 マスを出す
+ * 見本のマス。ユニットの初めから、2 マスを終えて 3 マス目にいるところと、その次のマスまでを出す
  */
 export const LANDING_BOARD_SAMPLE_TILES: readonly LandingBoardSampleTile[] = [
   { icon: "check", key: "basics", state: "completed", title: "受動態の基本" },
@@ -51,12 +51,18 @@ const PADDING_BOTTOM = 56
 const TILE_HALF_WIDTH = 39
 
 /**
- * 次の 1 マスのカードの幅と、マスとの隙間、マスの中心からカードの上端までの高さ
+ * 次の 1 マスのカードの幅
  */
 const NEXT_CARD_WIDTH = 150
 
+/**
+ * 現在地のマスの左端と、次の 1 マスのカードの右端の隙間
+ */
 const NEXT_CARD_GAP = 14
 
+/**
+ * 現在地のマスの中心から、次の 1 マスのカードの上端までの高さ
+ */
 const NEXT_CARD_RAISE = 52
 
 export type LandingBoardLayout = {

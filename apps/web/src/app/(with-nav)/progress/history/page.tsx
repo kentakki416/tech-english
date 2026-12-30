@@ -9,12 +9,10 @@ export const metadata: Metadata = {
 }
 
 /**
- * 学習履歴の頁。学習した日の 1 ページ目（新しい順）を取得し、見出しと説明、日ごとの読解・文法・単語帳の一覧（「さらに表示」で続きを読む）を表示する
+ * 学習履歴の画面。学習した日の 1 ページ目（新しい順）を取得し、見出しと説明、日ごとの読解・文法・単語帳の一覧（「さらに表示」で続きを読む）を表示する
  */
 export default async function HistoryPage() {
-  /**
-   * 削除済みユーザーの access token では 401 になる。ナビの取得より先に返っても、ログイン画面へ移す
-   */
+  // 削除済みユーザーの access token では 401 になる。ナビの取得より先に返っても、ログイン画面へ移す
   const firstPage = await learningRecordApi.getHistory().catch(redirectIfSessionRejected)
 
   return (

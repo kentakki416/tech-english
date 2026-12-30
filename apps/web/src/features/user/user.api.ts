@@ -5,7 +5,7 @@ import { type DeleteUserRequest, type UpdateUserResponse, updateUserResponseSche
 import { apiClient } from "@/libs/api-client"
 
 /**
- * 認証中ユーザー（自分自身）の更新・削除の API 通信層。取得は `get-user.ts`（React の cache で包む）
+ * 認証中ユーザー（自分自身）の更新・削除の API 通信層。取得は `get-user.ts`
  */
 export const userApi = {
   /**

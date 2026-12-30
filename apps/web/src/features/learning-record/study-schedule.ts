@@ -83,7 +83,7 @@ export const toggleStudyWeekday = (weekdays: readonly StudyWeekday[], weekday: S
 }
 
 /**
- * 予定から出る週の目標を「週に 70 分（毎日 10 分）」「週に 30 分（3 日 × 10 分）」の文にする。曜日を選んでいるときだけ呼ぶ
+ * 曜日を 1 つ以上選んだ予定から出る週の目標を、「週に 70 分（毎日 10 分）」「週に 30 分（3 日 × 10 分）」の文にする
  */
 export const formatWeeklyStudyPlan = (plan: StudySchedulePlan): string => {
   const weeklyMinutes = plan.weekdays.length * plan.dailyMinutes

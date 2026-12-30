@@ -23,7 +23,7 @@ export const metadata: Metadata = buildGrammarPageMetadata({
 })
 
 /**
- * 文法の目次の頁。章と節の数、「続きから」のカード（見える章をすべて終えていれば、受け直しか読解の案内）と、部ごとの章のカードの一覧を表示する。
+ * 文法の目次の画面。章と節の数、「続きから」のカード（見える章をすべて終えていれば、受け直しか読解の案内）と、部ごとの章のカードの一覧を表示する。
  * ログインしていなければ、何も始めていない人として出す。公開している章が無ければその案内を出す
  */
 export default async function GrammarChaptersPage() {

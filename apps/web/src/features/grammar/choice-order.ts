@@ -53,9 +53,7 @@ export const orderChoices = ({
   let seed = hashText(`${learnerId}:${exerciseKey}`)
   for (let position = order.length - 1; position > 0; position--) {
     seed = advanceSeed(seed)
-    /**
-     * 線形合同法の下位のビットは周期が短いので、位置は上位のビットから決める（種を 2^32 で割った割合を使う）
-     */
+    // 線形合同法の下位のビットは周期が短いので、位置は上位のビットから決める（種を 2^32 で割った割合を使う）
     const swapWith = Math.floor((seed / UINT32_RANGE) * (position + 1))
     ;[order[position], order[swapWith]] = [order[swapWith], order[position]]
   }

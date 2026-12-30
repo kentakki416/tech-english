@@ -17,9 +17,7 @@ export default function ResultLoading() {
           <Skeleton className="mb-1 h-[34px] w-32" radius="control" />
         </div>
       </div>
-      {/**
-        * 骨組みは画面より低いことがあるので、余った高さを下に回し、結果の列を上のバーのすぐ下に置く（column-reverse は余りを上に回すため）
-        */}
+      {/* 骨組みは画面より低いことがあるので、余った高さを下に回し、結果の列を上のバーのすぐ下に置く（column-reverse は余りを上に回すため） */}
       <div className="flex flex-1 flex-col-reverse justify-end lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
         <div className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:border-t-0 lg:px-10">
           <div className="mx-auto max-w-3xl space-y-3 pl-11 sm:pl-14">
@@ -29,7 +27,7 @@ export default function ResultLoading() {
         </div>
         <div className="bg-surface lg:border-l lg:border-line">
           <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
-            {/**
+            {/*
               * 完了の区画のルミの丸・見出し（26px、行の高さ 1.25）・一言（14px）と同じ高さを取る。連続日数の行は出ない日もあるので取らない。
               * 待ちのルミは、読み込み後にルミが出るこの場所に出す
               */}
@@ -69,9 +67,7 @@ export default function ResultLoading() {
                 <div className="flex h-[1lh] items-center">
                   <Skeleton className="h-3 w-20" />
                 </div>
-                {/**
-                  * アシストの使用は 1 つの文で、375px では 3 行、1024px 以上の右の列では 2 行に折り返す（数が 3 桁でも同じ。640〜1023px は 1 行になることがあるが、差は 3px）
-                  */}
+                {/* アシストの使用は 1 つの文で、375px では 3 行、1024px 以上の右の列では 2 行に折り返す（数が 3 桁でも同じ。640〜1023px は 1 行になることがあるが、差は 3px） */}
                 <div className="mt-1 leading-relaxed">
                   {[0, 1, 2].map(line => (
                     <div key={line} className={`flex h-[1lh] items-center ${line === 2 ? "sm:hidden" : ""}`}>

@@ -11,9 +11,7 @@ export const useFocusReturn = (containerRef: RefObject<HTMLElement | null>, onCl
 
   useEffect(() => {
     const activeElement = document.activeElement
-    /**
-     * 開発の StrictMode では effect が 2 回走り、2 回目はもう中にフォーカスがあるので、中の要素は覚えない
-     */
+    // 開発の StrictMode では effect が 2 回走り、2 回目はもう中にフォーカスがあるので、中の要素は覚えない
     if (activeElement instanceof HTMLElement && !containerRef.current?.contains(activeElement)) openerRef.current = activeElement
     containerRef.current?.focus()
   }, [containerRef])

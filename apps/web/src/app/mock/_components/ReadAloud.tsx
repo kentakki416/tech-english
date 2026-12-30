@@ -24,7 +24,7 @@ export const READ_ALOUD_RATES: ReadAloudRate[] = [0.75, 1, 1.25]
 const WORDS_PER_MINUTE = 150
 
 /**
- * この語数を読み進めたら「聞いた段落」に数える（本実装は 1 秒以上の再生）
+ * この語数を読み進めたら「聞いた段落」に数える（本実装は再生した時間 LISTENED_THRESHOLD_MS で数える）
  */
 const LISTENED_WORD_THRESHOLD = 3
 
@@ -49,9 +49,7 @@ export function useReadAloudMock({
     initialState.blockIndex !== null && initialState.wordIndex >= LISTENED_WORD_THRESHOLD ? new Set([initialState.blockIndex]) : new Set(),
   )
 
-  /**
-   * ブロックごとの単語数。コードブロックは読み上げない（0 語）
-   */
+  // コードブロックは読み上げないので 0 語にする
   const wordCounts = useMemo(
     () => blocks.map(block => (block.type === "code" ? 0 : segmentText(block.text, glossary).filter(segment => segment.kind === "word").length)),
     [blocks, glossary],
@@ -79,9 +77,7 @@ export function useReadAloudMock({
     return () => window.clearTimeout(timer)
   }, [rate, readableIndexes, state, wordCounts])
 
-  /**
-   * 画面を離れたら止める（タイマーが止まるのと合わせる）
-   */
+  // 解答のタイマーが画面を離れると止まるのに合わせて、読み上げも止める
   useEffect(() => {
     /**
      * 画面が非表示になったら、読み上げを一時停止にする
@@ -139,7 +135,7 @@ export function useReadAloudMock({
 }
 
 /**
- * 読み上げの再生速度のメニュー。今の速度のボタンを押すと 0.75・1・1.25 倍の選択肢を開き、選ぶと onChange を呼んで閉じる。外を押しても閉じる
+ * 読み上げの再生速度のメニュー。今の速度のボタンを押すと READ_ALOUD_RATES の速度の選択肢を開き、選ぶと onChange を呼んで閉じる。外を押しても閉じる
  */
 function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: ReadAloudRate) => void }) {
   const [isOpen, setIsOpen] = useState(false)

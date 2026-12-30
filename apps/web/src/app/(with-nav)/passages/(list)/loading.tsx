@@ -21,7 +21,7 @@ export default function PassagesLoading() {
       <LoadingStatus />
       <LoadingWait placement="card" position="upper" variant="lumi" />
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        {/**
+        {/*
           * 説明の文とボタンの箱は読み込み後と同じ幅（1 行の説明の文は 426px、ボタンは 149px）にする。
           * 足した幅が列に入らない 640〜718px では、読み込み後と同じくボタンが次の行に落ちる。
           * 説明の文は 640px 未満で 2 行に折れるので、そこでは列の幅まで縮める
@@ -66,9 +66,7 @@ export default function PassagesLoading() {
                 <div className="flex h-[1lh] items-center text-base leading-snug [grid-area:title]">
                   <Skeleton className="h-4 w-4/5" />
                 </div>
-                {/**
-                  * 取得元・語数と時間・タグを読み込み後と同じ折り返しの並びに置き、1024px 未満のカードでタグが次の行に落ちる分の高さもそろえる
-                  */}
+                {/* 取得元・語数と時間・タグを読み込み後と同じ折り返しの並びに置き、1024px 未満のカードでタグが次の行に落ちる分の高さもそろえる */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 [grid-area:meta]">
                   <div className="flex h-5 items-center">
                     <Skeleton className="h-3.5 w-36" />

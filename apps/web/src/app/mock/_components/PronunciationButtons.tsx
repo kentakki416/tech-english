@@ -16,7 +16,7 @@ export type MockPronunciation = {
 }
 
 /**
- * スピーカーと音の波。再生中は波を順に明滅させる（視差効果を減らす設定では色だけ）
+ * スピーカーと音の波。再生中は波を順に明滅させる（動きを減らす設定では色だけ）
  */
 function SpeakerIcon({ className = "", isPlaying }: { className?: string, isPlaying: boolean }) {
   return (
@@ -55,9 +55,7 @@ export function WordSoundButton({ lemma, pronunciation, size }: { lemma: string,
       }`}
       disabled={!pronunciation.isWordReady}
       onClick={(event) => {
-        /**
-         * カードのクリック（めくる）と重ならないよう伝播を止める
-         */
+        // カードのクリック（めくる）と重ならないよう伝播を止める
         event.stopPropagation()
         pronunciation.onToggle("word")
       }}

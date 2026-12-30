@@ -332,7 +332,7 @@ describe("buildChoiceAnswerView", () => {
   const choices = ["throws", "is thrown", "is throwing", "has thrown"]
   const pairedChoices = ["the / A", "a / The", "a / A", "the / The"]
   /**
-   * 4 択の問題（正解は 1 番目）に choiceIndex で答えたときの、答えの帯の内容を作る
+   * 正解が 2 番目の選択肢（choice_index 1）の 4 択に choiceIndex で答えたときの、答えの帯の内容を作る
    */
   const buildFeedback = (choiceIndex: number): ExerciseFeedback => ({
     answer: { choice_index: choiceIndex, type: "choice" },
