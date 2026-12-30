@@ -68,10 +68,10 @@ export class GoogleOAuthClient implements IGoogleOAuthClient {
       const tokenResponse = await oauth2Client.getToken(code)
       tokens = tokenResponse.tokens
     } catch (error) {
-      const invalidGrantError = googleInvalidGrantErrorSchema.safeParse(error)
+      const invalidGrantParseResult = googleInvalidGrantErrorSchema.safeParse(error)
       // 期限切れ・使い回しの code は障害ではなく利用者の操作で起きるので、投げずに null を返す。code は秘密情報なので出さず、Google のエラー種別だけを残す
-      if (invalidGrantError.success) {
-        logger.info("GoogleOAuthClient: Authorization code was rejected", { error: invalidGrantError.data.response.data.error })
+      if (invalidGrantParseResult.success) {
+        logger.info("GoogleOAuthClient: Authorization code was rejected", { error: invalidGrantParseResult.data.response.data.error })
         return null
       }
       throw error

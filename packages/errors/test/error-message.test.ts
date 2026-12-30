@@ -1,5 +1,3 @@
-import { describe, expect, it } from "vitest"
-
 import { convertThrownValueToError } from "../src/error-message"
 
 describe("convertThrownValueToError", () => {

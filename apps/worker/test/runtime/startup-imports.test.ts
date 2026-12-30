@@ -9,6 +9,7 @@ describe("起動の経路の import", () => {
       "../../src/repository/data-warehouse/index.js",
       "../../src/repository/drizzle/index.js",
       "../../src/runtime/collection.js",
+      "../../src/runtime/exit-on-fatal-error.js",
       "../../src/runtime/graceful-shutdown.js",
       "../../src/workers/collect-source-worker.js",
       "../../src/workers/track-event-worker.js",
