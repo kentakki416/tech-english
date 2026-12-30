@@ -65,9 +65,6 @@ const removeElements = (root: ParentNode, selectors: string[]): void => {
  */
 const selectContentHtml = (document: Document, contentSelector: string, excludeSelectors: string[]): string | null => {
   const content = document.querySelector(contentSelector)
-  /**
-   * 要素が無ければ本文 0 語になり、URL から追加の確認で気付ける
-   */
   if (!content) return null
   removeElements(content, [...REMOVED_SELECTORS, ...excludeSelectors])
   return content.innerHTML
@@ -77,14 +74,10 @@ const selectContentHtml = (document: Document, contentSelector: string, excludeS
  * Readability で本文を推定し、その HTML を返す。常に取り除く要素（REMOVED_SELECTORS）と除外のセレクタの要素は先に除き、推定できなければ null
  */
 const extractContentHtmlWithReadability = (document: Document, excludeSelectors: string[]): string | null => {
-  /**
-   * Readability は DOM を書き換えるので複製に対して行う
-   */
+  // Readability は DOM を書き換えるので複製に対して行う
   const clone = document.cloneNode(true) as Document
   removeElements(clone, [...REMOVED_SELECTORS, ...excludeSelectors])
-  /**
-   * Readability は既定で class を消すので keepClasses を指定する（`<code class="language-go">` の lang を rehype-remark が読むため）
-   */
+  // Readability は既定で class を消すので keepClasses を指定する（`<code class="language-go">` の lang を rehype-remark が読むため）
   return new Readability(clone, { keepClasses: true }).parse()?.content ?? null
 }
 
@@ -96,16 +89,12 @@ export const parseHtml = (
   html: string,
   options: { contentSelector: string | null; excludeSelectors: string[]; url: string },
 ): { root: Root; title: string | null } => {
-  /**
-   * jsdom は既定でスクリプトを実行せず外部リソースも読まない。runScripts / resources は指定しない。
-   * CSS の解析エラーなどを標準エラーに流さないよう、出力先の無い VirtualConsole を渡す
-   */
+  // jsdom は既定でスクリプトを実行せず外部リソースも読まない。runScripts / resources は指定しない。
+  // CSS の解析エラーなどを標準エラーに流さないよう、出力先の無い VirtualConsole を渡す
   const dom = new JSDOM(html, { url: options.url, virtualConsole: new VirtualConsole() })
   try {
     const { document } = dom.window
-    /**
-     * 図の定義の文字を本文とコードに入れず、ほかの図と同じく除いた図として扱うため
-     */
+    // 図の定義の文字を本文とコードに入れず、ほかの図と同じく除いた図として扱うため
     replaceMermaidWithFigures(document)
     const title = normalizeWhitespace(document.title)
       || normalizeWhitespace(document.querySelector("h1")?.textContent ?? "")

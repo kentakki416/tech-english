@@ -25,9 +25,7 @@ const countLongestBacktickRun = (text: string): number =>
  */
 const formatInlineCode = (text: string): string => {
   const delimiter = "`".repeat(countLongestBacktickRun(text) + 1)
-  /**
-   * 端のバッククォートは区切りとつながるので、空白を挟む。Markdown は中身の両端が空白なら 1 つずつ削るので、挟んだ空白は残らず、端の空白も消えない
-   */
+  // 端のバッククォートは区切りとつながるので、空白を挟む。Markdown は中身の両端が空白なら 1 つずつ削るので、挟んだ空白は残らず、端の空白も消えない
   const padding = /^[ `]|[ `]$/.test(text) ? " " : ""
   return `${delimiter}${padding}${text}${padding}${delimiter}`
 }
@@ -88,10 +86,8 @@ const formatFigure = (figure: GrammarCatalogFigure): string => {
  */
 const formatBlock = (block: GrammarCatalogBlock): string => {
   switch (block.type) {
-  /**
-   * 節の見出しを `##` で出すので、本文の見出しはその下の段にする
-   */
   case "heading":
+    // 節の見出しを `##` で出すので、本文の見出しはその下の段にする
     return `${"#".repeat(block.level + 1)} ${block.text}`
   case "paragraph":
     return formatRuns(block.runs)
@@ -138,9 +134,7 @@ const formatExercise = ({
     }
   })()
   return [
-    /**
-     * 設問のキーは正解の語で名付けたものが多い（`consists-of` など）ので、見出しにはキーを出さず、画面と同じ「問 N」にする
-     */
+    // 設問のキーは正解の語で名付けたものが多い（`consists-of` など）ので、見出しにはキーを出さず、画面と同じ「問 N」にする
     `${"#".repeat(headingLevel)} 問 ${exerciseNumber}`,
     "",
     ...(exercise.contextJa === null ? [] : [`場面：${exercise.contextJa}`]),

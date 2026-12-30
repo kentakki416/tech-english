@@ -15,9 +15,7 @@ export const splitSectionSource = (source: string): { body: string, bodyFirstLin
  * 本文の `:::note` の数から閉じる `:::` の数を引いた差を返す（0 でなければ対応が取れていない）。コードブロックの中の行は数えない
  */
 export const countNoteBalance = (body: string): number =>
-  /**
-   * remark-directive は閉じていない `:::note` を文書の終わりまでの囲みとして読み、エラーにしないので、木ではなく行で数える
-   */
+  // remark-directive は閉じていない `:::note` を文書の終わりまでの囲みとして読み、エラーにしないので、木ではなく行で数える
   body.split("\n").reduce(
     ({ depth, isInCodeBlock }, line) => {
       if (line.startsWith(CODE_FENCE)) return { depth, isInCodeBlock: !isInCodeBlock }
