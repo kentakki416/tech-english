@@ -21,9 +21,6 @@ export const startJobCountsRecorder = (
       connection: redis,
       telemetry: createBullMQTelemetry(),
     })
-    /**
-     * BullMQJobQueue と同じく、リスナが無いと Redis の瞬断でプロセスが落ちる
-     */
     queue.on("error", (error) => {
       logger.error(
         "[queue] job counts recorder error",
@@ -68,9 +65,7 @@ export const startJobCountsRecorder = (
   scheduleNextRecording()
 
   return {
-    /**
-     * 次の回の予約を取り消し、記録の途中ならその完了を待ってから、記録に使う Queue を閉じる
-     */
+    // 記録の途中なら、その完了を待ってから Queue を閉じる
     close: async (): Promise<void> => {
       isClosed = true
       clearTimeout(timer)
