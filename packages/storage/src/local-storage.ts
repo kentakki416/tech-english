@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs"
 import { dirname, isAbsolute, join, relative, sep } from "node:path"
 
-import type { Storage } from "./storage"
+import type { Storage } from "./types/storage"
 
 /**
  * baseDir の下のファイルに保存し、publicUrlPrefix の URL で配信させる Storage。書き込む側と配信する側が同じ filesystem を使えるときだけ使える

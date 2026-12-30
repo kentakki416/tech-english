@@ -11,4 +11,4 @@ export {
   unauthorizedError,
   unsupportedMediaTypeError,
 } from "./result"
-export type { ApiError, ApiErrorDetail, ApiErrorType, Result } from "./result"
+export type { ApiError, ApiErrorDetail, ApiErrorType, Result } from "./types/result"

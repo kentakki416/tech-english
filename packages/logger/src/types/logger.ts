@@ -1,6 +1,18 @@
+import type { LOGGER_TYPE, NODE_ENV } from "../const/logger"
+
+export interface LogContext {
+  adminId?: number
+  requestId?: string
+  userId?: number | string
+}
+
 export type LogMetadata = Record<string, unknown>
 
-export interface ILogger {
+export type LoggerType = typeof LOGGER_TYPE[keyof typeof LOGGER_TYPE]
+
+export type NodeEnv = typeof NODE_ENV[keyof typeof NODE_ENV]
+
+export interface Logger {
   /**
    * 調べものに使う詳細なログを出す
    */

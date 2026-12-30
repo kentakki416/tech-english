@@ -1,4 +1,4 @@
-import type { LogMetadata } from "./interface"
+import type { LogMetadata } from "./types/logger"
 
 /**
  * metadata の中で、値を `[REDACTED]` にするキー

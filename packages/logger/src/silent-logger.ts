@@ -1,6 +1,6 @@
-import type { ILogger, LogMetadata } from "./interface"
+import type { LogMetadata, Logger } from "./types/logger"
 
-export class SilentLogger implements ILogger {
+export class SilentLogger implements Logger {
   /**
    * debug のログを出さずに捨てる
    */

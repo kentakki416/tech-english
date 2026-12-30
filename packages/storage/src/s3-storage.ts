@@ -1,6 +1,6 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
 
-import type { Storage } from "./storage"
+import type { Storage } from "./types/storage"
 
 const CONTENT_TYPE_BY_EXT: Record<string, string> = {
   jpeg: "image/jpeg",

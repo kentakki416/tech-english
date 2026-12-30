@@ -1,6 +1,6 @@
 import { ConsoleLogger } from "../src/console-logger"
-import type { ILogger } from "../src/interface"
 import { PinoLogger } from "../src/pino-logger"
+import type { Logger } from "../src/types/logger"
 import { WinstonLogger } from "../src/winston-logger"
 
 export type LogLine = Record<string, unknown>
@@ -51,7 +51,7 @@ export const captureWinstonJsonLines = (): LogLine[] => {
  */
 export const JSON_LOGGER_CASES: {
   captureLines: () => LogLine[]
-  createLogger: () => ILogger
+  createLogger: () => Logger
   loggerType: string
   messageKey: string
 }[] = [

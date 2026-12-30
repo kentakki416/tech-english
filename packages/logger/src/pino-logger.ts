@@ -1,13 +1,11 @@
 import pino from "pino"
 
-import { LOG_LEVEL, NODE_ENV } from "./const"
+import { LOG_LEVEL, NODE_ENV } from "./const/logger"
 import { logContext } from "./context"
-import type { ILogger, LogMetadata } from "./interface"
 import { buildPinoRedactPaths, redactMetadata, redactSensitiveText } from "./redact"
+import type { LogMetadata, Logger, NodeEnv } from "./types/logger"
 
-type NodeEnv = typeof NODE_ENV[keyof typeof NODE_ENV]
-
-export class PinoLogger implements ILogger {
+export class PinoLogger implements Logger {
   private _logger: pino.Logger
 
   /**

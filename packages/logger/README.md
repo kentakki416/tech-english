@@ -1,6 +1,6 @@
 # @repo/logger
 
-server-side app 共通のロガー。**ILogger インターフェース + 複数実装 (pino / winston / console / silent) + AsyncLocalStorage によるリクエストコンテキスト** を提供する。
+server-side app 共通のロガー。**Logger インターフェース + 複数実装 (pino / winston / console / silent) + AsyncLocalStorage によるリクエストコンテキスト** を提供する。
 
 ## 目次
 

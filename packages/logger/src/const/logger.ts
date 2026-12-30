@@ -5,8 +5,6 @@ export const LOGGER_TYPE = {
   WINSTON: "winston",
 } as const
 
-export type LoggerType = typeof LOGGER_TYPE[keyof typeof LOGGER_TYPE]
-
 export const NODE_ENV = {
   DEV: "development",
   PRD: "production",

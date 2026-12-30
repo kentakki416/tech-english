@@ -1,5 +1,5 @@
-import type { TrackEventInput } from "./event"
-import type { EventTracker } from "./tracker"
+import type { TrackEventInput } from "./types/event"
+import type { EventTracker } from "./types/event-tracker"
 
 /**
  * イベントを送らずに捨てる EventTracker

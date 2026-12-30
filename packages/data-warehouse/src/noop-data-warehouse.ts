@@ -1,6 +1,6 @@
 import { logger } from "@repo/logger"
 
-import type { DataWarehouse } from "./data-warehouse"
+import type { DataWarehouse } from "./types/data-warehouse"
 
 /**
  * 何も書き込まない DataWarehouse。insertAll は成功を返すので、イベントを記録する環境で使うと、イベントが黙って消える

@@ -2,7 +2,7 @@ import type { JobQueue, TrackEventJobData } from "@repo/queue"
 
 import { NoopEventTracker } from "./noop-tracker"
 import { QueueEventTracker } from "./queue-tracker"
-import type { EventTracker } from "./tracker"
+import type { EventTracker } from "./types/event-tracker"
 
 export type EventTrackerConfig =
   | { queue: JobQueue<TrackEventJobData>; type: "queue" }

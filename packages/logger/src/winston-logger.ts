@@ -1,15 +1,13 @@
 import { createLogger, format, transports } from "winston"
 
-import { LOG_LEVEL, NODE_ENV } from "./const"
+import { LOG_LEVEL, NODE_ENV } from "./const/logger"
 import { logContext } from "./context"
-import type { ILogger, LogMetadata } from "./interface"
 import { redactMetadata, redactSensitiveText } from "./redact"
-
-type NodeEnv = typeof NODE_ENV[keyof typeof NODE_ENV]
+import type { LogMetadata, Logger, NodeEnv } from "./types/logger"
 
 const { combine, timestamp, errors, json, simple, colorize } = format
 
-export class WinstonLogger implements ILogger {
+export class WinstonLogger implements Logger {
   private _logger: ReturnType<typeof createLogger>
 
   /**

@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto"
 import { logger } from "@repo/logger"
 import type { JobQueue, TrackEventJobData } from "@repo/queue"
 
-import type { TrackEventInput } from "./event"
-import type { EventTracker } from "./tracker"
+import type { TrackEventInput } from "./types/event"
+import type { EventTracker } from "./types/event-tracker"
 
 /**
  * イベントのジョブを queue に入れて送出する EventTracker
