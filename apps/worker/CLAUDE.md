@@ -45,9 +45,9 @@ BullMQ の stalled 検出 / リトライ / ECS deploy 時の SIGKILL で **同�
 - write は upsert / 既処理フラグ / 決定的キーでの dedupe で冪等化する
 - exactly-once が必要なら DB 側で transactional outbox を組む（worker 単体では実現できない）
 
-`src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ queue のジョブの数の記録を止める → データウェアハウス/DB/Redis 切断 → トレース・ログ・メトリクスを送り切る（5 秒まで）→ exit 0。1 ジョブの最大処理時間が、ECS の `stop_timeout_seconds` から送り切るのを待つ 5 秒を引いた時間を超えないよう設計する。
+`src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ queue のジョブの数の記録を止める → データウェアハウス/DB/Redis 切断 → トレース・ログ・メトリクスを送り切る（5 秒まで）→ exit 0。1 ジョブの最大処理時間が、ECS のタスク定義の `stopTimeout`（`infra/terraform` で指定していないので、Fargate の既定の 30 秒）から送り切るのを待つ 5 秒を引いた時間を超えないよう設計する。
 
-例外は `collect-source`（1 ソースの収集は数分かかり、停止の猶予〈既定 30 秒〉を超えうる）。超えて殺されたら、BullMQ の stalled で次の worker が同じジョブを取り直し、`claim` が `running` の記録を取り直して続きから収集する。収集は冪等（下の「collect-source」）なので、途中で殺されても壊れない。
+例外は `collect-source`（1 ソースの収集は数分かかり、`stopTimeout` を超えうる）。超えて殺されたら、BullMQ の stalled で次の worker が同じジョブを取り直し、`claim` が `running` の記録を取り直して続きから収集する。収集は冪等（下の「collect-source」）なので、途中で殺されても壊れない。
 
 ## collect-source（英文の収集）
 
@@ -97,7 +97,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 | `NODE_ENV` | no | `development` | `development` / `test` / `production` |
 | `LOGGER_TYPE` | no | `pino` | `pino` / `winston` / `console` / `silent` |
 | `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |
-| `WORKER_CONCURRENCY` | no | `10` | 1 worker あたりの同時並行ジョブ数（`collect-source` は 1 固定） |
+| `WORKER_CONCURRENCY` | no | `10` | `track-event` の queue で同時に処理するジョブの数（`collect-source` は 1 固定で、この値は効かない） |
 | `GITHUB_CONTENT_TOKEN` | no | - | collect-source が GitHub API に使う token（公開リポジトリの読み取りだけを許可した fine-grained token）。未設定なら認証なし（60 req/h）で動き、起動時に warn を出す。AWS では Terraform の `secret_keys` で Secrets Manager から渡すので、`scripts/deploy/seed-secrets.sh` で入れておく（無いとタスクが起動しない） |
 | `COLLECT_MAX_DOCUMENTS_PER_SOURCE` | no | `100` | collect-source が 1 回の収集（1 ソース）で取得する文書数の上限 |
 | `COLLECT_MAX_PASSAGES_PER_RUN` | no | `200` | collect-source が 1 回の収集（1 ソース）で作る本文候補の上限 |

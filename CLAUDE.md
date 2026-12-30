@@ -193,7 +193,7 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 ### lint の設定を触るときの注意
 
 - `eslint-config-next` / `eslint-config-expo` を使う app では `@typescript-eslint` を再定義しない（"Cannot redefine plugin"）
-- `commonRules` を spread する config には `plugins: { ...commonPlugins }` も並べる（plugin 未登録の namespace を rules で参照すると ESLint が起動時に落ちる）
+- `commonRules` を spread する config には `plugins: { ...commonPlugins }` も並べる（rules で参照した namespace の plugin を、そのファイルに当たるどの config も登録していないと、ESLint はそのファイルを lint するときに `could not find plugin` で止まる）
 - import 境界の lint が防げるのは直接 import だけで、`interface` の戻り値経由の型伝播は防げない（`packages/eslint-config/README.md`）
 
 ## 補足

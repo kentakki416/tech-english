@@ -1,5 +1,5 @@
 import { promises as fs } from "node:fs"
-import { dirname, isAbsolute, join, relative } from "node:path"
+import { dirname, isAbsolute, join, relative, sep } from "node:path"
 
 import type { Storage } from "./storage"
 
@@ -7,13 +7,17 @@ import type { Storage } from "./storage"
  * baseDir の下のファイルに保存し、publicUrlPrefix の URL で配信させる Storage。書き込む側と配信する側が同じ filesystem を使えるときだけ使える
  */
 export class LocalStorage implements Storage {
-  constructor(
-    private readonly _baseDir: string,
-    private readonly _publicUrlPrefix: string,
-  ) {}
+  private readonly _baseDir: string
+  private readonly _publicUrlPrefix: string
+
+  constructor(baseDir: string, publicUrlPrefix: string) {
+    this._baseDir = baseDir
+    this._publicUrlPrefix = publicUrlPrefix.replace(/\/+$/, "")
+  }
 
   /**
-   * body を baseDir の下の key のパスに書き（親のディレクトリも作る）、`{publicUrlPrefix}/{key}` を返す。baseDir の外を指す key は throw する
+   * body を baseDir の下の key のパスに書き（親のディレクトリも作る）、末尾の `/` を除いた publicUrlPrefix と key を `/` でつないだ URL を返す。
+   * baseDir の外を指す key は throw する
    */
   public async save(key: string, body: Buffer): Promise<string> {
     const fullPath = this._resolveSafePath(key)
@@ -41,7 +45,8 @@ export class LocalStorage implements Storage {
     const fullPath = join(this._baseDir, key)
     const relativePath = relative(this._baseDir, fullPath)
     // key に信用できない値が入っても、baseDir の外のファイルを書いたり消したりしないよう、ここで止める
-    if (relativePath === "" || relativePath.startsWith("..") || isAbsolute(relativePath)) {
+    // `..cache` のように `..` で始まる名前は baseDir の中なので、`..` そのものと `../` で始まるものだけを外とみなす
+    if (relativePath === "" || relativePath === ".." || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath)) {
       throw new Error(`Invalid storage key (path traversal detected): ${key}`)
     }
     return fullPath

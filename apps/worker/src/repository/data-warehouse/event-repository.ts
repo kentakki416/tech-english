@@ -40,10 +40,10 @@ export class DataWarehouseEventRepository implements EventRepository {
   }
 
   /**
-   * Date を、DateTime64(3) が受け付ける `YYYY-MM-DD HH:mm:ss.SSS` 形式の文字列に変える
+   * Date を、DateTime64(3) のカラムに入れる、末尾に `Z` の付いた UTC の ISO 8601 の文字列に変える
    */
   private _formatClickHouseDateTime(date: Date): string {
-    // `date_time_input_format` が `basic`（ClickHouse 26.4 までの既定）のときは、toISOString の末尾の `Z` を残すとパースに失敗する
-    return date.toISOString().replace("T", " ").slice(0, 23)
+    // `Z` を除くと、ClickHouse はサーバーのタイムゾーンの時刻として読み、サーバーが UTC でないと時刻がずれる
+    return date.toISOString()
   }
 }

@@ -7,7 +7,7 @@ import { generateAccessToken, generateRefreshToken } from "../src/lib/jwt"
 const printTestTokens = () => {
   const userId = Number(process.argv[2])
   if (!Number.isInteger(userId) || userId <= 0) {
-    process.stderr.write("Usage: ts-node scripts/issue-test-token.ts <userId>\n")
+    process.stderr.write("Usage: pnpm --filter api issue-test-token <userId>\n")
     process.exit(1)
   }
   const accessToken = generateAccessToken(userId)
