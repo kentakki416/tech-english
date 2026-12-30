@@ -5,12 +5,10 @@ import { PLAN_LIMIT_ERROR_CODES, VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, V
 import { errorDetailSchema } from "./common"
 import { learningActivityRewardsSchema } from "./learning-activity"
 
-// ========================================================
 // GET /api/vocabulary/summary - 単語帳のトップの数
-// ========================================================
 
 /**
- * 単語帳のトップのレスポンススキーマ。next_due_date は今日より後で一番近い、次に復習のカードが出る日（無ければ null）
+ * next_due_date は今日より後で一番近い、次に復習のカードが出る日（無ければ null）
  */
 export const getVocabularySummaryResponseSchema = z.object({
   /**
@@ -59,13 +57,8 @@ export const getVocabularySummaryResponseSchema = z.object({
 
 export type GetVocabularySummaryResponse = z.infer<typeof getVocabularySummaryResponseSchema>
 
-// ========================================================
 // 共通: 単語の中身（1 回分のカードと単語の一覧）
-// ========================================================
 
-/**
- * 単語 1 語の中身（意味・品詞・出会った問題・1 文）のスキーマ
- */
 const vocabularyWordContentSchema = z.object({
   /**
    * 最初の束の例文の出典（自作の例文は「自作」）。問題の本文の 1 文は null（passage が出どころ）
@@ -93,7 +86,7 @@ const vocabularyWordContentSchema = z.object({
     .object({ highlight_end: z.number().int(), highlight_start: z.number().int(), text: z.string() })
     .nullable(),
   /**
-   * 短い意味。英和辞書の意味は、記号を外して前から数個の語義の訳語を 1 つずつ並べたもの（技術の文脈の訳を決めた語はその訳）。用語集と最初の束の意味は meaning_ja と同じ
+   * 英和辞書の意味は、記号を外して前から数個の語義の訳語を 1 つずつ並べたもの（技術の文脈の訳を決めた語はその訳）。用語集と最初の束の意味は meaning_ja と同じ
    */
   short_meaning_ja: z.string(),
   /**
@@ -102,12 +95,10 @@ const vocabularyWordContentSchema = z.object({
   surface: z.string(),
 })
 
-// ========================================================
 // GET /api/vocabulary/session - 1 回分のカード
-// ========================================================
 
 /**
- * 1 回分のカードのレスポンススキーマ（最大 VOCABULARY_SESSION_SIZE 枚。今日の復習 → 新しい単語の順）
+ * cards は最大 VOCABULARY_SESSION_SIZE 枚で、今日の復習 → 新しい単語の順
  */
 export const getVocabularySessionResponseSchema = z.object({
   cards: z.array(
@@ -121,7 +112,7 @@ export const getVocabularySessionResponseSchema = z.object({
         word_url: z.string().url().nullable(),
       }),
       /**
-       * 答える前の段階（0〜3）。新しい単語は null
+       * 答える前の段階。新しい単語は null
        */
       stage: z.number().int().min(0).max(3).nullable(),
     }),
@@ -139,12 +130,10 @@ export const getVocabularySessionResponseSchema = z.object({
 
 export type GetVocabularySessionResponse = z.infer<typeof getVocabularySessionResponseSchema>
 
-// ========================================================
 // POST /api/vocabulary/review - 1 枚の答えの保存
-// ========================================================
 
 /**
- * 1 枚の答えの保存のリクエストスキーマ。active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
+ * active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
  */
 export const reviewVocabularyCardRequestSchema = z.object({
   active_seconds: z.number().int().min(0),
@@ -162,7 +151,7 @@ export const reviewVocabularyCardRequestSchema = z.object({
 export type ReviewVocabularyCardRequest = z.infer<typeof reviewVocabularyCardRequestSchema>
 
 /**
- * 1 枚の答えの保存のレスポンススキーマ（答えた後のカードの状態）。due_date は覚えた単語なら null
+ * 答えた後のカードの状態。due_date は覚えた単語なら null
  */
 export const reviewVocabularyCardResponseSchema = z.object({
   due_date: z.string().nullable(),
@@ -191,17 +180,15 @@ export const reviewVocabularyCardLimitErrorDetailSchema = z.discriminatedUnion("
 
 export type ReviewVocabularyCardLimitErrorDetail = z.infer<typeof reviewVocabularyCardLimitErrorDetailSchema>
 
-// ========================================================
 // GET /api/vocabulary/words - 単語の一覧
-// ========================================================
 
 /**
- * 単語の一覧の q（見出し語の始まり）の長さの上限（前後の空白を除いた文字数）
+ * 前後の空白を除いた文字数で数える
  */
 export const VOCABULARY_WORD_SEARCH_QUERY_MAX_LENGTH = 200
 
 /**
- * 単語の一覧のクエリ文字列スキーマ。並び順は見出し語の昇順（バイト順）
+ * 並び順は見出し語の昇順（バイト順）
  */
 export const getVocabularyWordsQueryStringSchema = z.object({
   /**
@@ -214,23 +201,20 @@ export const getVocabularyWordsQueryStringSchema = z.object({
    */
   q: z.string().trim().min(1).max(VOCABULARY_WORD_SEARCH_QUERY_MAX_LENGTH).optional(),
   /**
-   * new はまだ出ていない単語、learning は復習中の単語、mastered は覚えた単語
+   * 区分。new はまだ出ていない（カードの無い）単語、learning は復習中の単語、mastered は覚えた単語
    */
   status: z.enum(VOCABULARY_WORD_STATUSES),
 })
 
 export type GetVocabularyWordsQueryString = z.infer<typeof getVocabularyWordsQueryStringSchema>
 
-/**
- * 単語の一覧の 1 語のスキーマ
- */
 export const vocabularyWordSchema = vocabularyWordContentSchema.extend({
   /**
    * 次に復習に出す日（YYYY-MM-DD）。まだ出ていない単語と覚えた単語は null
    */
   due_date: z.string().nullable(),
   /**
-   * カードの段階（0〜4。4 は覚えた単語）。まだ出ていない単語は null
+   * まだ出ていない単語は null
    */
   stage: z.number().int().min(0).max(VOCABULARY_MASTERED_STAGE).nullable(),
 })
@@ -238,7 +222,7 @@ export const vocabularyWordSchema = vocabularyWordContentSchema.extend({
 export type VocabularyWordResponse = z.infer<typeof vocabularyWordSchema>
 
 /**
- * 単語の一覧のレスポンススキーマ。続きが無ければ next_cursor は null
+ * 続きが無ければ next_cursor は null
  */
 export const getVocabularyWordsResponseSchema = z.object({
   next_cursor: z.string().nullable(),
