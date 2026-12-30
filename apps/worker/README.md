@@ -14,7 +14,7 @@ Queue に積まれたジョブを取り出して処理する、常駐の worker�
 
 ### Queue の実装を差し替えられるようにする
 
-ジョブの処理（ハンドラ）は `@repo/queue` が公開する抽象だけを知り、BullMQ の型を直接使わない。SQS・Cloud Tasks などに乗り換えるときは、`@repo/queue` に同じ抽象の実装を足して factory の `type` を増やし、worker の起動の処理で作る `QueueConnection`（実装の `type` と client）を替えるだけで、ハンドラと結線は変えずに済む。積む側（api）の `QueueConnection` も同じ PR で替える。実装が違うと、積んだジョブを誰も取り出さない。
+ジョブの処理（ハンドラ）は `@repo/queue` が公開する抽象だけを知り、BullMQ の型を直接使わない。乗り換えるときに worker で替えるのは、起動の処理で作る `QueueConnection` だけになる（乗り換えの考え方は [`@repo/queue`](../../packages/queue/README.md#設計思想)）。
 
 ### 同じジョブが何度届いても壊れない
 
@@ -28,7 +28,7 @@ Queue の配送は at-least-once で、リトライ・止まったジョブの�
 
 - **ハンドラ**：ジョブ 1 件の処理。依存を引数で受け取る関数にし、Queue の実装を知らない
 - **結線**：起動から受け取った `QueueConnection` を `@repo/queue` の factory に渡し、ハンドラを Queue につなぐだけ。どの Queue の実装かは知らない
-- **service（任意）・repository**：手順と、データの出し入れ。業務の判定と計算は `@repo/domain` の関数を呼ぶ（api・cron と同じ）
+- **service（任意）・repository**：手順と、データの出し入れ。業務の判定と計算は `@repo/domain` の関数を呼ぶ（api・cron と同じ）。repository は worker が使う操作だけを持ち、api・cron と interface を共有しない（理由はルートの `CLAUDE.md` の「置き場所の決め方」）
 - **起動**：接続を作り、Repository を組み立て、worker を起動し、終了の処理を登録する。どのデータウェアハウスに書くか・どの Queue の実装を使うかも、ここだけで決める
 
 ジョブを積む側の使い方は [`@repo/queue`](../../packages/queue/README.md)。

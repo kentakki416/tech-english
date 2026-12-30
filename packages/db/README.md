@@ -19,7 +19,7 @@ DB のテーブル定義・マイグレーション・client の factory をま�
 
 ## マイグレーションの分け方
 
-マイグレーションは、作るとフォルダごとに `migration.sql`（1 トランザクションで流す文）と `online.sql`（トランザクションの外で流す文。ある場合だけ）に分かれる。`db:migrate` は両方をフォルダの名前順に流し、ローカル・テスト・CI・本番で同じコマンドを使う。
+マイグレーションは、作るとフォルダごとに `migration.sql`（1 トランザクションで流す文）と `online.sql`（トランザクションの外で流す文。ある場合だけ）に分かれる（流し方は [`CLAUDE.md`](./CLAUDE.md#dbgenerate-が生成するファイル)）。
 
 通常の `CREATE INDEX` は、作成が終わるまで対象テーブルへの書き込みを止める。行数の多いテーブルでは、スキーマの index に `.concurrently()` を付けて、書き込みを止めない `CREATE INDEX CONCURRENTLY` で作る。
 

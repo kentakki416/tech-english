@@ -6,7 +6,7 @@ BullMQ からジョブを取り出して処理する常駐型 worker。本番は
 
 **ジョブハンドラ（`src/jobs/*.ts`）は `@repo/queue` が公開する抽象（`JobProcessor<T>` / `JobMessage<T>`）しか知らない。** BullMQ の `Job` / `Worker` 型を直接 import してよいのは `packages/queue/src/bullmq/` だけで、worker は `src/index.ts` で作った `QueueConnection`（queue の実装の `type` と、その実装がつなぐ client）を、`@repo/queue` の factory（`createJobConsumer`・`createJobCountsRecorder`）に渡して作る。
 
-SQS / Cloud Tasks / pg-boss 等へ乗り換えるときは `packages/queue` に同じ interface の実装を足して factory の `type` を増やし、`src/index.ts` の `QueueConnection` を替えるだけで、`src/workers/` とジョブハンドラは無変更で済む。積む側（api）の `QueueConnection` も同じ PR で替える。実装が違うと、積んだジョブを誰も取り出さない。
+SQS / Cloud Tasks / pg-boss 等へ乗り換えるときは `packages/queue` に同じ interface の実装を足して factory の `type` を増やし、`src/index.ts` の `QueueConnection` を替える。`src/workers/` とジョブハンドラは変えない。**積む側（api）の `QueueConnection` も同じ PR で替える**（理由は [`@repo/queue`](../../packages/queue/README.md#設計思想)）。
 
 ## 含まれる Worker
 
@@ -35,11 +35,11 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 - **`runtime/`**: 起動・終了と、重い依存を使うときに読む仕組み（`runtime/collection.ts`）
 - **`src/index.ts`**: 接続生成 → Repository インスタンス化 → Worker 起動 → graceful shutdown 登録。**どのデータウェアハウスと queue の実装を使うかを決めるのはここだけ**（`createDataWarehouse({ type: "clickhouse", ... })`・`QueueConnection` の `type`）
 
-Repository の interface は api / cron と意図的に分離する（各 app が必要な操作だけを持つ。共有すると不要なメソッドが漏れる）。一方、業務が決める形の型は `@repo/domain` で共有する。
+Repository の interface は api / cron と共有しない（理由はルートの `CLAUDE.md` の「置き場所の決め方」）。業務が決める形の型は `@repo/domain` で共有する。
 
 ## 冪等性は必須
 
-BullMQ の stalled 検出 / リトライ / ECS deploy 時の SIGKILL で **同じジョブが複数回実行されうる**。ジョブハンドラは再実行されても DB が壊れない設計にすること。
+**ジョブハンドラは、同じジョブが何度実行されても DB が壊れない設計にする**（理由は [README](./README.md#同じジョブが何度届いても壊れない)）。
 
 - read-only 処理は自然に冪等
 - write は upsert / 既処理フラグ / 決定的キーでの dedupe で冪等化する
@@ -53,17 +53,19 @@ BullMQ の stalled 検出 / リトライ / ECS deploy 時の SIGKILL で **同�
 
 admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。cron の毎日の収集（`collect:passages`）をやめて、ここに移した。
 
+ファイルごとの細かい動き（失敗の扱い・保存の順番など）は、表に書き写さず、各ファイルの関数の説明コメントに書く。
+
 | ファイル | 役割 |
 | --- | --- |
-| `jobs/collect-source.ts` | ハンドラ。記録を `claim`（running）→ `collectSourceById` → `finish`（結果）。収集の失敗（rate limit・収集できないソース・GitHub の 404・想定外の例外）は記録に書いて正常に終える（BullMQ のリトライに回さない）。`claim` / `finish` の DB の失敗だけが throw されてリトライになる |
-| `workers/collect-source-worker.ts` | concurrency 1（GitHub の rate limit は token 単位で、並べても速くならない） |
-| `runtime/collection.ts` | 収集の service を、最初のジョブで `import()` で読む（`@repo/passage-extractor` は jsdom を読むので、起動時に読まない） |
-| `client/github/` | `GitHubContentClient`（commits / git trees / contents の 3 API。`x-ratelimit-remaining` を保持）と `GitHubNotFoundError` / `GitHubRateLimitError` |
-| `service/collection/collect-source-by-id.ts` | 1 ソースの入口。収集できるか（`@repo/domain` の `checkSourceCollectability`。api と同じ判定）を確かめてから `collectGitHubSource` を呼ぶ。できなければ `SourceNotCollectableError` |
-| `service/collection/list-github-target-files.ts` | コミットのツリーから対象の `.md` / `.mdx` を列挙する。trees API が切り詰められたら glob の固定部分のディレクトリごとに取り直す |
-| `service/collection/collect-github-source.ts` | 1 ソース分。最新コミットと抽出の版が前回と同じなら終える。ツリーの一覧に無い文書の `collected` を却下（`rejectOutOfTargetPassages`）→ blob SHA が変わったか抽出の版が古いファイルだけ取得し、本文候補を保存（`replacePassageCandidates`）→ `markFetched`（blob SHA・版）の順で保存する |
-| `service/collection/replace-passage-candidates.ts` | 本文候補の保存。同じ見出しの生成中・生成した本文候補（下書き・公開済み・生成した後に却下したもの）がある塊は挿入せず、残りを挿入して、その文書の `collected` のうち挿入した塊に無いものを却下する |
-| `service/collection/reject-out-of-target-passages.ts` | `collected` の本文候補を持つ文書（`findWithCollectedPassages`）のうち、収集の対象から外れたものの `collected` を却下する |
+| `jobs/collect-source.ts` | ハンドラ。収集の記録の `claim` → 収集 → `finish` |
+| `workers/collect-source-worker.ts` | 結線（concurrency 1） |
+| `runtime/collection.ts` | 収集の service を最初のジョブで読み込む |
+| `client/github/` | GitHub API の client とエラー |
+| `service/collection/collect-source-by-id.ts` | 1 ソースの入口。収集できるソースかを確かめる |
+| `service/collection/list-github-target-files.ts` | コミットのツリーから対象のファイルを列挙する |
+| `service/collection/collect-github-source.ts` | 1 ソース分の収集 |
+| `service/collection/replace-passage-candidates.ts` | 文書の本文候補を置き換える |
+| `service/collection/reject-out-of-target-passages.ts` | 収集の対象から外れた文書の本文候補を却下する |
 | `repository/{source,source-document,passage,source-collection-run}-repository.ts` | 収集用の Repository（api の CRUD・cron の問題の生成とは別） |
 
 - **本文の抽出**：Markdown / MDX からの本文の抽出・切り分け（`extractDocument`・`EXTRACTION_VERSION`）と、対象パスの判定（`isTargetPath`）は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md)（api の URL からの取り込みと共有）
