@@ -24,12 +24,16 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ### データ取得（GET）
 
 - **基本**: Server Component で `apiClient.get()` → Express API
-- **Client Component から動的に取得が必要な場合**（タブ切替、検索等）: Route Handler (`app/api/*/route.ts`) を作成し、Client Component から fetch する
+- **Client Component から動的に取得が必要な場合**（一覧の続き・入力中の候補など、URL に出さない取得）: Route Handler (`app/api/*/route.ts`) を作成し、Client Component から fetch する
+- どちらで取るかは、その状態を URL で共有したら相手も同じ画面を見るべきかで決める。見るべきなら URL のクエリにして、Server Component が `searchParams` で読む（考え方は [README](./README.md#読み取りの分岐点)）
+- Client Component が受け取った結果（Route Handler で取った続き・Server Action の返事）は、その画面の state（`useState`・部品から呼ぶフック）に入れ、モジュールに置く store には入れない（理由は [README](./README.md#取ったデータの持ち方)）
+- Client Component から呼ぶ Route Handler では `redirectIfSessionRejected`（`src/libs/session.ts`）を使わず、api の失敗は `ApiClientError` の status で返す（理由は [README](./README.md#4つの手段は2ペアで捉える)）
 
 ### データ変更（POST/PUT/DELETE）
 
 - **基本**: Server Action (`"use server"`) → Express API。フォーム送信やボタンクリックによる CRUD 操作に使用
 - **Server Action が適さない場合**（ファイルアップロード、外部公開 API 等）: Route Handler を使用
+- 書き込みの後に表示を最新にするときは、Server Action で revalidate するか、Client Component で `router.refresh()` して、Server Component を描き直す
 - **送り直しても二重にならない作りにする**（api が保存済みの結果や挑戦中を返す・`client_review_id` のような冪等のキーを送る など）。`apiClient` は送信にも時間の上限を付けるので、上限で失敗しても api では処理が進んでいることがあり、利用者は送り直す
 
 ### 禁止事項
