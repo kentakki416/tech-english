@@ -3,25 +3,15 @@ import { sql } from "drizzle-orm"
 
 import { env } from "../migrate/env"
 import { createDrizzleClient } from "../src/drizzle/client"
-/**
- * schema/index.ts ではなくファイルを直接 import する。index は @repo/domain を import するテーブル定義を含み、
- * 本番の migration イメージ（@repo/domain をビルドしていない）で読み込めないため
- */
 import { dictionaryEntries } from "../src/drizzle/schema/dictionary-entry"
 
 import { convertEjdictLinesToEntries, type EjdictEntry } from "./ejdict"
 
 /**
- * 英和辞書（EJDict-hand、https://github.com/kujirahand/EJDict）を dictionary_entries に投入する。
- *
- * ライセンス：取得元の README（このコミット）に
+ * 取り込む英和辞書（EJDict-hand、https://github.com/kujirahand/EJDict）のコミット。取得元の README（このコミット）に
  * 「This is the English-Japanese Dictionary data (Public Domain / No Copyright).」
- * 「これはパブリックドメインの英和辞書データです。」「License: Public Domain CC0」とあり、LICENSE は CC0 1.0 Universal。
- * 2026-10-13 に確認した。版を上げるときは新しいコミットで同じ記載を確認してから EJDICT_COMMIT_SHA を変える。
- *
- * 何度流しても同じ結果になる（headword で upsert し、意味が変わった行だけ更新する）。既存の seed.ts と違い
- * NODE_ENV=production でもスキップしない（本番でも初回と辞書の版を上げるときに流す）。
- * 版を上げて EJDict から消えた見出し語は削除しない（残っても引けるだけで害が無いため）。
+ * 「これはパブリックドメインの英和辞書データです。」「License: Public Domain CC0」とあり、LICENSE は CC0 1.0 Universal（2026-10-13 に確認）。
+ * 版を上げるときは、新しいコミットで同じ記載を確認してから変える
  */
 const EJDICT_COMMIT_SHA = "9663055d59a8cb1a35078a71db7a09ff39305828"
 
@@ -71,9 +61,8 @@ const splitIntoBatches = (entries: EjdictEntry[], size: number): EjdictEntry[][]
  * 辞書の項目を、BATCH_SIZE 件ずつ dictionary_entries に headword で upsert する（意味が変わった行だけ更新する）
  */
 const upsertDictionaryEntries = async (entries: EjdictEntry[]): Promise<void> => {
-  /**
-   * 途中で失敗したときに新旧の版が混ざらないように、全件を 1 トランザクションで書く
-   */
+  // 途中で失敗したときに新旧の版が混ざらないように、全件を 1 トランザクションで書く。
+  // 版を上げて EJDict から消えた見出し語の行は、残っても引けるだけで害が無いので消さない
   await db.transaction(async (tx) => {
     for (const batch of splitIntoBatches(entries, BATCH_SIZE)) {
       await tx
@@ -89,7 +78,7 @@ const upsertDictionaryEntries = async (entries: EjdictEntry[]): Promise<void> =>
 }
 
 /**
- * EJDict-hand を取得して dictionary_entries に upsert し、取得した行数・項目数と、投入後の行数を出力する
+ * EJDict-hand を取得して dictionary_entries に upsert し、取得した行数・項目数と、投入後の行数を出力する。NODE_ENV が production でもスキップしない
  */
 const seedDictionary = async () => {
   const lines = await fetchEjdictLines(EJDICT_COMMIT_SHA)

@@ -37,7 +37,7 @@ DB のテーブル定義・マイグレーション・client の factory をま�
 - `onError` に各 app の logger を渡す。
 
 ```ts
-/** 利用側 (apps/*/src/index.ts): factory で 1 回だけ生成し Repository に DI する */
+// 利用側 (apps/*/src/index.ts): factory で 1 回だけ生成し Repository に DI する
 import { createDrizzleClient } from "@repo/db"
 
 const db = createDrizzleClient({
@@ -55,7 +55,7 @@ process.on("SIGTERM", async () => {
 ```
 
 ```ts
-/** Repository 実装 (apps/*/src/repository/drizzle/): 行の型はテーブル定義から導出する */
+// Repository 実装 (apps/*/src/repository/drizzle/): 行の型はテーブル定義から導出する
 import { DrizzleClient, eq, users } from "@repo/db"
 
 type UserRow = typeof users.$inferSelect

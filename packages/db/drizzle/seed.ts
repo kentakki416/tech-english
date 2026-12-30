@@ -24,8 +24,7 @@ const devUsers: DevUserSeed[] = [
 const SEED_PLAN_NOTE = "seed"
 
 /**
- * 開発用ユーザーに、plan の購読の行と、free から変えた履歴を足す。free なら何もしない。
- * 行があれば何もしない（何度流しても行が増えない）。コマンドで Free に戻した（行を消した）後に流すと Pro に戻る
+ * 開発用ユーザーに、plan の購読の行と、free から変えた履歴を足す。plan が free のときと、購読の行が既にあるときは何もしない
  */
 const seedDevPlan = async (userId: number, plan: Plan) => {
   if (plan === "free") return
@@ -63,9 +62,7 @@ const seedDevUsers = async () => {
       .returning()
     if (!user) throw new Error(`Failed to upsert dev user: ${devUser.email}`)
 
-    /**
-     * provider を "dev" にして、Google・GitHub のアカウントと衝突させずに dev ユーザーを識別する
-     */
+    // provider を "dev" にして、Google・GitHub のアカウントと衝突させずに dev ユーザーを識別する
     await db
       .insert(authAccounts)
       .values({ provider: "dev", providerAccountId: devUser.email, userId: user.id })

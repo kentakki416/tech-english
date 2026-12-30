@@ -26,21 +26,6 @@ import {
   tags,
 } from "../src/drizzle/schema"
 
-/**
- * 開発用のサンプル問題を投入する（admin の問題の確認・公開と、reading-practice の画面をローカルで確かめるため）。
- *
- * - 本文・設問・用語集・和訳は web のモック（apps/web/src/libs/mock-data.ts）のダミーデータ。英文はモック用に書いたもので
- *   実在の文書の引用ではないため、ソースはこのリポジトリ自身（開発用サンプル）にしている
- * - ソース 1 件（収集で GitHub を呼ばないよう無効。タグ react / frontend つき）・取得文書 1 件と、問題 3 件（公開 1 件・下書き 2 件）を入れる
- *   - 公開：本文全体（7 ブロック・4 問・用語集 10 語）。reading-practice で解く用
- *   - 下書き（Part 1）：前半 5 ブロック・3 問。要確認の印つきで、公開の条件は満たす
- *   - 下書き（Part 2）：後半 2 ブロック・1 問。設問数と和訳が足りず、公開すると 400 になる
- * - 何度流しても同じ結果になる。ソース・取得文書・タグ（名前の大文字・小文字を区別しない）は既存を使い、問題は content_hash で upsert して状態・内容を初期値に戻す。
- *   用語集は消して入れ直し、設問は (passage_id, order_index) で upsert して余分な設問を消す（挑戦が指す設問の id は変わらない）
- * - 挑戦の記録は消さない。サンプルの範囲外の設問に回答がある場合は、設問を消せずに失敗する
- * - NODE_ENV=production では実行できない
- */
-
 type SampleGlossaryItem = {
   blockIndex: number
   lemma: string
@@ -81,14 +66,14 @@ type SamplePassage = {
   updatedAt: Date
 }
 
+// 本文・設問・用語集・和訳は web のモック（apps/web/src/libs/mock-data.ts）のダミーデータで、英文は実在の文書の引用ではないので、
+// ソースはこのリポジトリ自身（開発用サンプル）にする
 const SOURCE = {
   branch: "main",
   excludeGlobs: [],
   fetchType: "github_repository" as const,
   includeGlobs: ["docs/sample/**/*.md"],
-  /**
-   * サンプル用なので収集の対象にしない（worker の collect-source が GitHub を呼ばないように）
-   */
+  // サンプル用なので収集の対象にしない（worker の collect-source が GitHub を呼ばないように）
   isEnabled: false,
   kind: "docs" as const,
   licenseSpdx: "CC-BY-4.0" as const,
@@ -99,9 +84,6 @@ const SOURCE = {
   repository: "kentakki416/tech-english",
 }
 
-/**
- * サンプルのソースに付けるタグ。admin で同じ名前（大文字・小文字を区別しない）のタグを作っていれば、そちらを使う
- */
 const SOURCE_TAGS: { color: TagColor; name: string }[] = [
   { color: "blue", name: "react" },
   { color: "rose", name: "frontend" },
@@ -314,6 +296,9 @@ const sliceSampleContent = (start: number, end: number, sampleQuestions: SampleQ
 
 const part2 = sliceSampleContent(5, 7, [QUESTION_INFERENCE])
 
+/**
+ * サンプルの問題。公開 1 件（本文全体。reading-practice で解く用）と下書き 2 件（前半は要確認の印つきで公開の条件を満たし、後半は設問数と段落の和訳が足りず公開すると 400 になる）
+ */
 const SAMPLE_PASSAGES: SamplePassage[] = [
   {
     ...sliceSampleContent(0, BLOCKS.length, [QUESTION_MAIN_IDEA, QUESTION_DETAIL, QUESTION_VOCABULARY, QUESTION_INFERENCE]),
@@ -342,9 +327,7 @@ const SAMPLE_PASSAGES: SamplePassage[] = [
   },
   {
     ...part2,
-    /**
-     * 段落 2 の和訳を外し、公開の条件を満たさない下書きにする（設問も 1 問しかない）
-     */
+    // 段落 2 の和訳を外し、公開の条件を満たさない下書きにする（設問も 1 問しかない）
     blocks: part2.blocks.map((block, index) => (index === 1 ? { text: block.text, type: block.type } : block)),
     attentionReasons: ["段落 2 の和訳がありません"],
     publishedAt: null,
@@ -360,7 +343,7 @@ const INLINE_CODE_PATTERN = /`[^`]*`/g
 const WORD_CHARACTER_PATTERN = /[A-Za-z0-9]/
 
 /**
- * サンプルの本文の英単語数を数える（@repo/passage-extractor の countEnglishWords と同じ数え方：code のブロックとインラインコードを除き、英数字を含むトークンを数える）
+ * サンプルの本文の英単語数を、@repo/passage-extractor の countEnglishWords と同じく、code のブロックとインラインコードを除いて英数字を含むトークンで数える
  */
 const countEnglishWords = (blocks: PassageBlock[]): number =>
   blocks
@@ -372,9 +355,7 @@ const countEnglishWords = (blocks: PassageBlock[]): number =>
  * サンプルの本文を upsert するときの鍵にするハッシュを求める。@repo/passage-extractor の calculateContentHash とは形が違う
  */
 const calculateContentHash = (blocks: PassageBlock[]): string => {
-  /**
-   * 入れ済みのサンプルの `content_hash` カラムと同じ値にして二重に入れないため、ブロックの種類を含めない形のまま求める
-   */
+  // 入れ済みのサンプルの `content_hash` カラムと同じ値にして二重に入れないため、ブロックの種類を含めない形のまま求める
   const normalizedText = blocks.map((block) => block.text).join(" ").replace(/\s+/g, " ").trim().toLowerCase()
   return createHash("sha256").update(normalizedText).digest("hex")
 }
@@ -390,10 +371,10 @@ const locateGlossaryItem = (sample: SamplePassage, item: SampleGlossaryItem): { 
 }
 
 /**
- * 設問の制約（4 択・空と重複なし・正解の位置・根拠の引用が本文にある・語義設問の対象が用語集にある）を確かめる。
- * 満たさなければサンプルの誤りなので throw する（公開の条件のうち、設問数と和訳はサンプルで意図して外すので見ない）
+ * 設問の制約（4 択・空と重複なし・正解の位置・根拠の引用が本文にある・語義設問の対象が用語集にある・設問文と選択肢の和訳）を確かめ、満たさなければサンプルの誤りなので throw する
  */
 const verifySampleQuestions = (sample: SamplePassage): void => {
+  // 公開の条件のうち、設問数と段落の和訳はサンプルで意図して外すので見ない
   sample.questions.forEach((question, index) => {
     const label = `${sample.title} / Q${index + 1}`
     const normalizedChoices = question.choices.map((choice) => choice.trim().toLowerCase())
@@ -429,9 +410,7 @@ const db = createDrizzleClient({ url: env.DATABASE_URL })
  * サンプルのソースにタグを付ける。tags は lower(name) の unique index に当たれば何もしない（既存のタグを使う）
  */
 const ensureSourceTags = async (tx: DrizzleTransaction, sourceId: number): Promise<void> => {
-  /**
-   * onConflictDoNothing に target を付けないのは、lower(name) が式の index で列を target に書けないため
-   */
+  // onConflictDoNothing に target を付けないのは、lower(name) が式の index で列を target に書けないため
   await tx.insert(tags).values(SOURCE_TAGS).onConflictDoNothing()
   const tagRows = await tx
     .select({ id: tags.id })
@@ -465,7 +444,8 @@ const ensureSourceDocument = async (tx: DrizzleTransaction): Promise<number> => 
 }
 
 /**
- * サンプルの問題を検査してから、1 トランザクションで passages に content_hash で upsert し、用語集を入れ直し、設問を order_index で upsert する
+ * サンプルの問題を検査してから、1 トランザクションで passages に content_hash で upsert し、用語集を入れ直し、設問を order_index で upsert する。
+ * 挑戦の記録は消さず、サンプルに無い設問に回答があると、その設問を消せずに失敗する
  */
 const seedSamplePassages = async (): Promise<void> => {
   for (const sample of SAMPLE_PASSAGES) verifySampleQuestions(sample)
@@ -506,9 +486,7 @@ const seedSamplePassages = async (): Promise<void> => {
         .returning({ id: passages.id })
       if (!passage) throw new Error(`Failed to upsert passage: ${sample.title}`)
 
-      /**
-       * 用語集は消して入れ直す（設問の対象と調べた単語の紐づけは ON DELETE SET NULL で外れ、下で付け直す）
-       */
+      // 用語集は消して入れ直す。設問の対象と調べた単語の紐づけは ON DELETE SET NULL で外れ、設問の対象だけを下で付け直す
       await tx.delete(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, passage.id))
       const glossaryIdBySurface = new Map<string, number>()
       for (const item of sample.glossary) {
@@ -520,9 +498,8 @@ const seedSamplePassages = async (): Promise<void> => {
         glossaryIdBySurface.set(item.surface, glossaryEntry.id)
       }
 
-      /**
-       * 設問は order_index で upsert し、サンプルに無い order_index（admin で足した設問・並べ替えで退避した負の値）を消す
-       */
+      // 設問は消して入れ直さずに order_index で upsert し、挑戦が指す設問の id を変えない。
+      // サンプルに無い order_index（admin で足した設問・並べ替えで退避した負の値）は消す
       await tx
         .delete(questions)
         .where(and(eq(questions.passageId, passage.id), or(lt(questions.orderIndex, 0), gte(questions.orderIndex, sample.questions.length))))

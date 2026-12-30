@@ -2,13 +2,8 @@ export { createDrizzleClient } from "./drizzle/client"
 export type { DrizzleClient, DrizzleClientConfig, DrizzleTransaction } from "./drizzle/client"
 export * from "./drizzle/schema"
 
-/**
- * Drizzle の Repository が使うクエリ演算子。
- *
- * app から drizzle-orm を直接 import させず、ここで re-export する。app が別に drizzle-orm を
- * 依存に持つと、peer dependency の解決次第で packages/db と別インスタンスになり、
- * テーブル定義と演算子の型が噛み合わなくなるため。必要な演算子が増えたらここに足す。
- */
+// Repository が使うクエリ演算子も、ここから export する。app が drizzle-orm を別に依存に持つと、
+// peer dependency の解決次第で packages/db と別のインスタンスになり、テーブル定義と演算子の型が合わなくなるため
 export {
   and,
   asc,

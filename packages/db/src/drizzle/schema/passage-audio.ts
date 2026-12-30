@@ -18,8 +18,7 @@ import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
 
 /**
- * 問題ごとの読み上げの音声（1 問 1 行）。
- * ユーザーに紐づかないので、アカウント削除の cascade の対象外。
+ * 問題ごとの読み上げの音声（1 問 1 行）。ユーザーに紐づかないので、アカウント削除の cascade の対象外。
  * passage_id に外部キーを張らないのは、問題を消しても mp3 のキー（manifest）を残すため。行は generate:audio が mp3 を消してから消す
  */
 export const passageAudios = pgTable(
@@ -58,24 +57,16 @@ export const passageAudios = pgTable(
   (table) => [
     check("passage_audios_status_check", sql`${table.status} IN (${joinSqlValues(AUDIO_STATUSES)})`),
     check("passage_audios_attempt_count_check", sql`${table.attemptCount} >= 0`),
-    /**
-     * ready ならマニフェストと作成日時が必ずある（api はこれを前提に URL を組み立てる）
-     */
     check(
       "passage_audios_ready_columns_check",
       sql`${table.status} <> 'ready' OR (${table.manifest} IS NOT NULL AND ${table.generatedAt} IS NOT NULL)`,
     ),
-    /**
-     * generating なら確保した時刻が必ずある（結果の書き込みの条件と 30 分の回収に使う）
-     */
     check(
       "passage_audios_generating_columns_check",
       sql`${table.status} <> 'generating' OR ${table.generationStartedAt} IS NOT NULL`,
     ),
     uniqueIndex("passage_audios_passage_id_key").on(table.passageId),
-    /**
-     * 生成タスクの取得用
-     */
+    // 生成タスクの取得用
     index("passage_audios_status_idx").on(table.status),
   ],
 )

@@ -16,10 +16,8 @@ import { verifyMigrationFiles } from "./verify-migration-files"
  * lastFolderName までのマイグレーションのフォルダだけを一時ディレクトリに写し、drizzle-kit migrate で適用する。一時ディレクトリは最後に消す
  */
 const migrateThroughFolder = async (folders: MigrationFolder[], lastFolderName: string, args: string[]): Promise<void> => {
-  /**
-   * drizzle-kit migrate は「ここまで適用する」を指定できないので、
-   * そこまでのフォルダだけを写したディレクトリを見せて流す
-   */
+  // drizzle-kit migrate は「ここまで適用する」を指定できないので、
+  // そこまでのフォルダだけを写したディレクトリを見せて流す
   const partialMigrationsDir = await mkdtemp(path.join(tmpdir(), "drizzle-migrations-"))
   try {
     for (const folder of selectFoldersThrough(folders, lastFolderName)) {
@@ -32,11 +30,7 @@ const migrateThroughFolder = async (folders: MigrationFolder[], lastFolderName: 
 }
 
 /**
- * db:migrate: Postgres のマイグレーションを次の順に流す
- *
- * 1. マイグレーションのファイルを検査する（DB に触る前に止める）
- * 2. online.sql を持つ未適用のフォルダごとに、そこまでの migration.sql を適用してから online.sql を流す
- * 3. 残りの migration.sql を適用する
+ * db:migrate: マイグレーションのファイルを検査してから、DB に適用する。online.sql を持つフォルダがあれば runMigrations で適用し、無ければ drizzle-kit migrate だけを流す
  */
 const migrateDatabase = async (): Promise<void> => {
   const args = process.argv.slice(2)

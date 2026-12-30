@@ -1,6 +1,4 @@
-/**
- * drizzle/ は vitest の対象（test/）の外なので、Node 標準の node:test で書く
- */
+// drizzle/ は vitest の対象（test/）の外なので、Node 標準の node:test で書く
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
