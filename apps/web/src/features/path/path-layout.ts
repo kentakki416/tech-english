@@ -41,11 +41,16 @@ export const TRACK_PADDING_BOTTOM = 72
 export const LUMI_LIFT = 20
 
 /**
- * 現在地に立つルミの絵の大きさと、足の位置から絵の上端までの高さ
+ * ルミの絵の接地の基準（240 の枠の y = 208）の、枠の高さに対する割合
+ */
+export const LUMI_GROUND_RATIO = 208 / 240
+
+/**
+ * 現在地に立つルミの絵の大きさと、足の位置（接地の基準）から絵の上端までの高さ
  */
 export const PATH_LUMI_SIZE = 84
 
-export const PATH_LUMI_HEAD_HEIGHT = 77
+export const PATH_LUMI_HEAD_HEIGHT = LUMI_GROUND_RATIO * PATH_LUMI_SIZE
 
 /**
  * 跳ぶ間のルミの頭の最高点の上に空ける高さ

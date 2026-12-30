@@ -3,7 +3,7 @@ import { z } from "zod"
 import { PLAN_LIMIT_ERROR_CODES, VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_MEANING_SOURCES, VOCABULARY_WORD_STATUSES } from "@repo/domain"
 
 import { errorDetailSchema } from "./common"
-import { learningActivityRewardsSchema } from "./learning-activity"
+import { activeSecondsSchema, learningActivityRewardsSchema } from "./learning-activity"
 
 // GET /api/vocabulary/summary - 単語帳のトップの数
 
@@ -132,11 +132,8 @@ export type GetVocabularySessionResponse = z.infer<typeof getVocabularySessionRe
 
 // POST /api/vocabulary/review - 1 枚の答えの保存
 
-/**
- * active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
- */
 export const reviewVocabularyCardRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   /**
    * クライアントが作る UUID。通信のやり直しで同じ答えを送り直すときは同じ値を使う
    */

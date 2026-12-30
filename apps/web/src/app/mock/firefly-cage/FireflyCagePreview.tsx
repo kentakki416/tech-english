@@ -11,7 +11,7 @@ import {
 } from "@/components/features/path/FireflyCage"
 import { Button } from "@/components/ui/Button"
 import { Lumi } from "@/components/ui/Lumi"
-import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
+import { LUMI_GROUND_RATIO } from "@/features/path/path-layout"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 const CAGE_HEIGHT = 52

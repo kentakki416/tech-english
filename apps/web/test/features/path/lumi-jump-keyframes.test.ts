@@ -8,6 +8,7 @@ import {
   LUMI_TAKEOFF_MS,
   TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
+import { PATH_LUMI_HEAD_HEIGHT } from "@/features/path/path-layout"
 
 const DOWNWARD = { dx: 70, dy: 125, lift: 100 }
 
@@ -122,26 +123,23 @@ describe("buildLumiJumpKeyframes", () => {
 })
 
 describe("calculateLumiJumpRise", () => {
-  // 足（伸び縮みの支点）から絵の上端まで。PATH_LUMI_SIZE の絵の上から 86.67%
-  const HEAD_HEIGHT = 72.8
-
   describe("正常系", () => {
     it("下のマスへ跳ぶ（dy 125・lift 100）と、上がりが横と縦の移動より先に進むので、弧だけで始点の 73.9px 上まで上がる", () => {
       expect(calculateLumiJumpRise({ headHeight: 0, keyframes: buildLumiJumpKeyframes(DOWNWARD) })).toBeCloseTo(73.9, 1)
     })
 
     it("伸び（scaleY 1.1）で足を支点に上端が上がる分を足すと 81.2px（375px の録画の実測は 82px）", () => {
-      expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(DOWNWARD) })).toBeCloseTo(81.2, 1)
+      expect(calculateLumiJumpRise({ headHeight: PATH_LUMI_HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(DOWNWARD) })).toBeCloseTo(81.2, 1)
     })
 
     it("報酬のマス（足の位置が 26px 下）へ跳ぶ（dy 151）と 89.2px", () => {
       const toReward = calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: 151 } })
-      expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(toReward) })).toBeCloseTo(89.2, 1)
+      expect(calculateLumiJumpRise({ headHeight: PATH_LUMI_HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(toReward) })).toBeCloseTo(89.2, 1)
     })
 
     it("ユニットをまたぐ跳び（dy 366）は、ユニットの中で最も高い報酬のマスへの跳び（89.2px）より上がらない", () => {
       const acrossUnits = calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: 366 } })
-      expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(acrossUnits) })).toBeLessThan(89.2)
+      expect(calculateLumiJumpRise({ headHeight: PATH_LUMI_HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(acrossUnits) })).toBeLessThan(89.2)
     })
   })
 
