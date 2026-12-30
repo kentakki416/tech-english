@@ -5,7 +5,7 @@ import { logContext, logger } from "@repo/logger"
 
 import { ADMIN_PUBLIC_PATHS } from "../const"
 import { verifyAdminAccessToken } from "../lib/admin-jwt"
-import { buildFullRequestPath } from "../lib/build-full-request-path"
+import { extractOriginalRequestPath } from "../lib/extract-original-request-path"
 
 export interface AdminAuthRequest extends Request {
   /**
@@ -30,7 +30,7 @@ const isAdminPublicPath = (path: string): boolean => {
  * admin の認証で拒否したリクエストの method と path を warn に残し、`error` を載せた 401 を返す。トークンはログに出さない
  */
 const rejectAdminRequest = (req: Request, res: Response, error: string) => {
-  logger.warn("Admin authentication failed", { method: req.method, path: buildFullRequestPath(req) })
+  logger.warn("Admin authentication failed", { method: req.method, path: extractOriginalRequestPath(req) })
   const errorResponse: ErrorResponse = { error, status_code: 401 }
   return res.status(401).json(errorResponse)
 }
