@@ -1,4 +1,9 @@
 /**
+ * ログインの後に戻る先を渡す、クエリとフォームの項目の名前
+ */
+export const REDIRECT_PARAM = "redirect"
+
+/**
  * cookie に入れても大きくなりすぎない長さ。これより長い戻り先は使わない
  */
 const REDIRECT_PATH_MAX_LENGTH = 512
@@ -30,4 +35,4 @@ export const resolveSafeRedirectPath = (value: unknown): string | null => {
 /**
  * ログインの後に redirectPath へ戻るログイン画面の URL を作る
  */
-export const buildSignInHref = (redirectPath: string): string => `/sign-in?redirect=${encodeURIComponent(redirectPath)}`
+export const buildSignInHref = (redirectPath: string): string => `/sign-in?${REDIRECT_PARAM}=${encodeURIComponent(redirectPath)}`

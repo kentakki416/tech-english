@@ -3,10 +3,10 @@ import { redirect } from "next/navigation"
 
 import GoogleSignInButton from "@/components/features/auth/GoogleSignInButton"
 import Alert from "@/components/ui/alert/Alert"
-import { SIGN_IN_ERROR_MESSAGES, SignInError } from "@/features/auth/sign-in-errors"
+import { SIGN_IN_ERROR_MESSAGES, SIGN_IN_ERROR_PARAM, SignInError } from "@/features/auth/sign-in-errors"
 import { getAccessToken } from "@/libs/auth"
 import { shouldRefreshAccessToken } from "@/libs/auth-cookies"
-import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/safe-redirect"
 
 import { startGoogleOAuth } from "./actions"
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const isProduction = process.env.NODE_ENV === "production"
 
 type Props = {
-  searchParams: Promise<{ error?: string; redirect?: string }>
+  searchParams: Promise<{ [SIGN_IN_ERROR_PARAM]?: string; [REDIRECT_PARAM]?: string }>
 }
 
 /**
@@ -25,7 +25,7 @@ type Props = {
  * `?error=` が無く、期限の近くない access token の cookie があれば、画面を出さずに戻り先（`?redirect=`）に送る
  */
 export default async function SignIn({ searchParams }: Props) {
-  const { error, redirect: redirectParam } = await searchParams
+  const { [SIGN_IN_ERROR_PARAM]: error, [REDIRECT_PARAM]: redirectParam } = await searchParams
   const redirectPath = resolveSafeRedirectPath(redirectParam)
 
   const accessToken = await getAccessToken()
@@ -62,7 +62,7 @@ export default async function SignIn({ searchParams }: Props) {
         )}
 
         <form action={startGoogleOAuth}>
-          <input name="redirect" type="hidden" value={redirectPath} />
+          <input name={REDIRECT_PARAM} type="hidden" value={redirectPath} />
           <GoogleSignInButton />
         </form>
 
@@ -78,10 +78,10 @@ export default async function SignIn({ searchParams }: Props) {
                 </span>
               </div>
             </div>
-            {/* Route Handler（cookie を書いて / に送る）なので、先読みされる Link ではなく a にする */}
+            {/* Route Handler（cookie を書いて戻り先に送る）なので、先読みされる Link ではなく a にする */}
             <a
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition ring-inset hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/3 dark:hover:text-gray-300"
-              href="/api/dev/login"
+              href={redirectPath === "/" ? "/api/dev/login" : `/api/dev/login?${new URLSearchParams({ [REDIRECT_PARAM]: redirectPath })}`}
             >
               dev admin でログイン
             </a>

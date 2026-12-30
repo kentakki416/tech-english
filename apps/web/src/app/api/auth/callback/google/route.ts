@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { authGoogleResponseSchema } from "@repo/api-schema"
 
 import { env } from "@/env"
+import { buildSignInErrorUrl } from "@/features/auth/sign-in-errors"
 import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { OAUTH_STATE_COOKIE, setAuthCookies } from "@/libs/auth"
 import { buildWebClientIpHeaders } from "@/libs/web-client-ip"
@@ -19,11 +20,11 @@ export const GET = async (req: NextRequest) => {
   const errorParam = requestUrl.searchParams.get("error")
 
   if (errorParam) {
-    return NextResponse.redirect(new URL("/sign-in?error=oauth_denied", req.url))
+    return NextResponse.redirect(buildSignInErrorUrl(req.url, "oauth_denied", null))
   }
 
   if (!code || !state) {
-    return NextResponse.redirect(new URL("/sign-in?error=invalid_request", req.url))
+    return NextResponse.redirect(buildSignInErrorUrl(req.url, "invalid_request", null))
   }
 
   const cookieStore = await cookies()
@@ -31,7 +32,7 @@ export const GET = async (req: NextRequest) => {
   cookieStore.delete(OAUTH_STATE_COOKIE)
 
   if (!expectedState || expectedState !== state) {
-    return NextResponse.redirect(new URL("/sign-in?error=state_mismatch", req.url))
+    return NextResponse.redirect(buildSignInErrorUrl(req.url, "state_mismatch", null))
   }
 
   const responseBody: unknown = await fetchApiJsonWithTimeout("/api/auth/google", {
@@ -44,7 +45,7 @@ export const GET = async (req: NextRequest) => {
   }).catch(() => null)
 
   if (responseBody === null) {
-    return NextResponse.redirect(new URL("/sign-in?error=auth_failed", req.url))
+    return NextResponse.redirect(buildSignInErrorUrl(req.url, "auth_failed", null))
   }
 
   const tokens = authGoogleResponseSchema.parse(responseBody)

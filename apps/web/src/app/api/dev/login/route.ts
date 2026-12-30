@@ -5,7 +5,7 @@ import { authDevLoginResponseSchema } from "@repo/api-schema"
 import { env } from "@/env"
 import { ApiClientError, fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies } from "@/libs/auth"
-import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 /**
  * packages/db/drizzle/seed.ts の dev ユーザーと一致させる
@@ -29,7 +29,8 @@ export const GET = async (req: NextRequest) => {
   }
 
   const devUserName = req.nextUrl.searchParams.get("as")
-  if (!devUserName || !(devUserName in DEV_USERS)) {
+  // `?as=toString` のような Object.prototype のプロパティの名前で、メールアドレスでない値を api に送らないよう、in ではなく Object.hasOwn で確かめる
+  if (!devUserName || !Object.hasOwn(DEV_USERS, devUserName)) {
     const usage = `Usage: /api/dev/login?as=${Object.keys(DEV_USERS).join("|")}`
     return new NextResponse(usage, { status: 400 })
   }
@@ -54,5 +55,5 @@ export const GET = async (req: NextRequest) => {
   const tokens = authDevLoginResponseSchema.parse(responseBody)
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
-  return NextResponse.redirect(new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get("redirect")) ?? "/", req.url))
+  return NextResponse.redirect(new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get(REDIRECT_PARAM)) ?? "/", req.url))
 }

@@ -9,7 +9,8 @@ import { GuestShell } from "@/components/features/navigation/GuestShell"
 import { ButtonLink } from "@/components/ui/Button"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
-import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { SIGN_IN_ERROR_MESSAGES, SIGN_IN_ERROR_PARAM, type SignInError } from "@/features/auth/sign-in-errors"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 const isProduction = process.env.NODE_ENV === "production"
 
@@ -17,13 +18,6 @@ const isProduction = process.env.NODE_ENV === "production"
  * apps/web/src/app/api/dev/login/route.ts の DEV_USERS のキーと一致させる
  */
 const DEV_LOGIN_USERS = ["alice", "bob"] as const
-
-const ERROR_MESSAGES: Record<string, string> = {
-  auth_failed: "認証に失敗しました。もう一度お試しください。",
-  invalid_request: "リクエストが不正です。",
-  oauth_denied: "GitHub アカウントへのアクセスが拒否されました。",
-  state_mismatch: "セッションが切れました。もう一度お試しください。",
-}
 
 const LANDING_TITLE = "tech-english｜公式ドキュメントで英語を読む"
 
@@ -54,7 +48,7 @@ export const metadata: Metadata = {
 const SIGN_IN_SECTION_ID = "sign-in"
 
 type Props = {
-  searchParams: Promise<{ error?: string, redirect?: string | string[] }>
+  searchParams: Promise<{ [SIGN_IN_ERROR_PARAM]?: string, [REDIRECT_PARAM]?: string | string[] }>
 }
 
 /**
@@ -63,10 +57,11 @@ type Props = {
  * 本番でなければ開発用のログインのリンクも出す。redirect クエリが同じオリジンのパスなら、どちらのログインもその後にそのパスへ戻す
  */
 export default async function SignInPage({ searchParams }: Props) {
-  const { error, redirect: redirectQuery } = await searchParams
+  const { [SIGN_IN_ERROR_PARAM]: error, [REDIRECT_PARAM]: redirectQuery } = await searchParams
   const redirectPath = resolveSafeRedirectPath(redirectQuery)
+  // `?error=__proto__` で Object.prototype のプロパティを引いて描画で落ちないよう、in や添字ではなく Object.hasOwn で確かめてから引く
   const errorMessage = error
-    ? Object.hasOwn(ERROR_MESSAGES, error) ? ERROR_MESSAGES[error] : "エラーが発生しました。"
+    ? Object.hasOwn(SIGN_IN_ERROR_MESSAGES, error) ? SIGN_IN_ERROR_MESSAGES[error as SignInError] : "エラーが発生しました。"
     : null
 
   /**
@@ -125,7 +120,7 @@ export default async function SignInPage({ searchParams }: Props) {
                 {DEV_LOGIN_USERS.map(user => (
                   <a
                     className="underline underline-offset-2 hover:text-fg-muted"
-                    href={`/api/dev/login?as=${user}${redirectPath === null ? "" : `&redirect=${encodeURIComponent(redirectPath)}`}`}
+                    href={`/api/dev/login?as=${user}${redirectPath === null ? "" : `&${REDIRECT_PARAM}=${encodeURIComponent(redirectPath)}`}`}
                     key={user}
                   >
                     Login as {user}

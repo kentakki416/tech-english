@@ -21,6 +21,16 @@ interface CalendarEvent extends EventInput {
 }
 
 /**
+ * date を、端末のタイムゾーンの日付（`YYYY-MM-DD`）にする
+ */
+const formatLocalDate = (date: Date): string => {
+  // toISOString は UTC の日付を返し、端末と UTC で日付が違う時間帯（日本時間の 0〜9 時など）には 1 日ずれるので、端末の時刻の年月日から作る
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/**
  * 予定を画面の中でだけ持つデモのカレンダー（FullCalendar）。日付を選ぶか「Add Event +」を押すと追加のダイアログを、予定を押すと編集のダイアログを開く
  */
 export default function Calendar() {
@@ -32,10 +42,11 @@ export default function Calendar() {
   const [eventEndDate, setEventEndDate] = useState("")
   const [eventLevel, setEventLevel] = useState("")
   const [events, setEvents] = useState<CalendarEvent[]>(() => {
-    const today = new Date().toISOString().split("T")[0]
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0]
-    const dayAfter = new Date(Date.now() + 172800000).toISOString().split("T")[0]
-    const twoDaysAfter = new Date(Date.now() + 259200000).toISOString().split("T")[0]
+    const now = new Date()
+    const today = formatLocalDate(now)
+    const tomorrow = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+    const dayAfter = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2))
+    const twoDaysAfter = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3))
     return [
       { id: "1", title: "Event Conf.", start: today, extendedProps: { calendar: "Danger" } },
       { id: "2", title: "Meeting", start: tomorrow, extendedProps: { calendar: "Success" } },
@@ -50,6 +61,14 @@ export default function Calendar() {
     Primary: "primary",
     Success: "success",
     Warning: "warning",
+  }
+
+  /**
+   * 入力と選んでいる予定を空にして、予定の追加のダイアログを開く
+   */
+  const openEmptyAddEventModal = () => {
+    resetModalFields()
+    openModal()
   }
 
   /**
@@ -69,8 +88,8 @@ export default function Calendar() {
     const event = clickInfo.event
     setSelectedEvent(event as unknown as CalendarEvent)
     setEventTitle(event.title)
-    setEventStartDate(event.start?.toISOString().split("T")[0] || "")
-    setEventEndDate(event.end?.toISOString().split("T")[0] || "")
+    setEventStartDate(event.start ? formatLocalDate(event.start) : "")
+    setEventEndDate(event.end ? formatLocalDate(event.end) : "")
     setEventLevel(event.extendedProps.calendar)
     openModal()
   }
@@ -104,6 +123,13 @@ export default function Calendar() {
       }
       setEvents((prevEvents) => [...prevEvents, newEvent])
     }
+    closeEventModal()
+  }
+
+  /**
+   * 予定のダイアログを閉じ、入力と選んでいる予定を空にする
+   */
+  const closeEventModal = () => {
     closeModal()
     resetModalFields()
   }
@@ -139,14 +165,14 @@ export default function Calendar() {
           customButtons={{
             addEventButton: {
               text: "Add Event +",
-              click: openModal,
+              click: openEmptyAddEventModal,
             },
           }}
         />
       </div>
       <Modal
         isOpen={isOpen}
-        onClose={closeModal}
+        onClose={closeEventModal}
         className="max-w-[700px] p-6 lg:p-10"
       >
         <div className="flex flex-col px-2 overflow-y-auto custom-scrollbar">
@@ -246,7 +272,7 @@ export default function Calendar() {
           </div>
           <div className="flex items-center gap-3 mt-6 modal-footer sm:justify-end">
             <button
-              onClick={closeModal}
+              onClick={closeEventModal}
               type="button"
               className="flex w-full justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3 sm:w-auto"
             >

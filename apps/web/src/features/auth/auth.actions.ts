@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 
 import { clearAuthCookies, getRefreshToken, saveOAuthSession } from "@/libs/auth"
 import { buildGitHubAuthorizeUrl, buildGitHubCallbackUrl, createPkcePair } from "@/libs/github-oauth"
-import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 import { authApi } from "./auth.api"
 
@@ -40,7 +40,7 @@ export const startGitHubOAuthAction = async (formData: FormData) => {
   const { codeChallenge, codeVerifier } = createPkcePair()
   await saveOAuthSession({
     codeVerifier,
-    redirectPath: resolveSafeRedirectPath(formData.get("redirect")),
+    redirectPath: resolveSafeRedirectPath(formData.get(REDIRECT_PARAM)),
     state,
     /**
      * タイムゾーンの妥当性は api が検証する（通らなければ既定値で作られる）

@@ -3,6 +3,11 @@ import "server-only"
 import { APP_ORIGIN } from "./app-origin"
 
 /**
+ * サインイン後の戻り先を渡す、クエリとフォームの項目の名前
+ */
+export const REDIRECT_PARAM = "redirect"
+
+/**
  * サインイン後の戻り先を、自分の origin の中のパスとクエリにして返す。外を指すもの・解釈できないものは "/" にする
  */
 export const resolveSafeRedirectPath = (value: string | null | undefined): string => {

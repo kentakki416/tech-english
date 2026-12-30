@@ -28,5 +28,15 @@ describe("GET /api/dev/login", () => {
       const res = await peek(settled)
       expect(res === PENDING ? null : res.status).toBe(504)
     })
+
+    it.each(["toString", "__proto__", "constructor", "carol"])("`?as=%s` のように dev ユーザーの名前でなければ、api を呼ばずに 400 を返す", async (devUserName) => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal("fetch", fetchMock)
+
+      const res = await GET(new NextRequest(`http://localhost:3000/api/dev/login?as=${devUserName}`))
+
+      expect(res.status).toBe(400)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
   })
 })

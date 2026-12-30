@@ -10,14 +10,14 @@ import { redirect } from "next/navigation"
 import { env } from "@/env"
 import { GOOGLE_REDIRECT_URI } from "@/libs/app-origin"
 import { OAUTH_COOKIE_OPTIONS, OAUTH_REDIRECT_COOKIE, OAUTH_STATE_COOKIE } from "@/libs/auth-cookies"
-import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/safe-redirect"
 
 /**
  * state とサインイン後の戻り先を cookie に保存して、Google の認可画面へ送る
  */
 export const startGoogleOAuth = async (formData: FormData) => {
   const state = randomBytes(16).toString("hex")
-  const redirectValue = formData.get("redirect")
+  const redirectValue = formData.get(REDIRECT_PARAM)
 
   const store = await cookies()
   // state は callback で照合して、CSRF を防ぐ
