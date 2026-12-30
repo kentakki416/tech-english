@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { ACCESS_TOKEN_COOKIE, AUTH_COOKIE_OPTIONS, REFRESH_TOKEN_COOKIE } from "@/libs/auth"
-import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 import { isAccessTokenUsable, refreshAuthTokens } from "@/libs/token-refresh"
 
 /**
@@ -84,7 +84,7 @@ const isPublicPath = (pathname: string): boolean =>
  */
 const redirectToSignIn = (req: NextRequest): NextResponse => {
   const signInUrl = new URL("/sign-in", req.url)
-  signInUrl.searchParams.set("redirect", `${req.nextUrl.pathname}${req.nextUrl.search}`)
+  signInUrl.searchParams.set(REDIRECT_PARAM, `${req.nextUrl.pathname}${req.nextUrl.search}`)
   return NextResponse.redirect(signInUrl)
 }
 
@@ -92,7 +92,7 @@ const redirectToSignIn = (req: NextRequest): NextResponse => {
  * ログインしている人を、ログイン画面からアプリへ移すレスポンスを作る。移る先は redirect のクエリが同じオリジンのパスならそのパス、そうでなければ `/`
  */
 const redirectFromSignInToApp = (req: NextRequest): NextResponse => {
-  const appUrl = new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get("redirect")) ?? "/", req.url)
+  const appUrl = new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get(REDIRECT_PARAM)) ?? "/", req.url)
   /**
    * 戻り先がログイン画面だと、ここへ戻って移り続けるので `/` にする
    */

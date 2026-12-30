@@ -99,5 +99,17 @@ describe("GET /api/auth/callback/google", () => {
 
       expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=auth_failed")
     })
+
+    it("api の応答の形が違うときも、token を cookie に保存せずにログイン画面へ戻す", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ access_token: "access-1" })))
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined)
+
+      const res = await requestCallback()
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=auth_failed")
+      expect(setAuthCookies).not.toHaveBeenCalled()
+      expect(consoleError).toHaveBeenCalledWith("Web Google sign-in failed", { error: "ZodError" })
+      consoleError.mockRestore()
+    })
   })
 })

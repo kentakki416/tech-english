@@ -15,7 +15,7 @@ pnpm test         # テスト（vitest）
 
 ## アーキテクチャ
 
-- ファイルベースルーティング: `app/` ディレクトリ
+- ファイルベースルーティング: `src/app/` ディレクトリ
 - ナビゲーション: React Navigation（bottom tabs）
   - タブの上に積んだ画面（解答・結果など）からタブへ戻るときは `router.dismissTo("/passages")` のように `dismissTo` を使う（`router.replace` だとルートのスタックにタブがもう 1 つ積まれる）
 - テーマ: `@react-navigation/native`

@@ -11,7 +11,7 @@ import {
   shouldRefreshAccessToken,
 } from "@/libs/auth-cookies"
 import { getErrorName } from "@/libs/error-name"
-import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/safe-redirect"
 
 const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
   ? ["/api/dev/login"]
@@ -97,7 +97,7 @@ const respondToUnauthenticated = (req: NextRequest): NextResponse => {
     return NextResponse.next()
   }
   const url = new URL(SIGN_IN_PATH, req.url)
-  url.searchParams.set("redirect", resolveSafeRedirectPath(`${req.nextUrl.pathname}${req.nextUrl.search}`))
+  url.searchParams.set(REDIRECT_PARAM, resolveSafeRedirectPath(`${req.nextUrl.pathname}${req.nextUrl.search}`))
   return NextResponse.redirect(url)
 }
 

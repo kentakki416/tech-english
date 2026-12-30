@@ -2,7 +2,7 @@ import "server-only"
 
 import { NextRequest, NextResponse } from "next/server"
 
-import { SignInError } from "@/features/auth/sign-in-errors"
+import { SIGN_IN_ERROR_PARAM, SignInError } from "@/features/auth/sign-in-errors"
 import { clearAuthCookies } from "@/libs/auth"
 
 /**
@@ -13,7 +13,7 @@ export const GET = async (req: NextRequest) => {
   const url = new URL("/signin", req.url)
   // cross-site で cookie を消すと、外のサイトがリンクを踏ませるだけでログアウトさせられる
   if (req.headers.get("sec-fetch-site") === "cross-site") {
-    url.searchParams.set("error", "session_expired" satisfies SignInError)
+    url.searchParams.set(SIGN_IN_ERROR_PARAM, "session_expired" satisfies SignInError)
   } else {
     // cookie を消せばこの端末からは使われないので、api の logout で refresh token を無効にはしない
     await clearAuthCookies()

@@ -6,33 +6,34 @@ const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 
-const root = process.cwd();
-const oldDirs = ["app", "components", "hooks", "constants", "scripts"];
+// 実行した場所ではなく apps/mobile を起点にする（リポジトリのルートで実行して、ルートの scripts を消さないため）
+const root = path.resolve(__dirname, "..");
+const oldDirs = ["src/app", "src/components", "src/const", "src/features", "src/hooks", "src/libs", "test", "scripts"];
 const exampleDir = "app-example";
-const newAppDir = "app";
+const newAppDir = "src/app";
 const exampleDirPath = path.join(root, exampleDir);
 
-const indexContent = `import { Text, View } from "react-native";
+const indexContent = `import { Text, View } from "react-native"
 
 export default function Index() {
   return (
     <View
       style={{
+        alignItems: "center",
         flex: 1,
         justifyContent: "center",
-        alignItems: "center",
       }}
     >
-      <Text>Edit app/index.tsx to edit this screen.</Text>
+      <Text>Edit src/app/index.tsx to edit this screen.</Text>
     </View>
-  );
+  )
 }
 `;
 
-const layoutContent = `import { Stack } from "expo-router";
+const layoutContent = `import { Stack } from "expo-router"
 
 export default function RootLayout() {
-  return <Stack />;
+  return <Stack />
 }
 `;
 
@@ -42,8 +43,8 @@ const rl = readline.createInterface({
 });
 
 /**
- * userInput が "y" なら oldDirs のディレクトリを app-example に移し、そうでなければ消す。
- * どちらの場合も続けて app に index.tsx と _layout.tsx を作り、失敗したらエラーを出力して終える
+ * userInput が "y" なら oldDirs のディレクトリを app-example の下の同じパスに移し、そうでなければ消す。
+ * どちらの場合も続けて src/app に index.tsx と _layout.tsx を作り、失敗したらエラーを出力して終える
  */
 const moveDirectories = async (userInput) => {
   try {
@@ -57,6 +58,7 @@ const moveDirectories = async (userInput) => {
       if (fs.existsSync(oldDirPath)) {
         if (userInput === "y") {
           const newDirPath = path.join(root, exampleDir, dir);
+          await fs.promises.mkdir(path.dirname(newDirPath), { recursive: true });
           await fs.promises.rename(oldDirPath, newDirPath);
           console.log(`➡️ /${dir} moved to /${exampleDir}/${dir}.`);
         } else {
@@ -70,19 +72,19 @@ const moveDirectories = async (userInput) => {
 
     const newAppDirPath = path.join(root, newAppDir);
     await fs.promises.mkdir(newAppDirPath, { recursive: true });
-    console.log("\n📁 New /app directory created.");
+    console.log(`\n📁 New /${newAppDir} directory created.`);
 
     const indexPath = path.join(newAppDirPath, "index.tsx");
     await fs.promises.writeFile(indexPath, indexContent);
-    console.log("📄 app/index.tsx created.");
+    console.log(`📄 ${newAppDir}/index.tsx created.`);
 
     const layoutPath = path.join(newAppDirPath, "_layout.tsx");
     await fs.promises.writeFile(layoutPath, layoutContent);
-    console.log("📄 app/_layout.tsx created.");
+    console.log(`📄 ${newAppDir}/_layout.tsx created.`);
 
     console.log("\n✅ Project reset complete. Next steps:");
     console.log(
-      `1. Run \`npx expo start\` to start a development server.\n2. Edit app/index.tsx to edit the main screen.${
+      `1. Run \`npx expo start\` to start a development server.\n2. Edit ${newAppDir}/index.tsx to edit the main screen.${
         userInput === "y"
           ? `\n3. Delete the /${exampleDir} directory when you're done referencing it.`
           : ""

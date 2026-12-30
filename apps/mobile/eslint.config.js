@@ -83,6 +83,14 @@ module.exports = defineConfig([
     },
   },
   {
-    ignores: ["dist/*"],
+    // scripts は Node で直に実行するので、expo の設定に無い Node の __dirname を使えるようにする
+    files: ["scripts/**/*.js"],
+    languageOptions: {
+      globals: { __dirname: "readonly" },
+    },
+  },
+  {
+    // app-example は reset-project.js が元のコードを移す先。tsconfig.json で型検査から外しているので、lint からも外す
+    ignores: ["app-example/*", "dist/*"],
   },
 ])
