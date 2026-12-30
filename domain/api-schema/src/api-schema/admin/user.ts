@@ -12,9 +12,7 @@ import {
 import { getUserPlanResponseSchema, planSchema } from "../plan"
 import { getVocabularySummaryResponseSchema } from "../vocabulary"
 
-// ========================================================
 // 共通: ユーザーの項目
-// ========================================================
 
 const adminUserBaseSchema = z.object({
   id: z.number().int(),
@@ -26,28 +24,23 @@ const adminUserBaseSchema = z.object({
   last_studied_date: z.string().nullable(),
   name: z.string().nullable(),
   /**
-   * ログイン方法（auth_accounts.provider。"github" / "google" / "dev" など。名前順・重複なし）
+   * `auth_accounts` テーブルの `provider` カラムの値。名前順で、重複しない
    */
   providers: z.array(z.string()),
   /**
-   * 登録日時（ISO 8601）
+   * ISO 8601
    */
   created_at: z.string(),
 })
 
-/**
- * ユーザー一覧の並べ替えの列（admin は @repo/domain を import できないので、domain の AdminUserSort と同じ集合の型をここからも出す）
- */
 export const adminUserSortSchema = z.enum(ADMIN_USER_SORTS)
 
 export type AdminUserSort = z.infer<typeof adminUserSortSchema>
 
-// ========================================================
 // GET /api/admin/user - ユーザー一覧
-// ========================================================
 
 /**
- * ユーザー一覧のクエリ文字列スキーマ。page は 1 始まり（大きすぎる値で OFFSET があふれないよう上限を置く）
+ * page の上限は、OFFSET が bigint に入らないほど大きい page で DB のエラーにならないよう置く
  */
 export const getAdminUserListQueryStringSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -61,7 +54,7 @@ export const getAdminUserListQueryStringSchema = z.object({
 })
 
 /**
- * ユーザー一覧のレスポンススキーマ。total は絞り込んだ全体の件数
+ * total は、このページではなく絞り込んだ全体の件数
  */
 export const getAdminUserListResponseSchema = z.object({
   limit: z.number().int(),
@@ -75,22 +68,15 @@ export const getAdminUserListResponseSchema = z.object({
 export type GetAdminUserListQueryString = z.infer<typeof getAdminUserListQueryStringSchema>
 export type GetAdminUserListResponse = z.infer<typeof getAdminUserListResponseSchema>
 
-// ========================================================
 // GET /api/admin/user/:id - ユーザーの詳細
-// ========================================================
 
-/**
- * ユーザーの詳細のパスパラメータスキーマ
- */
 export const getAdminUserPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
 /**
- * ユーザーの詳細のレスポンススキーマ。stats・vocabulary はマイページ（/api/user/stats・/api/vocabulary/summary）と同じ形。
- * plan は今のプランと決済の購読で、/api/user/plan の ends_at・is_promo_pro・plan・subscription と同じ形。
- * plan_changes はプランの変更の履歴の、変えた時刻の新しい順の数件。時刻は ISO 8601 で、ends_at は変えた後の期限（null は期限なし）、
- * from_plan は変える前の実際のプラン、source は手で変えた（manual）か決済（stripe）か、reason は手のときはメモ、決済のときは Stripe のイベントの種類
+ * plan_changes は、変えた時刻の新しい順の数件。時刻は ISO 8601 で、ends_at は変えた後の期限（null は期限なし）、
+ * from_plan は変える前の実際のプラン、reason は source が manual のときはメモ、stripe のときは Stripe のイベントの種類
  */
 export const getAdminUserResponseSchema = z.object({
   plan: getUserPlanResponseSchema.pick({ ends_at: true, is_promo_pro: true, plan: true, subscription: true }),
@@ -113,13 +99,8 @@ export const getAdminUserResponseSchema = z.object({
 export type GetAdminUserPathParam = z.infer<typeof getAdminUserPathParamSchema>
 export type GetAdminUserResponse = z.infer<typeof getAdminUserResponseSchema>
 
-// ========================================================
 // GET /api/admin/user/:id/calendar・/attempts - ユーザー向けと同じ形
-// ========================================================
 
-/**
- * 学習カレンダーのパスパラメータスキーマ
- */
 export const getAdminUserCalendarPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
@@ -127,9 +108,6 @@ export const getAdminUserCalendarPathParamSchema = z.object({
 export const getAdminUserCalendarQueryStringSchema = getUserCalendarQueryStringSchema
 export const getAdminUserCalendarResponseSchema = getUserCalendarResponseSchema
 
-/**
- * 学習履歴のパスパラメータスキーマ
- */
 export const getAdminUserAttemptsPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })

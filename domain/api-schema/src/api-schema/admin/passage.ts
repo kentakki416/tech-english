@@ -13,15 +13,10 @@ import {
 
 import { passageCountsSchema } from "./source"
 
-// ========================================================
 // 共通: 問題の入力・出力の部品
-// ========================================================
 
 const PASSAGE_DIFFICULTY_VALUES: readonly number[] = PASSAGE_DIFFICULTIES
 
-/**
- * 難易度（1〜3）。出力の型を 1 | 2 | 3 に絞る
- */
 const difficultySchema = z
   .number()
   .int()
@@ -29,20 +24,14 @@ const difficultySchema = z
     message: "Invalid difficulty",
   })
 
-/**
- * 問題の状態（collected / generating / draft / published / rejected / failed）
- */
 export const adminPassageStatusSchema = z.enum(PASSAGE_STATUSES)
 
 export type AdminPassageStatus = z.infer<typeof adminPassageStatusSchema>
 
-/**
- * 一覧と詳細に共通する問題の項目
- */
 const adminPassageSummaryBaseSchema = z.object({
   id: z.number().int(),
   /**
-   * 挑戦の件数（状態を問わない）
+   * 挑戦の状態を問わずに数える
    */
   attempt_count: z.number().int(),
   /**
@@ -60,9 +49,6 @@ const adminPassageSummaryBaseSchema = z.object({
   updated_at: z.string(),
 })
 
-/**
- * 問題一覧の 1 行
- */
 export const adminPassageListItemSchema = adminPassageSummaryBaseSchema.extend({
   source: z.object({
     id: z.number().int(),
@@ -71,7 +57,7 @@ export const adminPassageListItemSchema = adminPassageSummaryBaseSchema.extend({
 })
 
 /**
- * 読み上げの音声の状態。status は generating もそのまま返す。
+ * status は generating もそのまま返す。
  * ready でも非公開に戻した・音声を作った後に公開し直されていれば、生成タスクが本文を確かめるまで pending にする。
  * voice の変更・作り直しの間は ready のまま（前の音声を返し続ける）
  */
@@ -88,16 +74,13 @@ const adminPassageAudioSchema = z.object({
   status: z.enum(AUDIO_STATUSES),
 })
 
-/**
- * 問題の全情報（詳細・保存のレスポンス）
- */
 export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
   /**
-   * 読み上げの音声。公開中でなく音声の行も無ければ null（公開中で行がまだ無ければ pending）
+   * 公開中でなく音声の行も無ければ null（公開中で行がまだ無ければ pending）
    */
   audio: adminPassageAudioSchema.nullable(),
   /**
-   * 本文。lang は code のみ、translation_ja は code 以外（未入力なら null）
+   * lang は code のみ、translation_ja は code 以外（未入力なら null）
    */
   blocks: z.array(
     z.object({
@@ -111,7 +94,7 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
   generation_model: z.string().nullable(),
   generation_prompt_version: z.string().nullable(),
   /**
-   * 用語集。ブロックの位置 → 文字位置の順。位置は blocks[block_index].text 上の UTF-16 の index で [start_offset, end_offset)
+   * ブロックの位置 → 文字位置の順。位置は blocks[block_index].text 上の UTF-16 の index で [start_offset, end_offset)
    */
   glossary: z.array(
     z.object({
@@ -128,14 +111,14 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
   ),
   published_at: z.string().nullable(),
   /**
-   * 設問。order_index の順
+   * order_index の順
    */
   questions: z.array(
     z.object({
       id: z.number().int(),
       choices: z.array(z.string()),
       /**
-       * 選択肢の和訳（choices と同じ順）。和訳の無い設問と、文脈での語義の設問は null
+       * choices と同じ順。和訳の無い設問と、文脈での語義の設問は null
        */
       choices_ja: z.array(z.string()).nullable(),
       correct_choice_index: z.number().int(),
@@ -147,7 +130,7 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
       order_index: z.number().int(),
       prompt: z.string(),
       /**
-       * 設問文の和訳。和訳の無い設問は null
+       * 和訳の無い設問は null
        */
       prompt_ja: z.string().nullable(),
       target_glossary_entry_id: z.number().int().nullable(),
@@ -159,12 +142,12 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
     }),
   ),
   /**
-   * 英単語数（word_count）から決まる目安の設問数（domain の calculateQuestionCount。admin は @repo/domain を import できないため API から渡す）
+   * word_count から決まる目安の設問数（domain の calculateQuestionCount）
    */
   recommended_question_count: z.number().int(),
   reviewed_at: z.string().nullable(),
   /**
-   * 出典。path / commit_sha / retrieved_at は取得した時点の値（passages に持つ）
+   * path・commit_sha・retrieved_at は、ソースの今の値ではなく問題を取得した時点の値
    */
   source: z.object({
     id: z.number().int(),
@@ -174,8 +157,7 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
     retrieved_at: z.string(),
   }),
   /**
-   * 「計算式で再計算」に使う定数（admin は @repo/domain を import できないため API から渡す）。
-   * 制限時間（秒） = 英単語数 ÷ WPM × 60 ＋ 設問数 × seconds_per_question を rounding_seconds 単位に切り上げる
+   * 制限時間（秒） = 英単語数 ÷ WPM × 60 ＋ 設問数 × seconds_per_question を rounding_seconds 単位に切り上げる、計算式の定数
    */
   time_limit_formula: z.object({
     rounding_seconds: z.number().int(),
@@ -190,9 +172,6 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
   time_limit_seconds: z.number().int().nullable(),
 })
 
-/**
- * 状態を変える操作（公開・却下・非公開・再生成・却下の取り消し）のレスポンス
- */
 const adminPassageStatusResponseSchema = z.object({
   id: z.number().int(),
   status: adminPassageStatusSchema,
@@ -201,12 +180,10 @@ const adminPassageStatusResponseSchema = z.object({
 export type AdminPassageListItemResponse = z.infer<typeof adminPassageListItemSchema>
 export type AdminPassageDetailResponse = z.infer<typeof adminPassageDetailSchema>
 
-// ========================================================
 // GET /api/admin/passage - 問題一覧
-// ========================================================
 
 /**
- * 問題一覧のクエリ文字列スキーマ。並び順は draft が「要確認 → 更新が古い順」、それ以外は「更新が新しい順」
+ * 並び順は、status が draft なら「要確認 → 更新が古い順」、それ以外は「更新が新しい順」
  */
 export const getAdminPassageListQueryStringSchema = z.object({
   /**
@@ -223,7 +200,7 @@ export const getAdminPassageListQueryStringSchema = z.object({
 })
 
 /**
- * 問題一覧のレスポンススキーマ。status_counts は絞り込みを無視した全体の状態ごとの件数
+ * status_counts は絞り込みを無視した全体の状態ごとの件数
  */
 export const getAdminPassageListResponseSchema = z.object({
   has_more: z.boolean(),
@@ -235,40 +212,27 @@ export const getAdminPassageListResponseSchema = z.object({
 export type GetAdminPassageListQueryString = z.infer<typeof getAdminPassageListQueryStringSchema>
 export type GetAdminPassageListResponse = z.infer<typeof getAdminPassageListResponseSchema>
 
-// ========================================================
 // GET /api/admin/passage/:id - 問題の詳細
-// ========================================================
 
-/**
- * 問題の詳細のパスパラメータスキーマ
- */
 export const getAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 問題の詳細のレスポンススキーマ
- */
 export const getAdminPassageResponseSchema = adminPassageDetailSchema
 
 export type GetAdminPassagePathParam = z.infer<typeof getAdminPassagePathParamSchema>
 export type GetAdminPassageResponse = z.infer<typeof getAdminPassageResponseSchema>
 
-// ========================================================
 // PUT /api/admin/passage/:id - 下書きの保存
-// ========================================================
 
-/**
- * 下書きの保存のパスパラメータスキーマ
- */
 export const updateAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
 /**
- * 下書きの保存のリクエストスキーマ。途中の状態（空の選択肢・解説・和訳など）も保存でき、正しさは公開の検査で見る。
+ * 途中の状態（空の選択肢・解説・和訳など）も保存でき、正しさは公開の検査で見る。
  *
- * - blocks：英文と和訳だけ。数と種類（type / lang）は変えられない（数が違えば service が 400 にする）。code の和訳は捨てる
+ * - blocks：英文と和訳だけ。数と種類（type / lang）は変えられない。code の和訳は捨てる
  * - glossary：id が null なら新規。文字位置は受け取らず、保存時に新しい英文から求め直す
  * - questions：id が null なら新規。配列の順が order_index になる。target_glossary_index は同じリクエストの glossary の index
  *   （新規の語句を対象にできるように id ではなく index で指す）。vocabulary 以外では無視する
@@ -330,132 +294,83 @@ export const updateAdminPassageRequestSchema = z.object({
   title: z.string().trim().min(1).max(255),
 })
 
-/**
- * 下書きの保存のレスポンススキーマ（再計算した用語集の位置を含む）
- */
 export const updateAdminPassageResponseSchema = adminPassageDetailSchema
 
 export type UpdateAdminPassagePathParam = z.infer<typeof updateAdminPassagePathParamSchema>
 export type UpdateAdminPassageRequest = z.infer<typeof updateAdminPassageRequestSchema>
 export type UpdateAdminPassageResponse = z.infer<typeof updateAdminPassageResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/publish - 公開
-// ========================================================
 
-/**
- * 公開のパスパラメータスキーマ。公開の条件を満たさなければ 400 で、満たしていない条件を details に返す
- */
 export const publishAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 公開のレスポンススキーマ
- */
 export const publishAdminPassageResponseSchema = adminPassageStatusResponseSchema
 
 export type PublishAdminPassagePathParam = z.infer<typeof publishAdminPassagePathParamSchema>
 export type PublishAdminPassageResponse = z.infer<typeof publishAdminPassageResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/reject - 却下
-// ========================================================
 
-/**
- * 却下のパスパラメータスキーマ
- */
 export const rejectAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 却下のリクエストスキーマ。理由は必須（前後の空白を除いて 1〜1000 文字）
- */
 export const rejectAdminPassageRequestSchema = z.object({
   reason: z.string().trim().min(1).max(1000),
 })
 
-/**
- * 却下のレスポンススキーマ
- */
 export const rejectAdminPassageResponseSchema = adminPassageStatusResponseSchema
 
 export type RejectAdminPassagePathParam = z.infer<typeof rejectAdminPassagePathParamSchema>
 export type RejectAdminPassageRequest = z.infer<typeof rejectAdminPassageRequestSchema>
 export type RejectAdminPassageResponse = z.infer<typeof rejectAdminPassageResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/unpublish - 非公開に戻す
-// ========================================================
 
-/**
- * 非公開に戻すのパスパラメータスキーマ
- */
 export const unpublishAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 非公開に戻すのレスポンススキーマ
- */
 export const unpublishAdminPassageResponseSchema = adminPassageStatusResponseSchema
 
 export type UnpublishAdminPassagePathParam = z.infer<typeof unpublishAdminPassagePathParamSchema>
 export type UnpublishAdminPassageResponse = z.infer<typeof unpublishAdminPassageResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/regenerate - 再生成
-// ========================================================
 
-/**
- * 再生成のパスパラメータスキーマ。生成した内容を消して collected に戻す（挑戦が 1 件でもあれば 409）
- */
 export const regenerateAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 再生成のレスポンススキーマ
- */
 export const regenerateAdminPassageResponseSchema = adminPassageStatusResponseSchema
 
 export type RegenerateAdminPassagePathParam = z.infer<typeof regenerateAdminPassagePathParamSchema>
 export type RegenerateAdminPassageResponse = z.infer<typeof regenerateAdminPassageResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/restore - 却下の取り消し
-// ========================================================
 
-/**
- * 却下の取り消しのパスパラメータスキーマ。rejected のときだけ受け付け（それ以外は 409）、
- * 設問があれば draft、無ければ collected に戻す
- */
 export const restoreAdminPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
 /**
- * 却下の取り消しのレスポンススキーマ（status は draft か collected）
+ * status は、設問があれば draft、無ければ collected
  */
 export const restoreAdminPassageResponseSchema = adminPassageStatusResponseSchema
 
 export type RestoreAdminPassagePathParam = z.infer<typeof restoreAdminPassagePathParamSchema>
 export type RestoreAdminPassageResponse = z.infer<typeof restoreAdminPassageResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/attention/resolve - 要確認の解除
-// ========================================================
 
-/**
- * 要確認の解除のパスパラメータスキーマ。needs_attention を false、attention_reasons を空にする（状態は問わない。解除済みでも 200）
- */
 export const resolveAdminPassageAttentionPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
 /**
- * 要確認の解除のレスポンススキーマ
+ * 問題の状態を問わず、解除済みでも同じ形で返す
  */
 export const resolveAdminPassageAttentionResponseSchema = z.object({
   id: z.number().int(),
@@ -466,20 +381,12 @@ export const resolveAdminPassageAttentionResponseSchema = z.object({
 export type ResolveAdminPassageAttentionPathParam = z.infer<typeof resolveAdminPassageAttentionPathParamSchema>
 export type ResolveAdminPassageAttentionResponse = z.infer<typeof resolveAdminPassageAttentionResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/audio/retry - 読み上げの音声の再試行
-// ========================================================
 
-/**
- * 音声の再試行のパスパラメータスキーマ。音声が failed のときだけ pending に戻す（それ以外は 409）
- */
 export const retryAdminPassageAudioPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 音声の再試行のレスポンススキーマ
- */
 export const retryAdminPassageAudioResponseSchema = z.object({
   passage_id: z.number().int(),
   status: z.literal("pending"),
@@ -488,20 +395,12 @@ export const retryAdminPassageAudioResponseSchema = z.object({
 export type RetryAdminPassageAudioPathParam = z.infer<typeof retryAdminPassageAudioPathParamSchema>
 export type RetryAdminPassageAudioResponse = z.infer<typeof retryAdminPassageAudioResponseSchema>
 
-// ========================================================
 // POST /api/admin/passage/:id/audio/regenerate - 読み上げの音声の作り直しの依頼
-// ========================================================
 
-/**
- * 音声の作り直しの依頼のパスパラメータスキーマ。音声が ready（作成済み）のときだけ依頼を入れる（それ以外は 409）
- */
 export const regenerateAdminPassageAudioPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 音声の作り直しの依頼のレスポンススキーマ
- */
 export const regenerateAdminPassageAudioResponseSchema = z.object({
   passage_id: z.number().int(),
   regenerate_requested_at: z.string(),

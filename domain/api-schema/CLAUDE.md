@@ -15,7 +15,7 @@ pnpm dev          # Watch モード
 
 API（エンドポイント）と1対1でファイルを作成する。アプリ固有のスキーマはサブディレクトリに分割する。
 
-- 例: `api-schema/category.ts`, `api-schema/admin/stats.ts`, `api-schema/admin/user.ts`
+- 例: `api-schema/passage.ts`, `api-schema/admin/stats.ts`, `api-schema/admin/user.ts`
 - Admin とアプリケーションでリクエスト・レスポンスが異なるため、同じドメインでもアプリごとにファイルを分ける
 
 各エンドポイントは: リクエストスキーマ + レスポンススキーマ + `z.infer` で生成した TypeScript 型 をセットで定義する。

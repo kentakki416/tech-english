@@ -4,17 +4,16 @@ import { ADMIN_PASSAGE_STATS_SORTS, ADMIN_STATS_PERIODS, MAX_SERIAL_ID, PASSAGE_
 
 import { passageDifficultySchema } from "../passage"
 
-// ========================================================
 // 共通: ダッシュボードの数字の部品
-// ========================================================
 
 /**
- * 比率（0〜1）。分母が 0 なら null
+ * 分母が 0 なら null
  */
 const rateSchema = z.number().min(0).max(1).nullable()
 
 /**
- * アシストの利用率（解いたうち、和訳を開いた・設問の和訳を出した・単語を調べた・読み上げを聞いた割合）
+ * 解いた挑戦のうち、translated は和訳を開いた・translated_question は設問の和訳を出した・looked_up は単語を調べた・
+ * listened は読み上げを聞いた割合
  */
 const assistRatesSchema = z.object({
   listened: rateSchema,
@@ -23,26 +22,14 @@ const assistRatesSchema = z.object({
   translated_question: rateSchema,
 })
 
-/**
- * 期間（直近 7 日・直近 30 日・全期間）
- */
 export const adminStatsPeriodSchema = z.enum(ADMIN_STATS_PERIODS)
 
-/**
- * admin は @repo/domain を import できないので、domain の AdminStatsPeriod と同じ集合の型をここからも出す（AdminPassageStatsSort も同じ）
- */
 export type AdminStatsPeriod = z.infer<typeof adminStatsPeriodSchema>
 
-/**
- * 問題ごとの成績の並べ替えの列
- */
 export const adminPassageStatsSortSchema = z.enum(ADMIN_PASSAGE_STATS_SORTS)
 
 export type AdminPassageStatsSort = z.infer<typeof adminPassageStatsSortSchema>
 
-/**
- * 問題ごとの成績の 1 行
- */
 export const adminPassageStatsRowSchema = z.object({
   id: z.number().int(),
   assist_rates: assistRatesSchema,
@@ -51,7 +38,7 @@ export const adminPassageStatsRowSchema = z.object({
   difficulty: passageDifficultySchema.nullable(),
   overtime_rate: rateSchema,
   /**
-   * 公開日時（ISO 8601）。公開したことが無ければ null
+   * ISO 8601。公開したことが無ければ null
    */
   published_at: z.string().nullable(),
   solved_attempts: z.number().int(),
@@ -64,20 +51,12 @@ export const adminPassageStatsRowSchema = z.object({
 
 export type AdminPassageStatsRowResponse = z.infer<typeof adminPassageStatsRowSchema>
 
-// ========================================================
 // GET /api/admin/stats/overview - 全体の利用状況
-// ========================================================
 
-/**
- * 全体の利用状況のクエリ文字列スキーマ
- */
 export const getAdminStatsOverviewQueryStringSchema = z.object({
   period: adminStatsPeriodSchema.default("30d"),
 })
 
-/**
- * 全体の利用状況のレスポンススキーマ。比率は 0〜1 で、分母が 0 なら null
- */
 export const getAdminStatsOverviewResponseSchema = z.object({
   active_users: z.number().int(),
   assist_rates: assistRatesSchema,
@@ -89,7 +68,7 @@ export const getAdminStatsOverviewResponseSchema = z.object({
   new_users: z.number().int(),
   period: adminStatsPeriodSchema,
   /**
-   * 推移。7d / 30d は日ごと、all は週ごと（日本時間の月曜始まり。date はその週の月曜）
+   * 7d / 30d は日ごと、all は週ごと（日本時間の月曜始まり。date はその週の月曜）
    */
   series: z.object({
     bucket: z.enum(["day", "week"]),
@@ -112,12 +91,10 @@ export const getAdminStatsOverviewResponseSchema = z.object({
 export type GetAdminStatsOverviewQueryString = z.infer<typeof getAdminStatsOverviewQueryStringSchema>
 export type GetAdminStatsOverviewResponse = z.infer<typeof getAdminStatsOverviewResponseSchema>
 
-// ========================================================
 // GET /api/admin/stats/passage - 問題ごとの成績
-// ========================================================
 
 /**
- * 問題ごとの成績のクエリ文字列スキーマ。page は 1 始まり（大きすぎる値で OFFSET があふれないよう上限を置く）
+ * page の上限は、OFFSET が bigint に入らないほど大きい page で DB のエラーにならないよう置く
  */
 export const getAdminPassageStatsListQueryStringSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -132,7 +109,7 @@ export const getAdminPassageStatsListQueryStringSchema = z.object({
 })
 
 /**
- * 問題ごとの成績のレスポンススキーマ。total は絞り込んだ全体の件数
+ * total は、このページではなく絞り込んだ全体の件数
  */
 export const getAdminPassageStatsListResponseSchema = z.object({
   limit: z.number().int(),
@@ -144,26 +121,18 @@ export const getAdminPassageStatsListResponseSchema = z.object({
 export type GetAdminPassageStatsListQueryString = z.infer<typeof getAdminPassageStatsListQueryStringSchema>
 export type GetAdminPassageStatsListResponse = z.infer<typeof getAdminPassageStatsListResponseSchema>
 
-// ========================================================
 // GET /api/admin/stats/passage/:id - 問題の分析
-// ========================================================
 
-/**
- * 問題の分析のパスパラメータスキーマ
- */
 export const getAdminPassageStatsPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 問題の分析のクエリ文字列スキーマ
- */
 export const getAdminPassageStatsQueryStringSchema = z.object({
   period: adminStatsPeriodSchema.default("30d"),
 })
 
 /**
- * 問題の分析のレスポンススキーマ。期間内に解かれていない問題も 200 で返す（数は 0、比率は null）
+ * 期間内に解かれていない問題は、数が 0、比率が null
  */
 export const getAdminPassageStatsResponseSchema = z.object({
   passage: adminPassageStatsRowSchema,
@@ -186,7 +155,7 @@ export const getAdminPassageStatsResponseSchema = z.object({
      */
     misleading_choice_indexes: z.array(z.number().int()),
     /**
-     * 要確認（misleading_choice_indexes が空でない）
+     * misleading_choice_indexes が空でないとき true
      */
     needs_review: z.boolean(),
     order_index: z.number().int(),
