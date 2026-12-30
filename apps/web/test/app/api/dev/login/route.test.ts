@@ -29,7 +29,7 @@ describe("GET /api/dev/login", () => {
       expect(res === PENDING ? null : res.status).toBe(504)
     })
 
-    it.each(["toString", "__proto__", "constructor", "carol"])("`?as=%s` のように dev ユーザーの名前でなければ、api を呼ばずに 400 を返す", async (devUserName) => {
+    it.each(["toString", "__proto__", "constructor", "hasOwnProperty", "carol"])("`?as=%s` のように dev ユーザーの名前でなければ、api を呼ばずに 400 を返す", async (devUserName) => {
       const fetchMock = vi.fn()
       vi.stubGlobal("fetch", fetchMock)
 
