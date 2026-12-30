@@ -66,8 +66,10 @@ type SamplePassage = {
   updatedAt: Date
 }
 
-// 本文・設問・用語集・和訳は web のモック（apps/web/src/libs/mock-data.ts）のダミーデータで、英文は実在の文書の引用ではないので、
-// ソースはこのリポジトリ自身（開発用サンプル）にする
+/**
+ * サンプルの問題のソース。本文・設問・用語集・和訳は web のモック（apps/web/src/libs/mock-data.ts）のダミーデータで、
+ * 英文は実在の文書の引用ではないので、このリポジトリ自身（開発用サンプル）をソースにする
+ */
 const SOURCE = {
   branch: "main",
   excludeGlobs: [],

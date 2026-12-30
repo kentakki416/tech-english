@@ -39,7 +39,7 @@ export const userGoals = pgTable(
     uniqueIndex("user_goals_user_id_key").on(table.userId),
     check("user_goals_daily_minutes_check", sql`${table.dailyMinutes} IN (${joinSqlValues(STUDY_DAILY_MINUTES)})`),
     check("user_goals_study_schedule_pair_check", sql`(${table.studyWeekdays} IS NULL) = (${table.dailyMinutes} IS NULL)`),
-    // 配列に NULL の要素があっても `<@` で弾かれる
+    // NULL の要素を含む配列も、`<@` が false になるので弾かれる
     check(
       "user_goals_study_weekdays_check",
       sql`cardinality(${table.studyWeekdays}) >= 1 AND ${table.studyWeekdays} <@ ARRAY[${joinSqlValues(STUDY_WEEKDAYS)}]::text[]`,

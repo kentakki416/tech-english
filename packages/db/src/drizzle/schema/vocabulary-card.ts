@@ -8,7 +8,7 @@ import { users } from "./user"
 
 /**
  * 単語帳のカード（復習の状態）。1 ユーザー・1 見出し語で 1 行。初めて答えたときに作る。
- * 表と裏の中身（語句・1 文・意味）は持たず、出すたびに attempt_word_lookups・passage_glossary_entries・starter_vocabulary_entries から組み立てる
+ * 表と裏の中身（語句・1 文・意味）は持たず、出すたびに見出し語で出会った場所（調べた単語・用語集・最初の束）と英和辞書から組み立てる
  */
 export const vocabularyCards = pgTable(
   "vocabulary_cards",

@@ -26,7 +26,7 @@ const formatPlanPeriod = (plan: ResolvedPlan): string =>
   plan.endsAt === null ? plan.plan : `${plan.plan} until ${plan.endsAt.toISOString()}`
 
 /**
- * 引数のユーザーのプランか期限を切り替えて user_plan_changes に履歴を 1 行足し（1 つのトランザクション）、email を出さずに結果を出力する。
+ * 引数のユーザーのプランか期限を 1 つのトランザクションで切り替え、プランか期限が変わったときは user_plan_changes に履歴を 1 行足して、email を出さずに結果を出力する。
  * 引数が不正・ユーザーが見つからない・email が 2 人に合うときは終了コード 1 で終わる
  */
 const setUserPlan = async () => {

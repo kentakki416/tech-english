@@ -5,8 +5,9 @@ import { timestamps } from "./columns"
 import { passages } from "./passage"
 
 /**
- * 用語集（本文中の難しい単語・熟語と、この文脈での意味）。位置は passages.blocks[block_index].text（インラインコードのバッククォートを含む生の文字列）上の
- * UTF-16 の index で、[start_offset, end_offset)。管理者が英文を修正すると位置がずれるので、保存時に再計算する
+ * 用語集（本文中の難しい単語・熟語と、この文脈での意味）。
+ * 位置は passages.blocks[block_index].text（インラインコードのバッククォートを含む生の文字列）上の UTF-16 の index で、[start_offset, end_offset)。
+ * 管理者が英文を修正すると位置がずれるので、保存時に再計算する
  */
 export const passageGlossaryEntries = pgTable(
   "passage_glossary_entries",

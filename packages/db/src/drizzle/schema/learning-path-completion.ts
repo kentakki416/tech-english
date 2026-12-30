@@ -40,7 +40,7 @@ export const learningPathCompletions = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    // 同じ完了で 2 回演出待ちにしない
+    // 同じマスの行を 2 つ作って、演出を 2 回待たせない
     uniqueIndex("learning_path_completions_user_id_tile_key_key").on(table.userId, table.tileKey),
     uniqueIndex("learning_path_completions_grammar_activity_id_key")
       .on(table.grammarActivityId)

@@ -17,7 +17,7 @@ DB のテーブル定義・マイグレーション・seed を変えるときの
 | `db:studio` | `drizzle-kit studio` | Drizzle Studio を起動する。画面は `https://local.drizzle.studio` から読み込まれるが、DB への接続はローカルのまま |
 | `admin:create` | `tsx drizzle/create-admin.ts` | admin のサインインを許す email を `admins` テーブルに足す（`--email <email>`）。登録済みなら何もしない。dev / min / prd は GitHub Actions の「Admin Create」で流す |
 | `user:set-plan` | `tsx drizzle/set-user-plan.ts` | ユーザーのプランか期限を切り替え、`user_plan_changes` テーブルに履歴を 1 行足す（`--email <email> --plan <free\|pro> [--until <時差の付いた日時>] [--note <メモ>]`）。`--until` は `2027-01-31T23:59:59+09:00` のように時差を付ける（日付だけ・時差の無い日時は受けない）。同じプランで期限だけを変えても 1 行足し、プランも期限も変わらなければ何もしない |
-| `test` | `tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run` | seed とコマンドの引数の純関数のテスト（Node 標準の `node:test`）と、`migrate/` のテスト（vitest）。DB は不要 |
+| `test` | `tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run` | seed とコマンドの引数の純関数のテスト（`drizzle/` は vitest の対象の `test/` の外なので、Node 標準の `node:test` で書く）と、`migrate/` のテスト（vitest）。DB は不要 |
 
 db のコマンド（`db:migrate`・`db:push`・`db:seed`・`db:seed:dictionary`・`db:seed:sample-passages`・`db:studio`・`admin:create`・`user:set-plan`）は、`DATABASE_URL`（無ければローカルの docker compose の DB）に繋ぐ。`DB_NAME=tech-english_test` を付けると、接続先の DB 名だけをテスト用に差し替えられる。
 
