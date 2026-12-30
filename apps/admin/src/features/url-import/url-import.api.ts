@@ -13,9 +13,6 @@ import { apiClient } from "@/libs/api-client"
 
 const BASE_PATH = "/api/admin/url-import"
 
-/**
- * URL から追加の API を呼ぶ。取り込めない理由は、400 の ApiClientError の body の details[0].code に入る
- */
 export const urlImportApi = {
   /**
    * URL のページを本文候補として保存し、今回生成を優先した本文候補を返す

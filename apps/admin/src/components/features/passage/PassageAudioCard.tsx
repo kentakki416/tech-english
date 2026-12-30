@@ -30,7 +30,6 @@ const MAX_AUDIO_ATTEMPTS = 3
  * 失敗は失敗した回数を出す
  */
 const listAudioMessages = (audio: AdminPassageAudio): string[] => {
-  // 準備中・生成中でも、前に作った音声があれば前回の作成日時を出す
   const previousGeneratedMessages = audio.generated_at ? [`前回の作成：${formatDateTime(audio.generated_at)}`] : []
   switch (audio.status) {
   case "pending":

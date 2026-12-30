@@ -392,7 +392,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             {(isDraft || detail.status === "failed" || isRejected) && (
               detail.attempt_count > 0
                 ? (
-                  // disabled のボタンには React がマウスのイベントを渡さず、フォーカスもできないので、外側の span で受ける（Tab でも止まる）
+                  // disabled のボタンはフォーカスできず、ブラウザによってはマウスのイベントも届かないので、外側の span で受ける（Tab でも止まる）
                   <Tooltip content="挑戦がある問題は再生成できません">
                     <span className="inline-flex" tabIndex={0}>{regenerateButton}</span>
                   </Tooltip>
