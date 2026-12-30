@@ -16,14 +16,11 @@ const DEV_USERS: Record<string, string> = {
 }
 
 /**
- * 開発環境専用のログイン。`?as=alice` のように DEV_USERS のキーを渡すと、そのユーザーで
- * api の dev-login を呼び、access / refresh token を cookie に保存して、`redirect` のクエリ（同じオリジンのパスだけ。無ければ /）へ移す
+ * 開発用に、`?as=alice` のように渡した DEV_USERS のキーのユーザーで api の dev-login を呼び、access token と refresh token を cookie に保存して、
+ * `redirect` のクエリ（同じオリジンのパスだけ。無ければ /）へ移す。production では 404 を返す
  */
 export const GET = async (req: NextRequest) => {
-  /**
-   * proxy（production では公開パスに含めない）と api（production では dev-login が無い）でも
-   * 塞いでいるが、どちらかの設定を誤っても開かないように、ここでも 404 を返す
-   */
+  // production では proxy が公開のパスに含めず、api にも dev-login が無いが、どちらかの設定を誤っても開かないように、ここでも 404 を返す
   if (env.NODE_ENV === "production") {
     return new NextResponse("Not Found", { status: 404 })
   }
