@@ -36,13 +36,13 @@ const MIN_SEVERITY_BY_LOG_LEVEL = {
 } as const satisfies Record<TelemetryLogLevel, SeverityNumber>
 
 /**
- * いまのコンテキストでトレースが止められているかを返す。SDK は、トレース・メトリクス・ログを送る間、トレースを止める
+ * いまのコンテキストが、`suppressTracing` でトレースを止められた中なら true を返す
  */
 const isTracingSuppressedInActiveContext = (): boolean => isTracingSuppressed(context.active())
 
 /**
  * SDK に組み込むライブラリの計装を作る。Redis の span には、コマンドの引数を残さず名前だけを残す。トレースが止められている間の
- * HTTP の呼び出し（SDK が Collector に送る通信）は、http と undici の計装で span もメトリクスも作らない
+ * HTTP の呼び出し（SDK が Collector に送る通信など、SDK 自身の通信）は、http と undici の計装で span もメトリクスも作らない
  */
 const createInstrumentations = () => [
   new ExpressInstrumentation(),
