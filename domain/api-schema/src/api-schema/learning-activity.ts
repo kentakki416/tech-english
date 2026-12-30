@@ -2,6 +2,13 @@ import { z } from "zod"
 
 import { XP_BREAKDOWN_KINDS } from "@repo/domain"
 
+// 共通: 学習にかけた秒数（リクエストの active_seconds）
+
+/**
+ * クライアントの計測値。上限を超えてもサーバーが切り詰めるので 400 にしない
+ */
+export const activeSecondsSchema = z.number().int().min(0)
+
 // 共通: 学習を 1 つ終えたときの報酬
 
 /**

@@ -9,7 +9,7 @@ import {
   GRAMMAR_SECTION_KEY_PATTERN,
 } from "@repo/domain"
 
-import { learningActivityRewardsSchema } from "./learning-activity"
+import { activeSecondsSchema, learningActivityRewardsSchema } from "./learning-activity"
 
 export { GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN } from "@repo/domain"
 
@@ -120,11 +120,8 @@ export const getGrammarSectionProgressResponseSchema = z.object({
 
 export const answerGrammarExercisePathParamSchema = z.object({ section_key: grammarSectionKeySchema })
 
-/**
- * active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
- */
 export const answerGrammarExerciseRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   answer: grammarAnswerSchema,
   client_activity_id: z.string().uuid(),
   exercise_key: z.string().min(1).max(GRAMMAR_KEY_MAX_LENGTH),
@@ -139,11 +136,8 @@ export const answerGrammarExerciseResponseSchema = z.object({
 
 export const completeGrammarSectionPathParamSchema = z.object({ section_key: grammarSectionKeySchema })
 
-/**
- * active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
- */
 export const completeGrammarSectionRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   client_activity_id: z.string().uuid(),
 })
 
@@ -186,11 +180,10 @@ export const getGrammarTestProgressResponseSchema = z.object({
 export const submitGrammarTestPathParamSchema = z.object({ chapter_key: grammarChapterKeySchema })
 
 /**
- * active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない。
  * answers の上限 30 は大きすぎる body を早く止めるためで、中身の設問とそろうかは api が確かめる（章末テストは 8〜10 問）
  */
 export const submitGrammarTestRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   answers: z
     .array(z.object({ answer: grammarAnswerSchema, exercise_key: z.string().min(1).max(GRAMMAR_KEY_MAX_LENGTH) }))
     .min(1)
