@@ -29,9 +29,7 @@ const CPU_TIME_RATIO_TEST_TIMEOUT_MS = 20_000
  * redactSensitiveText に text を渡して返るまでに、このプロセスが使った CPU の時間（ミリ秒）を返す
  */
 const measureRedactCpuMilliseconds = (text: string): number => {
-  /**
-   * 経過時間（performance.now）は、CI で CPU を取り合うと CPU を待つ時間が入って何倍にも延びる。CPU の時間は待つ時間を含まない
-   */
+  // 経過時間（performance.now）は、CI で CPU を取り合うと CPU を待つ時間が入って何倍にも延びる。CPU の時間は待つ時間を含まない
   const cpuUsageBefore = process.cpuUsage()
   redactSensitiveText(text)
   const cpuUsage = process.cpuUsage(cpuUsageBefore)
@@ -132,11 +130,9 @@ describe("redactSensitiveText", () => {
   })
 
   describe("異常系", () => {
-    /**
-     * 入力ごとに、長さの 2 乗で遅くなりうる処理のどれに当たるかが違う。`@` の前の英数字は EMAIL_PATTERN、`eyJ` の並びは JWT_PATTERN と
-     * EMAIL_PATTERN、ハイフンを挟む数字はカード番号を探す処理（redactCardNumbersInDigitRun）と EMAIL_PATTERN に当たる。空白を挟む数字は、
-     * 空白が EMAIL_PATTERN の文字でないのでカード番号を探す処理にだけ当たり、そこが遅くなったときの比が EMAIL_PATTERN の分で薄まらない
-     */
+    // 入力ごとに、長さの 2 乗で遅くなりうる処理のどれに当たるかが違う（`@` の前の英数字は EMAIL_PATTERN、`eyJ` の並びは JWT_PATTERN と
+    // EMAIL_PATTERN、ハイフンを挟む数字はカード番号を探す処理〈redactCardNumbersInDigitRun〉と EMAIL_PATTERN）。空白を挟む数字は、
+    // 空白が EMAIL_PATTERN の文字でないのでカード番号を探す処理にだけ当たり、そこが遅くなったときの比が EMAIL_PATTERN の分で薄まらない
     it.each([
       ["@ の前に英数字が長く続く", (length: number) => `${"a".repeat(length)}@`],
       ["eyJ が長く続く", (length: number) => "eyJ".repeat(length / 3)],
@@ -145,15 +141,11 @@ describe("redactSensitiveText", () => {
     ])(`%s文字列は、長さを ${LONG_TEXT_LENGTH / SHORT_TEXT_LENGTH} 倍の ${LONG_TEXT_LENGTH} 文字にしても、使う CPU の時間が ${MAX_CPU_TIME_RATIO} 倍未満（長さの 2 乗では増えない）`, (_label, buildText) => {
       const shortText = buildText(SHORT_TEXT_LENGTH)
       const longText = buildText(LONG_TEXT_LENGTH)
-      /**
-       * 1 回目は正規表現のコンパイルなどが入って延びるので、計る前に 1 回流す
-       */
+      // 1 回目は正規表現のコンパイルなどが入って延びるので、計る前に 1 回流す
       redactSensitiveText(shortText)
       const shortTextCpuMilliseconds: number[] = []
       const longTextCpuMilliseconds: number[] = []
-      /**
-       * 短い文字列と長い文字列を交互に計り、途中で CPU の速さが変わっても両方に同じように効くようにする
-       */
+      // 短い文字列と長い文字列を交互に計り、途中で CPU の速さが変わっても両方に同じように効くようにする
       for (let round = 0; round < MEASURE_ROUNDS; round += 1) {
         shortTextCpuMilliseconds.push(measureRedactCpuMilliseconds(shortText))
         longTextCpuMilliseconds.push(measureRedactCpuMilliseconds(longText))

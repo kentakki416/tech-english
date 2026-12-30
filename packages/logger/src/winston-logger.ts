@@ -19,9 +19,7 @@ export class WinstonLogger implements ILogger {
     const env = (process.env.NODE_ENV || NODE_ENV.DEV) as NodeEnv
     const logLevel = env === NODE_ENV.PRD ? LOG_LEVEL.INFO : LOG_LEVEL.DEBUG
 
-    /**
-     * 本番は CloudWatch Logs などで処理しやすい JSON 形式、それ以外は人が読みやすい形式にする
-     */
+    // 本番は CloudWatch Logs などで処理しやすいように JSON にする
     const consoleFormat =
       env === NODE_ENV.PRD
         ? combine(errors({ stack: true }), timestamp(), json())
@@ -32,10 +30,6 @@ export class WinstonLogger implements ILogger {
       format: combine(errors({ stack: true }), timestamp()),
       level: logLevel,
       transports: [
-        /**
-         * Console 出力（stdout/stderr）
-         * クラウド環境では自動的に収集される
-         */
         new transports.Console({
           format: consoleFormat,
         }),

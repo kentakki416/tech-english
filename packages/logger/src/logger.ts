@@ -6,7 +6,7 @@ import { SilentLogger } from "./silent-logger"
 import { WinstonLogger } from "./winston-logger"
 
 /**
- * type のロガーを作る（console・pino・silent・winston。知らない type は winston）
+ * type に応じたロガーを作る。知らない type なら winston のロガーを作る
  */
 const createLogger = (type: LoggerType): ILogger => {
   switch (type) {
@@ -34,7 +34,7 @@ const getLoggerInstance = (): ILogger => {
 }
 
 /**
- * アプリで使うロガー。メソッドを呼んだときに、環境変数 LOGGER_TYPE のロガーに渡す。最初にメソッドが呼ばれるまでロガーを作らない
+ * 呼ばれたメソッドを、環境変数 LOGGER_TYPE で選んだロガーに渡すロガー。最初にメソッドが呼ばれるまでロガーを作らない
  */
 export const logger: ILogger = {
   debug: (message, metadata) => getLoggerInstance().debug(message, metadata),
