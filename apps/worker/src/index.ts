@@ -26,11 +26,11 @@ const startWorkers = (): void => {
     replicaUrl: env.DATABASE_REPLICA_URL,
     url: env.DATABASE_URL,
   })
-  // BullMQ の Worker は `maxRetriesPerRequest: null` の Redis 接続が必須
   const redis = createRedisClient({
     onError: (error) => {
       logger.error("redis connection error", error)
     },
+    // BullMQ の Worker は `maxRetriesPerRequest: null` の Redis 接続が必須
     options: { maxRetriesPerRequest: null },
     url: env.REDIS_URL,
   })

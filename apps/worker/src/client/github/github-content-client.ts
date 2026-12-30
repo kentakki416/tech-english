@@ -64,11 +64,13 @@ const SHA_ACCEPT = "application/vnd.github.sha"
 const REQUEST_TIMEOUT_MS = 10_000
 
 /**
- * 外部 API のレスポンスは無検証キャストせず Zod で検証する（利用しないフィールドは無視）。
  * コミットの SHA は 16 進数の 40 桁（SHA-1）か 64 桁（SHA-256 のリポジトリ）
  */
 const commitShaSchema = z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)
 
+/**
+ * 外部 API のレスポンスは無検証キャストせず Zod で検証する（利用しないフィールドは無視）
+ */
 const treeResponseSchema = z.object({
   tree: z.array(
     z.object({
