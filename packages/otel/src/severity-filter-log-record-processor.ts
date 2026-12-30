@@ -5,9 +5,6 @@ export class SeverityFilterLogRecordProcessor implements LogRecordProcessor {
   private readonly _inner: LogRecordProcessor
   private readonly _minSeverity: SeverityNumber
 
-  /**
-   * 重要度（severityNumber）が minSeverity 以上のログだけを inner に渡す processor を作る
-   */
   constructor(minSeverity: SeverityNumber, inner: LogRecordProcessor) {
     this._inner = inner
     this._minSeverity = minSeverity

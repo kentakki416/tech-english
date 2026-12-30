@@ -51,10 +51,8 @@ const createInstrumentations = () => [
     ignoreOutgoingRequestHook: isTracingSuppressedInActiveContext,
   }),
   new IORedisInstrumentation({
-    /**
-     * 既定では EVALSHA などの引数を全部残し、BullMQ のジョブの中身と、失敗したジョブのエラーのメッセージ・stack が span に入る。
-     * 最初の引数（キー）だけを残す形にしないのは、ユーザー名を使わない AUTH では、最初の引数がパスワードになるため
-     */
+    // 既定では EVALSHA などの引数を全部残し、BullMQ のジョブの中身と、失敗したジョブのエラーのメッセージ・stack が span に入る。
+    // 最初の引数（キー）だけを残す形にしないのは、ユーザー名を使わない AUTH では、最初の引数がパスワードになるため
     dbStatementSerializer: (cmdName) => cmdName,
   }),
   new PgInstrumentation(),
@@ -73,10 +71,7 @@ const createInstrumentations = () => [
  */
 const createResource = (serviceVersion: string | undefined): Resource => {
   const serviceVersionResource = resourceFromAttributes(serviceVersion ? { [ATTR_SERVICE_VERSION]: serviceVersion } : {})
-  /**
-   * `OTEL_SERVICE_NAME` を読む detector は、値が NodeSDK の serviceName で上書きされて効かないので並べない。
-   * `OTEL_RESOURCE_ATTRIBUTES` を読む detector は、ほかの detector の値と serviceVersion を env で上書きできるように最後に置く
-   */
+  // `OTEL_SERVICE_NAME` を読む detector は、値が NodeSDK の serviceName で上書きされて効かないので並べない
   const detectedResource = detectResources({
     detectors: [
       serviceInstanceIdDetector,
@@ -84,6 +79,7 @@ const createResource = (serviceVersion: string | undefined): Resource => {
       hostDetector,
       osDetector,
       awsEcsDetector,
+      // 後ろの detector の値が優先されるので、`OTEL_RESOURCE_ATTRIBUTES` の値を使うように最後に置く
       resourceAttributesEnvDetector,
     ],
   })
@@ -97,9 +93,7 @@ const createResource = (serviceVersion: string | undefined): Resource => {
 export const createNodeSdk = (
   options: Pick<StartTelemetryOptions, "exportLogLevel" | "serviceName" | "serviceVersion">,
 ): NodeSDK => {
-  /**
-   * NodeSDK は、ログの processor を渡すと `OTEL_BLRP_*` を読まなくなる。トレース・メトリクスと同じく env で変えられるように、ここで読む
-   */
+  // NodeSDK は、ログの processor を渡すと `OTEL_BLRP_*` を読まなくなる。トレース・メトリクスと同じく env で変えられるように、ここで読む
   const logBatchProcessor = new BatchLogRecordProcessor({
     exporter: new OTLPLogExporter(),
     exportTimeoutMillis: getNumberFromEnv("OTEL_BLRP_EXPORT_TIMEOUT"),
@@ -113,10 +107,8 @@ export const createNodeSdk = (
     logRecordProcessors: [
       new SeverityFilterLogRecordProcessor(MIN_SEVERITY_BY_LOG_LEVEL[options.exportLogLevel], logBatchProcessor),
     ],
-    /**
-     * detector は createResource で動かし、NodeSDK には動かさせない。resource の値を重ねる順を 1 か所に置き、
-     * SDK を起動しなくても確かめられるようにするため
-     */
+    // detector は createResource で動かし、NodeSDK には動かさせない。resource の値を重ねる順を 1 か所に置き、
+    // SDK を起動しなくても確かめられるようにするため
     autoDetectResources: false,
     resource: createResource(options.serviceVersion),
     serviceName: options.serviceName,
