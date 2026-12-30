@@ -4,9 +4,6 @@ import React from "react"
 
 import Tooltip from "@/components/ui/tooltip/Tooltip"
 
-/**
- * TailAdmin のデモ（https://demo.tailadmin.com/tooltips ）と同じ構成の見本
- */
 const TRIGGER_CLASS_NAME = "bg-brand-500 shadow-theme-xs inline-flex rounded-lg px-4 py-3 text-sm font-medium text-white"
 
 /**

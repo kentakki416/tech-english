@@ -18,9 +18,7 @@ export default function RadarChartTwo() {
   const isDark = theme === "dark"
 
   const options: ApexOptions = {
-    /**
-     * 線は colors、塗りは fill.colors（demo は線と塗りで別色）
-     */
+    // 線は colors、塗りは fill.colors の色で描く
     colors: ["#465fff", "#f05fb5"],
     chart: {
       fontFamily: "Outfit, sans-serif",
