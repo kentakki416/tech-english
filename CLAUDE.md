@@ -120,7 +120,7 @@ flowchart LR
 ### web・admin（Next.js）からの api の呼び方
 
 - ブラウザから api を直接呼ばない。Next.js のサーバー側から呼び、access token は cookie に置いて、Next.js のサーバーが api への `Authorization` に付ける
-- 取得は Server Component。Client Component から動的に取るとき（タブの切り替え・検索など）は Route Handler
+- 取得は Server Component。Client Component から動的に取るとき（一覧の続き・入力中の候補など、URL に出さない取得）は Route Handler
 - 変更は Server Action。web では Server Action を取得に使わない（admin は、画面を開いた後の続きの読み込みにも使う。`apps/admin/CLAUDE.md`）。ファイルのアップロードや外部に公開する API は Route Handler
 - Server Action と Route Handler には業務の処理を書かず、入力の検証 → api の呼び出し → revalidate / redirect だけにする（置き方は `apps/web/CLAUDE.md`・`apps/admin/CLAUDE.md`）
 
