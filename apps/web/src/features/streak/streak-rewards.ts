@@ -24,16 +24,12 @@ export const summarizeStreakRewards = (rewardsList: readonly ActivityRewards[]):
   const streaks = rewardsList.map(rewards => rewards.streak)
   const latestStreak = streaks.at(-1)
   if (!latestStreak) return null
-  /**
-   * 週のミッションの達成は 1 つの週に 1 回だけなので、達成した答えは 1 回分に多くて 1 つ
-   */
+  // 週のミッションの達成は 1 つの週に 1 回だけなので、達成した答えは 1 回分に多くて 1 つ
   const weeklyMission = rewardsList.find(rewards => rewards.weekly_mission !== null)?.weekly_mission ?? null
-  /**
-   * その日の最初の学習になるのは、1 回分のうち最初に保存できた 1 つだけのため、どれか 1 つにあれば 1 回分にあるとする
-   */
   return {
     current: latestStreak.current,
     earnedRescue: streaks.some(streak => streak.earned_rescue),
+    // その日の最初の学習になるのは、1 回分のうち最初に保存できた 1 つだけのため、どれか 1 つにあれば 1 回分にあるとする
     isFirstOfDay: streaks.some(streak => streak.is_first_of_day),
     milestone: streaks.find(streak => streak.milestone !== null)?.milestone ?? null,
     rescuedDates: [...new Set(streaks.flatMap(streak => streak.rescued_dates))].sort(),

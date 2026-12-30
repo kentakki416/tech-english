@@ -83,12 +83,10 @@ export const resolveAdSlotFill = (context: AdContext): AdSlotFill => {
 const LIST_INLINE_AD_AFTER_ROW_COUNT = 5
 
 /**
- * 読解の一覧の rowIndex 番目（0 から）の行の後に、広告の枠を置くかを判定する。5 行目の後で、その後ろにも行があるときだけ置く
+ * 読解の一覧の rowIndex 番目（0 から）の行の後に、広告の枠を置くかを判定する。LIST_INLINE_AD_AFTER_ROW_COUNT 行目の後で、その後ろにも行があるときだけ置く
  */
 export const shouldPlaceListInlineAdAfterRow = ({ rowCount, rowIndex }: { rowCount: number, rowIndex: number }): boolean => {
-  /**
-   * 一覧の最後には置かない。枠を描かないとき（Pro）に、最後の行の下に区切りの線が残るため
-   */
+  // 一覧の最後には置かない。枠を描かないとき（Pro）に、最後の行の下に区切りの線が残るため
   const hasRowAfter = rowIndex < rowCount - 1
   return rowIndex === LIST_INLINE_AD_AFTER_ROW_COUNT - 1 && hasRowAfter
 }

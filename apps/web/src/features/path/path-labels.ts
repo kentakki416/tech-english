@@ -85,9 +85,7 @@ export const resolveTileIcon = ({
  * 完了したマスも同じ節・章末テストを開く（復習）
  */
 export const resolveTileHref = (tile: LearningPathTile): string | null => {
-  /**
-   * 押せるかどうかは api の state で決め、web で判定しない
-   */
+  // 押せるかどうかは api の state で決め、web で判定しない
   if (tile.state === "locked" || tile.state === "upcoming") return null
   return tile.target.type === "grammar_section"
     ? buildGrammarSectionHref(tile.target.section_key)

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * UI の部品の見本の頁
+ * UI の部品の見本の画面。見出しと確かめ方の案内の下に、部品の一覧を表示する
  */
 export default function UiCatalogPage() {
   return (

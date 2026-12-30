@@ -27,9 +27,7 @@ const SELF_WRITTEN_CITATION = "自作"
 export const describeCardSource = (card: Pick<VocabularyCard, "citation" | "passage">): string | null => {
   if (card.passage) return `${card.passage.title} より`
   if (card.citation === null) return null
-  /**
-   * 「自作」のまま出すと、学ぶ人が自分の作った例文と読み違えるので言い換える
-   */
+  // 「自作」のまま出すと、学ぶ人が自分の作った例文と読み違えるので言い換える
   return card.citation === SELF_WRITTEN_CITATION ? "オリジナルの例文" : `例文：${card.citation}`
 }
 

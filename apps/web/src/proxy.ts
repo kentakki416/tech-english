@@ -5,8 +5,7 @@ import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect
 import { isAccessTokenUsable, refreshAuthTokens } from "@/libs/token-refresh"
 
 /**
- * - `/api/dev/login?as=alice` を踏むだけでログイン状態にできる開発支援機能
- * - `/mock` はデザインモック（design-mock skill）。ダミーデータだけで描画し API を呼ばない
+ * production のほかでだけ、ログインせずに開けるパス。開くだけでログインする開発用のログイン（`/api/dev/login?as=alice`）と、api を呼ばずにダミーのデータで描くデザインモック（`/mock`）
  */
 const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
   ? ["/api/dev/login", "/mock"]
@@ -16,41 +15,27 @@ const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
  * ログインせずに開けるパス。cookie があれば access token の更新だけは行う（PUBLIC_TOKEN_REFRESH_SKIP_PATHS を除く）
  */
 const PUBLIC_PATHS = [
-  /**
-   * リダイレクトすると sendBeacon がサインインページの HTML を受け取ってしまう
-   */
+  // redirect すると sendBeacon にログイン画面の HTML が返るので、ログインしていなくても Route Handler に通す
   "/api/events",
   "/sign-in",
-  /**
-   * `/api/auth/callback/github/mobile`（mobile のログイン）もセグメント境界の前方一致で含まれる
-   */
+  // `/api/auth/callback/github/mobile`（mobile のログイン）もセグメント境界の前方一致で含まれる
   "/api/auth/callback/github",
   "/api/auth/callback/google",
-  /**
-   * api が期限内の access token を拒んだときに、cookie を消してからログイン画面へ移す（src/libs/session.ts）
-   */
+  // api が期限内の access token を拒んだときに開き、cookie を消してログイン画面へ移す
   "/api/auth/session-expired",
-  /**
-   * 法務の文書。ログインの前に読めるようにする
-   */
+  // 法務の文書。ログインの前に読めるようにする
   "/legal",
-  /**
-   * アカウント削除の完了。削除の Server Action が cookie を消してから redirect する
-   */
+  // アカウント削除の完了の画面。削除の Server Action が cookie を消してから移すので、ログインしていない状態で開く
   "/settings/delete-account/done",
-  /**
-   * ログインせずに 1 問試す頁
-   */
+  // ログインせずに 1 問試す画面
   "/try",
-  /**
-   * 文法の解説書。検索と SNS から来た人が、ログインせずに全章を読めるようにする。章末テストは SIGN_IN_REQUIRED_PATH_PATTERNS で外す
-   */
+  // 文法の解説書。検索と SNS から来た人が、ログインせずに全章を読めるようにする。章末テストは SIGN_IN_REQUIRED_PATH_PATTERNS で外す
   "/grammar",
   ...DEV_ONLY_PUBLIC_PATHS,
 ]
 
 /**
- * PUBLIC_PATHS の下でも、ログインが要るパス。文法の章末テストは答えを採点して記録する頁なので、ログインしていなければログイン画面へ移す
+ * PUBLIC_PATHS の下でも、ログインが要るパス。文法の章末テストは答えを採点して記録する画面なので、ログインしていなければログイン画面へ移す
  */
 const SIGN_IN_REQUIRED_PATH_PATTERNS = [/^\/grammar\/[^/]+\/test(?:\/|$)/]
 
@@ -66,8 +51,7 @@ const PUBLIC_TOKEN_REFRESH_SKIP_PATHS = [
 ]
 
 /**
- * pathname が登録したパスと同じか、その下（`/` の区切りで続くパス）かを返す。例（登録したパスが "/sign-in"）: "/sign-in" と "/sign-in/google" は true、
- * "/sign-in-foo" は false。単純な `pathname.startsWith` だと `/sign-in-foo` も通し、登録したページと意図しないパスが衝突しうるため、`/` の区切りで見る
+ * pathname が registeredPath そのものか、その下のパス（`/` で区切った先）なら true を返す。registeredPath が "/sign-in" なら "/sign-in/google" は true、"/sign-in-foo" は false
  */
 const matchesPathPrefix = (pathname: string, registeredPath: string): boolean =>
   pathname === registeredPath || pathname.startsWith(`${registeredPath}/`)
@@ -93,25 +77,21 @@ const redirectToSignIn = (req: NextRequest): NextResponse => {
  */
 const redirectFromSignInToApp = (req: NextRequest): NextResponse => {
   const appUrl = new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get(REDIRECT_PARAM)) ?? "/", req.url)
-  /**
-   * 戻り先がログイン画面だと、ここへ戻って移り続けるので `/` にする
-   */
+  // 戻り先がログイン画面だと、ここへ戻って移り続けるので `/` にする
   return NextResponse.redirect(appUrl.pathname === "/sign-in" ? new URL("/", req.url) : appUrl)
 }
 
 /**
- * ログインしている人に見せる、法務の文書の頁の版のパスの頭。`/legal/{slug}` の文書の版は `/legal/signed-in/{slug}`
+ * ログインしている人に見せる、法務の文書の画面の版のパスの頭。`/legal/{slug}` の文書の版は `/legal/signed-in/{slug}`
  */
 const SIGNED_IN_LEGAL_PATH_PREFIX = "/legal/signed-in"
 
 /**
- * ログインしている人のリクエストを先へ通す。法務の文書の頁（`/legal/{slug}`）は、ログインしている人の版（`/legal/signed-in/{slug}`）を URL を変えずに返す
+ * ログインしている人のリクエストを先へ通す。法務の文書の画面（`/legal/{slug}`）は、ログインしている人の版（`/legal/signed-in/{slug}`）を URL を変えずに返す
  */
 const forwardSignedInRequest = (req: NextRequest, init?: Parameters<typeof NextResponse.next>[0]): NextResponse => {
-  /**
-   * 法務の頁はビルドのときに作る静的な頁でログインの状態を読めないので、ログインしている人の版も作っておき、ここで選ぶ。
-   * 画面でログインの状態を確かめて出し分けると、静的な HTML の「ログイン」が一度出てから替わる
-   */
+  // 法務の画面はビルドのときに作る静的な画面でログインの状態を読めないので、ログインしている人の版も作っておき、ここで選ぶ。
+  // 画面でログインの状態を確かめて出し分けると、静的な HTML の「ログイン」が一度出てから替わる
   const legalDocumentSlug = /^\/legal\/([^/]+)$/.exec(req.nextUrl.pathname)?.[1]
   if (legalDocumentSlug === undefined) return NextResponse.next(init)
   const signedInLegalUrl = req.nextUrl.clone()
@@ -120,7 +100,7 @@ const forwardSignedInRequest = (req: NextRequest, init?: Parameters<typeof NextR
 }
 
 /**
- * ログインしている人の版のパス（`/legal/signed-in/{slug}`）から、同じ文書の頁（`/legal/{slug}`）へ移すレスポンスを作る
+ * ログインしている人の版のパス（`/legal/signed-in/{slug}`）から、同じ文書の画面（`/legal/{slug}`）へ移すレスポンスを作る
  */
 const redirectSignedInLegalToDocument = (req: NextRequest): NextResponse => {
   const legalDocumentUrl = req.nextUrl.clone()
@@ -150,9 +130,7 @@ const setRefreshedTokenCookies = (response: NextResponse, tokens: { accessToken:
  * 更新した access token と refresh token を、このリクエストの cookie（以降の Server Component などが読む）と、レスポンスの cookie（ブラウザに保存させる）の両方に入れ、ログインしている人として先へ通す
  */
 const forwardRefreshedTokens = (req: NextRequest, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
-  /**
-   * req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを先へ渡す
-   */
+  // req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを先へ渡す
   req.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken)
   req.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken)
   return setRefreshedTokenCookies(forwardSignedInRequest(req, { request: { headers: req.headers } }), tokens)
@@ -169,18 +147,16 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
 }
 
 /**
- * ページと Route Handler の前に、ログインを確かめて access token を更新する。ログインが要るパスで cookie が無ければログイン画面へ移す。
+ * 画面と Route Handler の前に、ログインを確かめて access token を更新する。ログインが要るパスで cookie が無ければログイン画面へ移す。
  * access token が無い（ブラウザが期限で消した）か期限が近ければ refresh token で更新し、新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
  * public なパス（`/api/events` など）でも、refresh token があれば更新だけは行う（ログインは求めない）。
  * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）。
- * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移し、法務の文書の頁を開いたら、ログインしている人の版を返す。
- * 法務の文書のログインしている人の版のパスを直接開いたら、ログインしているかに関わらず文書の頁へ移す
+ * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移し、法務の文書の画面を開いたら、ログインしている人の版を返す。
+ * 法務の文書のログインしている人の版のパスを直接開いたら、ログインしているかに関わらず文書の画面へ移す
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
-  /**
-   * ログインしていない人に「ホームへ」を出さず、同じ文書を 2 つの URL で出さないため
-   */
+  // ログインしていない人に「ホームへ」を出さず、同じ文書を 2 つの URL で出さないため
   if (matchesPathPrefix(pathname, SIGNED_IN_LEGAL_PATH_PREFIX)) return redirectSignedInLegalToDocument(req)
   const isPublic = isPublicPath(pathname)
 
@@ -194,21 +170,15 @@ export const proxy = async (req: NextRequest) => {
   if (!isPublic && !accessToken && !refreshToken) return redirectToSignIn(req)
 
   const now = Date.now()
-  /**
-   * ログインしている人には、ログインのボタンのあるランディングを出さずにアプリへ戻す
-   */
+  // ログインしている人には、ログインのボタンのあるランディングを出さずにアプリへ戻す
   const isSignInPage = pathname === "/sign-in"
   if (isSignInPage && isAccessTokenUsable(accessToken, now)) return redirectFromSignInToApp(req)
   if (isAccessTokenUsable(accessToken, now)) return forwardSignedInRequest(req)
   if (!refreshToken) return NextResponse.next()
 
-  /**
-   * Server Component は cookie を書き換えられないので、描画より前のここで更新する
-   */
+  // Server Component は cookie を書き換えられないので、描画より前のここで更新する
   const refreshResult = await refreshAuthTokens(refreshToken, now)
-  /**
-   * api の障害・レート制限（429）・timeout のときは、更新せずに通す（ログアウトさせず、ページ側のエラー表示に任せる）
-   */
+  // api の障害・レート制限（429）・timeout のときは、更新せずに通す（ログアウトさせず、ページ側のエラー表示に任せる）
   if (refreshResult.kind === "unavailable") return NextResponse.next()
   if (refreshResult.kind === "refreshed") {
     return isSignInPage
@@ -226,9 +196,8 @@ export const proxy = async (req: NextRequest) => {
 
 export const config = {
   /**
-   * public のファイルと `src/app/favicon.ico` は `/next.svg` のように `/` 直下の URL で配信され、パスの先頭では見分けられないので、拡張子で除外する。
-   * public・`src/app/` に置くファイルの URL が、ここに無い拡張子で終わる（`src/app/robots.ts` の `/robots.txt` など）ときはその拡張子を、
-   * 拡張子が無い（`src/app/opengraph-image.tsx` の `/opengraph-image` など）ときはそのパスを足す。足さないと、ログインしていないときに /sign-in へリダイレクトされる
+   * public のファイルと `src/app/` のメタデータのファイル（`favicon.ico` など）は、`/next.svg` のようにページと同じ形の URL で配られ、パスの先頭では見分けられないので、拡張子で外す。
+   * ここに無い拡張子（`/robots.txt` など）や拡張子の無い URL（`/opengraph-image` など）のファイルを置くときは、それも足さないとログインしていないときに /sign-in へ redirect される
    */
   matcher: [
     "/((?!_next/static|_next/image|.*\\.(?:avif|gif|ico|jpe?g|lottie|png|svg|webp)$).*)",

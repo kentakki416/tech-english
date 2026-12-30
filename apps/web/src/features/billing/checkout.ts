@@ -36,7 +36,7 @@ const MILLISECONDS_PER_MINUTE = 60_000
 const MILLISECONDS_PER_DAY = 86_400_000
 
 /**
- * Session を作った時刻から無料体験が終わるまでの長さ（ミリ秒）。YEARLY_TRIAL_DAYS 日と CHECKOUT_SESSION_LIFETIME_MINUTES 分
+ * Session を作った時刻から無料体験が終わるまでの長さ（ミリ秒）
  */
 const CHECKOUT_TRIAL_LENGTH_MS = YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY + CHECKOUT_SESSION_LIFETIME_MINUTES * MILLISECONDS_PER_MINUTE
 
@@ -140,10 +140,8 @@ const findStripeRenewalAt = (startedAt: string, interval: CheckoutInterval): str
 const formatStripeRenewalDate = (quotedAt: string, interval: CheckoutInterval, timeZone: string): string => {
   const quotedMinute = Math.floor(Date.parse(quotedAt) / MILLISECONDS_PER_MINUTE) * MILLISECONDS_PER_MINUTE
   const renewalDate = formatDateInTimeZone(findStripeRenewalAt(quotedAt, interval), timeZone)
-  /**
-   * 日が変わるのは UTC の 0 時（Stripe の暦の日の変わり目）と timeZone の 0 時で、どちらも分の境なので、1 分ずつ見ると変わる時刻ちょうどで見つかる。
-   * 2 つが 61 分の中に両方入る（UTC との差が 1 時間以内のタイムゾーン）ときは、初めの変わり目だけを出す
-   */
+  // 日が変わるのは UTC の 0 時（Stripe の暦の日の変わり目）と timeZone の 0 時で、どちらも分の境なので、1 分ずつ見ると変わる時刻ちょうどで見つかる。
+  // 2 つが CHECKOUT_REGISTRATION_WINDOW_MINUTES 分の中に両方入る（UTC との差がそれより短いタイムゾーン）ときは、初めの変わり目だけを出す
   for (let minutes = 1; minutes <= CHECKOUT_REGISTRATION_WINDOW_MINUTES; minutes++) {
     const registeredAt = new Date(quotedMinute + minutes * MILLISECONDS_PER_MINUTE).toISOString()
     const laterRenewalDate = formatDateInTimeZone(findStripeRenewalAt(registeredAt, interval), timeZone)

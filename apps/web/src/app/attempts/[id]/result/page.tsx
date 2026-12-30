@@ -49,14 +49,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 挑戦の結果の頁。提出済みなら結果画面（XP の累計を含む）を表示して、端末の途中経過を消す。解答中なら解答画面へ、
- * 期限切れなら問題の頁か期限切れの知らせへ移す
+ * 挑戦の結果の画面。提出済みなら結果（XP の累計を含む）を表示して、端末の途中経過を消す。解答中なら解答画面へ、
+ * 期限切れなら問題の画面か期限切れの知らせへ移す
  */
 export default async function AttemptResultPage({ params, searchParams }: Props) {
   const [{ id }, { from }] = await Promise.all([params, searchParams])
-  /**
-   * 統計は累計を出すためだけに、プランは読み上げの Pro だけの使い方を出すかを決めるためだけに取る。取れなくても結果は出す（累計を出さない・読み上げは全文の等速だけ）
-   */
+  // 統計は累計を出すためだけに、プランは読み上げの Pro だけの使い方を出すかを決めるためだけに取る。取れなくても結果は出す（累計を出さない・読み上げは全文の等速だけ）
   const [attempt, userStats, userPlan] = await Promise.all([
     loadAttempt(id),
     getUserStats().catch(() => null),
@@ -75,6 +73,7 @@ export default async function AttemptResultPage({ params, searchParams }: Props)
           result={attempt}
           xpTotal={userStats?.xp.total ?? null}
         />
+        {/* 提出に失敗したときに回答を失わないよう、端末の途中経過は提出が済んだ後のこの画面で消す */}
         <ClearAttemptProgress attemptId={attempt.id} />
       </>
     )

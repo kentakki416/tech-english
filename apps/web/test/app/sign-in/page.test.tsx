@@ -28,9 +28,7 @@ describe("SignInPage", () => {
 
       expect(column).toBe(document.getElementById("sign-in")?.parentElement)
       expect(column).toBe(screen.getByRole("link", { name: "ログインせずに 1 問試す" }).parentElement)
-      /**
-       * jsdom はスタイルを計算しないので、並びを決めるクラスを見る
-       */
+      // jsdom はスタイルを計算しないので、並びを決めるクラスを見る
       expect(column.className).toContain("short-window:flex-col")
       expect(features.className).toContain("short-window:order-1")
     })

@@ -5,13 +5,13 @@ import { useCallback, useSyncExternalStore } from "react"
 import { buildChoicePopSamples } from "./choice-pop"
 
 /**
- * 効果音のオン / オフを覚えておく localStorage のキー（"off" のときだけ消す）。単語帳と解答画面で共通。
- * 単語帳だけにあったときの名前のまま。変えると、単語帳でオフにしている人の設定が消えるため
+ * 効果音のオン / オフを覚えておく localStorage のキー。どの画面の効果音にも使う。
+ * キーの名前を単語帳だけに効果音があったころのまま（vocabulary）にしているのは、変えると単語帳でオフにしている人の設定が消えるため
  */
 const SOUND_EFFECT_STORAGE_KEY = "tech-english:vocabulary-sound"
 
 /**
- * 紙をめくる「サッ」の長さ。めくる動き（animate-card-flip の 440ms）の前半で鳴り終わる短さにする
+ * 紙をめくる「サッ」の長さ。めくる動き（animate-card-flip）の前半で鳴り終わる短さにする
  */
 const SWISH_SECONDS = 0.18
 
@@ -73,7 +73,7 @@ type Voice = {
 type ScheduledNote = { delaySeconds: number, frequency: number }
 
 /**
- * 全問正解。ド・ミ・ソ・レ（C4・E4・G4・D5）をベルの音で 60ms ずつずらして下から重ね、1 秒ほどかけて消す
+ * 全問正解。ド・ミ・ソ・レ（C4・E4・G4・D5）をベルの音で少しずつずらして下から重ね、ほかの効果音より長く響かせて消す
  */
 const COMPLETION_CHIME_NOTES: readonly ScheduledNote[] = [
   { delaySeconds: 0, frequency: 261.63 },
@@ -84,7 +84,7 @@ const COMPLETION_CHIME_NOTES: readonly ScheduledNote[] = [
 const COMPLETION_CHIME_VOICE: Voice = { attackSeconds: 0.008, decaySeconds: 0.4, overtones: BELL_OVERTONES, peakGain: 0.042 }
 
 /**
- * 正解。ソから 5 度上のレ（G4・D5）へ上がるマレットの 2 音を 90ms ずらして重ねる。帯を読む邪魔をしないよう、0.3 秒ほどで小さくする
+ * 正解。ソから 5 度上のレ（G4・D5）へ上がるマレットの 2 音を少しずらして重ねる。帯を読む邪魔をしないよう、すぐに小さくする
  */
 const CORRECT_NOTES: readonly ScheduledNote[] = [
   { delaySeconds: 0, frequency: 392 },
@@ -105,7 +105,7 @@ const WRONG_VOICE: Voice = {
 }
 
 /**
- * 学習パスのマスが灯る。ラから 4 度上のレ（A4・D5）へ上がるベルの 2 音を 80ms ずらして重ねる
+ * 学習パスのマスが灯る。ラから 4 度上のレ（A4・D5）へ上がるベルの 2 音を少しずらして重ねる
  */
 const TILE_LIGHT_NOTES: readonly ScheduledNote[] = [
   { delaySeconds: 0, frequency: 440 },
@@ -126,7 +126,7 @@ const LANDING_VOICE: Voice = {
 }
 
 /**
- * オシレーターを止めるまでの長さ（基音の時定数の何倍か）。6 倍で山から約 52dB 下がり、止めても音が途切れて聞こえない
+ * オシレーターを止めるまでの長さ（基音の時定数の何倍か）。山から 50dB 以上下がり、止めても音が途切れて聞こえない長さにする
  */
 const NOTE_LENGTH_IN_TIME_CONSTANTS = 6
 
@@ -136,26 +136,26 @@ const NOTE_LENGTH_IN_TIME_CONSTANTS = 6
 const OUTPUT_LOWPASS_HZ = 4500
 
 /**
- * 残響。響きの時定数 0.12 秒（約 0.8 秒で 60dB 下がる小さな部屋）を、元の音より 14dB ほど小さく足す
+ * 残響。小さな部屋の響き（REVERB_DECAY_SECONDS の時定数で減り、残響の素の長さ REVERB_SECONDS の間に 60dB 下がる）を、元の音より小さく（REVERB_GAIN の倍率で）足す
  */
 const REVERB_SECONDS = 0.8
 const REVERB_DECAY_SECONDS = 0.12
 const REVERB_GAIN = 0.2
 
 /**
- * ポキンの高さを鳴らすたびに変える幅（±3%。同じ音が続いて機械的に聞こえないように）
+ * ポキンの高さを鳴らすたびに上下に変える割合（同じ音が続いて機械的に聞こえないように）
  */
 const CHOICE_POP_PITCH_JITTER = 0.03
 
 const soundSettingListeners = new Set<() => void>()
 
 /**
- * localStorage に書けなかったときの値（プライベートブラウズなど）。書けないときも、開いている間は切り替えた値で動かす
+ * localStorage に書けなかったときの値（サイトのデータを保存しない設定・容量の超過など）。書けないときも、開いている間は切り替えた値で動かす
  */
 let fallbackIsEnabled: boolean | null = null
 
 /**
- * 画面をまたいで 1 つだけ使う AudioContext（1 回分を開き直すたびに作ると、閉じない context が増えるため）
+ * 画面をまたいで 1 つだけ使う AudioContext（画面を開くたびに作ると、閉じない context が増えるため）
  */
 let sharedAudioContext: AudioContext | null = null
 
@@ -174,7 +174,7 @@ const subscribeSoundSetting = (listener: () => void) => {
 }
 
 /**
- * 効果音がオンかを返す。localStorage の値が "off" のときだけオフ。localStorage が使えない（プライベートブラウズなど）ときは、
+ * 効果音がオンかを返す。localStorage の値が "off" のときだけオフ。localStorage が使えない（サイトのデータを保存しない設定など）ときは、
  * 切り替えた値か、まだ切り替えていなければオン
  */
 const readIsSoundEnabled = (): boolean => {
@@ -193,16 +193,12 @@ const readIsSoundEnabled = (): boolean => {
 const getAudioContext = (): AudioContext | null => {
   if (sharedAudioContext) return sharedAudioContext
   if (typeof window.AudioContext !== "function") return null
-  /**
-   * 自動再生の制限があるので、最初に鳴らすとき（利用者の操作の中）に作る。まだ操作していないページで作っても自動再生の制限で鳴らず、
-   * 作るのに 100ms ほどかかって、その間は画面の動きが止まるため
-   */
+  // 自動再生の制限があるので、最初に鳴らすとき（利用者の操作の中）に作る。まだ操作していないページで作っても自動再生の制限で鳴らず、
+  // 作るのに 100ms ほどかかって、その間は画面の動きが止まるため
   if (navigator.userActivation?.hasBeenActive === false) return null
   try {
     sharedAudioContext = new AudioContext()
-    /**
-     * 残響の素を作るのに数 ms かかるので、最初に鳴らすとき（演出の途中）に作らない
-     */
+    // 残響の素を作るのに数 ms かかるので、最初に鳴らすとき（演出の途中）に作らない
     getOutputNode(sharedAudioContext)
   } catch {
     return null
@@ -223,9 +219,7 @@ const buildReverbImpulse = (context: AudioContext): AudioBuffer => {
       samples[index] = (Math.random() * 2 - 1) * Math.exp(-index / context.sampleRate / REVERB_DECAY_SECONDS)
       energy += samples[index] ** 2
     }
-    /**
-     * 残響の大きさを REVERB_GAIN だけで決めるため
-     */
+    // 残響の大きさを REVERB_GAIN だけで決めるため
     const scale = 1 / Math.sqrt(energy)
     for (let index = 0; index < length; index += 1) samples[index] *= scale
   }
@@ -244,9 +238,7 @@ const getOutputNode = (context: AudioContext): AudioNode => {
   lowpass.frequency.value = OUTPUT_LOWPASS_HZ
 
   const reverb = context.createConvolver()
-  /**
-   * ブラウザの正規化は、残響の素の長さと sampleRate で小さくする量が変わるので使わず、buildReverbImpulse でそろえる
-   */
+  // ブラウザの正規化は、残響の素の長さと sampleRate で小さくする量が変わるので使わず、buildReverbImpulse でそろえる
   reverb.normalize = false
   reverb.buffer = buildReverbImpulse(context)
 
@@ -292,7 +284,7 @@ const playNotes = (context: AudioContext, notes: readonly ScheduledNote[], voice
 
 /**
  * 紙をめくる「サッ」を 1 回鳴らす。
- * ノイズの低い成分を落とし、中音の帯域を上へ動かして柔らかく抜ける音にする。鳴らすたびに高さを ±5% 変える
+ * ノイズの低い成分を落とし、中音の帯域を上へ動かして柔らかく抜ける音にする。鳴らすたびに高さを少し変える
  */
 const playSwish = (context: AudioContext) => {
   const now = context.currentTime
@@ -382,9 +374,7 @@ export function useSoundEffects() {
       if (context.state === "suspended") context.resume().catch(() => undefined)
       playSound(context)
     } catch {
-      /**
-       * 効果音は飾りなので、鳴らせなくても何もしない
-       */
+      // 効果音は飾りなので、鳴らせなくても何もしない
     }
   }, [isEnabled])
 

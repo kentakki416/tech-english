@@ -29,7 +29,7 @@ const startCheckoutFormSchema = z.object({
 /**
  * 同意と月額か年額を確かめ、api で申し込み（Stripe Checkout）を始める。api が作った Session の体験の有無と体験の終わり（分まで）が、
  * 画面に出した内容（quoted_trial_ends_at。体験なしは空）と同じなら Checkout の URL へ移る。違えば移らずに Session の内容と URL を返す。
- * 同意が無いときは agreement_required、api が失敗したときはその理由を返す
+ * 同意が無い・送った値が読めないときは agreement_required、api が失敗したときはその理由を返す
  */
 export const startCheckoutAction = async (_prevState: StartCheckoutState, formData: FormData): Promise<StartCheckoutState> => {
   const interval = parseCheckoutInterval(formData.get("interval")?.toString())
@@ -51,8 +51,6 @@ export const startCheckoutAction = async (_prevState: StartCheckoutState, formDa
   if (!isSameCheckoutQuote({ hasTrial: quotedTrialEndsAt !== null, trialEndsAt: quotedTrialEndsAt }, createdCheckout)) {
     return { hasTrial: createdCheckout.has_trial, status: "quote_changed", trialEndsAt: createdCheckout.trial_ends_at, url: createdCheckout.url }
   }
-  /**
-   * redirect は例外で移るので try の外に置く
-   */
+  // redirect は例外で移るので try の外に置く
   redirect(createdCheckout.url)
 }

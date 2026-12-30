@@ -1,8 +1,7 @@
 import type { MockGlossaryEntry } from "@/libs/mock-data"
 
 /**
- * 本実装では api が分割して返す。
- * モックでは同じ形をクライアントで作る。
+ * 本文を区切った 1 つ（単語・空白・記号・インラインコード）。本実装では api が分割して返し、モックでは同じ形をクライアントで作る
  */
 export type Segment = {
   glossaryId?: number
@@ -26,7 +25,7 @@ const tokenizeWords = (text: string): Segment[] => {
 }
 
 /**
- * 用語集の語句（熟語を含む）を 1 つのセグメントにまとめ、残りを単語に分ける
+ * 用語集の語句（熟語を含む）を、語句ごとに最初に出てくる 1 か所だけ 1 つのセグメントにまとめ、残りを単語に分ける。重なる語句は先に出てくる方を取る
  */
 const segmentProse = (text: string, entries: MockGlossaryEntry[]): Segment[] => {
   const matches = entries

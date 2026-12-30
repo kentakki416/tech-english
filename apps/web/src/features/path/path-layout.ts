@@ -103,10 +103,10 @@ export const calculateTrackHeight = (tileCount: number): number =>
   TRACK_PADDING_TOP + Math.max(0, tileCount - 1) * TILE_SPACING + TRACK_PADDING_BOTTOM
 
 /**
- * マスの横の位置（CSS の left）を、コンテナの幅の単位（cqw）の式で作る。ずれ（offset）は calculateSwing と同じ倍率で縮む。
- * JS で幅を測ってから並べると、サーバーで描いた HTML の位置と違い、読み込みの後にずれる
+ * マスの横の位置（CSS の left）を、コンテナの幅の単位（cqw）の式で作る。ずれ（offset）は calculateSwing と同じ倍率で縮む
  */
 export const buildTileLeft = (offset: number): string =>
+  // JS で幅を測ってから並べると、サーバーで描いた HTML の位置と違い、読み込みの後にずれる
   `calc(50% + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 
 /**
@@ -115,13 +115,14 @@ export const buildTileLeft = (offset: number): string =>
 export const buildLumiStandLeft = (offset: number, standX: number): string => `calc(${buildTileLeft(offset)} + ${standX}px)`
 
 /**
- * マスの横の位置を、buildTileLeft の 50% を 50cqw にした CSS の式で作る。疑似要素の中では % がその要素の幅になるので、カードの三角の中でも同じ値になる
+ * マスの横の位置を、buildTileLeft の 50% を 50cqw にした CSS の式で作る
  */
 export const buildTileX = (offset: number): string =>
+  // 疑似要素の中では % がその要素の幅になるので、50cqw にしてカードの三角の中でも同じ値にする
   `calc(50cqw + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 
 /**
- * ユニットのマスの位置（横の中心 x と縦の位置 y）を、測ったボードの幅から CSS と同じ式で求める（SVG の道の座標は cqw で書けないため）
+ * ユニットのマスの位置（横の中心 x と縦の位置 y）を、測ったボードの幅から CSS と同じ式で求める
  */
 export const calculateTilePoints = ({
   boardWidth,
@@ -132,6 +133,7 @@ export const calculateTilePoints = ({
   tileCount: number
   unitIndex: number
 }): TilePoint[] =>
+  // SVG の道の座標は cqw で書けないので、CSS の式を測った幅で計算する
   Array.from({ length: tileCount }, (_, tileIndex) => ({
     x: Math.round(boardWidth / 2 + resolveTileOffset(tileIndex, unitIndex) * calculateSwing(boardWidth)),
     y: calculateTileTop(tileIndex),
@@ -147,10 +149,10 @@ export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
 }
 
 /**
- * 次の 1 マスのカードがあるトラックの下に足す空き（CSS の式）を作る。カードのはみ出し（CSS 変数）から、カードより後ろのマスの分を引き、0 未満にはしない。
- * はみ出しは置き場所（マスの下か横か）と下の段の有無で変わり、どちらも CSS で決まるので、トラックの CSS 変数で受ける
+ * 次の 1 マスのカードがあるトラックの下に足す空き（CSS の式）を作る。カードのはみ出し（CSS 変数）から、カードより後ろのマスの分を引き、0 未満にはしない
  */
 export const buildNextCardTrackMargin = (tilesAfterCard: number): string =>
+  // はみ出しは置き場所（マスの下か横か）と下の段の有無で変わり、どちらも CSS で決まるので、トラックの CSS 変数で受ける
   `max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - ${tilesAfterCard * TILE_SPACING}px))`
 
 /**
@@ -224,9 +226,9 @@ export const isCardCoveredByNotice = ({
 const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolean => a.left < b.right && a.right > b.left
 
 /**
- * ボードで、現在地のマスとカードを見せるスクロールの位置を返す。現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置にし、
- * 全部は入らないときは、カードの主要ボタン（actionBottom）> ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの 40% の順に優先する。
- * マスとカードがもう画面に入っていても 40% まで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。長いページから戻ってルミが上に隠れているときだけは戻す。
+ * ボードで、現在地のマスとカードを見せるスクロールの位置を返す。現在地のマスを画面の上から SCROLL_ANCHOR_RATIO の高さに、カードの下端を画面（下のタブの上）に入れる位置にし、
+ * 全部は入らないときは、カードの主要ボタン（actionBottom）> ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの高さの順に優先する。
+ * マスとカードがもう画面に入っていてもマスをその高さまで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。長いページから戻ってルミが上に隠れているときだけは戻す。
  * 送った位置でユニットの帯（unitHeader）が上で途中から切れるなら、帯を丸ごと隠して縮めた帯（stickyBand）を出す位置まで送る。
  * 隠すとルミの頭が隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
  * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする
@@ -261,10 +263,8 @@ export const calculateScrollTarget = ({
    */
   const calculateTargetShowing = (bottom: number): number => scrollY + bottom - (viewportHeight - bottomInset)
   const tileTarget = scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO
-  /**
-   * ルミの頭は、ジャンプの演出があるとき（lumiTop を渡したとき）だけ見る。演出ではカードが跳び終える先のマスにあり、
-   * 跳ぶ前のルミとカードの両方が 375px の画面に入らないことがあるため
-   */
+  // ルミの頭は、ジャンプの演出があるとき（lumiTop を渡したとき）だけ見る。演出ではカードが跳び終える先のマスにあり、
+  // 跳ぶ前のルミとカードの両方が 375px の画面に入らないことがあるため
   const lumiLimit = lumiTop === undefined ? Number.POSITIVE_INFINITY : scrollY + lumiTop - topInset
   const cardTarget = calculateTargetShowing(cardBottom)
   const actionTarget = calculateTargetShowing(actionBottom)
@@ -296,9 +296,7 @@ const snapToUnitHeader = ({
   target: number
   unitHeader: VerticalSpan
 }): number => {
-  /**
-   * 帯の位置は小数なので、隠す側は切り上げ、見せる側は切り捨てて、丸めた後も帯の端が境目を越えないようにする
-   */
+  // 帯の位置は小数なので、隠す側は切り上げ、見せる側は切り捨てて、丸めた後も帯の端が境目を越えないようにする
   const hiddenTarget = Math.ceil(scrollY + unitHeader.bottom - stickyBand.bottom)
   const shownTarget = Math.floor(scrollY + unitHeader.top - stickyBand.top)
   const isUnitHeaderCut = target > shownTarget && target < hiddenTarget
@@ -348,9 +346,7 @@ export const calculateStepRevealTarget = ({
   if (isSpanInside(tile, visible) && (cage === null || isSpanInside(cage, visible)) && isJumpInside) return null
   const stepTop = cage === null ? tile.top : Math.min(cage.top - (isCageOpening ? CAGE_OPEN_OVERFLOW : 0), tile.top)
   const stepBottom = cage === null ? tile.bottom : Math.max(cage.bottom, tile.bottom)
-  /**
-   * それぞれの範囲の下端を見せるのに要る最小の送り（min）と、上端を見せたままにできる最大の送り（max）
-   */
+  // それぞれの範囲の下端を見せるのに要る最小の送り（min）と、上端を見せたままにできる最大の送り（max）
   const stepShiftRange = { max: stepTop - visible.top, min: stepBottom - visible.bottom }
   const headShiftRange = { max: Math.min(stepShiftRange.max, apex === undefined ? Number.POSITIVE_INFINITY : apex.top - apex.allowedTop), min: stepShiftRange.min }
   const jumpShiftRange = jump === undefined

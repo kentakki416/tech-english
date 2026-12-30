@@ -18,9 +18,7 @@ export const findStartAttemptLimitDetail = (body: unknown): StartAttemptLimitErr
 export const buildDailyLimitReaction = (limit: number): LumiReactionContent => ({
   alt: "うなずいて手を握り、励ますルミ",
   heading: `今日の新しい問題は ${limit} 問まで`,
-  /**
-   * 行き止まりにしないよう、明日また解けることと、上限の無い復習を伝える
-   */
+  // 行き止まりにしないよう、明日また解けることと、上限の無い復習を伝える
   message: `明日また ${limit} 問解けます。それまでは、解いた問題と単語帳で復習しましょう`,
   motion: "encourage",
 })

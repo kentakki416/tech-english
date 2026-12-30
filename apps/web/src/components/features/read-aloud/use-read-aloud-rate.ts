@@ -13,7 +13,7 @@ const DEFAULT_RATE: ReadAloudRate = 1
 const rateListeners = new Set<() => void>()
 
 /**
- * このタブで選んだ速度。localStorage が使えない（プライベートブラウズ・容量超過）ときも、開いている間は選んだ速度を保つ
+ * このタブで選んだ速度。localStorage が使えない（サイトのデータを保存しない設定・容量の超過）ときも、開いている間は選んだ速度を保つ
  */
 let selectedRate: ReadAloudRate | null = null
 

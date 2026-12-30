@@ -9,9 +9,7 @@ const hasFirstOfMonth = (week: ({ date: string } | null)[]): boolean => week.som
  */
 export const buildMonthHeadings = (weeks: ({ date: string } | null)[][]): (string | null)[] => weeks.map((week, index) => {
   const firstOfMonth = week.find(day => day?.date.endsWith("-01"))
-  /**
-   * 先頭の列は、続く 3 列に 1 日の列があると、見出しの押せる範囲（幅 44px）が次の見出しの範囲と重なるので付けない
-   */
+  // 先頭の列は、続く 3 列に 1 日の列があると、見出しの押せる範囲（TAP_TARGET_CLASS で広げた幅）が次の見出しの範囲と重なるので付けない
   const headingDay = firstOfMonth ?? (index === 0 && !weeks.slice(1, 4).some(hasFirstOfMonth) ? week.find(day => day !== null) : undefined)
   return headingDay ? headingDay.date.slice(0, 7) : null
 })

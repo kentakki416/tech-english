@@ -45,9 +45,7 @@ const calculateEnvelope = (elapsed: number, peakGain: number, endSeconds: number
  * pitchRatio をすべての高さに掛ける
  */
 export const buildChoicePopSamples = (sampleRate: number, pitchRatio: number): Float32Array<ArrayBuffer> => {
-  /**
-   * Web Audio のノードで組まずにサンプルを計算するのは、mobile の WAV を Node のスクリプト（scripts/write-choice-pop-wav.ts）で同じ関数から書き出すため
-   */
+  // Web Audio のノードで組まずにサンプルを計算するのは、mobile の WAV を Node のスクリプト（scripts/write-choice-pop-wav.ts）で同じ関数から書き出すため
   const samples = new Float32Array(Math.ceil(sampleRate * CHOICE_POP_SECONDS))
   let popPhase = 0
   let ringPhase = 0

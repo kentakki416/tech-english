@@ -1,7 +1,8 @@
 /**
- * env は読み込んだときに 1 回だけ検証して固まるので、env を替えるたびにモジュールを読み直す
+ * NODE_ENV と SHOW_DESIGN_MENU を vars に差し替えてモジュールを読み直し、isDesignGalleryEnabled の結果を返す
  */
 const loadIsDesignGalleryEnabled = async (vars: { NODE_ENV: string, SHOW_DESIGN_MENU?: string }): Promise<boolean> => {
+  // env は読み込んだときに 1 回だけ検証して固まるので、env を替えるたびにモジュールを読み直す
   vi.resetModules()
   vi.stubEnv("NODE_ENV", vars.NODE_ENV)
   vi.stubEnv("SHOW_DESIGN_MENU", vars.SHOW_DESIGN_MENU)

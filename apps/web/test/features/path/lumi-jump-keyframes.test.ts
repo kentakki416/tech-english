@@ -122,9 +122,7 @@ describe("buildLumiJumpKeyframes", () => {
 })
 
 describe("calculateLumiJumpRise", () => {
-  /**
-   * 足（伸び縮みの支点）から絵の上端まで。84px の絵の上から 86.67%
-   */
+  // 足（伸び縮みの支点）から絵の上端まで。PATH_LUMI_SIZE の絵の上から 86.67%
   const HEAD_HEIGHT = 72.8
 
   describe("正常系", () => {
