@@ -166,9 +166,7 @@ const findCachedPage = async (
   key: UrlImportPageCacheKey,
   repo: { urlImportPageCacheRepository: UrlImportPageCacheRepository },
 ): Promise<FetchedPage | null> => {
-  /**
-   * キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
-   */
+  // キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
   try {
     const result = await waitWithPageCacheTimeout(repo.urlImportPageCacheRepository.find(key))
     if (result.kind === "done") return result.value
@@ -201,9 +199,7 @@ const cachePage = async (
  */
 const buildPageCacheUrl = (url: string): string => {
   const parsed = new URL(url)
-  /**
-   * 取得のときの正規化と同じくクエリとフラグメントを除き、#... だけが違う同じページで取り直さない
-   */
+  // 取得のときの正規化と同じくクエリとフラグメントを除き、#... だけが違う同じページで取り直さない
   return `${parsed.origin}${parsed.pathname}`
 }
 
@@ -218,19 +214,15 @@ const fetchImportPage = async (
 ): Promise<Result<{ page: FetchedPage; source: WebsiteSource }>> => {
   const source = await findImportSource(url, { sourceRepository: repo.sourceRepository })
   if (!source.ok) return source
-  /**
-   * 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
-   * （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
-   */
+  // 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
+  // （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
   const cacheKey: UrlImportPageCacheKey = { sourceId: source.value.id, sourceUpdatedAt: source.value.updatedAt, url: buildPageCacheUrl(url) }
   const cachedPage = await findCachedPage(cacheKey, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   if (cachedPage !== null) return ok({ page: cachedPage, source: source.value })
 
   const fetched = await deps.pageFetcher.fetchAndExtractPage({ now: deps.now, source: source.value, url })
   if (fetched.kind === "failed") {
-    /**
-     * 失敗の多くは外部のサイトの状態で決まり、sendError のログには details が出ないので、調べるための値をここで残す
-     */
+    // 失敗の多くは外部のサイトの状態で決まり、sendError のログには details が出ないので、調べるための値をここで残す
     logger.info("url could not be imported", { code: fetched.code, detail: fetched.detail, sourceId: source.value.id, url })
     return err(buildUrlImportError(fetched.code, fetched.detail))
   }

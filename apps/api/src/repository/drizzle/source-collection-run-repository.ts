@@ -20,9 +20,7 @@ export class DrizzleSourceCollectionRunRepository implements SourceCollectionRun
       const [row] = await this._db.insert(sourceCollectionRuns).values({ sourceId, status: "queued" }).returning()
       return { kind: "created", run: this._convertRowToDomain(row) }
     } catch (error) {
-      /**
-       * このテーブルの unique は主キーと、収集中の記録の部分 unique index だけなので、違反はそのソースが収集中であることを表す
-       */
+      // このテーブルの unique は主キーと、収集中の記録の部分 unique index だけなので、違反はそのソースが収集中であることを表す
       if (isUniqueViolation(error)) return { kind: "active_exists" }
       throw error
     }

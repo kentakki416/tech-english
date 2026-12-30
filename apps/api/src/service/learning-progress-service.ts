@@ -61,9 +61,7 @@ export type LearningProgress = {
  */
 const findUser = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
-  /**
-   * 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
-   */
+  // 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
@@ -103,15 +101,11 @@ export const getLearningProgress = async (
   ])
   const pathProgress = resolveLearningPathProgress({
     completions: pathCompletions,
-    /**
-     * ユニットのキーは文法の章のキー
-     */
+    // ユニットのキーは文法の章のキー
     lockedUnitKeys: listLockedGrammarChapterKeys(catalog, plan),
     units: buildLearningPathUnits(catalog),
   })
-  /**
-   * ユニットを終えた日は、最後のマスが埋まった時刻の users.timezone での日付（stats の今週の XP と同じ）
-   */
+  // ユニットを終えた日は、最後のマスが埋まった時刻の users.timezone での日付（stats の今週の XP と同じ）
   const unitCompletionDates = listCompletedUnits({ progress: pathProgress })
     .flatMap((unit) => (unit.completedAt === null ? [] : [formatDateInTimeZone(unit.completedAt, user.timezone)]))
 

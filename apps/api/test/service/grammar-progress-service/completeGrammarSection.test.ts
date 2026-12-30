@@ -135,9 +135,7 @@ describe("completeGrammarSection", () => {
     it("ロックの後に読んだ直前の活動が now と同じ時刻なら、その 1ms 後を活動・節の完了・マスの時刻にし、学習日もその時刻で決める（境界値）", async () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
-      /**
-       * Asia/Tokyo の 2026-10-10 23:59:59.999。1ms 後は 2026-10-11 0:00
-       */
+      // Asia/Tokyo の 2026-10-10 23:59:59.999。1ms 後は 2026-10-11 0:00
       const now = new Date("2026-10-10T14:59:59.999Z")
       const occurredAt = new Date("2026-10-10T15:00:00.000Z")
       repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(now)
@@ -204,9 +202,7 @@ describe("completeGrammarSection", () => {
   })
 })
 
-/**
- * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
- */
+// TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
 describe("completeGrammarSection（連続日数の救済）", () => {
   /**
    * 節の答えがそろい、学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る

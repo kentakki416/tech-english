@@ -77,9 +77,7 @@ export type VocabularySummary = VocabularyCounts & Pick<TodayVocabularyLimitStat
  */
 const findUser = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
-  /**
-   * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
-   */
+  // 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
@@ -181,9 +179,7 @@ const attachPronunciations = async (
   if (audioPublicUrlBase === null || cards.length === 0) {
     return cards.map((card) => ({ ...card, pronunciation: { sentence: null, wordUrl: null } }))
   }
-  /**
-   * 見出し語の音声と元の問題の音声は、カードの数だけ引かずにまとめて 1 回ずつ引く
-   */
+  // 見出し語の音声と元の問題の音声は、カードの数だけ引かずにまとめて 1 回ずつ引く
   const [wordAudioKeys, passageAudios] = await Promise.all([
     repo.wordAudioRepository.findReadyKeysByLemmas(cards.map((card) => card.lemma)),
     repo.passageAudioRepository.findByPassageIds([...new Set(cards.flatMap((card) => (card.passage ? [card.passage.id] : [])))]),
@@ -229,15 +225,11 @@ export const getVocabularySession = async (
       { now: deps.now, promoProUntil: deps.promoProUntil },
     ),
   ])
-  /**
-   * 答えると上限で 403 になるカードを 1 回分に入れない
-   */
+  // 答えると上限で 403 になるカードを 1 回分に入れない
   const dueCards = fetchedDueCards.slice(0, summary.todayReviewCount)
   const newCardSlotCount = Math.min(VOCABULARY_SESSION_SIZE - dueCards.length, summary.todayNewCount)
   const newEncounters = newCardSlotCount > 0 ? await repo.vocabularyRepository.findNewEncounters(userId, newCardSlotCount) : []
-  /**
-   * summarize は 1 回分を選ぶのと同じ候補（意味が用意できる見出し語）を数えるので、選んだ数を引けば今日の残りになる
-   */
+  // summarize は 1 回分を選ぶのと同じ候補（意味が用意できる見出し語）を数えるので、選んだ数を引けば今日の残りになる
   const remainingCount = Math.max(0, summary.todayReviewCount + summary.todayNewCount - dueCards.length - newEncounters.length)
 
   const cards = [
@@ -319,14 +311,10 @@ export const reviewVocabularyCard = async (
     { now: deps.now, promoProUntil: deps.promoProUntil },
   )
 
-  /**
-   * 上限に当たったときも送るイベント（plan_limit_reached）があるので、結果とは別に返し、コミットの後に送る
-   */
+  // 上限に当たったときも送るイベント（plan_limit_reached）があるので、結果とは別に返し、コミットの後に送る
   const reviewOutcome = await repo.transactionRunner.run(async (tx): Promise<{ events: PendingActivityEvents; result: Result<VocabularyReviewResult> }> => {
-    /**
-     * 同じユーザーの答えを直列にする。通信のやり直しで同じ答えが同時に届いても、後の方は先の方の行を見て何もしない。
-     * 上限の数もこの中で数えるので、同時の答えで上限を超えない。ここでユーザーの有無も確かめ直す（その間に削除されたら 401。外部キー違反の 500 にしない）
-     */
+    // 同じユーザーの答えを直列にする。通信のやり直しで同じ答えが同時に届いても、後の方は先の方の行を見て何もしない。
+    // 上限の数もこの中で数えるので、同時の答えで上限を超えない。ここでユーザーの有無も確かめ直す（その間に削除されたら 401。外部キー違反の 500 にしない）
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return { events: [], result: err(unauthorizedError("User not found")) }
 
@@ -337,10 +325,8 @@ export const reviewVocabularyCard = async (
     if (!card && !(await repo.vocabularyRepository.hasEncounter(userId, lemma, tx))) {
       return { events: [], result: err(notFoundError("Word not found in the vocabulary")) }
     }
-    /**
-     * 今日の分ではないカードへの答えは保存しない。戻るボタンで古い 1 回分を開き直して答えた・別の端末で先に答えた、
-     * のような重なった答えで段階を 2 つ進めないため
-     */
+    // 今日の分ではないカードへの答えは保存しない。戻るボタンで古い 1 回分を開き直して答えた・別の端末で先に答えた、
+    // のような重なった答えで段階を 2 つ進めないため
     if (card && !isVocabularyCardDue(card, today)) return { events: [], result: ok(convertCardToReviewResult(card)) }
 
     const usage = await repo.vocabularyRepository.countCardsAndTodayReviews(userId, today, tx)

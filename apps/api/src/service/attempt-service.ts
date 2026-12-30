@@ -190,9 +190,7 @@ export type AttemptAudioView =
  * 挑戦の画面に出す問題の項目（タイトル・語数・難易度・公開中か）を作る。問題に難易度が無ければ throw する
  */
 const buildPassageView = ({ isPublished, passage }: AttemptContent): AttemptPassageView => {
-  /**
-   * 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
-   */
+  // 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
   if (passage.difficulty === null) throw new Error(`Passage with an attempt has no difficulty: id=${passage.id}`)
   return { id: passage.id, difficulty: passage.difficulty, isPublished, title: passage.title, wordCount: passage.wordCount }
 }
@@ -256,15 +254,11 @@ export type SolvingContentView = Pick<InProgressAttemptView, "attribution" | "bl
  * 対象の語句はどの出現も普通の単語になる（押すと辞書を引く）
  */
 export const segmentSolvingPassage = (content: AttemptContent): { glossary: GlossaryEntry[]; segmentsByBlock: SegmentWithRange[][] } => {
-  /**
-   * 対象の語句を持つのは vocabulary の設問だけ
-   */
+  // 対象の語句を持つのは vocabulary の設問だけ
   const hiddenGlossaryEntryIds = new Set(
     content.questions.flatMap((question) => (question.targetGlossaryEntryId === null ? [] : [question.targetGlossaryEntryId])),
   )
-  /**
-   * 対象の項目と表記が同じ別の項目も外す（残すと、その項目のほかの出現として対象語句の位置にも意味が出るため）
-   */
+  // 対象の項目と表記が同じ別の項目も外す（残すと、その項目のほかの出現として対象語句の位置にも意味が出るため）
   const hiddenSurfaces = new Set(content.glossary.filter((entry) => hiddenGlossaryEntryIds.has(entry.id)).map((entry) => entry.surface))
   const glossary = content.glossary.filter((entry) => !hiddenSurfaces.has(entry.surface))
   return { glossary, segmentsByBlock: segmentPassage(content.passage.blocks, glossary) }
@@ -343,9 +337,7 @@ const buildSubmittedView = (
   lookups: WordLookupWithMeaning[],
 ): SubmittedAttemptView => {
   const { correctCount, elapsedSeconds, isOvertime, questionCount, studyDate, submittedAt } = attempt
-  /**
-   * submitted の行は採点結果と時間を必ず持つ（reading_attempts_submitted_columns_check）
-   */
+  // submitted の行は採点結果と時間を必ず持つ（reading_attempts_submitted_columns_check）
   if (
     correctCount === null ||
     elapsedSeconds === null ||
@@ -373,9 +365,7 @@ const buildSubmittedView = (
     questionCount,
     questions: content.questions.map((question) => {
       const answer = answerByQuestionId.get(question.id)
-      /**
-       * 一度挑戦された問題は設問の数が変わらないので、どの設問にも回答がある
-       */
+      // 一度挑戦された問題は設問の数が変わらないので、どの設問にも回答がある
       if (!answer) throw new Error(`Answer of submitted attempt not found: attemptId=${attempt.id}, questionId=${question.id}`)
       return {
         ...buildQuestionView(question),
@@ -437,9 +427,7 @@ export const listInProgressAttempts = async (
   input: { now: Date; userId: number },
   repo: { readingAttemptRepository: ReadingAttemptRepository },
 ): Promise<Result<InProgressAttemptListView>> => {
-  /**
-   * 期限内かは started_at で判定するので、期限の過ぎた行を expired に書き換えなくても結果は変わらない。読むだけにする
-   */
+  // 期限内かは started_at で判定するので、期限の過ぎた行を expired に書き換えなくても結果は変わらない。読むだけにする
   const attempts = await repo.readingAttemptRepository.findAliveInProgressByUser(input.userId, calculateAliveSince(input.now))
   return ok({
     attempts: attempts.map((attempt) => ({
@@ -469,13 +457,9 @@ export const startAttempt = async (
   },
   deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<{ isCreated: boolean; view: InProgressAttemptView }>> => {
-  /**
-   * 1 日の上限を数える今日もユーザーのタイムゾーンで決めるので、学習の記録の日付と同じく primary から読む
-   */
+  // 1 日の上限を数える今日もユーザーのタイムゾーンで決めるので、学習の記録の日付と同じく primary から読む
   const user = await findUserForStudyDate(input.userId, { userRepository: repo.userRepository })
-  /**
-   * 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
-   */
+  // 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))
@@ -490,9 +474,7 @@ export const startAttempt = async (
     return err(notFoundError("Passage not found"))
   }
 
-  /**
-   * 作るかどうかの前提の確認なので primary から読む（作った直後の挑戦中を read replica の遅れで見失って 2 つ目を作ろうとしないため）
-   */
+  // 作るかどうかの前提の確認なので primary から読む（作った直後の挑戦中を read replica の遅れで見失って 2 つ目を作ろうとしないため）
   const existing = await repo.readingAttemptRepository.findAliveInProgress(input.userId, input.passageId, aliveSince, PRIMARY_READ)
   if (existing) return ok({ isCreated: false, view: buildInProgressView(existing, content, input.now) })
 
@@ -501,14 +483,10 @@ export const startAttempt = async (
     logger.debug("AttemptService: Passage is not published", { passageId: input.passageId, status: passage.status })
     return err(notFoundError("Passage not found"))
   }
-  /**
-   * 公開中の問題は制限時間を必ず持つ（公開の条件）
-   */
+  // 公開中の問題は制限時間を必ず持つ（公開の条件）
   if (passage.timeLimitSeconds === null) throw new Error(`Published passage has no time limit: id=${passage.id}`)
 
-  /**
-   * 挑戦は、作るかどうかの前提の確認なので primary から読む（直前に始めた問題を read replica の遅れで数え漏らさないため）
-   */
+  // 挑戦は、作るかどうかの前提の確認なので primary から読む（直前に始めた問題を read replica の遅れで数え漏らさないため）
   const usage = await findDailyNewPassageUsage(
     { now: input.now, passageId: input.passageId, user },
     { readingAttemptRepository: repo.readingAttemptRepository, userSubscriptionRepository: repo.userSubscriptionRepository },
@@ -541,10 +519,8 @@ export const startAttempt = async (
     timeLimitSeconds: passage.timeLimitSeconds,
     userId: input.userId,
   })
-  /**
-   * 同時に開始されて部分 unique index に当たったときは、先に作られた方を返す。
-   * 作られたばかりの行は read replica にまだ届いていないことがあるので primary から読む
-   */
+  // 同時に開始されて部分 unique index に当たったときは、先に作られた方を返す。
+  // 作られたばかりの行は read replica にまだ届いていないことがあるので primary から読む
   const attempt = createdAttempt ?? await repo.readingAttemptRepository.findAliveInProgress(
     input.userId,
     input.passageId,
@@ -566,30 +542,22 @@ export const getAttempt = async (
 ): Promise<Result<AttemptView>> => {
   await repo.readingAttemptRepository.expireStale(input.userId, calculateAliveSince(input.now))
 
-  /**
-   * 先に expireStale で書き込むので書き込み API と同じく primary から読む（開始・提出の直後の挑戦を read replica の遅れで見失わないため）
-   */
+  // 先に expireStale で書き込むので書き込み API と同じく primary から読む（開始・提出の直後の挑戦を read replica の遅れで見失わないため）
   const attempt = await repo.readingAttemptRepository.findByIdForUser(input.attemptId, input.userId, PRIMARY_READ)
   if (!attempt) {
     logger.debug("AttemptService: Attempt not found", { attemptId: input.attemptId, userId: input.userId })
     return err(notFoundError("Attempt not found"))
   }
 
-  /**
-   * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
-   */
+  // reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
   const content = await repo.passageRepository.findAttemptContentById(attempt.passageId)
   if (!content) throw new Error(`Passage of attempt not found: attemptId=${attempt.id}, passageId=${attempt.passageId}`)
 
   if (attempt.status === "submitted") {
-    /**
-     * 挑戦を primary から読んだので、回答・調べた単語も primary から読む（提出の直後は read replica にまだ届いていないことがある）
-     */
+    // 挑戦を primary から読んだので、回答・調べた単語も primary から読む（提出の直後は read replica にまだ届いていないことがある）
     return ok(await loadSubmittedView({ attempt, content }, { readingAttemptRepository: repo.readingAttemptRepository }, PRIMARY_READ))
   }
-  /**
-   * expireStale と同じ now で判定するので in_progress のまま読めるのは期限内のはずだが、念のため開始時刻でも期限を判定する
-   */
+  // expireStale と同じ now で判定するので in_progress のまま読めるのは期限内のはずだが、念のため開始時刻でも期限を判定する
   if (attempt.status === "expired" || isAttemptExpired(attempt.startedAt, input.now)) {
     return ok(buildExpiredView(attempt, content))
   }
@@ -669,33 +637,25 @@ export const submitAttempt = async (
   },
   deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<SubmittedAttemptView>> => {
-  /**
-   * 削除済みユーザーの access token が残っている場合
-   */
+  // 削除済みユーザーの access token が残っている場合
   const user = await findUserForStudyDate(input.userId, { userRepository: repo.userRepository })
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))
   }
 
-  /**
-   * 書き込み API なので挑戦は primary から読む（作った直後・提出した直後の挑戦を read replica の遅れで見失わないため）
-   */
+  // 書き込み API なので挑戦は primary から読む（作った直後・提出した直後の挑戦を read replica の遅れで見失わないため）
   const attempt = await repo.readingAttemptRepository.findByIdForUser(input.attemptId, input.userId, PRIMARY_READ)
   if (!attempt) {
     logger.debug("AttemptService: Attempt not found", { attemptId: input.attemptId, userId: input.userId })
     return err(notFoundError("Attempt not found"))
   }
 
-  /**
-   * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
-   */
+  // reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
   const content = await repo.passageRepository.findAttemptContentById(attempt.passageId)
   if (!content) throw new Error(`Passage of attempt not found: attemptId=${attempt.id}, passageId=${attempt.passageId}`)
 
-  /**
-   * すでに提出済みなら入力を無視して保存済みの結果を返す（通信の再送で二重に記録しない）
-   */
+  // すでに提出済みなら入力を無視して保存済みの結果を返す（通信の再送で二重に記録しない）
   if (attempt.status === "submitted") {
     logger.debug("AttemptService: Attempt is already submitted", { attemptId: attempt.id })
     return ok(await loadSubmittedView({ attempt, content }, { readingAttemptRepository: repo.readingAttemptRepository }, PRIMARY_READ))
@@ -718,18 +678,14 @@ export const submitAttempt = async (
 
   const gradingResult = gradeAnswers(content.questions, input.answers)
   const elapsedSeconds = clampElapsedSeconds(input.activeSeconds, attempt.startedAt, input.now)
-  /**
-   * 和訳と読み上げはどちらも code 以外のブロックにだけあるので、その数で上限をかける（超えても 400 にせず、提出を失敗させない）
-   */
+  // 和訳と読み上げはどちらも code 以外のブロックにだけあるので、その数で上限をかける（超えても 400 にせず、提出を失敗させない）
   const nonCodeBlockCount = content.passage.blocks.filter((block) => block.type !== "code").length
   const wordLookups = resolveWordLookups(input.wordLookups, content.glossary, attempt.id)
 
   const studyDate = formatDateInTimeZone(input.now, user.timezone)
   const submitResult = await repo.transactionRunner.run(async (tx) => {
-    /**
-     * 挑戦の行より先に users の行を取る。アカウントの削除は users の行を取ってから cascade で挑戦の行を待つので、逆の順に取るとデッドロックになる。
-     * 取れなければ（削除された）何も書かず、下で読み直して 404 にする
-     */
+    // 挑戦の行より先に users の行を取る。アカウントの削除は users の行を取ってから cascade で挑戦の行を待つので、逆の順に取るとデッドロックになる。
+    // 取れなければ（削除された）何も書かず、下で読み直して 404 にする
     const isLocked = await repo.userRepository.lockUser(input.userId, tx)
     if (!isLocked) return null
     const marked = await repo.readingAttemptRepository.markSubmitted(
@@ -737,9 +693,7 @@ export const submitAttempt = async (
         attemptId: attempt.id,
         correctCount: gradingResult.correctCount,
         elapsedSeconds,
-        /**
-         * 開始時点の制限時間で判定する
-         */
+        // 開始時点の制限時間で判定する
         isOvertime: isOvertime(elapsedSeconds, attempt.timeLimitSeconds),
         listenedBlockCount: Math.min(input.listenedBlockCount, nonCodeBlockCount),
         questionCount: content.questions.length,
@@ -751,9 +705,7 @@ export const submitAttempt = async (
       },
       tx,
     )
-    /**
-     * 同時に提出された（または期限切れにされた）ので何も挿入しない
-     */
+    // 同時に提出された（または期限切れにされた）ので何も挿入しない
     if (!marked) return null
     await repo.readingAttemptRepository.insertAnswers(
       gradingResult.answers.map((answer) => ({
@@ -811,9 +763,7 @@ export const submitAttempt = async (
         PRIMARY_READ,
       ))
     }
-    /**
-     * 提出の間に期限切れにされた（アカウントごと削除されたなら 404）
-     */
+    // 提出の間に期限切れにされた（アカウントごと削除されたなら 404）
     logger.debug("AttemptService: Attempt could not be submitted", { attemptId: attempt.id, status: latestAttempt?.status })
     return latestAttempt ? err(conflictError("Attempt has expired")) : err(notFoundError("Attempt not found"))
   }
@@ -847,9 +797,7 @@ export const getAttemptAudio = async (
     return err(notFoundError("Attempt not found"))
   }
 
-  /**
-   * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある。それでも無ければ、取得 API なので 404 にする
-   */
+  // reading_attempts の外部キーが restrict なので、挑戦があれば問題もある。それでも無ければ、取得 API なので 404 にする
   const passageAudio = await repo.passageAudioRepository.findByPassageId(attempt.passageId)
   if (!passageAudio) {
     logger.warn("AttemptService: Passage of attempt not found", { attemptId: attempt.id, passageId: attempt.passageId })
@@ -862,9 +810,7 @@ export const getAttemptAudio = async (
     logger.debug("AttemptService: Audio URL base is not configured", { passageId: attempt.passageId })
     return ok({ status: "pending" })
   }
-  /**
-   * resolveAudioStatus はマニフェストがあるときだけ ready を返す
-   */
+  // resolveAudioStatus はマニフェストがあるときだけ ready を返す
   const manifest = passageAudio.audio?.manifest
   if (!manifest) throw new Error(`Ready passage audio has no manifest: passageId=${attempt.passageId}`)
 

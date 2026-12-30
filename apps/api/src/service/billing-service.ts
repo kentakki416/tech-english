@@ -76,25 +76,19 @@ export const createCheckoutSession = async (
   const blockReason = findCheckoutBlockReason({ isBillingEnabled: true, now: deps.now, promoProUntil: deps.promoProUntil, subscription })
   if (blockReason !== null) return err(checkoutBlockedError(blockReason))
 
-  /**
-   * 顧客はロックの前に作る。トランザクションの接続を持ったまま、顧客を書くための別の接続を待つと、同時の申し込みで pool が尽きて止まる
-   */
+  // 顧客はロックの前に作る。トランザクションの接続を持ったまま、顧客を書くための別の接続を待つと、同時の申し込みで pool が尽きて止まる
   if (await repo.stripeCustomerRepository.findByUserId(userId, { fromPrimary: true }) === null) {
     await repo.stripeCustomerRepository.create({ stripeCustomerId: await stripeBillingClient.createCustomer(user), userId })
   }
 
   return repo.transactionRunner.run(async (tx): Promise<Result<{ hasTrial: boolean, trialEndsAt: Date | null, url: string }>> => {
-    /**
-     * 同じユーザーの申し込み同士と退会を 1 つずつ進める。同時に届いた申し込みも、後の方が先の方の Checkout を閉じてから作り、
-     * 退会の後に Checkout が開くことも無い
-     */
+    // 同じユーザーの申し込み同士と退会を 1 つずつ進める。同時に届いた申し込みも、後の方が先の方の Checkout を閉じてから作り、
+    // 退会の後に Checkout が開くことも無い
     if (!(await repo.userRepository.lockUser(userId, tx))) return err(unauthorizedError("User not found"))
     const customer = await repo.stripeCustomerRepository.findByUserId(userId, { tx })
     if (customer === null) return err(unauthorizedError("User not found"))
-    /**
-     * 購読の行と体験の記録は webhook で書くので、webhook が遅れている間は古い。Stripe の購読も見て、二重の申し込みと 2 回目の体験を防ぐ。
-     * 先に開いている Checkout を閉じるのは、数えた後にほかのタブの Checkout が完了して購読が増えないようにするため
-     */
+    // 購読の行と体験の記録は webhook で書くので、webhook が遅れている間は古い。Stripe の購読も見て、二重の申し込みと 2 回目の体験を防ぐ。
+    // 先に開いている Checkout を閉じるのは、数えた後にほかのタブの Checkout が完了して購読が増えないようにするため
     await stripeBillingClient.expireOpenCheckoutSessions(customer.stripeCustomerId)
     const stripeSubscriptions = await stripeBillingClient.listSubscriptions(customer.stripeCustomerId)
     if (stripeSubscriptions.some(({ status }) => isSubscriptionOngoing(status))) return err(checkoutBlockedError("subscriptionOngoing"))
@@ -107,9 +101,7 @@ export const createCheckoutSession = async (
       customerId: customer.stripeCustomerId,
       interval: input.interval,
       submitMessage: checkoutText.submitMessage,
-      /**
-       * {CHECKOUT_SESSION_ID} は Stripe が完了の後に Session の ID へ置き換える（URL エンコードしない）
-       */
+      // {CHECKOUT_SESSION_ID} は Stripe が完了の後に Session の ID へ置き換える（URL エンコードしない）
       successUrl: `${deps.frontendUrl}/settings/plan/checkout/complete?interval=${input.interval}&session_id={CHECKOUT_SESSION_ID}`,
       termsOfServiceMessage: checkoutText.termsOfServiceMessage,
       trialEndsAt,
@@ -136,9 +128,7 @@ export const getCompletedCheckoutSession = async (
   if (!customer) return err(notFoundError("Stripe customer not found"))
 
   const session = await stripeBillingClient.retrieveCompletedCheckoutSession(input.sessionId)
-  /**
-   * ほかの人の Session の ID を渡されても、無いときと同じ 404 にして、あることを知らせない
-   */
+  // ほかの人の Session の ID を渡されても、無いときと同じ 404 にして、あることを知らせない
   if (session === null || session.customerId !== customer.stripeCustomerId) return err(notFoundError("Checkout session not found"))
   return ok(session.subscription)
 }
@@ -193,24 +183,18 @@ export const handleStripeWebhook = async (
   if (await repo.stripeWebhookEventRepository.exists(event.id)) return ok(undefined)
 
   await repo.transactionRunner.run(async (tx) => {
-    /**
-     * 同じイベントが同時に届いたときは、後の方がここで止まる。書き換えと同じトランザクションで覚えるので、
-     * 途中で失敗したら覚えたことも巻き戻り、Stripe の再送で処理し直せる
-     */
+    // 同じイベントが同時に届いたときは、後の方がここで止まる。書き換えと同じトランザクションで覚えるので、
+    // 途中で失敗したら覚えたことも巻き戻り、Stripe の再送で処理し直せる
     const isFirstDelivery = await repo.stripeWebhookEventRepository.record({ eventId: event.id, eventType: event.type }, deps.now(), tx)
     if (!isFirstDelivery) return
 
     const customer = await repo.stripeCustomerRepository.findByStripeCustomerId(customerId, { tx })
-    /**
-     * ユーザーの行をロックして、同じユーザーのイベントを 1 つずつ処理する。ロックの後に Stripe から読むので、
-     * イベントが届く順番が入れ替わっても、最後に処理したものが Stripe の最新の状態になる
-     */
+    // ユーザーの行をロックして、同じユーザーのイベントを 1 つずつ処理する。ロックの後に Stripe から読むので、
+    // イベントが届く順番が入れ替わっても、最後に処理したものが Stripe の最新の状態になる
     if (customer === null || !(await repo.userRepository.lockUser(customer.userId, tx))) {
       const orphanSubscription = await stripeBillingClient.retrieveSubscription(subscriptionId)
       const logMetadata = { eventId: event.id, eventType: event.type, subscriptionId, subscriptionStatus: orphanSubscription.status }
-      /**
-       * 利用者が居ないのに請求が続く購読は、ダッシュボードで止める人が気づけるよう warn にする
-       */
+      // 利用者が居ないのに請求が続く購読は、ダッシュボードで止める人が気づけるよう warn にする
       if (isSubscriptionOngoing(orphanSubscription.status)) {
         logger.warn("BillingService: Stripe subscription of unknown or deleted user is still billed", logMetadata)
       } else {
@@ -223,13 +207,9 @@ export const handleStripeWebhook = async (
       stripeBillingClient.retrieveSubscription(subscriptionId),
       repo.userSubscriptionRepository.findByUserId(customer.userId, { tx }),
     ])
-    /**
-     * ロックを待つ間や読み直す間に請求の期間が切り替わっても、読み直した状態をその後の時刻で判定する
-     */
+    // ロックを待つ間や読み直す間に請求の期間が切り替わっても、読み直した状態をその後の時刻で判定する
     const syncedAt = deps.now()
-    /**
-     * 行を書き換えない古い購読の知らせでも、体験を使ったことは覚える（最初の知らせの処理に失敗した後に解約された体験など）
-     */
+    // 行を書き換えない古い購読の知らせでも、体験を使ったことは覚える（最初の知らせの処理に失敗した後に解約された体験など）
     if (incoming.trialStart !== null) await repo.stripeCustomerRepository.markTrialUsed(customer.userId, syncedAt, tx)
     if (!shouldSyncStripeSubscription({ current, incoming })) {
       logger.info("BillingService: Stripe event for a finished old subscription was skipped", { eventId: event.id, userId: customer.userId })
@@ -251,9 +231,7 @@ export const handleStripeWebhook = async (
     }
     await repo.userSubscriptionRepository.upsert(nextSubscription, tx)
 
-    /**
-     * 全員 Pro の期間は api の env にしかなく、履歴は行で決まるプランの変化を残すので含めない（コマンドの履歴と同じ）
-     */
+    // 全員 Pro の期間は api の env にしかなく、履歴は行で決まるプランの変化を残すので含めない（コマンドの履歴と同じ）
     const from = resolvePlan({ now: syncedAt, promoProUntil: null, subscription: current })
     const to = resolvePlan({ now: syncedAt, promoProUntil: null, subscription: nextSubscription })
     if (isSamePlanPeriod(from, to)) return

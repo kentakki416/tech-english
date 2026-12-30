@@ -55,18 +55,14 @@ describe("users の削除の cascade", () => {
     it("users（とその子孫）を参照する外部キーはすべて ON DELETE CASCADE である", async () => {
       const result = await testDb.execute<NonCascadingForeignKey>(NON_CASCADING_FOREIGN_KEYS_QUERY)
 
-      /**
-       * cascade しない外部キーがあると、ユーザーを削除できないかデータが残る
-       */
+      // cascade しない外部キーがあると、ユーザーを削除できないかデータが残る
       expect(result.rows).toEqual([])
     })
 
     it("users から cascade でたどれるテーブルが一覧と一致する", async () => {
       const result = await testDb.execute<{ table_name: string }>(USER_OWNED_TABLES_QUERY)
 
-      /**
-       * テーブルを足したら、この一覧と test/controller/user-owned-data.ts の USER_OWNED_TABLES を更新する
-       */
+      // テーブルを足したら、この一覧と test/controller/user-owned-data.ts の USER_OWNED_TABLES を更新する
       expect(result.rows.map((row) => row.table_name)).toEqual([
         "attempt_answers",
         "attempt_word_lookups",
@@ -91,9 +87,7 @@ describe("users の削除の cascade", () => {
       const result = await testDb.execute<{ table_name: string }>(USER_OWNED_TABLES_QUERY)
       const ownedTableNames = result.rows.map((row) => row.table_name).filter((name) => name !== "users")
 
-      /**
-       * 網羅していないと、アカウント削除のデータのテスト（test/controller/user/delete.test.ts）で消えることを確かめられない
-       */
+      // 網羅していないと、アカウント削除のデータのテスト（test/controller/user/delete.test.ts）で消えることを確かめられない
       expect(USER_OWNED_TABLES.map((table) => table.tableName).sort()).toEqual(ownedTableNames)
     })
   })

@@ -38,9 +38,7 @@ export class DrizzleReminderSettingRepository implements ReminderSettingReposito
     return {
       id: row.id,
       isEnabled: row.isEnabled,
-      /**
-       * Postgres は "21:00:00" で返すので、秒を落とす
-       */
+      // Postgres は "21:00:00" で返すので、秒を落とす
       time: row.time.slice(0, 5),
       userId: row.userId,
       weekdays: row.weekdays,

@@ -185,13 +185,9 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   public async findWords(userId: number, query: FindVocabularyWordsQuery): Promise<VocabularyWord[]> {
-    /**
-     * 並び順を DB の既定の照合順序（環境で違いうる）に依らずバイト順にする。並べ替えと cursor の比較は同じ照合順序でないと行を飛ばす
-     */
+    // 並び順を DB の既定の照合順序（環境で違いうる）に依らずバイト順にする。並べ替えと cursor の比較は同じ照合順序でないと行を飛ばす
     const afterCursorCondition = query.cursor === null ? sql`TRUE` : sql`e.lemma COLLATE "C" > ${query.cursor}`
-    /**
-     * LIKE にすると、利用者の入れた % と _ が文字でなく任意の文字として効くので、starts_with で比べる
-     */
+    // LIKE にすると、利用者の入れた % と _ が文字でなく任意の文字として効くので、starts_with で比べる
     const lemmaPrefixCondition = query.lemmaPrefix === null ? sql`TRUE` : sql`starts_with(e.lemma, ${query.lemmaPrefix})`
     if (query.status === "new") {
       const result = await this._db.execute<EncounterRow>(sql`
@@ -259,9 +255,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   public async summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts> {
-    /**
-     * findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、一覧・1 回分と食い違わないようにする
-     */
+    // findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、一覧・1 回分と食い違わないようにする
     const result = await resolveDrizzleClient(this._db, tx).execute<SummaryRow>(sql`
       ${this._buildEncountersCte(userId)},
       usable_cards AS (

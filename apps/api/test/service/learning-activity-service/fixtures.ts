@@ -1,6 +1,4 @@
-/**
- * Repository のモックはマイページの Service のものを使い回す
- */
+// Repository のモックはマイページの Service のものを使い回す
 export { createMockLearningRecordRepository, createMockUserRepository, USER } from "../learning-record-service/fixtures"
 
 /**

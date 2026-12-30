@@ -19,9 +19,7 @@ export const getUserById = async (
     userId,
   })
   const user = await repo.userRepository.findById(userId)
-  /**
-   * access token は JWT なので、アカウント削除後も最長 15 分は残る。そのときは 401 にして、クライアントに refresh とログインをやり直させる
-   */
+  // access token は JWT なので、アカウント削除後も最長 15 分は残る。そのときは 401 にして、クライアントに refresh とログインをやり直させる
   if (!user) {
     logger.debug("UserService: User not found", {
       userId,
@@ -41,9 +39,7 @@ export const updateUserTimezone = async (
   input: { timezone: string; userId: number },
   repo: { userRepository: UserRepository }
 ): Promise<Result<User>> => {
-  /**
-   * 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
-   */
+  // 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
   const user = await repo.userRepository.findById(input.userId)
   if (!user) {
     logger.debug("UserService: User not found", {
@@ -75,26 +71,18 @@ export const deleteUser = async (
   deps: { refreshVerifier: RefreshVerifier; stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
   const { userId } = input
-  /**
-   * 既に無いユーザーでも成功にする（二重送信・削除済みの端末から呼ばれても同じ結果になる）。
-   * DB の削除を先に行う。Redis の失敗で 500 になっても、再送すれば（ユーザーは消えているので）jti の失効だけが行われる
-   */
+  // 既に無いユーザーでも成功にする（二重送信・削除済みの端末から呼ばれても同じ結果になる）。
+  // DB の削除を先に行う。Redis の失敗で 500 になっても、再送すれば（ユーザーは消えているので）jti の失効だけが行われる
   const user = await repo.userRepository.findById(userId)
   if (user) {
     const deleted = await repo.transactionRunner.run(async (tx): Promise<Result<void>> => {
-      /**
-       * 同じユーザーの申し込み（Checkout）と 1 つずつ進め、Checkout を閉じた後に新しい Checkout が開かないようにする
-       */
+      // 同じユーザーの申し込み（Checkout）と 1 つずつ進め、Checkout を閉じた後に新しい Checkout が開かないようにする
       if (!(await repo.userRepository.lockUser(userId, tx))) return ok(undefined)
-      /**
-       * 先に消すと、Stripe の請求だけが続き、利用者は解約の画面にも入れなくなる
-       */
+      // 先に消すと、Stripe の請求だけが続き、利用者は解約の画面にも入れなくなる
       const customer = await repo.stripeCustomerRepository.findByUserId(userId, { tx })
       if (customer !== null) {
         if (deps.stripeBillingClient === null) return err(serviceUnavailableError("Billing is not configured"))
-        /**
-         * 先に閉じるのは、解約した後に開いていた Checkout が完了して、顧客の行の無い購読（請求だけが続く）ができないようにするため
-         */
+        // 先に閉じるのは、解約した後に開いていた Checkout が完了して、顧客の行の無い購読（請求だけが続く）ができないようにするため
         await deps.stripeBillingClient.expireOpenCheckoutSessions(customer.stripeCustomerId)
         await deps.stripeBillingClient.cancelUnfinishedSubscriptions(customer.stripeCustomerId)
       }
@@ -104,9 +92,7 @@ export const deleteUser = async (
     if (!deleted.ok) return deleted
   }
 
-  /**
-   * 他人の refresh token を消させないよう、本人のものだけ失効させる
-   */
+  // 他人の refresh token を消させないよう、本人のものだけ失効させる
   const refreshTokenPayload = input.refreshToken ? deps.refreshVerifier(input.refreshToken) : null
   if (refreshTokenPayload && refreshTokenPayload.userId === userId) {
     await repo.refreshTokenRepository.delete(refreshTokenPayload.jti)

@@ -34,9 +34,7 @@ export class IoRedisRefreshTokenRepository implements RefreshTokenRepository {
    * ローテーション済みの旧 jti の代わりに発行したペアを記録する Redis のキー（`{keyPrefix}_rotated:{jti}`）を作る
    */
   private _buildRotatedTokensKey(jti: string): string {
-    /**
-     * `{keyPrefix}:*` と混ざらないよう別の接頭辞にする
-     */
+    // `{keyPrefix}:*` と混ざらないよう別の接頭辞にする
     return `${this._keyPrefix}_rotated:${jti}`
   }
 

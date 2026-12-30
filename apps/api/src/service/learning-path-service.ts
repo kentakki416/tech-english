@@ -27,16 +27,12 @@ export const getLearningPath = async (
 ): Promise<Result<LearningPathView>> => {
   const [catalog, completions, plan] = await Promise.all([
     repo.grammarContentRepository.getCatalog(),
-    /**
-     * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
-     */
+    // マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
     repo.learningPathRepository.findCompletions(userId, { fromPrimary: true }),
     findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const units = buildLearningPathUnits(catalog)
-  /**
-   * ユニットのキーは文法の章のキー
-   */
+  // ユニットのキーは文法の章のキー
   const lockedUnitKeys = listLockedGrammarChapterKeys(catalog, plan)
   return ok({
     pendingCelebrationTileKeys: completions

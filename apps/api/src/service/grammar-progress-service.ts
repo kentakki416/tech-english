@@ -133,9 +133,7 @@ export const answerGrammarExercise = async (
       return { answer, completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }), exercise, isCorrect }
     }
 
-    /**
-     * users の行のロックで、同じユーザーの答え・完了を直列にする
-     */
+    // users の行のロックで、同じユーザーの答え・完了を直列にする
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
@@ -144,9 +142,7 @@ export const answerGrammarExercise = async (
       if (!isSameAnswerActivity(existing, sectionKey, input.exerciseKey)) return err(conflictError("Client activity id is already used"))
       return ok({ events: [], view: await buildAnswerView({ answer: findRecordedExerciseAnswer(existing) ?? input.answer, isCorrect: existing.isCorrect === true }) })
     }
-    /**
-     * 鍵は再送を返した後に見る。Pro の間に記録して応答を受け取れず、Free に戻ってから送り直した要求にも、記録した結果を返すため
-     */
+    // 鍵は再送を返した後に見る。Pro の間に記録して応答を受け取れず、Free に戻ってから送り直した要求にも、記録した結果を返すため
     if (lockedChapterKeys.has(section.chapterKey)) return ok("chapter_locked")
 
     const graded = gradeGrammarAnswer(exercise, input.answer)
@@ -338,9 +334,7 @@ export const getGrammarSectionProgress = async (
     const exerciseAnswers = answers.filter((answer) => answer.exerciseKey === exercise.key)
     const firstAnswer = exerciseAnswers[0]
     const lastAnswer = exerciseAnswers[exerciseAnswers.length - 1]
-    /**
-     * 答えていない設問の正解を渡さない
-     */
+    // 答えていない設問の正解を渡さない
     if (!firstAnswer || !lastAnswer) return []
     return [{ answerCount: exerciseAnswers.length, exercise, firstIsCorrect: firstAnswer.isCorrect, lastAnswer: lastAnswer.answer, lastIsCorrect: lastAnswer.isCorrect }]
   })

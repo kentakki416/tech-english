@@ -96,9 +96,7 @@ const findTagsBySourceIds = async (
 ): Promise<Map<number, Tag[]>> => {
   const tagsBySourceId = new Map<number, Tag[]>(sourceIds.map((sourceId) => [sourceId, []]))
   if (sourceIds.length === 0) return tagsBySourceId
-  /**
-   * 一覧で N+1 にしないよう、1 回のクエリで全ソース分を取る
-   */
+  // 一覧で N+1 にしないよう、1 回のクエリで全ソース分を取る
   const rows = await db
     .select({ sourceId: sourceTags.sourceId, tag: tags })
     .from(sourceTags)
@@ -134,15 +132,11 @@ const replaceSourceTags = async (tx: DrizzleTransaction, sourceId: number, tagId
  * どちらでもなければ throw し直す
  */
 const convertWriteErrorToResult = (error: unknown): SourceCreateResult => {
-  /**
-   * unique 制約違反は重複の登録とみなせる。sources の unique 制約は主キーと repository / site_url だけで、
-   * source_tags はこのソースの分を消してから入れ直す（tag_ids の重複は api-schema が弾く）ため
-   */
+  // unique 制約違反は重複の登録とみなせる。sources の unique 制約は主キーと repository / site_url だけで、
+  // source_tags はこのソースの分を消してから入れ直す（tag_ids の重複は api-schema が弾く）ため
   if (isUniqueViolation(error)) return { kind: "duplicate" }
-  /**
-   * 外部キー制約違反はタグが消されたとみなせる。sources は外部キーを持たず、
-   * source_tags の source_id は同じトランザクションで作った・確かめた行を指すので、違反するのは tag_id だけのため
-   */
+  // 外部キー制約違反はタグが消されたとみなせる。sources は外部キーを持たず、
+  // source_tags の source_id は同じトランザクションで作った・確かめた行を指すので、違反するのは tag_id だけのため
   if (isForeignKeyViolation(error)) return { kind: "missing_tags" }
   throw error
 }
@@ -182,9 +176,7 @@ export class DrizzleSourceRepository implements SourceRepository {
 
   public async deleteWithContent(id: number): Promise<SourceDeleteResult> {
     return this._db.transaction(async (tx): Promise<SourceDeleteResult> => {
-      /**
-       * 行をロックするのは、判定の後に収集の記録が、消している間に挑戦が作られないようにするため（INSERT は外部キーの検査で親の行のロックを待つ）
-       */
+      // 行をロックするのは、判定の後に収集の記録が、消している間に挑戦が作られないようにするため（INSERT は外部キーの検査で親の行のロックを待つ）
       const [source] = await tx.select({ id: sources.id }).from(sources).where(eq(sources.id, id)).for("update")
       if (!source) return { kind: "not_found" }
 
@@ -201,9 +193,7 @@ export class DrizzleSourceRepository implements SourceRepository {
       const documentIdsQuery = tx.select({ id: sourceDocuments.id }).from(sourceDocuments).where(eq(sourceDocuments.sourceId, id))
       await tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIdsQuery)).for("update")
       const passageIdsQuery = tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIdsQuery))
-      /**
-       * 消す順は外部キーの RESTRICT に合わせる。回答・調べた単語は挑戦記録の、設問・用語集は問題の、source_tags・収集の記録はソースの CASCADE で消える
-       */
+      // 消す順は外部キーの RESTRICT に合わせる。回答・調べた単語は挑戦記録の、設問・用語集は問題の、source_tags・収集の記録はソースの CASCADE で消える
       const deletedAttempts = await tx
         .delete(readingAttempts)
         .where(inArray(readingAttempts.passageId, passageIdsQuery))
@@ -264,9 +254,7 @@ export class DrizzleSourceRepository implements SourceRepository {
       })
       return { kind: "saved", source }
     } catch (error) {
-      /**
-       * 外部キー制約違反はタグが消された（理由は convertWriteErrorToResult と同じ）
-       */
+      // 外部キー制約違反はタグが消された（理由は convertWriteErrorToResult と同じ）
       if (isForeignKeyViolation(error)) return { kind: "missing_tags" }
       throw error
     }
@@ -296,9 +284,7 @@ export class DrizzleSourceRepository implements SourceRepository {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }
-    /**
-     * 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する
-     */
+    // 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する
     if (row.fetchType === "github_repository") {
       const licenseSpdx = row.licenseSpdx
       if (row.repository === null || row.branch === null || !isAllowedLicense(licenseSpdx)) {

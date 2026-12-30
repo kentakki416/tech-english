@@ -98,9 +98,7 @@ export const getAdminPassageList = async (
     }),
     repo.passageRepository.countByStatus(),
   ])
-  /**
-   * 余った 1 件があれば次のページがある
-   */
+  // 余った 1 件があれば次のページがある
   const hasMore = rows.length > input.limit
   const items = rows.slice(0, input.limit)
   const last = items[items.length - 1]
@@ -142,9 +140,7 @@ export const updateAdminPassage = async (
   if (!detailResult.ok) return detailResult
   const detail = detailResult.value
 
-  /**
-   * 挑戦がある問題は設問の id の集合を変えられない（過去の回答が指す設問を消さないため。数の変更・削除・追加はすべて 409）
-   */
+  // 挑戦がある問題は設問の id の集合を変えられない（過去の回答が指す設問を消さないため。数の変更・削除・追加はすべて 409）
   if (detail.attemptCount > 0 && !hasSameQuestionIds(detail.questions, input.questions.map((question) => question.id))) {
     logger.debug("AdminPassageService: Questions of an attempted passage cannot be added or removed", {
       attemptCount: detail.attemptCount,
@@ -199,10 +195,8 @@ export const publishAdminPassage = async (
     if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], publishedAt: deps.now, reviewedAt: deps.now, to: "published" }, tx)) {
       return { isAudioReset: false, isPublished: false }
     }
-    /**
-     * 読み上げの音声が failed なら、同じトランザクションで pending に戻す。
-     * 本文を直して再公開したのに failed のまま作り直されない、ということが無いように
-     */
+    // 読み上げの音声が failed なら、同じトランザクションで pending に戻す。
+    // 本文を直して再公開したのに failed のまま作り直されない、ということが無いように
     return { isAudioReset: await repo.passageAudioRepository.resetFailed(id, tx), isPublished: true }
   })
   if (!publishResult.isPublished) {

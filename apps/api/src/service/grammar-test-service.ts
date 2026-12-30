@@ -125,9 +125,7 @@ export const submitGrammarTest = async (
   )
 
   const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView } | "chapter_locked">> => {
-    /**
-     * users の行のロックで、同じユーザーの答え・完了・採点を直列にする
-     */
+    // users の行のロックで、同じユーザーの答え・完了・採点を直列にする
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 

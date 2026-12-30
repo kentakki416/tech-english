@@ -31,9 +31,7 @@ export const authenticateAdminWithGoogle = async (
   }
 
   const admin = await repo.adminRepository.findByEmail(normalizeEmail(googleUser.email))
-  /**
-   * admin は事前登録制（admin:create コマンドで作る）なので、ここでは `admins` テーブルの行を作らない
-   */
+  // admin は事前登録制（admin:create コマンドで作る）なので、ここでは `admins` テーブルの行を作らない
   if (!admin) {
     logger.info("AdminAuthService: Google account is not an admin", { googleId: googleUser.id })
     return err(forbiddenError("Not an admin"))
@@ -64,9 +62,7 @@ export const loginAsDevAdmin = async (
   deps: { tokenGenerators: TokenGenerators },
 ): Promise<Result<AuthenticateAdminSuccess>> => {
   const email = normalizeEmail(input.email)
-  /**
-   * production 以外でも、@dev.local 以外の admin（admin:create で登録した実在の人）には Google を通さずにはなれない
-   */
+  // production 以外でも、@dev.local 以外の admin（admin:create で登録した実在の人）には Google を通さずにはなれない
   if (!email.endsWith(DEV_ADMIN_EMAIL_DOMAIN)) {
     return err(notFoundError("Dev admin not found"))
   }

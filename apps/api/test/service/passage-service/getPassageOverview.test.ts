@@ -102,9 +102,7 @@ describe("getPassageOverview", () => {
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(
         buildInProgressAttempt({ id: 301, startedAt: new Date("2026-10-12T10:00:00.000Z"), timeLimitSeconds: 180 }),
       )
-      /**
-       * 非公開の間に制限時間が 240 秒に直された
-       */
+      // 非公開の間に制限時間が 240 秒に直された
       passageRepository.findAttemptContentById.mockResolvedValue(buildUnpublishedAttemptContent({ timeLimitSeconds: 240 }))
       readingAttemptRepository.hasAttempted.mockResolvedValue(true)
 

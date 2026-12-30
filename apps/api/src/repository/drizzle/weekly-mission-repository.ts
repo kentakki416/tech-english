@@ -53,9 +53,7 @@ export class DrizzleWeeklyMissionRepository implements WeeklyMissionRepository {
       .returning()
     if (inserted) return convertWeeklyMissionRowToDomain(inserted)
     const existing = await this.findByWeek(input.userId, input.weekStart, { tx })
-    /**
-     * 一意に当たったので、同じ週の行はほかの活動が作ってある
-     */
+    // 一意に当たったので、同じ週の行はほかの活動が作ってある
     if (!existing) throw new Error(`Weekly mission not found after conflict: userId=${input.userId} weekStart=${input.weekStart}`)
     return existing
   }

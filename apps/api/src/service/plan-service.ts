@@ -89,9 +89,7 @@ export const getUserPlan = async (
   },
   deps: { isBillingEnabled: boolean, now: Date, promoProUntil: Date | null },
 ): Promise<Result<UserPlanView>> => {
-  /**
-   * 「今日」を決めるのにタイムゾーンが要るので、先にユーザーを読む
-   */
+  // 「今日」を決めるのにタイムゾーンが要るので、先にユーザーを読む
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
 

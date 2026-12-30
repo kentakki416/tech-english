@@ -203,9 +203,7 @@ describe("getUserStats", () => {
             { accuracyPercent: null, correctCount: 0, questionCount: 0, type: "purpose" },
           ],
           weakestQuestionType: "inference",
-          /**
-           * 今週の行は無いので、今の予定（週 90 分で段 2）から課題を出す。文法は残りが 3 つ（節 2 つと章末テスト）なので段の数
-           */
+          // 今週の行は無いので、今の予定（週 90 分で段 2）から課題を出す。文法は残りが 3 つ（節 2 つと章末テスト）なので段の数
           weeklyMission: {
             isCompleted: false,
             isReached: false,
@@ -216,9 +214,7 @@ describe("getUserStats", () => {
             ],
             rescueEarned: false,
           },
-          /**
-           * 予定は月・水・金に 30 分ずつ。土曜は予定していない日に学んだ日
-           */
+          // 予定は月・水・金に 30 分ずつ。土曜は予定していない日に学んだ日
           weeklyPlan: {
             dailyMinutes: 30,
             days: [
@@ -506,9 +502,7 @@ describe("getUserStats", () => {
   })
 })
 
-/**
- * FIXED_NOW の今日は、Asia/Tokyo で 2026-10-11、UTC で 2026-10-10
- */
+// FIXED_NOW の今日は、Asia/Tokyo で 2026-10-11、UTC で 2026-10-10
 describe("getUserStats（連続日数の救済）", () => {
   /**
    * 直近の日の並びから date の日を返す。無ければ undefined
@@ -621,15 +615,11 @@ describe("getUserStats（連続日数の救済）", () => {
   })
 })
 
-/**
- * FIXED_NOW の今日は Asia/Tokyo で 2026-10-11（日曜）で、週は 2026-10-05（月）〜 2026-10-11
- */
+// FIXED_NOW の今日は Asia/Tokyo で 2026-10-11（日曜）で、週は 2026-10-05（月）〜 2026-10-11
 describe("getUserStats（週のミッション）", () => {
   const WEEK_START = "2026-10-05"
 
-  /**
-   * 毎日 10 分（週 70 分で段 2。課題は読解 2 問・単語 20 枚・文法 2 つ）
-   */
+  // 毎日 10 分（週 70 分で段 2。課題は読解 2 問・単語 20 枚・文法 2 つ）
   const EVERY_DAY_10_MINUTES: StudySchedule = { dailyMinutes: 10, weekdays: [...STUDY_WEEKDAYS] }
 
   describe("正常系", () => {

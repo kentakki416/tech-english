@@ -113,9 +113,7 @@ export const getPassageList = async (
   if (incompletePublishedIds.length > 0) {
     logger.warn("PassageService: Published passages missing required columns are excluded from the list", { passageIds: incompletePublishedIds })
   }
-  /**
-   * limit + 1 件を頼み、余った 1 件があれば次のページがある
-   */
+  // limit + 1 件を頼み、余った 1 件があれば次のページがある
   const summaries = fetchedSummaries.slice(0, input.limit)
   const lastSummary = summaries[summaries.length - 1]
   const nextCursor = fetchedSummaries.length > input.limit && lastSummary
@@ -219,9 +217,7 @@ export const getPassageOverview = async (
       tags: publishedSummary.source.tags,
     })
   }
-  /**
-   * 挑戦の開始 API は非公開に戻された問題の挑戦中を再開できるので、挑戦中があるときはその入口を残す
-   */
+  // 挑戦の開始 API は非公開に戻された問題の挑戦中を再開できるので、挑戦中があるときはその入口を残す
   if (!aliveInProgressAttempt) {
     logger.debug("PassageService: Passage is not published and has no in-progress attempt", { passageId: input.passageId, userId: input.userId })
     return err(notFoundError("Passage not found"))
@@ -231,14 +227,10 @@ export const getPassageOverview = async (
     repo.passageRepository.findAttemptContentById(input.passageId),
     findDailyNewPassageLimit(limitInput, limitRepo, deps),
   ])
-  /**
-   * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
-   */
+  // reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
   if (!attemptContent) throw new Error(`Passage of attempt not found: attemptId=${aliveInProgressAttempt.id}, passageId=${input.passageId}`)
   const { passage } = attemptContent
-  /**
-   * 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
-   */
+  // 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
   if (passage.difficulty === null) throw new Error(`Passage with an attempt has no difficulty: id=${passage.id}`)
   logger.debug("PassageService: Overview of unpublished passage for resuming", { attemptId: aliveInProgressAttempt.id, passageId: passage.id })
   return ok({
@@ -249,9 +241,7 @@ export const getPassageOverview = async (
     passage: {
       id: passage.id,
       difficulty: passage.difficulty,
-      /**
-       * 非公開の間に問題の制限時間が直されていることがあるので、解答画面と同じ挑戦の開始時点の制限時間を出す
-       */
+      // 非公開の間に問題の制限時間が直されていることがあるので、解答画面と同じ挑戦の開始時点の制限時間を出す
       timeLimitSeconds: aliveInProgressAttempt.timeLimitSeconds,
       title: passage.title,
       wordCount: passage.wordCount,

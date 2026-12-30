@@ -281,9 +281,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       if (row.date === null) continue
       findOrCreateDailyCounts(row.date).grammarSections = { completedCount: row.completedCount, firstCorrectCount: row.firstCorrectCount }
     }
-    /**
-     * 初めてか・最高点の伸びは全期間の採点で決めてから、日ごとに数える（countXpActivities と同じ）
-     */
+    // 初めてか・最高点の伸びは全期間の採点で決めてから、日ごとに数える（countXpActivities と同じ）
     const grammarTestSummaries = summarizeGrammarTestSubmissions(grammarTestRecords)
     const grammarTestDates = new Set(grammarTestSummaries.map((summary) => summary.studyDate).filter((date) => date >= range.from && date <= range.to))
     for (const date of grammarTestDates) {
@@ -400,9 +398,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   public async findMissedQuestions(userId: number, limit: number): Promise<{ items: MissedQuestion[]; totalCount: number }> {
-    /**
-     * answer_rank が 1 の回答が、その設問に最後に答えた回答
-     */
+    // answer_rank が 1 の回答が、その設問に最後に答えた回答
     const rankedAnswers = this._db.$with("ranked_answers").as(
       this._db
         .select({
@@ -431,9 +427,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         questionId: rankedAnswers.questionId,
         questionType: questions.type,
         studyDate: rankedAnswers.studyDate,
-        /**
-         * LIMIT の前に数えるので、返さない行も含めた全部の数
-         */
+        // LIMIT の前に数えるので、返さない行も含めた全部の数
         totalCount: sql<number>`count(*) over ()`.mapWith(Number),
       })
       .from(rankedAnswers)
@@ -515,10 +509,8 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
           options.date === undefined ? undefined : eq(readingAttempts.studyDate, options.date),
           options.range === undefined ? undefined : gte(readingAttempts.studyDate, options.range.from),
           options.range === undefined ? undefined : lte(readingAttempts.studyDate, options.range.to),
-          /**
-           * cursor は (submitted_at, id) の行の比較で続きを取る。cursor の挑戦をそのユーザーに限って引くので、
-           * 他のユーザーの挑戦・存在しない id なら副問い合わせが NULL になり 0 件になる
-           */
+          // cursor は (submitted_at, id) の行の比較で続きを取る。cursor の挑戦をそのユーザーに限って引くので、
+          // 他のユーザーの挑戦・存在しない id なら副問い合わせが NULL になり 0 件になる
           options.cursor === undefined
             ? undefined
             : sql`(${readingAttempts.submittedAt}, ${readingAttempts.id}) < (SELECT cursor_attempt.submitted_at, cursor_attempt.id FROM reading_attempts AS cursor_attempt WHERE cursor_attempt.id = ${options.cursor} AND cursor_attempt.user_id = ${userId})`,
@@ -588,9 +580,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
           ),
         )
         .limit(1),
-      /**
-       * 文法の答えは比べない。答えの返事には報酬を出さないので、答えをその日の最初にすると、節の完了の画面で連続日数の知らせが出なくなる
-       */
+      // 文法の答えは比べない。答えの返事には報酬を出さないので、答えをその日の最初にすると、節の完了の画面で連続日数の知らせが出なくなる
       reader
         .select({ id: grammarActivities.id })
         .from(grammarActivities)
@@ -663,9 +653,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   public async summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]> {
-    /**
-     * 挑戦・単語帳・文法を別々に日ごとに集計し、日付で合わせる（1 本の UNION ALL にすると、全部の列を NULL で埋め合わせる形になり読みにくいため）
-     */
+    // 挑戦・単語帳・文法を別々に日ごとに集計し、日付で合わせる（1 本の UNION ALL にすると、全部の列を NULL で埋め合わせる形になり読みにくいため）
     const [attemptRows, reviewRows, grammarRows] = await Promise.all([
       this._db
         .select({
@@ -722,9 +710,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       if (date === null) continue
       Object.assign(findOrCreateDailySummary(date), summary)
     }
-    /**
-     * 挑戦の側を先に入れてから足す（挑戦の Object.assign が studySeconds を上書きするため、順番を変えない）
-     */
+    // 挑戦の側を先に入れてから足す（挑戦の Object.assign が studySeconds を上書きするため、順番を変えない）
     for (const row of reviewRows) {
       const day = findOrCreateDailySummary(row.studyDate)
       day.cardCount = row.cardCount
@@ -796,9 +782,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     const rows = await this._db
       .select({
         cardCount: count(),
-        /**
-         * 集計の結果は列の型で変換されないので、文字列で読んで Date にする
-         */
+        // 集計の結果は列の型で変換されないので、文字列で読んで Date にする
         lastReviewedAt: sql<string>`max(${vocabularyReviews.createdAt})::text`,
         rememberedCount: countRememberedReviews,
         studyDate: vocabularyReviews.studyDate,
@@ -883,9 +867,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     userId: number,
     sectionKey?: string,
   ): Promise<GrammarTestSubmissionRecord[]> {
-    /**
-     * 1 ユーザーの採点は章 × 数回で数十行なので、最高点の伸びは SQL の窓関数で書かずに、ここで返した行を domain で数える
-     */
+    // 1 ユーザーの採点は章 × 数回で数十行なので、最高点の伸びは SQL の窓関数で書かずに、ここで返した行を domain で数える
     const rows = await reader
       .select({
         id: grammarActivities.id,

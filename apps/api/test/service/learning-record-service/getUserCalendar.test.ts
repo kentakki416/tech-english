@@ -91,9 +91,7 @@ describe("getUserCalendar", () => {
 
     it("予定があれば、予定を最後に変えた週の月曜から先の予定の曜日（月・水・金）を isPlanned にする。目標を最後に保存した日には依らない", async () => {
       const repo = setup()
-      /**
-       * Asia/Tokyo では、予定を変えたのが 2026-10-07（水曜）、目標の文を保存したのが 2026-10-10（土曜）
-       */
+      // Asia/Tokyo では、予定を変えたのが 2026-10-07（水曜）、目標の文を保存したのが 2026-10-10（土曜）
       repo.userGoalRepository.findByUserId.mockResolvedValue(
         buildUserGoal({ studyScheduleUpdatedAt: new Date("2026-10-07T03:00:00.000Z"), updatedAt: new Date("2026-10-10T03:00:00.000Z") }),
       )

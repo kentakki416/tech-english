@@ -59,9 +59,7 @@ export class DrizzleUserRepository implements UserRepository {
     const searchCondition = query.q === undefined
       ? sql`TRUE`
       : sql`(u.name ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\' OR u.email ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\')`
-    /**
-     * users に、提出の数と最後の study_date・単語帳の最後の study_date・文法の最後の study_date・ログイン方法を、それぞれユーザーごとに束ねて left join する
-     */
+    // users に、提出の数と最後の study_date・単語帳の最後の study_date・文法の最後の study_date・ログイン方法を、それぞれユーザーごとに束ねて left join する
     const userListSelect = sql`
       SELECT u.id, u.avatar_url, u.email, u.name, u.timezone,
              u.created_at::text AS created_at, u.updated_at::text AS updated_at,
@@ -91,10 +89,8 @@ export class DrizzleUserRepository implements UserRepository {
       return { items: userListResult.rows.map((row) => this._convertAdminUserListRowToItem(row)), total: Number(userListResult.rows[0].total) }
     }
     if (query.offset === 0) return { items: [], total: 0 }
-    /**
-     * 範囲外のページ（offset が 1 以上で行が 0 件）では count(*) OVER () が取れないので、件数だけ数え直す。
-     * 結ぶ集計はどれもユーザーに 1 対 1 なので、件数は users だけで数えられる
-     */
+    // 範囲外のページ（offset が 1 以上で行が 0 件）では count(*) OVER () が取れないので、件数だけ数え直す。
+    // 結ぶ集計はどれもユーザーに 1 対 1 なので、件数は users だけで数えられる
     const userCountResult = await this._db.execute<{ total: string }>(sql`SELECT count(*) AS total FROM users u WHERE ${searchCondition}`)
     return { items: [], total: Number(userCountResult.rows[0]?.total ?? 0) }
   }

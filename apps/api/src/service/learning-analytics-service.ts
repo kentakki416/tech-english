@@ -49,9 +49,7 @@ export const getDetailedAnalytics = async (
     repo.userRepository.findById(userId),
     findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
-  /**
-   * 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
-   */
+  // 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
   if (!user) return err(unauthorizedError("User not found"))
 
   const today = formatDateInTimeZone(deps.now, user.timezone)

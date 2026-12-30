@@ -53,9 +53,7 @@ describe("UserSubscriptionRepository", () => {
 
         const subscription = await userSubscriptionRepository.findByUserId(user.id)
 
-        /**
-         * Stripe の項目を入れずに作った行（決済をつなぐ前からある行と同じ）は、active・解約の予約なし・Stripe の購読なし・支払いの期間の単位なしになる
-         */
+        // Stripe の項目を入れずに作った行（決済をつなぐ前からある行と同じ）は、active・解約の予約なし・Stripe の購読なし・支払いの期間の単位なしになる
         expect(subscription).toEqual({
           id: expect.any(Number),
           billingInterval: null,
