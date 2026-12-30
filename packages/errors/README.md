@@ -23,7 +23,7 @@
 ### 成功と業務エラーを返す
 
 ```ts
-/** apps/api/src/service/tag-service.ts */
+// apps/api/src/service/tag-service.ts
 import { err, notFoundError, ok, type Result } from "@repo/errors"
 
 export const deleteTag = async (id: number, repo: TagRepo): Promise<Result<{ deleted: true }>> => {
@@ -51,7 +51,7 @@ export const deleteTag = async (id: number, repo: TagRepo): Promise<Result<{ del
 ```ts
 const result = await deleteTag(id, { tagRepository })
 if (!result.ok) {
-  /** result.error は ApiError。別の型の Result で返し直すときは err に渡す */
+  // !result.ok の中では、result.error が ApiError になる
   return err(result.error)
 }
 const { deleted } = result.value

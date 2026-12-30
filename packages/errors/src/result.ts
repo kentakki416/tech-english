@@ -6,12 +6,9 @@ export type ApiErrorDetail = {
    * 原因の種類を識別するコード（例: "evidence_not_found"）
    */
   code: string
-  /**
-   * 利用者向けの説明
-   */
   message: string
   /**
-   * 原因に付く値（例: 上限の数と、次に使えるようになる時刻）。無ければ省略する
+   * 原因に付く値（例: 上限の数と、次に使えるようになる時刻）
    */
   meta?: Record<string, number | string>
   /**
@@ -21,22 +18,15 @@ export type ApiErrorDetail = {
 }
 
 /**
- * サービス層が呼び出し元に返す「業務エラー」の型
- * 例外 (throw) ではなく、戻り値として返すことで呼び出し側が型安全に扱える
+ * `Result` の `ok: false` で返す業務エラー
  */
 export type ApiError = {
-  /**
-   * 原因の詳細。無ければ省略する
-   */
   details?: ApiErrorDetail[]
   /**
    * HTTP ステータスコード（4xx 系と、機能を使えない環境の 503）
    */
   statusCode: number
   type: ApiErrorType
-  /**
-   * ユーザー向けのエラーメッセージ
-   */
   message: string
 }
 
@@ -68,7 +58,7 @@ export const ok = <T>(value: T): Result<T> => ({ ok: true, value })
 export const err = <T = never>(error: ApiError): Result<T> => ({ error, ok: false })
 
 /**
- * 入力が不正な業務エラー（400 BAD_REQUEST）を作る。details を渡すとレスポンスにも含める（渡さなければキー自体を持たない）
+ * 入力が不正な業務エラー（400 BAD_REQUEST）を作る。details を渡さなければ、details のキーを持たない
  */
 export const badRequestError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
   ...(details === undefined ? {} : { details }),
@@ -87,7 +77,7 @@ export const notFoundError = (message: string): ApiError => ({
 })
 
 /**
- * 今の状態と食い違う業務エラー（409 CONFLICT）を作る。details を渡すとレスポンスにも含める（渡さなければキー自体を持たない）
+ * 今の状態と食い違う業務エラー（409 CONFLICT）を作る。details を渡さなければ、details のキーを持たない
  */
 export const conflictError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
   ...(details === undefined ? {} : { details }),
@@ -133,7 +123,7 @@ export const unauthorizedError = (message: string): ApiError => ({
 })
 
 /**
- * 権限の無い業務エラー（403 FORBIDDEN）を作る。details を渡すとレスポンスにも含める（渡さなければキー自体を持たない）
+ * 権限の無い業務エラー（403 FORBIDDEN）を作る。details を渡さなければ、details のキーを持たない
  */
 export const forbiddenError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
   ...(details === undefined ? {} : { details }),
