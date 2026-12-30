@@ -10,11 +10,6 @@ import {
 
 import { apiClient } from "@/libs/api-client"
 
-/**
- * ログアウトの応答を待つ上限。応答の無い通信があると、失効を待つログアウトがいつまでも終わらないため
- */
-const LOGOUT_TIMEOUT_MS = 15_000
-
 export const authApi = {
   /**
    * seed 済みの dev ユーザー（alice / bob）のトークンを発行する。api が production では無効にしている
@@ -25,11 +20,11 @@ export const authApi = {
   },
 
   /**
-   * この端末の refresh token を api 側で失効させる（access token が必要）。応答が 15 秒無ければ打ち切る
+   * この端末の refresh token を api 側で失効させる（access token が必要）
    */
   logout: async (refreshToken: string): Promise<void> => {
     const body: AuthLogoutRequest = { refresh_token: refreshToken }
-    await apiClient.post("/api/auth/logout", body, { timeout: LOGOUT_TIMEOUT_MS })
+    await apiClient.post("/api/auth/logout", body)
   },
 
   /**

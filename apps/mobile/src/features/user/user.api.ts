@@ -9,17 +9,12 @@ import {
 
 import { apiClient } from "@/libs/api-client"
 
-/**
- * アカウント削除の応答を待つ上限。応答が無くても削除中の表示を終えられるように打ち切る（timeout は通信エラーと同じく、何も消さずに再試行できる状態に戻る）
- */
-const DELETE_TIMEOUT_MS = 15_000
-
 export const userApi = {
   /**
-   * 自分のアカウントを削除する。成功は 204（ボディなし）。確認の文言が違えば API が 400 を返す。応答が 15 秒無ければ打ち切る
+   * 自分のアカウントを削除する。成功は 204（ボディなし）。確認の文言が違えば API が 400 を返す
    */
   delete: async (body: DeleteUserRequest): Promise<void> => {
-    await apiClient.delete("/api/user", { data: body, timeout: DELETE_TIMEOUT_MS })
+    await apiClient.delete("/api/user", { data: body })
   },
 
   /**
