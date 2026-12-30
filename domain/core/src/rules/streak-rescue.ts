@@ -22,7 +22,8 @@ const isConnectedToStudiedDate = (date: string, coveredDateSet: ReadonlySet<stri
 
 /**
  * 連続学習日数を切らさないための救済の使い方を決める。今日の直前の学ばなかった日（学んだ日にも使った救済の日にも入っていない日）の列に、
- * 未使用の救済を増えた日の古い順に 1 日ずつ当て、救済と当てた日の組を返す。足りなければ空（切れる。救済は減らさない）。今日より後の日付は見ない
+ * 列の最初の日より前に増えた未使用の救済を、増えた日の古い順に 1 日ずつ当て、救済と当てた日の組を返す。今日より後の日付は見ない。
+ * 救済が足りないとき（切れる。救済は減らさない）と、列の前の日が救済の日で、そこから空きを挟まずに学んだ日までたどれないときは空
  */
 export const planStreakRescue = ({
   rescues,
@@ -36,13 +37,13 @@ export const planStreakRescue = ({
   const coveredBeforeToday = [...studyDates, ...listUsedDates(rescues)].filter((date) => date < today).sort()
   if (coveredBeforeToday.length === 0) return []
   const lastCoveredDate = coveredBeforeToday[coveredBeforeToday.length - 1]
-  // 列の前の日が救済の日で、そこから空きを挟まずに学んだ日までたどれないとき（学んだ日の行が後から消えたとき）は、つないでも連続にならないので使わない
+  // 学んだ日の行が後から消えて、救済の日から学んだ日までたどれないときは、救済でつないでも連続にならない
   if (!isConnectedToStudiedDate(lastCoveredDate, new Set(coveredBeforeToday), new Set(studyDates))) return []
 
   const gapLength = countDaysBetween(lastCoveredDate, today) - 1
   if (gapLength <= 0) return []
   const gapDates = Array.from({ length: gapLength }, (_, index) => addDaysToDate(lastCoveredDate, index + 1))
-  // 救済は増えた日より後の日にしか使えない（学んだ日の行が後から消えても同じ）ので、列の最初の日より前に増えた救済だけを当てる
+  // 救済は増えた日より後の日にしか使えない（学んだ日の行が後から消えても同じ）
   const usableRescues = rescues
     .filter((rescue) => rescue.usedOn === null && rescue.earnedOn < gapDates[0])
     .sort((left, right) => left.earnedOn.localeCompare(right.earnedOn))

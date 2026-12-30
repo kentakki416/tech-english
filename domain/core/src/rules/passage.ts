@@ -45,7 +45,7 @@ export const calculateTimeLimitSeconds = (
 ): number => {
   const wpm = READING_WPM_BY_DIFFICULTY[difficulty]
   // 浮動小数の誤差で TIME_LIMIT_ROUNDING_SECONDS 秒ずれないよう、整数だけで計算する
-  // （ceil((wordCount * 60 / wpm + questionCount * SECONDS_PER_QUESTION) / TIME_LIMIT_ROUNDING_SECONDS) の分母を払った形）
+  // （ceil((wordCount * 60 / wpm + questionCount * SECONDS_PER_QUESTION) / TIME_LIMIT_ROUNDING_SECONDS) * TIME_LIMIT_ROUNDING_SECONDS の分母を払った形）
   const numerator = wordCount * 60 + questionCount * SECONDS_PER_QUESTION * wpm
   return Math.ceil(numerator / (wpm * TIME_LIMIT_ROUNDING_SECONDS)) * TIME_LIMIT_ROUNDING_SECONDS
 }

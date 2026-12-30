@@ -1,5 +1,5 @@
 /**
- * 週のミッションの課題の種類
+ * 週のミッションの課題の種類。並びが課題を並べる順を決める
  */
 export const WEEKLY_MISSION_KINDS = ["reading", "vocabulary", "grammar"] as const
 

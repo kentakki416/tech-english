@@ -75,7 +75,7 @@ export const SOURCE_LICENSES = [...ALLOWED_LICENSES, PERSONAL_USE_LICENSE] as co
 export const GITHUB_REPOSITORY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/
 
 /**
- * URL からソースの登録の初期値を作れない理由
+ * URL からソースの登録の初期値を作れない理由。値は API の応答に出るので変えない
  *
  * - github_url: サイトの登録で github.com の URL（GitHub のソースとして登録する）
  * - not_repository_url: GitHub の登録で、github.com 以外の URL・owner / repo が無い・形が違う

@@ -10,7 +10,7 @@
 export const URL_IMPORT_CHUNK_STATUSES = ["duplicated", "existing", "generated_section", "new", "not_candidate"] as const
 
 /**
- * URL から取り込めない理由
+ * URL から取り込めない理由。値は API の応答に出るので変えない
  *
  * - blocked_url: サイトの外を指す・正規化できない URL（SSRF 対策で弾くアドレスを含む）
  * - crawl_delay_too_long: robots.txt の Crawl-delay が待てる上限を超える
