@@ -89,6 +89,21 @@ describe("QueueEventTracker", () => {
   })
 
   describe("異常系", () => {
+    it("occurredAt が読めない日付（Invalid Date）でも例外を投げず、送出の時刻を入れて送る", () => {
+      const enqueue = vi.fn<Enqueue>(async () => undefined)
+      const tracker = new QueueEventTracker(buildQueue(enqueue))
+
+      const trackStartedAtMs = Date.now()
+      expect(() => {
+        tracker.track({ name: "plan_page_viewed", occurredAt: new Date("not a date"), source: "web", userId: 1 })
+      }).not.toThrow()
+      const trackEndedAtMs = Date.now()
+
+      const replacedOccurredAtMs = new Date(enqueue.mock.calls[0]?.[0].events[0]?.occurredAt ?? "").getTime()
+      expect(replacedOccurredAtMs).toBeGreaterThanOrEqual(trackStartedAtMs)
+      expect(replacedOccurredAtMs).toBeLessThanOrEqual(trackEndedAtMs)
+    })
+
     it("空配列のとき enqueue を呼ばない", () => {
       const enqueue = vi.fn<Enqueue>(async () => undefined)
       const tracker = new QueueEventTracker(buildQueue(enqueue))
