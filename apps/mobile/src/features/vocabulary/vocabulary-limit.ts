@@ -25,10 +25,8 @@ const buildDailyReviewLimitNotice = (limit: number): VocabularyLimitNoticeConten
  */
 const buildCardLimitNotice = (limit: number): VocabularyLimitNoticeContent => ({
   heading: `単語帳のカードは ${limit} 枚まで`,
-  /**
-   * 行き止まりに読めないよう、定着した単語は数えず、復習の間隔の終わりまで覚えると空きができることを伝える。
-   * 1 回分の「覚えた」を押すだけで空くと読めないよう「続けて」と言い、1 日の復習の上限と同じ日にも出るので「今日」とは言わない
-   */
+  // 行き止まりに読めないよう、定着した単語は数えず、復習の間隔の終わりまで覚えると空きができることを伝える。
+  // 1 回分の「覚えた」を押すだけで空くと読めないよう「続けて」と言い、1 日の復習の上限と同じ日にも出るので「今日」とは言わない
   message: "定着した単語は数えません。復習を続けて単語が定着すると、新しい単語を増やせます。",
 })
 
@@ -44,9 +42,7 @@ export const buildVocabularyLimitNotices = (blockingLimits: VocabularyBlockingLi
  * 単語帳の今日の分が終わった画面に、次の復習の日（今日より後で一番近い日）を出すかを決める。1 日の復習の上限で今日の復習を明日に回した日は false
  */
 export const shouldShowNextDueDate = (blockingLimits: VocabularyBlockingLimits): boolean =>
-  /**
-   * 回した復習は明日出る（上限の案内で伝える）ので、それより後の次の復習の日を出すと食い違う
-   */
+  // 回した復習は明日出る（上限の案内で伝える）ので、それより後の次の復習の日を出すと食い違う
   blockingLimits.vocabulary_daily_reviews === null
 
 /**
@@ -66,8 +62,6 @@ export const listVocabularyRemainingSegments = ({ usage }: Pick<GetVocabularySum
     formatRemaining("カード", usage.vocabulary_cards.remaining),
   ].filter((part): part is string => part !== null)
   if (parts.length === 0) return []
-  /**
-   * 「・」が行頭に来ないよう、区切りの「・」は前の部分の末尾に付ける
-   */
+  // 「・」が行頭に来ないよう、区切りの「・」は前の部分の末尾に付ける
   return ["Free プランの残り：", ...parts.map((part, index) => (index < parts.length - 1 ? `${part}・` : part))]
 }

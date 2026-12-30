@@ -131,9 +131,7 @@ export function PassageReader({
       if (segment.kind !== "word") {
         return <Text key={index} style={highlightStyle}>{segment.text}</Text>
       }
-      /**
-       * 単語は入れ子の <Text onPress> にする（RN の Text は選択範囲を取得できないため、単語単位で押させる）
-       */
+      // 単語は入れ子の <Text onPress> にする（RN の Text は選択範囲を取得できないため、単語単位で押させる）
       return (
         <Text
           key={index}
@@ -155,9 +153,7 @@ export function PassageReader({
         const isHeading = block.type === "heading"
         const isReadingBlock = readAloud?.blockIndex === blockIndex
         const isPlayingBlock = isReadingBlock && readAloud?.mode === "block" && readAloud.isPlaying
-        /**
-         * 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる）
-         */
+        // 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる）
         const isTranslated = !isCode && !isReadingBlock && (showAllTranslations || translatedBlocks.has(blockIndex))
         const isPeeking = peekBlock === blockIndex && !isTranslated
         const quote = highlight?.blockIndex === blockIndex && block.text.includes(highlight.quote) ? highlight.quote : null

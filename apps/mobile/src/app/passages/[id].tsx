@@ -49,10 +49,8 @@ const buildResumeSummary = async (passage: GetPassageResponse): Promise<ResumeSu
   return {
     answeredCount: attemptProgress ? Object.keys(attemptProgress.answers).length : 0,
     elapsedSeconds: attemptProgress?.elapsedSeconds ?? 0,
-    /**
-     * 端末の時計のずれを補正した現在時刻は `Date.now() + (server_now − 取得時の Date.now())` で、
-     * 取得した直後は server_now そのものになる（端末の時計に依存しない）
-     */
+    // 端末の時計のずれを補正した現在時刻は `Date.now() + (server_now − 取得時の Date.now())` で、
+    // 取得した直後は server_now そのものになる（端末の時計に依存しない）
     expiryRemainingMs: Date.parse(inProgressAttempt.expires_at) - Date.parse(passage.server_now),
   }
 }
@@ -144,9 +142,7 @@ export default function PassageStartScreen() {
     }
   }
 
-  /**
-   * 不正な ID は API の 404 と同じ表示にする
-   */
+  // 不正な ID は API の 404 と同じ表示にする
   const screenState: LoadState = passageId === null ? { kind: "notFound" } : loadState
   const dailyLimitOnOpen = screenState.kind === "ready" ? screenState.passage.daily_new_passage_limit : null
   const reachedDailyLimit = dailyLimitOnOpen?.is_reached ? dailyLimitOnOpen.limit : dailyLimitFromStartError
@@ -211,14 +207,10 @@ export default function PassageStartScreen() {
             </View>
 
             {reachedDailyLimit !== null ? (
-              /**
-               * 開いた時点で出すときは題名から読めるよう読み上げの位置を動かさず、押した「開始する」が消えるときだけ見出しへ移す
-               */
+              // 開いた時点で出すときは題名から読めるよう読み上げの位置を動かさず、押した「開始する」が消えるときだけ見出しへ移す
               <DailyLimitGuidance limit={reachedDailyLimit} shouldMoveFocus={!dailyLimitOnOpen?.is_reached} />
             ) : screenState.resume ? (
-              /**
-               * 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
-               */
+              // 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
               <ResumeNotice
                 answeredCount={screenState.resume.answeredCount}
                 canStart={screenState.passage.can_start}

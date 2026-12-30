@@ -89,9 +89,7 @@ export default function MockAttemptScreen() {
   const isWarning = !isOvertime && progress <= 0.2
   const question = MOCK_QUESTIONS[currentIndex]
 
-  /**
-   * 画面を見ている間（アプリが前面）だけタイマーを進める
-   */
+  // 画面を見ている間（アプリが前面）だけタイマーを進める
   useEffect(() => {
     const timer = setInterval(() => {
       if (!isPaused && AppState.currentState === "active") setRemaining(value => value - 1)
@@ -99,9 +97,7 @@ export default function MockAttemptScreen() {
     return () => clearInterval(timer)
   }, [isPaused])
 
-  /**
-   * 読み上げ中の段落が変わったら、その段落が見える位置までスクロールする（自動スクロールを止めていない間だけ）
-   */
+  // 読み上げ中の段落が変わったら、その段落が見える位置までスクロールする（自動スクロールを止めていない間だけ）
   useEffect(() => {
     if (readingBlockIndex === null || !isFollowing) return
     const blockOffsetY = blockOffsets.current[readingBlockIndex]

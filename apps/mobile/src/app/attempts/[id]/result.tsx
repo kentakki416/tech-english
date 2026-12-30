@@ -73,9 +73,7 @@ export default function AttemptResultScreen() {
 
   const status = loadState.kind === "ready" ? loadState.attempt.status : null
 
-  /**
-   * 提出済みなら端末の途中経過を消す（解答画面の提出では消さない。提出に失敗しても回答が残るように）
-   */
+  // 提出済みなら端末の途中経過を消す（解答画面の提出では消さない。提出に失敗しても回答が残るように）
   useEffect(() => {
     if (attemptId === null || status === null) return
     if (status === "submitted") void removeAttemptProgress(attemptId)

@@ -29,9 +29,7 @@ export function useDictionaryLookup(): LookupDictionary {
   const cacheRef = useRef<Map<string, Promise<DictionaryLookupResult | null>>>(new Map())
 
   return useCallback(async (word: string) => {
-    /**
-     * api は小文字にしてから引くので、大文字小文字の違いは同じ単語として扱う
-     */
+    // api は小文字にしてから引くので、大文字小文字の違いは同じ単語として扱う
     const key = word.toLowerCase()
     const cache = cacheRef.current
     const cached = cache.get(key)

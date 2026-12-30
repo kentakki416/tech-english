@@ -164,9 +164,7 @@ export function ResultHeader({ highlightQuestionId, result, onShowEvidence }: Re
     () => new Set(result.questions.filter(question => !question.is_correct).map(question => question.id)),
   )
 
-  /**
-   * 和訳を出している設問（結果画面では記録しない）
-   */
+  // 和訳を出している設問（結果画面では記録しない）
   const [translatedQuestionIds, setTranslatedQuestionIds] = useState<Set<number>>(() => new Set())
 
   /**

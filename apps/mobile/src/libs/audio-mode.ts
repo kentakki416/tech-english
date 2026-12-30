@@ -31,9 +31,7 @@ let requestedAudioMode: { kind: AudioModeKind, ready: Promise<void> } | null = n
  */
 export const requestAudioMode = async (kind: AudioModeKind): Promise<void> => {
   if (requestedAudioMode?.kind === kind) return requestedAudioMode.ready
-  /**
-   * 失敗したら覚えたモードを捨てる（次に同じモードを頼んだときに設定し直す）
-   */
+  // 失敗したら覚えたモードを捨てる（次に同じモードを頼んだときに設定し直す）
   const ready = setAudioModeAsync(AUDIO_MODES[kind]).catch((error: unknown) => {
     console.warn("Failed to set audio mode:", error)
     if (requestedAudioMode?.ready === ready) requestedAudioMode = null

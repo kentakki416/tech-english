@@ -19,9 +19,7 @@ function ConsentLink({ document }: { document: LegalDocument }) {
  * ログインすると利用規約とプライバシーポリシーに同意したものとみなす文を表示する。2 つの文書の名前は、押すとその web の頁をアプリの中のブラウザで開くリンクにする
  */
 export function SignInConsentNote() {
-  /**
-   * 文の中のリンクを Text の入れ子にすると押せる範囲が 1 行の高さに縮むので、文を区切りごとに並べ、リンクだけを MIN_TOUCH_SIZE の高さにする
-   */
+  // 文の中のリンクを Text の入れ子にすると押せる範囲が 1 行の高さに縮むので、文を区切りごとに並べ、リンクだけを MIN_TOUCH_SIZE の高さにする
   return (
     <View style={styles.sentence}>
       <Text style={styles.text}>ログインすると</Text>

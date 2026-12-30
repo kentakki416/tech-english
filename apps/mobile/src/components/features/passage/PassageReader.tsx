@@ -242,14 +242,10 @@ function SegmentText({ blockIndex, fontSize, isHighlighted, isReading, segment, 
   if (segment.kind !== "word") {
     return isHighlighted ? <Text style={styles.highlight}>{segment.text}</Text> : segment.text
   }
-  /**
-   * can_look_up が無い（古い api）ときも押せる単語にする
-   */
+  // can_look_up が無い（古い api）ときも押せる単語にする
   const canLookUp = segment.can_look_up !== false
-  /**
-   * RN の Text は選択範囲を取得できないので、単語ごとの入れ子の <Text onPress> で押させる。
-   * RN の Responder は長押しが成立すると onPress を呼ばないので、長押しではカードは出ない
-   */
+  // RN の Text は選択範囲を取得できないので、単語ごとの入れ子の <Text onPress> で押させる。
+  // RN の Responder は長押しが成立すると onPress を呼ばないので、長押しではカードは出ない
   return (
     <Text
       style={[isHighlighted && styles.highlight, isReading && styles.readingWord]}
@@ -288,9 +284,7 @@ function BlockRow({
   onPressWord,
   onToggleTranslation,
 }: BlockRowProps) {
-  /**
-   * 長押しの和訳の高さ。英文より高いときは本文の高さをそこまで広げる（次の行に重ならないように）
-   */
+  // 長押しの和訳の高さ。英文より高いときは本文の高さをそこまで広げる（次の行に重ならないように）
   const [peekHeight, setPeekHeight] = useState(0)
   const isCode = block.type === "code"
   const isHeading = block.type === "heading"
@@ -425,24 +419,16 @@ export function PassageReader({
   onToggleTranslation,
   onWordCard,
 }: PassageReaderProps) {
-  /**
-   * 押すたびに増やす。辞書の結果が届いたときに、別の単語を押した後なら捨てる
-   */
+  // 押すたびに増やす。辞書の結果が届いたときに、別の単語を押した後なら捨てる
   const requestIdRef = useRef(0)
   const glossaryById = useMemo(() => new Map(glossary.map(entry => [entry.id, entry])), [glossary])
 
-  /**
-   * scrollToIndex のやり直しに使う FlatList。props の ref にも同じものを渡す
-   */
+  // scrollToIndex のやり直しに使う FlatList。props の ref にも同じものを渡す
   const listRef = useRef<FlatList<AttemptBlock> | null>(null)
-  /**
-   * 本文より上の区画（ListHeaderComponent）の高さ。まだ描画していないブロックの位置の見積もりに足す
-   */
+  // 本文より上の区画（ListHeaderComponent）の高さ。まだ描画していないブロックの位置の見積もりに足す
   const headerHeightRef = useRef(0)
-  /**
-   * 実行中の scrollToIndex のやり直しが何回目か。0 は呼び出し側からの scrollToIndex
-   * （scrollToIndex は失敗すると同期で onScrollToIndexFailed を呼ぶので、その中で何回目の失敗かが分かる）
-   */
+  // 実行中の scrollToIndex のやり直しが何回目か。0 は呼び出し側からの scrollToIndex
+  // （scrollToIndex は失敗すると同期で onScrollToIndexFailed を呼ぶので、その中で何回目の失敗かが分かる）
   const retryAttemptRef = useRef(0)
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -478,9 +464,7 @@ export function PassageReader({
   const retryScrollToIndex = useCallback((info: { averageItemLength: number, index: number }) => {
     const retryAttempt = retryAttemptRef.current + 1
     if (retryAttempt > MAX_SCROLL_TO_INDEX_RETRIES) return
-    /**
-     * まだ描画していない遠いブロックへの scrollToIndex は失敗する（高さが行ごとに違い getItemLayout を渡せないため）ので、先に描画させる
-     */
+    // まだ描画していない遠いブロックへの scrollToIndex は失敗する（高さが行ごとに違い getItemLayout を渡せないため）ので、先に描画させる
     listRef.current?.scrollToOffset({ animated: false, offset: headerHeightRef.current + info.averageItemLength * info.index })
     if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current)
     retryTimerRef.current = setTimeout(() => {
@@ -531,16 +515,12 @@ export function PassageReader({
       onLookupWord?.({ glossaryEntryId: glossaryEntry.id, lemma: glossaryEntry.lemma, source: "glossary", surface })
       return
     }
-    /**
-     * 結果を待つ間もカードは出し、意味の部分だけ後から埋める
-     */
+    // 結果を待つ間もカードは出し、意味の部分だけ後から埋める
     onWordCard({ meaning: { status: "loading" }, requestId, surface })
     void showDictionaryMeaning(requestId, surface)
   }, [glossaryById, onLookupWord, onWordCard, showDictionaryMeaning])
 
-  /**
-   * 読み上げの値は個別に取り出して renderItem の依存にする（親が毎回作る readAloud のオブジェクトで、毎秒のタイマーごとに作り直さないため）
-   */
+  // 読み上げの値は個別に取り出して renderItem の依存にする（親が毎回作る readAloud のオブジェクトで、毎秒のタイマーごとに作り直さないため）
   const activeBlockIndex = readAloud?.activeBlockIndex ?? null
   const isReadAloudAvailable = readAloud?.isAvailable ?? false
   const playingBlockIndex = readAloud?.playingBlockIndex ?? null
@@ -567,9 +547,7 @@ export function PassageReader({
         isPlayingBlock={playingBlockIndex === index}
         isReadAloudAvailable={isReadAloudAvailable}
         isReadingBlock={isReadingBlock}
-        /**
-         * 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる。translatedBlocks 自体は変えない）
-         */
+        // 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる。translatedBlocks 自体は変えない）
         isTranslated={!isReadingBlock && item.type !== "code" && item.translation_ja !== null && (showAllTranslations || translatedBlocks.has(index))}
         readingSegmentEnd={isReadingWordBlock ? readingSegmentEnd : null}
         readingSegmentStart={isReadingWordBlock ? readingSegmentStart : null}
@@ -599,9 +577,7 @@ export function PassageReader({
     translatedBlocks,
   ])
 
-  /**
-   * 画面外のブロックは描画しない（600 語で入れ子の <Text> が 1,500 程度になるため）
-   */
+  // 画面外のブロックは描画しない（600 語で入れ子の <Text> が 1,500 程度になるため）
   return (
     <FlatList
       ref={setListRef}

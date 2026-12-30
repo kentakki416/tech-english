@@ -97,9 +97,7 @@ export const readAttemptProgress = async (attemptId: number): Promise<AttemptPro
  * 挑戦の途中経過に今の版を付けて、端末（AsyncStorage）に保存する。保存できなくても投げない
  */
 export const writeAttemptProgress = async (attemptId: number, progress: Omit<AttemptProgress, "version">): Promise<void> => {
-  /**
-   * 呼び出し側が今の版を知らなくてよいよう、版は書き込むときに付ける
-   */
+  // 呼び出し側が今の版を知らなくてよいよう、版は書き込むときに付ける
   const value: AttemptProgress = { ...progress, version: ATTEMPT_PROGRESS_VERSION }
   try {
     await AsyncStorage.setItem(buildAttemptProgressKey(attemptId), JSON.stringify(value))

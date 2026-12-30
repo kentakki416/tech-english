@@ -61,9 +61,7 @@ export const readSoundEffectSetting = (): boolean => isEnabled
 export const toggleSoundEffectSetting = () => {
   isEnabled = !isEnabled
   notifyListeners()
-  /**
-   * 保存に失敗しても、開いている画面では切り替えた設定で鳴らす
-   */
+  // 保存に失敗しても、開いている画面では切り替えた設定で鳴らす
   void AsyncStorage.setItem(SOUND_EFFECT_STORAGE_KEY, isEnabled ? "on" : "off")
     .catch((error: unknown) => console.warn("Failed to save sound effect setting:", error))
 }

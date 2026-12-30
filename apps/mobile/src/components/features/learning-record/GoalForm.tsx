@@ -39,9 +39,7 @@ const GOAL_TEXT_MAX = 200
  * 入力の前後の空白を除いて返す。空欄・空白だけなら null を返す
  */
 const convertBlankToNull = (value: string): string | null =>
-  /**
-   * API は空文字を受け付けないので、空欄は null にする
-   */
+  // API は空文字を受け付けないので、空欄は null にする
   (value.trim() === "" ? null : value.trim())
 
 /**
@@ -80,9 +78,7 @@ export function GoalForm({ goal }: { goal: Goal }) {
     setSaveState({ kind: "saving" })
     try {
       const saveResponse = await learningRecordApi.saveGoal(parsedGoalRequest.data)
-      /**
-       * 前後の空白を除いた保存後の値に揃える
-       */
+      // 前後の空白を除いた保存後の値に揃える
       setGoalText(saveResponse.goal.goal_text ?? "")
       setTargetDate(saveResponse.goal.target_date ?? "")
       setSaveState({ kind: "saved" })

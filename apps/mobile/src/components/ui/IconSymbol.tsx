@@ -7,9 +7,8 @@ type IconMapping = Record<SymbolViewProps["name"], ComponentProps<typeof Materia
 type IconSymbolName = keyof typeof MAPPING
 
 /**
- * Add your SF Symbols to Material Icons mappings here.
- * - see Material Icons in the [Icons Directory](https://icons.expo.fyi).
- * - see SF Symbols in the [SF Symbols](https://developer.apple.com/sf-symbols/) app.
+ * SF Symbols の名前と、Android と web で代わりに出す Material Icons の名前の対応。
+ * 名前は Material Icons を https://icons.expo.fyi で、SF Symbols を Apple の SF Symbols のアプリで探す
  */
 const MAPPING = {
   "house.fill": "home",

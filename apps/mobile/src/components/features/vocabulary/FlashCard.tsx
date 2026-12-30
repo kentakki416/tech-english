@@ -142,9 +142,7 @@ export function FlashCard({
    * 単語か 1 文の発音を鳴らす・止める。音声が無いときと、答えて飛んでいく間は何もしない
    */
   const togglePronunciation = (target: PronunciationTarget) => {
-    /**
-     * 次のカードに前のカードの再生が続かないように
-     */
+    // 次のカードに前のカードの再生が続かないように
     if (isLeaving) return
     if (target === "word" && wordUrl) pronunciation.toggle("word", { url: wordUrl })
     if (target === "sentence" && sentenceAudio) {
@@ -157,9 +155,7 @@ export function FlashCard({
    * 裏の意味（isAllShown なら辞書の全部の語義）を iOS の読み上げで読む
    */
   const announceMeaning = (isAllShown: boolean) => {
-    /**
-     * Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
-     */
+    // Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(buildMeaningLabel(card, isAllShown), { queue: true })
   }
 
@@ -171,10 +167,8 @@ export function FlashCard({
     announceMeaning(!isAllMeaningsShown)
   }
   const allMeaningsAction = isAllMeaningsShown ? SHOW_SHORT_MEANING_ACTION : SHOW_ALL_MEANINGS_ACTION
-  /**
-   * 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音と「全部の意味」のボタンは読み上げの要素にならないので、これで操作する。
-   * 音声が無いもの（単語が準備中・1 文の音声が無い）と、めくる前・短くしていない単語の「全部の意味」は出さない
-   */
+  // 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音と「全部の意味」のボタンは読み上げの要素にならないので、これで操作する。
+  // 音声が無いもの（単語が準備中・1 文の音声が無い）と、めくる前・短くしていない単語の「全部の意味」は出さない
   const accessibilityActions = [
     ...(wordUrl ? [{ label: PLAY_WORD_ACTION, name: PLAY_WORD_ACTION }] : []),
     ...(card.sentence && sentenceAudio ? [{ label: PLAY_SENTENCE_ACTION, name: PLAY_SENTENCE_ACTION }] : []),
@@ -227,9 +221,7 @@ export function FlashCard({
     })
   }
 
-  /**
-   * PanResponder は 1 回だけ作るので、今の状態と答えの関数は ref で最新を参照する
-   */
+  // PanResponder は 1 回だけ作るので、今の状態と答えの関数は ref で最新を参照する
   const latestRef = useRef({ answer, isFlipped, isLeaving, swipeThreshold: width * SWIPE_THRESHOLD_RATIO })
   useEffect(() => {
     latestRef.current = { answer, isFlipped, isLeaving, swipeThreshold: width * SWIPE_THRESHOLD_RATIO }
@@ -237,9 +229,7 @@ export function FlashCard({
 
   const panResponder = useRef(
     PanResponder.create({
-      /**
-       * めくる前は引き受けない（意味を見ずに答えられないように）
-       */
+      // めくる前は引き受けない（意味を見ずに答えられないように）
       onMoveShouldSetPanResponder: (_, gesture) =>
         latestRef.current.isFlipped
         && !latestRef.current.isLeaving
@@ -262,9 +252,7 @@ export function FlashCard({
     Animated.timing(riseProgress, { duration: RISE_DURATION_MS, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: USE_NATIVE_DRIVER }).start()
   }, [isReducedMotion, riseProgress])
 
-  /**
-   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
-   */
+  // react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (isFirst || Platform.OS === "web") return
     const timer = setTimeout(() => {
@@ -273,9 +261,7 @@ export function FlashCard({
     return () => clearTimeout(timer)
   }, [isFirst])
 
-  /**
-   * 見ていた秒数で毎秒描き直されるので、補間の node は作り直さない
-   */
+  // 見ていた秒数で毎秒描き直されるので、補間の node は作り直さない
   const rotateY = useMemo(
     () => flipProgress.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: ["0deg", "90deg", "-90deg", "0deg"] }),
     [flipProgress],

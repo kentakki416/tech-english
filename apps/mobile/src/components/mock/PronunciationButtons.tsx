@@ -110,9 +110,7 @@ export function WordSoundButton({ lemma, pronunciation, size }: { lemma: string,
         isPlaying && styles.wordButtonPlaying,
         pressed && pronunciation.isWordReady && !isPlaying && { backgroundColor: PRESSED_BACKGROUND },
       ]}
-      /**
-       * 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれるため）。onPress を外して押せなくする
-       */
+      // 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれるため）。onPress を外して押せなくする
       onPress={pronunciation.isWordReady ? () => pronunciation.onToggle("word") : undefined}
     >
       <SpeakerIcon color={iconColor} isPlaying={isPlaying} size={size === "lg" ? 20 : 16} />

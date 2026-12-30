@@ -76,9 +76,7 @@ export function useReadAloudMock({
     return () => clearTimeout(timer)
   }, [rate, readableIndexes, state, wordCounts])
 
-  /**
-   * アプリが背面に回ったら止める（タイマーが止まるのと合わせる）
-   */
+  // アプリが背面に回ったら止める（タイマーが止まるのと合わせる）
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextAppState) => {
       if (nextAppState !== "active") setState(current => ({ ...current, isPlaying: false }))

@@ -204,10 +204,8 @@ function FlipCard({
   const riseY = rise.interpolate({ inputRange: [0, 1], outputRange: [10, 0] })
   const riseScale = rise.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] })
 
-  /**
-   * VoiceOver / TalkBack ではカード全体を 1 つのボタンとして読み、発音はカスタムアクション（上下スワイプ）で鳴らす。
-   * web 表示は react-native-web が button を <button> にし、中の発音のボタンと入れ子になるため、カードには役割を付けない
-   */
+  // VoiceOver / TalkBack ではカード全体を 1 つのボタンとして読み、発音はカスタムアクション（上下スワイプ）で鳴らす。
+  // web 表示は react-native-web が button を <button> にし、中の発音のボタンと入れ子になるため、カードには役割を付けない
   return (
     <Animated.View
       {...panResponder.panHandlers}

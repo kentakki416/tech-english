@@ -30,9 +30,7 @@ const syncStudyReminders = (): void => {
  * リマインダーの設定を保存して、通知の予約を作り直す。失敗したら警告のログだけ出す
  */
 const saveSetting = (setting: UpdateUserReminderRequest): void => {
-  /**
-   * PUT の失敗は saveStudyReminder が知らせて元に戻す
-   */
+  // PUT の失敗は saveStudyReminder が知らせて元に戻す
   saveStudyReminder(setting).catch((error: unknown) => console.warn("Failed to schedule study reminders:", error))
 }
 
@@ -46,9 +44,7 @@ const requestPermission = async (): Promise<NotificationPermission | null> => {
     return permission
   } catch (error) {
     console.warn("Failed to request notification permission:", error)
-    /**
-     * 求めるのに失敗しても、設定の保存は続ける
-     */
+    // 求めるのに失敗しても、設定の保存は続ける
     return null
   }
 }
@@ -61,14 +57,10 @@ const requestPermission = async (): Promise<NotificationPermission | null> => {
 export function ReminderSection() {
   const setting = useStudyReminderStore((state) => state.setting)
   const permission = useStudyReminderStore((state) => state.permission)
-  /**
-   * 許可のダイアログを出している間は案内を出さない（オンに切り替えた直後に案内が一瞬出るのを防ぐ）
-   */
+  // 許可のダイアログを出している間は案内を出さない（オンに切り替えた直後に案内が一瞬出るのを防ぐ）
   const [isRequestingPermission, setIsRequestingPermission] = useState(false)
 
-  /**
-   * ログイン直後の同期に失敗していたら（通信できなかったなど）、画面を開いたときに取り直す
-   */
+  // ログイン直後の同期に失敗していたら（通信できなかったなど）、画面を開いたときに取り直す
   useFocusEffect(
     useCallback(() => {
       if (useStudyReminderStore.getState().setting === null) syncStudyReminders()
@@ -91,9 +83,7 @@ export function ReminderSection() {
     setIsRequestingPermission(true)
     await runWhileAwaitingPermission(requestPermission)
     setIsRequestingPermission(false)
-    /**
-     * 待っている間にログアウトした（画面の値が空になった）なら保存しない
-     */
+    // 待っている間にログアウトした（画面の値が空になった）なら保存しない
     const latestSetting = useStudyReminderStore.getState().setting
     if (latestSetting) saveSetting({ ...latestSetting, is_enabled: true })
   }
@@ -127,10 +117,8 @@ export function ReminderSection() {
       syncStudyReminders()
       return
     }
-    /**
-     * Android 13 以上で実行時の権限はあるのに通知をオフにしているときは、canAskAgain が true のまま
-     * 求めてもダイアログが出ずに拒否で返るため、ここで設定画面に進める
-     */
+    // Android 13 以上で実行時の権限はあるのに通知をオフにしているときは、canAskAgain が true のまま
+    // 求めてもダイアログが出ずに拒否で返るため、ここで設定画面に進める
     Linking.openSettings().catch((error: unknown) => console.warn("Failed to open settings:", error))
   }
 

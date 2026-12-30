@@ -120,20 +120,14 @@ export function StudyCalendar({
   const [fetchedMonths, setFetchedMonths] = useState<Record<string, FetchedMonth>>({})
   const [selectedDate, setSelectedDate] = useState(today)
   const [dayAttempts, setDayAttempts] = useState<DayAttempts | null>(null)
-  /**
-   * 今選んでいる日付。取得が終わった時点で選択が変わっていたら（素早く切り替えた）結果を捨てるために使う
-   */
+  // 今選んでいる日付。取得が終わった時点で選択が変わっていたら（素早く切り替えた）結果を捨てるために使う
   const selectedDateRef = useRef(today)
   const pendingMonthsRef = useRef(new Set<string>())
-  /**
-   * 前回の描画のときの今日。タブの画面はアンマウントされず state が最初のマウントの値のまま残るので、日付をまたいだかを比べるのに使う
-   */
+  // 前回の描画のときの今日。タブの画面はアンマウントされず state が最初のマウントの値のまま残るので、日付をまたいだかを比べるのに使う
   const previousTodayRef = useRef(today)
 
-  /**
-   * 日付をまたいで取り直したとき（calendar.today が変わる）、前の今日を選んだままなら新しい今日を選び、
-   * 前の今月を表示したままなら今月を表示する。ユーザーが選び直した日・移動した月はそのままにする
-   */
+  // 日付をまたいで取り直したとき（calendar.today が変わる）、前の今日を選んだままなら新しい今日を選び、
+  // 前の今月を表示したままなら今月を表示する。ユーザーが選び直した日・移動した月はそのままにする
   useEffect(() => {
     const previousToday = previousTodayRef.current
     if (previousToday === today) return
@@ -145,9 +139,7 @@ export function StudyCalendar({
     setMonth(current => current === previousToday.slice(0, 7) ? today.slice(0, 7) : current)
   }, [today])
 
-  /**
-   * from の曜日の数だけ空のマスで前を埋め、7 日ずつの列（月曜始まり）にする
-   */
+  // from の曜日の数だけ空のマスで前を埋め、7 日ずつの列（月曜始まり）にする
   const weeks = useMemo(() => {
     const cells: (CalendarDay | null)[] = [
       ...Array.from({ length: getMondayBasedWeekday(calendar.from) }, () => null),
@@ -219,14 +211,10 @@ export function StudyCalendar({
   }
 
   const selectedDay = dayByDate.get(selectedDate)
-  /**
-   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
-   */
+  // カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
   const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
 
-  /**
-   * 選んだ日の挑戦を取得する。マイページが取り直したとき（calendar が変わる）も取り直す（解いて戻ったときの今日の分）
-   */
+  // 選んだ日の挑戦を取得する。マイページが取り直したとき（calendar が変わる）も取り直す（解いて戻ったときの今日の分）
   useEffect(() => {
     if (isKnownNoAttemptDay) return
     const date = selectedDate

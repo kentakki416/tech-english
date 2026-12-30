@@ -18,9 +18,7 @@ const IS_LOCAL_NOTIFICATION_SUPPORTED = Platform.OS !== "web"
  */
 const convertToNotificationPermission = (result: Notifications.NotificationPermissionsStatus): NotificationPermission => ({
   canAskAgain: result.canAskAgain,
-  /**
-   * iOS の provisional（通知センターにだけ静かに届く）も届くので許可とみなす。この app からは provisional を求めない
-   */
+  // iOS の provisional（通知センターにだけ静かに届く）も届くので許可とみなす。この app からは provisional を求めない
   status: result.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL ? Notifications.PermissionStatus.GRANTED : result.status,
 })
 
@@ -90,9 +88,7 @@ export const dismissPresentedStudyReminders = async (): Promise<void> => {
  */
 export const rescheduleStudyReminders = async (setting: GetUserReminderResponse, permission: NotificationPermission | null): Promise<void> => {
   await cancelScheduledStudyReminders()
-  /**
-   * オフ、または許可されていなければ作らない。あとから許可されたら、前面に戻したときの同期で作られる
-   */
+  // オフ、または許可されていなければ作らない。あとから許可されたら、前面に戻したときの同期で作られる
   if (!setting.is_enabled || !isNotificationPermissionGranted(permission)) return
   for (const request of buildStudyReminderRequests(setting)) {
     await Notifications.scheduleNotificationAsync(request)

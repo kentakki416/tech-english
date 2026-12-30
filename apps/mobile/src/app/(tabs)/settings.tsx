@@ -41,9 +41,7 @@ export default function SettingsScreen() {
   const router = useRouter()
   const [settingsData, setSettingsData] = useState<SettingsData | null>(null)
   const [hasError, setHasError] = useState(false)
-  /**
-   * 取得のたびに進める。目標のフォームの key にして、取得した値を初期値に作り直す
-   */
+  // 取得のたびに進める。目標のフォームの key にして、取得した値を初期値に作り直す
   const [loadCount, setLoadCount] = useState(0)
   const [isTimezonePickerVisible, setIsTimezonePickerVisible] = useState(false)
   const [isSavingTimezone, setIsSavingTimezone] = useState(false)
@@ -63,9 +61,7 @@ export default function SettingsScreen() {
       setHasError(false)
     } catch (error) {
       if (requestSeq !== requestSeqRef.current) return
-      /**
-       * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
-       */
+      // 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
       console.warn("Failed to fetch settings:", error)
       setHasError(true)
     }

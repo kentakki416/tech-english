@@ -42,9 +42,7 @@ function PunchHole() {
  * 読書灯が上から当たっているように上ほど明るくし、tone で表と裏の紙の色を変える
  */
 export function PaperSheet({ children, style, tone = "front" }: { children: React.ReactNode, style?: StyleProp<ViewStyle>, tone?: "back" | "front" }) {
-  /**
-   * グラデーションの id は 1 枚ごとに変える（web 表示では同じ DOM に複数の紙が並ぶため）
-   */
+  // グラデーションの id は 1 枚ごとに変える（web 表示では同じ DOM に複数の紙が並ぶため）
   const gradientId = `paper-${tone}-${useId().replace(/[^\w-]/g, "")}`
   return (
     <View style={[styles.sheet, style]}>

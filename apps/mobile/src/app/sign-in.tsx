@@ -52,9 +52,7 @@ export default function SignInScreen() {
     setIsSigningIn(true)
     setIsFailed(false)
     const signInResult = await signInWithGitHub()
-    /**
-     * 成功したときはこの画面が外れるので、状態を戻すのは失敗・取り消しのときだけ
-     */
+    // 成功したときはこの画面が外れるので、状態を戻すのは失敗・取り消しのときだけ
     if (signInResult === "signedIn") return
     setIsFailed(signInResult === "failed")
     setIsSigningIn(false)

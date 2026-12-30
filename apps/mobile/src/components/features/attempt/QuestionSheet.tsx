@@ -79,13 +79,9 @@ function QuestionSheet({
     openProgress.value = withTiming(isOpen ? 1 : 0, { duration: SHEET_ANIMATION_MS })
   }, [isOpen, openProgress])
 
-  /**
-   * 高さは Reanimated で変える（ドラッグは要らないので @gorhom/bottom-sheet は使わない）
-   */
+  // 高さは Reanimated で変える（ドラッグは要らないので @gorhom/bottom-sheet は使わない）
   const sheetStyle = useAnimatedStyle(() => ({ height: closedHeight + (openHeight - closedHeight) * openProgress.value }))
-  /**
-   * 中身は閉じている間も描画したまま透明にして（バーの下に開いたときの高さで置き、シートの外は画面の外になる）、開閉の途中で中身が出入りしないようにする
-   */
+  // 中身は閉じている間も描画したまま透明にして（バーの下に開いたときの高さで置き、シートの外は画面の外になる）、開閉の途中で中身が出入りしないようにする
   const bodyStyle = useAnimatedStyle(() => ({ opacity: openProgress.value }))
 
   const answeredCount = questions.filter(question => answers[question.id] !== undefined).length

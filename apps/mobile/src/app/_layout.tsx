@@ -22,10 +22,8 @@ import { useAuthStore } from "@/features/auth/auth.store"
 import { useNotificationRedirect } from "@/hooks/use-notification-redirect"
 import { useStudyReminderSync } from "@/hooks/use-study-reminder-sync"
 
-/**
- * app が前面にいるときも通知を出す。iOS はバナーで出る。Android は shouldPlaySound: false で音・振動の無い通知になり、
- * 通知チャンネルの重要度も既定のため、ヘッドアップ（画面上部の表示）にはならず通知領域に入るだけ
- */
+// app が前面にいるときも通知を出す。iOS はバナーで出る。Android は shouldPlaySound: false で音・振動の無い通知になり、
+// 通知チャンネルの重要度も既定のため、ヘッドアップ（画面上部の表示）にはならず通知領域に入るだけ
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldPlaySound: false,
@@ -45,9 +43,7 @@ const NAVIGATION_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, backgrou
  */
 const MODAL_CONTENT_STYLE = { backgroundColor: THEME_COLORS.canvas }
 
-/**
- * フォントとログイン状態が揃うまでスプラッシュを出したままにする
- */
+// フォントとログイン状態が揃うまでスプラッシュを出したままにする
 void SplashScreen.preventAutoHideAsync()
 
 export const unstable_settings = {
@@ -75,10 +71,8 @@ export default function RootLayout() {
     Literata_400Regular,
     Literata_600SemiBold,
   })
-  /**
-   * フォントの読み込みに失敗したときもスプラッシュを閉じる（システムのフォントで描画する）。
-   * 失敗を待ち続けると、スプラッシュのまま先に進めなくなるため
-   */
+  // フォントの読み込みに失敗したときもスプラッシュを閉じる（システムのフォントで描画する）。
+  // 失敗を待ち続けると、スプラッシュのまま先に進めなくなるため
   const isReady = (isFontLoaded || fontError !== null) && status !== "loading"
 
   useEffect(() => {

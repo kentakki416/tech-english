@@ -46,9 +46,7 @@ export default function HistoryScreen() {
   const [nextCursor, setNextCursor] = useState<number | null>(null)
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [isLoadingMore, setIsLoadingMore] = useState(false)
-  /**
-   * 続きを取りに行っている間は重ねない（onEndReached は描画の前に続けて呼ばれることがある）
-   */
+  // 続きを取りに行っている間は重ねない（onEndReached は描画の前に続けて呼ばれることがある）
   const isLoadingMoreRef = useRef(false)
   const sections = useMemo(() => groupAttemptsByStudyDate(attempts), [attempts])
 
@@ -88,18 +86,14 @@ export default function HistoryScreen() {
     setIsLoadingMore(true)
     try {
       const page = await learningRecordApi.getAttempts({ cursor: nextCursor })
-      /**
-       * 同じ挑戦を 2 回出さない（念のため id で重複を除く）
-       */
+      // 同じ挑戦を 2 回出さない（念のため id で重複を除く）
       setAttempts(current => {
         const loadedAttemptIds = new Set(current.map(attempt => attempt.id))
         return [...current, ...page.attempts.filter(attempt => !loadedAttemptIds.has(attempt.id))]
       })
       setNextCursor(page.next_cursor)
     } catch (error) {
-      /**
-       * 失敗しても一覧はそのまま。もう一度下端までスクロールすると onEndReached から再び取りに行く
-       */
+      // 失敗しても一覧はそのまま。もう一度下端までスクロールすると onEndReached から再び取りに行く
       console.warn("Failed to fetch more attempt history:", error)
     } finally {
       isLoadingMoreRef.current = false

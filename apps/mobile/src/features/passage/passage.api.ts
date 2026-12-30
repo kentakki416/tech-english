@@ -39,9 +39,7 @@ export const passageApi = {
    */
   getRandom: async (filter: PassageFilterQuery): Promise<number | null> => {
     try {
-      /**
-       * 未挑戦のみは使わない（API が未挑戦から優先して選ぶ）
-       */
+      // 未挑戦のみは使わない（API が未挑戦から優先して選ぶ）
       const result = await apiClient.get(buildPathWithQuery("/api/passage/random", buildPassageSearchParams({ ...filter, unattemptedOnly: false })))
       return getRandomPassageResponseSchema.parse(result.data).id
     } catch (error) {

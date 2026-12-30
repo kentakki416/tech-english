@@ -31,20 +31,16 @@ export default function RandomPassageScreen() {
         const id = await passageApi.getRandom(EMPTY_PASSAGE_FILTER)
         if (!isActive) return
         if (id === null) {
-          /**
-           * `replace` だとルートのスタックにタブがもう 1 つ積まれるので `dismissTo`。
-           * 通知から開いてスタックにタブが無いときは、dismissTo が置き換えにしてくれる
-           */
+          // `replace` だとルートのスタックにタブがもう 1 つ積まれるので `dismissTo`。
+          // 通知から開いてスタックにタブが無いときは、dismissTo が置き換えにしてくれる
           router.dismissTo("/passages")
           return
         }
         router.replace({ params: { id: String(id) }, pathname: "/passages/[id]" })
       } catch (error) {
-        /**
-         * refresh に失敗して強制ログアウトになった（起動時はトークンがあるだけでログイン中になるため、通知のタップで
-         * 開いたときはここで初めて切れていると分かる）。遷移先を戻し、ログイン後に useNotificationRedirect がもう一度開く
-         * （ログイン画面へは Stack.Protected が移す）
-         */
+        // refresh に失敗して強制ログアウトになった（起動時はトークンがあるだけでログイン中になるため、通知のタップで
+        // 開いたときはここで初めて切れていると分かる）。遷移先を戻し、ログイン後に useNotificationRedirect がもう一度開く
+        // （ログイン画面へは Stack.Protected が移す）
         if (useAuthStore.getState().status === "signedOut") {
           useStudyReminderStore.getState().setPendingHref(STUDY_REMINDER_HREF)
           return

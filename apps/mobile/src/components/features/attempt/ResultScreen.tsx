@@ -58,21 +58,15 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   const autoScroll = useReadingAutoScroll(readerRef, readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
 
-  /**
-   * 開いたときはスクロールしない（画面の上から読み始めるため）
-   */
+  // 開いたときはスクロールしない（画面の上から読み始めるため）
   const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(
     () => questions.find(question => !question.is_correct && question.evidence !== null)?.id ?? null,
   )
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(() => new Set())
-  /**
-   * 長押しで和訳を重ねている段落
-   */
+  // 長押しで和訳を重ねている段落
   const [peekBlock, setPeekBlock] = useState<number | null>(null)
 
-  /**
-   * 和訳のあるブロック（code 以外）。長押しの和訳はこのブロックだけ
-   */
+  // 和訳のあるブロック（code 以外）。長押しの和訳はこのブロックだけ
   const translatableBlockIndexes = useMemo(
     () => new Set(blocks.flatMap((block, index) => (block.type !== "code" && block.translation_ja !== null ? [index] : []))),
     [blocks],
@@ -91,9 +85,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
     setHighlightQuestionId(question.id)
     const blockIndex = question.evidence.block_index
     if (blockIndex < 0 || blockIndex >= blocks.length) return
-    /**
-     * まだ描画していない遠いブロックへの scrollToIndex は PassageReader がやり直す（onScrollToIndexFailed）
-     */
+    // まだ描画していない遠いブロックへの scrollToIndex は PassageReader がやり直す（onScrollToIndexFailed）
     readerRef.current?.scrollToIndex({ animated: true, index: blockIndex, viewOffset: BLOCK_SCROLL_VIEW_OFFSET })
   }, [blocks.length])
 
@@ -147,9 +139,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
     onPlayBlock: readAloudEntitlements.can_play_by_paragraph ? playBlock : null,
   }
 
-  /**
-   * 本文より上の区画。単語のカード・長押しで作り直さない（FlatList のヘッダーの描き直しを避ける）
-   */
+  // 本文より上の区画。単語のカード・長押しで作り直さない（FlatList のヘッダーの描き直しを避ける）
   const header = useMemo(() => (
     <View style={styles.header}>
       <ResultHeader highlightQuestionId={highlightQuestionId} result={result} onShowEvidence={showEvidence} />

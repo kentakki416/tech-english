@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 
-/**
- * This script is used to reset the project to a blank state.
- * It deletes or moves the /app, /components, /hooks, /scripts, and /constants directories to /app-example based on user input and creates a new /app directory with an index.tsx and _layout.tsx file.
- * You can remove the `reset-project` script from package.json and safely delete this file after running it.
- */
+// Expo のひな形を空にするスクリプト
 
 const fs = require("fs");
 const path = require("path");
@@ -45,6 +41,10 @@ const rl = readline.createInterface({
   output: process.stdout,
 });
 
+/**
+ * userInput が "y" なら oldDirs のディレクトリを app-example に移し、そうでなければ消す。
+ * どちらの場合も続けて app に index.tsx と _layout.tsx を作り、失敗したらエラーを出力して終える
+ */
 const moveDirectories = async (userInput) => {
   try {
     if (userInput === "y") {

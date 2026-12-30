@@ -54,9 +54,7 @@ export default function HomeScreen() {
   const [homeData, setHomeData] = useState<HomeData | null>(null)
   const [hasError, setHasError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  /**
-   * 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる
-   */
+  // 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる
   const requestSeqRef = useRef(0)
 
   /**
@@ -72,9 +70,7 @@ export default function HomeScreen() {
       setHasError(false)
     } catch (error) {
       if (requestSeq !== requestSeqRef.current) return
-      /**
-       * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
-       */
+      // 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
       console.warn("Failed to fetch my page:", error)
       setHasError(true)
     } finally {
@@ -82,10 +78,8 @@ export default function HomeScreen() {
     }
   }, [])
 
-  /**
-   * 問題を解いて戻ったときに反映させるため、フォーカスのたびに取り直す。フォーカス中にアプリが前面に戻ったときにも取り直す
-   * （タブの画面はアンマウントされないので、バックグラウンドのまま日付をまたいで戻ったときに古い「今日」のままにしない）
-   */
+  // 問題を解いて戻ったときに反映させるため、フォーカスのたびに取り直す。フォーカス中にアプリが前面に戻ったときにも取り直す
+  // （タブの画面はアンマウントされないので、バックグラウンドのまま日付をまたいで戻ったときに古い「今日」のままにしない）
   useFocusEffect(
     useCallback(() => {
       void fetchMyPage()
@@ -121,9 +115,7 @@ export default function HomeScreen() {
    */
   const openVocabulary = () => router.navigate("/vocabulary")
 
-  /**
-   * 読解・単語帳・文法のどれもまだ学んでいない
-   */
+  // 読解・単語帳・文法のどれもまだ学んでいない
   const isFirstTime = homeData?.stats.has_study_record === false
   const hasReadingRecord = (homeData?.stats.totals.attempt_count ?? 0) > 0
 

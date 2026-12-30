@@ -18,17 +18,13 @@ const MAX_TICK_MS = 2000
  */
 export function useActiveSeconds({ initialSeconds, isRunning }: { initialSeconds: number, isRunning: boolean }): number {
   const [countedSeconds, setCountedSeconds] = useState(0)
-  /**
-   * この画面で数えたミリ秒（端数を含む）。描画には使わない
-   */
+  // この画面で数えたミリ秒（端数を含む）。描画には使わない
   const countedMsRef = useRef(0)
 
   useEffect(() => {
     if (!isRunning) return
 
-    /**
-     * 最後に数えた時刻。アプリが前面にない間は null（その間は数えない）
-     */
+    // 最後に数えた時刻。アプリが前面にない間は null（その間は数えない）
     let lastCountedAt: number | null = AppState.currentState === "active" ? performance.now() : null
 
     /**
@@ -47,9 +43,7 @@ export function useActiveSeconds({ initialSeconds, isRunning }: { initialSeconds
     const timer = setInterval(accumulateElapsedTime, TICK_INTERVAL_MS)
     const subscription = AppState.addEventListener("change", accumulateElapsedTime)
     return () => {
-      /**
-       * 止める直前までの端数を足しておく（表示は再開後の次の確かめで追いつく）
-       */
+      // 止める直前までの端数を足しておく（表示は再開後の次の確かめで追いつく）
       if (lastCountedAt !== null) countedMsRef.current += Math.min(performance.now() - lastCountedAt, MAX_TICK_MS)
       clearInterval(timer)
       subscription.remove()

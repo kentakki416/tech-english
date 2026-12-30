@@ -69,10 +69,8 @@ export default function VocabularyScreen() {
   const router = useRouter()
   const [vocabularyTopData, setVocabularyTopData] = useState<VocabularyTopData | null>(null)
   const [hasError, setHasError] = useState(false)
-  /**
-   * 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる。
-   * 答えた直後に戻ると、保存（POST）より先にこの取得が届き、1 枚分古い数が次に開くまで残ることがある（数は目安なので許容する）
-   */
+  // 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる。
+  // 答えた直後に戻ると、保存（POST）より先にこの取得が届き、1 枚分古い数が次に開くまで残ることがある（数は目安なので許容する）
   const requestSeqRef = useRef(0)
 
   /**
@@ -81,9 +79,7 @@ export default function VocabularyScreen() {
   const fetchVocabularyTop = useCallback(async () => {
     const requestSeq = ++requestSeqRef.current
     try {
-      /**
-       * 束の見本に今日の 1 枚目を出すため、1 回分も一緒に取る（読み取りだけで何も書き込まない）。1 回分の取得に失敗しても見本の 1 枚目を出さないだけ（web と同じ）
-       */
+      // 束の見本に今日の 1 枚目を出すため、1 回分も一緒に取る（読み取りだけで何も書き込まない）。1 回分の取得に失敗しても見本の 1 枚目を出さないだけ（web と同じ）
       const [summary, session] = await Promise.all([
         vocabularyApi.getSummary(),
         vocabularyApi.getSession().catch((error: unknown) => {
@@ -96,17 +92,13 @@ export default function VocabularyScreen() {
       setHasError(false)
     } catch (error) {
       if (requestSeq !== requestSeqRef.current) return
-      /**
-       * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
-       */
+      // 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
       console.warn("Failed to fetch vocabulary summary:", error)
       setHasError(true)
     }
   }, [])
 
-  /**
-   * 1 回分から戻ったときに数が変わるので、フォーカスのたびに取り直す（フォーカス中にアプリが前面に戻ったときも）
-   */
+  // 1 回分から戻ったときに数が変わるので、フォーカスのたびに取り直す（フォーカス中にアプリが前面に戻ったときも）
   useFocusEffect(
     useCallback(() => {
       void fetchVocabularyTop()

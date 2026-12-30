@@ -100,10 +100,8 @@ export function SessionReview({
         if (!isStale) setCheckedTodayRemaining({ count: null, saveStatusKey })
       }
     }
-    /**
-     * 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
-     * 保存が終わるたびに（送り直しの後も）数え直す
-     */
+    // 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
+    // 保存が終わるたびに（送り直しの後も）数え直す
     void recountTodayRemaining()
     return () => {
       isStale = true
@@ -115,9 +113,7 @@ export function SessionReview({
   const latestTodayRemainingCount = checkedTodayRemainingCount ?? todayRemainingCount
   const isRemainingPending = isSaving || isCheckingRemaining
 
-  /**
-   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
-   */
+  // react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (Platform.OS !== "web" && titleRef.current) AccessibilityInfo.sendAccessibilityEvent(titleRef.current, "focus")
   }, [])

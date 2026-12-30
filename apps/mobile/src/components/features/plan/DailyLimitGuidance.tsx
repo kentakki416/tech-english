@@ -27,9 +27,7 @@ export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number, 
   const { heading, message } = buildDailyLimitGuidanceText(limit)
   const headingRef = useRef<Text>(null)
 
-  /**
-   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
-   */
+  // react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (shouldMoveFocus && Platform.OS !== "web" && headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, "focus")
   }, [shouldMoveFocus])

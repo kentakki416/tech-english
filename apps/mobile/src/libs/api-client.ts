@@ -59,9 +59,7 @@ let refreshPromise: Promise<boolean> | null = null
  * トークンを refresh し、更新できたら true を返す。同時に何度呼ばれても refresh は 1 回だけ行い、その結果を返す
  */
 const refreshOnce = async (): Promise<boolean> => {
-  /**
-   * refresh token はローテーションで 1 回しか使えないので、同時に複数の 401 が来ても refresh は 1 回だけにする
-   */
+  // refresh token はローテーションで 1 回しか使えないので、同時に複数の 401 が来ても refresh は 1 回だけにする
   refreshPromise ??= tryRefresh().finally(() => {
     refreshPromise = null
   })
@@ -76,17 +74,13 @@ const tryRefresh = async (): Promise<boolean> => {
   if (!tokens) return false
   try {
     const body: AuthRefreshRequest = { refresh_token: tokens.refreshToken }
-    /**
-     * interceptor を通さないよう素の axios で呼ぶ
-     */
+    // interceptor を通さないよう素の axios で呼ぶ
     const refreshResponse = await axios.post(`${env.EXPO_PUBLIC_API_URL}/api/auth/refresh`, body, { timeout: REFRESH_TIMEOUT_MS })
     const refreshedTokens = authRefreshResponseSchema.parse(refreshResponse.data)
     await saveTokens({ accessToken: refreshedTokens.access_token, refreshToken: refreshedTokens.refresh_token })
     return true
   } catch (error) {
-    /**
-     * 401 のときだけログアウトする（通信エラー・timeout ではログイン状態を消さない）
-     */
+    // 401 のときだけログアウトする（通信エラー・timeout ではログイン状態を消さない）
     if (isAxiosError(error) && error.response?.status === 401) {
       await expireSession()
     }
@@ -98,11 +92,9 @@ const tryRefresh = async (): Promise<boolean> => {
  * 強制ログアウトする。保存したトークンとメモリに持つ挑戦（attempt.store）を消して、未ログインにする（ログイン画面に戻る）。リマインダーの予約は残す
  */
 const expireSession = async (): Promise<void> => {
-  /**
-   * ユーザーが押すログアウト（`src/features/auth/auth.session.ts` の `signOut`）とは別の経路にしている。
-   * 強制ログアウトでは通知の予約を取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
-   * リマインダーの設定の store は、ログイン状態の変化を見て useStudyReminderSync が空にする
-   */
+  // ユーザーが押すログアウト（`src/features/auth/auth.session.ts` の `signOut`）とは別の経路にしている。
+  // 強制ログアウトでは通知の予約を取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
+  // リマインダーの設定の store は、ログイン状態の変化を見て useStudyReminderSync が空にする
   await clearStoredTokens()
   useAttemptStore.getState().clearStoreAttempts()
   useAuthStore.getState().setStatus("signedOut")
