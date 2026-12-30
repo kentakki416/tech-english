@@ -6,10 +6,14 @@ import type { EventName } from "@repo/domain"
 export type EventSource = "admin" | "api" | "mobile" | "web"
 
 /**
- * EventTracker に渡すイベント 1 件。eventId と occurredAt は EventTracker の実装が付ける
+ * EventTracker に渡すイベント 1 件。eventId は EventTracker の実装が付ける
  */
 export type TrackEventInput = {
   name: EventName
+  /**
+   * イベントが起きた時刻。省略すると、EventTracker の実装が送出の時刻を入れる
+   */
+  occurredAt?: Date
   properties?: Record<string, number | string>
   source: EventSource
   userId: number

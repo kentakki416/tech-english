@@ -39,7 +39,7 @@ export interface EventTracker {
 
 - `TrackEventInput` の `name` を `@repo/domain` の `EventName`（文字列リテラルの union）にし、未定義のイベント名をコンパイル時に弾く
 - `EventTracker` interface で送出を抽象化し、api / web / worker が transport を knows しないようにする
-- `eventId` / `occurredAt` を実装側で埋め、呼び出し元に書かせない
+- `eventId` を実装側で振り、呼び出し元に書かせない。`occurredAt` は、呼び出し元が渡せばその時刻を使い、渡さなければ実装側が送出の時刻を入れる
 - 実装は `createEventTracker` で作り、app に実装の class を見せない
 
 ## 重複排除は eventId の採番場所で決まる

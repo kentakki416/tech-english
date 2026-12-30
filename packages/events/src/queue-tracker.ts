@@ -29,18 +29,18 @@ export class QueueEventTracker implements EventTracker {
   }
 
   /**
-   * イベントに eventId と送出の時刻（occurredAt）を付け、1 つのジョブにまとめて queue に入れる（空の配列なら何もしない）。enqueue は待たずに _pending に持ち、失敗は error のログに出す
+   * イベントに eventId を付け、occurredAt の無いイベントには送出の時刻を入れて、1 つのジョブにまとめて queue に入れる（空の配列なら何もしない）。enqueue は待たずに _pending に持ち、失敗は error のログに出す
    */
   public trackAll(inputs: TrackEventInput[]): void {
     if (inputs.length === 0) return
 
-    const occurredAt = new Date().toISOString()
+    const trackedAt = new Date()
     const enqueuePromise = this._queue
       .enqueue({
         events: inputs.map((input) => ({
           eventId: randomUUID(),
           name: input.name,
-          occurredAt,
+          occurredAt: (input.occurredAt ?? trackedAt).toISOString(),
           properties: input.properties ?? {},
           source: input.source,
           userId: input.userId,

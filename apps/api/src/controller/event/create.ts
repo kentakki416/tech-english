@@ -1,6 +1,7 @@
 import { Response } from "express"
 
 import { createEventRequestSchema, createEventResponseSchema } from "@repo/api-schema"
+import { resolveEventOccurredAt } from "@repo/domain"
 import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
@@ -10,7 +11,7 @@ export class EventCreateController {
   constructor(private _eventTracker: EventTracker) {}
 
   /**
-   * web から送られた行動イベントを、ログイン中のユーザーのものとして記録に回し、受け付けた件数を返す
+   * web から送られた行動イベントを、ログイン中のユーザーのものとして、web が送った時刻（受け取った時刻から離れすぎていれば受け取った時刻）で記録に回し、受け付けた件数を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const userId = req.userId
@@ -21,9 +22,11 @@ export class EventCreateController {
 
     const { events } = parseRequest(createEventRequestSchema, req.body)
 
+    const receivedAt = new Date()
     this._eventTracker.trackAll(
       events.map((event) => ({
         name: event.name,
+        occurredAt: resolveEventOccurredAt(new Date(event.occurredAt), receivedAt),
         properties: event.properties,
         source: "web" as const,
         userId,
