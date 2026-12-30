@@ -1,16 +1,27 @@
+import { context, ROOT_CONTEXT, trace, TraceFlags } from "@opentelemetry/api"
+import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks"
+import { suppressTracing } from "@opentelemetry/core"
+import { HttpInstrumentation } from "@opentelemetry/instrumentation-http"
 import { IORedisInstrumentation } from "@opentelemetry/instrumentation-ioredis"
+import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici"
 
 import { forTesting } from "../src/node-sdk"
 
 const { createInstrumentations, createResource } = forTesting
 
+/**
+ * SDK に組み込む計装を作り、止めてから返す
+ */
+const createDisabledInstrumentations = () => {
+  const instrumentations = createInstrumentations()
+  // 作った時点で計装が有効になり、このファイルで後から読み込むモジュールにも掛かるので、すぐ止める
+  instrumentations.forEach((instrumentation) => instrumentation.disable())
+  return instrumentations
+}
+
 describe("createInstrumentations", () => {
   it("Redis の span には、コマンドの引数を残さず名前だけを残す", () => {
-    const instrumentations = createInstrumentations()
-    /**
-     * 作った時点で計装が有効になり、このファイルで後から読み込むモジュールにも掛かるので、すぐ止める
-     */
-    instrumentations.forEach((instrumentation) => instrumentation.disable())
+    const instrumentations = createDisabledInstrumentations()
     const ioredisInstrumentation = instrumentations.find(
       (instrumentation): instrumentation is IORedisInstrumentation => instrumentation instanceof IORedisInstrumentation,
     )
@@ -19,6 +30,64 @@ describe("createInstrumentations", () => {
     expect(serializeRedisCommand?.("evalsha", ["script-sha", "1", "bull:track-event:1", "{\"events\":[{\"name\":\"passage_answered\"}]}"])).toBe("evalsha")
     expect(serializeRedisCommand?.("get", ["refresh_token:jti"])).toBe("get")
     expect(serializeRedisCommand?.("auth", ["password"])).toBe("auth")
+  })
+
+  describe("HTTP の送りの計装から外す呼び出し", () => {
+    beforeAll(() => {
+      // context.with で渡したコンテキストを context.active() で読めるように、SDK と同じ AsyncLocalStorage のコンテキストの管理を登録する
+      context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+    })
+
+    afterAll(() => {
+      context.disable()
+    })
+
+    /**
+     * SDK に組み込む http と undici の計装から、送る呼び出しを外すかを決める関数を取り出す
+     */
+    const getIgnoreOutgoingRequestHooks = () => {
+      const instrumentations = createDisabledInstrumentations()
+      const httpInstrumentation = instrumentations.find(
+        (instrumentation): instrumentation is HttpInstrumentation => instrumentation instanceof HttpInstrumentation,
+      )
+      const undiciInstrumentation = instrumentations.find(
+        (instrumentation): instrumentation is UndiciInstrumentation => instrumentation instanceof UndiciInstrumentation,
+      )
+      return {
+        shouldIgnoreHttpRequest: httpInstrumentation?.getConfig().ignoreOutgoingRequestHook,
+        shouldIgnoreUndiciRequest: undiciInstrumentation?.getConfig().ignoreRequestHook,
+      }
+    }
+
+    it("http と undici の計装で、同じ判定を使う", () => {
+      const { shouldIgnoreHttpRequest, shouldIgnoreUndiciRequest } = getIgnoreOutgoingRequestHooks()
+
+      expect(shouldIgnoreHttpRequest).toBeTypeOf("function")
+      expect(shouldIgnoreUndiciRequest).toBe(shouldIgnoreHttpRequest)
+    })
+
+    it("トレースが止められている間（SDK が Collector に送る間）の呼び出しは外す", () => {
+      const { shouldIgnoreHttpRequest } = getIgnoreOutgoingRequestHooks()
+      const collectorRequest = { hostname: "localhost", method: "POST", path: "/v1/traces", port: 4318 }
+
+      expect(context.with(suppressTracing(ROOT_CONTEXT), () => shouldIgnoreHttpRequest?.(collectorRequest))).toBe(true)
+    })
+
+    it.each([
+      {
+        activeContext: trace.setSpan(
+          ROOT_CONTEXT,
+          trace.wrapSpanContext({ spanId: "00f067aa0ba902b7", traceFlags: TraceFlags.SAMPLED, traceId: "4bf92f3577b34da6a3ce929d0e0e4736" }),
+        ),
+        scene: "api のリクエスト・worker のジョブを処理している間",
+      },
+      { activeContext: ROOT_CONTEXT, scene: "cron のタスクを動かしている間（span が無い）" },
+    ])("$scene に外の API を呼んでも、計装から外さない", ({ activeContext }) => {
+      const { shouldIgnoreHttpRequest } = getIgnoreOutgoingRequestHooks()
+      const stripeRequest = { hostname: "api.stripe.com", method: "POST", path: "/v1/checkout/sessions" }
+
+      expect(context.with(activeContext, () => shouldIgnoreHttpRequest?.(stripeRequest))).toBe(false)
+    })
   })
 })
 
