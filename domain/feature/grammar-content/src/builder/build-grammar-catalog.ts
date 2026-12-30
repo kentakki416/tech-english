@@ -117,9 +117,7 @@ const convertZodIssues = (error: z.ZodError, where: string, parsedYaml: ParsedYa
   error.issues.map((issue) => {
     const customCode: unknown = issue.code === "custom" ? issue.params?.code : undefined
     const label = findItemLabel(parsedYaml.value, issue.path)
-    /**
-     * 知らない項目は、項目を持つまとまりではなく、その項目の行を指す
-     */
+    // 知らない項目は、項目を持つまとまりではなく、その項目の行を指す
     const line = findYamlLine(parsedYaml, issue.code === "unrecognized_keys" ? [...issue.path, ...issue.keys.slice(0, 1)] : issue.path)
     return createContentError(
       isContentIssueCode(customCode) ? customCode : "schema_invalid",

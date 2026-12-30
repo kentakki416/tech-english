@@ -20,7 +20,7 @@ export type ExtractDocumentInput =
 export type ExtractedDocument = {
   candidates: PassageChunk[]
   /**
-   * 条件を満たさなかった塊も含む（試し実行の表示用）
+   * 条件を満たさなかった塊も含む全部の塊
    */
   chunks: PassageChunk[]
   /**

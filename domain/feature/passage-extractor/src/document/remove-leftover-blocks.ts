@@ -79,9 +79,7 @@ const fixDanglingColonBlock = (block: ConvertedBlock, nextBlock: ConvertedBlock 
   if (!DANGLING_COLON_PATTERN.test(block.text) || isColonContinuation(nextBlock)) return block
   const sentences = splitIntoSentences(block.text)
   const lastSentence = sentences[sentences.length - 1]
-  /**
-   * 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」の直前で文が切れているときのほかは「:」だけを直す
-   */
+  // 項目・引用は 1 文で中身を持つことが多く、文を落とすと項目ごと消えるため、「:」の直前で文が切れているときのほかは「:」だけを直す
   const shouldDropLastSentence =
     block.type === "paragraph" ? isLeadInSentence(lastSentence) : INCOMPLETE_COLON_ENDING_PATTERN.test(lastSentence)
   if (!shouldDropLastSentence) return { ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }
@@ -94,9 +92,7 @@ const fixDanglingColonBlock = (block: ConvertedBlock, nextBlock: ConvertedBlock 
  * fixDanglingColonBlock で直したブロックの列を返す
  */
 const removeDanglingColonSentences = (blocks: ConvertedBlock[]): ConvertedBlock[] => {
-  /**
-   * 「Used by Pydantic:」のように「:」の段落が続く形では、後ろの段落を直した結果で前の段落の続きの有無が決まるため、後ろから直す
-   */
+  // 「Used by Pydantic:」のように「:」の段落が続く形では、後ろの段落を直した結果で前の段落の続きの有無が決まるため、後ろから直す
   const reversedFixedBlocks: ConvertedBlock[] = []
   for (let index = blocks.length - 1; index >= 0; index--) {
     const fixedBlock = fixDanglingColonBlock(blocks[index], reversedFixedBlocks[reversedFixedBlocks.length - 1])
@@ -134,9 +130,7 @@ const removeFigureReferenceSentences = (blocks: ConvertedBlock[]): ConvertedBloc
     if (block.type !== "paragraph") return [block]
     const originalSentences = splitIntoSentences(block.text)
     let sentences = blocks[index + 1]?.type === "omitted" ? dropTrailingFigureReferences(originalSentences) : originalSentences
-    /**
-     * 長い段落の最初の文を落とすと、後ろの文（「Instead, …」「But …」）が前の文を失うため。末尾の文を落とす前の文の数で比べる
-     */
+    // 長い段落の最初の文を落とすと、後ろの文（「Instead, …」「But …」）が前の文を失うため。末尾の文を落とす前の文の数で比べる
     if (blocks[index - 1]?.type === "omitted" && originalSentences.length <= DETACHABLE_PARAGRAPH_MAX_SENTENCES) {
       sentences = dropLeadingFigureReferences(sentences)
     }

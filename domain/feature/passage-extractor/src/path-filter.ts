@@ -7,8 +7,7 @@ import type { Source } from "@repo/domain"
 export type PathFilter = Pick<Source, "excludeGlobs" | "includeGlobs">
 
 /**
- * パスが収集の対象かを判定する。対象パス（include）のどれかに合い、除外パス（exclude）のどれにも合わなければ true で、対象パスが無ければ false。
- * GitHub はリポジトリ内のファイルパス、サイトは URL のパスを渡す
+ * パスが収集の対象かを判定する。対象パス（include）のどれかに合い、除外パス（exclude）のどれにも合わなければ true で、対象パスが無ければ false
  */
 export const isTargetPath = (targetPath: string, { excludeGlobs, includeGlobs }: PathFilter): boolean => {
   if (includeGlobs.length === 0) return false
