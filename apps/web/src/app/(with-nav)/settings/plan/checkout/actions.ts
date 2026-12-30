@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation"
 import { z } from "zod"
 
-import type { CheckoutBlockReason } from "@repo/api-schema"
+import type { CheckoutBlockErrorCode } from "@repo/api-schema"
 
 import { classifyBillingApiFailure } from "@/features/billing/billing-failure"
 import { billingApi } from "@/features/billing/billing.api"
@@ -12,7 +12,7 @@ import { isSameCheckoutQuote, parseCheckoutInterval } from "@/features/billing/c
 /**
  * 申し込みを始められなかった理由。agreement_required は同意が無い・送った値が読めない、ほかは決済の API の失敗の理由
  */
-export type CheckoutFailure = CheckoutBlockReason | "agreement_required" | "error"
+export type CheckoutFailure = CheckoutBlockErrorCode | "agreement_required" | "error"
 
 /**
  * quote_changed は、api が作った Checkout Session の体験の有無か体験の終わりが、画面に出した内容と違ったとき。

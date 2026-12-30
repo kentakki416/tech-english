@@ -4,11 +4,11 @@ import { BILLING_INTERVALS, CHECKOUT_BLOCK_ERROR_CODES, SUBSCRIPTION_STATUSES } 
 
 export { BILLING_PRICES_YEN, CHECKOUT_BLOCK_ERROR_CODES, CHECKOUT_SESSION_LIFETIME_MINUTES, YEARLY_TRIAL_DAYS } from "@repo/domain"
 
-// 共通: 申し込み（Checkout）を始められない理由
+// 共通: 申し込み（Checkout）を始められない理由の code
 
-export const checkoutBlockReasonSchema = z.nativeEnum(CHECKOUT_BLOCK_ERROR_CODES)
+export const checkoutBlockErrorCodeSchema = z.nativeEnum(CHECKOUT_BLOCK_ERROR_CODES)
 
-export type CheckoutBlockReason = z.infer<typeof checkoutBlockReasonSchema>
+export type CheckoutBlockErrorCode = z.infer<typeof checkoutBlockErrorCodeSchema>
 
 // POST /api/billing/checkout-session - 申し込み（Stripe Checkout）を始める
 
