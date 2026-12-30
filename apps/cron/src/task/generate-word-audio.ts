@@ -7,9 +7,7 @@ import { runTask } from "../run-task"
 import { assertAudioStorageAllowed, createAudioStorage, createTtsClient } from "../runtime/audio-clients"
 import * as service from "../service"
 
-/**
- * generate:audio とは別の task にして独立に起動する（片方の失敗で片方を止めない）
- */
+// generate:audio とは別の task にして独立に起動する（片方の失敗で片方を止めない）
 runTask("generate-word-audio", async ({ db }) => {
   assertAudioStorageAllowed("generate-word-audio")
   const ttsClient = await createTtsClient("generate-word-audio")

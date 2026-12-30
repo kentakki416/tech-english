@@ -16,18 +16,14 @@ const buildAttributes = (attributes: [string, number | string | undefined][]): s
 
 export type PassagePromptInput = Pick<Passage, "blocks" | "title" | "wordCount"> & {
   /**
-   * 生成のときだけ付ける（作る設問の数）
+   * 作る設問の数。無ければ question_count の属性を付けない
    */
   questionCount?: number
 }
 
 /**
- * 本文を番号つきのブロックの XML にする。
- *
- * - `index`：ブロック番号（0 始まり、全ブロック）。出力の blockIndex はこの番号
- * - `paragraph`：段落番号（1 始まり、`numberParagraphs`）。見出しとコードには付かない。設問文の "paragraph 2" はこの番号
- * - コードには `lang` と、和訳しない印の `translate="no"` を付ける
- * - 和訳（translationJa）は渡さない
+ * 本文を、ブロック番号（`index`。0 始まり）と段落番号（`paragraph`。1 始まりで、見出しとコードには付かない）を付けた `<block>` の XML にする。
+ * コードには `lang` と、和訳しない印の `translate="no"` を付け、和訳（translationJa）は渡さない
  */
 export const buildPassagePrompt = (input: PassagePromptInput): string => {
   const paragraphNumbers = numberParagraphs(input.blocks)
@@ -40,9 +36,7 @@ export const buildPassagePrompt = (input: PassagePromptInput): string => {
       ["lang", isCode && block.lang ? block.lang : undefined],
       ["translate", isCode ? "no" : undefined],
     ])
-    /**
-     * ブロックの本文はエスケープしない（コードの `<` `&` をそのままモデルに見せる）
-     */
+    // ブロックの本文はエスケープしない（コードの `<` `&` をそのままモデルに見せる）
     return `<block${attributes}>${block.text}</block>`
   })
   const passageAttributes = buildAttributes([

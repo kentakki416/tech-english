@@ -94,10 +94,11 @@ const createFakeSdk = (result: Message | Error) => {
 const buildApiErrorBody = (type: string) => ({ error: { message: "error", type }, type: "error" })
 
 /**
- * fetch の偽物が返す JSON のレスポンスを作る。retry-after-ms を 1 にして SDK のリトライの待ち時間を縮める
+ * fetch の偽物が返す、status と body の JSON のレスポンスを作る
  */
 const createJsonResponse = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), {
+    // retry-after-ms を 1 にして、SDK のリトライの待ち時間を縮める
     headers: { "content-type": "application/json", "retry-after-ms": "1" },
     status,
   })
@@ -110,9 +111,7 @@ describe("AnthropicClient", () => {
       await new AnthropicClient(sdk).createStructuredMessage(buildRequest())
 
       expect(create).toHaveBeenCalledTimes(1)
-      /**
-       * adaptiveThinking を指定しなければ、temperature などのサンプリングの引数・thinking・effort は渡さない（toEqual なので余計なキーがあれば落ちる）
-       */
+      // adaptiveThinking を指定しなければ、temperature などのサンプリングの引数・thinking・effort は渡さない（toEqual なので余計なキーがあれば落ちる）
       expect(create.mock.calls[0][0]).toEqual({
         max_tokens: 16000,
         messages: [{ content: "<passage title=\"Retries\">...</passage>", role: "user" }],
@@ -292,8 +291,7 @@ describe("AnthropicClient", () => {
 
 describe("createAnthropicClient", () => {
   /**
-   * 実物の SDK に HTTP の偽物（fetch）を渡して、SDK のリトライの設定を確かめる。
-   * レスポンスの retry-after-ms: 1 でリトライの待ち時間を 1 ミリ秒にする
+   * responses を順に返す fetch の偽物を渡した実物の SDK で、AnthropicClient を作る。client と fetch の偽物を返す
    */
   const createClientWithFetch = (responses: (() => Response)[]) => {
     const fetchMock = vi.fn<typeof fetch>(async () => {

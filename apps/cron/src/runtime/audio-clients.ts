@@ -25,9 +25,7 @@ export const createTtsClient = async (taskName: string): Promise<TtsClient | nul
     await polly.config.credentials()
   } catch (error) {
     polly.destroy()
-    /**
-     * production 以外は、ローカルに資格情報が無くてもタスクを失敗にしない
-     */
+    // production 以外は、ローカルに資格情報が無くてもタスクを失敗にしない
     if (env.NODE_ENV === "production") throw error
     logger.warn(
       `AWS credentials are not available, so ${taskName} does nothing (unset TTS_PROVIDER or set it to fake to generate silent audio locally)`,

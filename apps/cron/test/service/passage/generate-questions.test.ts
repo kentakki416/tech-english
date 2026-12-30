@@ -116,8 +116,8 @@ const createFakeLlmClient = (generations: FakeResponse[], verification: FakeResp
     return { json: next, model: `${request.model}-20261013`, usage: USAGE }
   })
   /**
- * model に送られたリクエストを、送った順に並べる
- */
+   * model に送られたリクエストを、送った順に並べる
+   */
   const listRequestsByModel = (model: string): StructuredMessageRequest[] =>
     createStructuredMessage.mock.calls.map(([request]) => request).filter((request) => request.model === model)
   return { createStructuredMessage, listRequestsByModel }
@@ -260,8 +260,8 @@ describe("generateQuestions", () => {
       })
       let clock = 0
       /**
- * saveDraft が呼ばれた回数に応じて、claimedAt の時刻を順に返す（最後の時刻で止まる）
- */
+       * saveDraft が呼ばれた回数に応じて、claimedAt の時刻を順に返す（最後の時刻で止まる）
+       */
       const now = () => claimedAt[Math.min(clock, claimedAt.length - 1)]
       repo.passageRepository.saveDraft.mockImplementation(async () => {
         clock++
@@ -277,9 +277,6 @@ describe("generateQuestions", () => {
         { generationStartedAt: claimedAt[0], id: 1 },
         { generationStartedAt: claimedAt[1], id: 2 },
       ])
-      /**
-       * 2 件目は 1 件目を保存してから取る（まとめて取らない）
-       */
       expect(repo.passageRepository.saveDraft.mock.invocationCallOrder[0])
         .toBeLessThan(repo.passageRepository.claimNextCollected.mock.invocationCallOrder[1])
     })
@@ -407,9 +404,7 @@ describe("generateQuestions", () => {
         passageId: 1,
         stopReason: "max_tokens",
       }))
-      /**
-       * 1 件目は 1 回だけ呼んで次の件に進む（同じ上限での作り直しはしない）。検証モデルは 2 件目でだけ呼ぶ
-       */
+      // 1 件目は 1 回だけ呼んで次の件に進む（同じ上限での作り直しはしない）。検証モデルは 2 件目でだけ呼ぶ
       expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(2)
       expect(llmClient.listRequestsByModel(VERIFICATION_MODEL)).toHaveLength(1)
       expect(repo.passageRepository.saveDraft.mock.calls.map(([claim]) => claim.id)).toEqual([2])
