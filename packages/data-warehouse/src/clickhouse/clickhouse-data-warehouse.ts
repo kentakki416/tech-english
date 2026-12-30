@@ -15,12 +15,14 @@ export class ClickHouseDataWarehouse implements DataWarehouse {
   private readonly _client: ClickHouseClient
 
   /**
-   * ClickHouse の client を作る。INSERT は async_insert で送り、確定を待ってから返す
+   * ClickHouse の client を作る。INSERT は async_insert で送って確定を待ってから返し、時刻の文字列は末尾の `Z` や時差も読む
    */
   constructor(config: ClickHouseConfig) {
     this._client = createClient({
       clickhouse_settings: {
         async_insert: 1,
+        // `basic` だと、末尾に `Z` や時差の付いた時刻（toISOString の文字列など）を読めずに INSERT が失敗する
+        date_time_input_format: "best_effort",
         // 確定を待たないと、ClickHouse で書き込みに失敗しても insertAll が成功で返る
         wait_for_async_insert: 1,
       },
