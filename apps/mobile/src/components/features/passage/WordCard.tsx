@@ -49,7 +49,7 @@ export function useWordCard(): {
   }, [])
 
   /**
-   * カードを閉じる
+   * 単語のカードを閉じ、出していた中身を捨てる
    */
   const closeWordCard = useCallback(() => setWordCard(null), [])
 
@@ -97,9 +97,7 @@ export function WordCard({ content, onClose }: { content: WordCardContent, onClo
       ) : meaning.status === "failed" ? (
         <Text style={styles.note}>意味を取得できませんでした。もう一度押してください。</Text>
       ) : meaning.status === "dictionary" ? (
-        /**
-         * 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする
-         */
+        // 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする
         <ScrollView nestedScrollEnabled style={styles.senses}>
           {splitDictionarySenses(meaning.meaningJa).map((sense, index) => (
             <Text key={index} style={styles.sense}>{sense}</Text>

@@ -204,22 +204,20 @@ function FlipCard({
   const riseY = rise.interpolate({ inputRange: [0, 1], outputRange: [10, 0] })
   const riseScale = rise.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] })
 
-  /**
-   * VoiceOver / TalkBack ではカード全体を 1 つのボタンとして読み、発音はカスタムアクション（上下スワイプ）で鳴らす。
-   * web 表示は react-native-web が button を <button> にし、中の発音のボタンと入れ子になるため、カードには役割を付けない
-   */
   return (
     <Animated.View
       {...panResponder.panHandlers}
       style={{ transform: [{ translateY: riseY }, { scale: riseScale }, { translateX: drag }, { rotate: tilt }] }}
     >
       <Pressable
+        // 読み上げではカードが 1 つのボタンで、中の発音のボタンは読み上げの要素にならないので、発音はカスタムアクションで鳴らす
         accessibilityActions={[
           ...(pronunciation.isWordReady ? [{ label: PLAY_WORD_ACTION, name: PLAY_WORD_ACTION }] : []),
           ...(pronunciation.hasSentence && card.sentence ? [{ label: PLAY_SENTENCE_ACTION, name: PLAY_SENTENCE_ACTION }] : []),
         ]}
         accessibilityHint={isFlipped ? "表に戻します" : "意味を表示します"}
         accessibilityLabel="カード"
+        // web 表示では react-native-web が button の役割を <button> にし、中の発音のボタンと入れ子になるので役割を付けない
         accessibilityRole={Platform.OS === "web" ? undefined : "button"}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === PLAY_WORD_ACTION) pronunciation.onToggle("word")
@@ -312,9 +310,8 @@ function SessionDone() {
 }
 
 /**
- * カードをタップしてめくり、めくった後はボタンか左右のスワイプ（右が覚えた、左がまだ）で答える。
- * 答えると軽く振動し、カードが横に飛んで次のカードが束から上がってくる。めくるたびに紙の音を鳴らす（上部バーで消せる）。
- * 語句の右のスピーカーで単語の発音、1 文の下のボタンで 1 文を再生する（めくる・答えると止める）
+ * 単語帳の 1 回分のモックの画面。ダミーのカードをタップでめくって、ボタンか左右のスワイプ（右が覚えた、左がまだ）で答え、答え終えたらふりかえりを出す。
+ * 発音は音を出さずに再生中の見た目だけを出し、下のパネルで表・めくった後・発音の再生中・ふりかえりなどの状態を切り替える
  */
 export default function MockVocabularySessionScreen() {
   const router = useRouter()

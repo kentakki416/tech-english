@@ -80,9 +80,7 @@ export function SolvingTopBar({
         </Pressable>
         <View accessibilityRole="timer" style={styles.timer}>
           <Text style={styles.timerLabel}>{isOvertime ? "超過" : "残り"}</Text>
-          {/**
-            * isTimerPending の間（端末の経過を戻す前）は数字を出さない（保存していた値に飛ぶのを見せない）
-            */}
+          {/* isTimerPending の間（端末の経過を戻す前）は数字を出さない（保存していた値に飛ぶのを見せない） */}
           <Text style={[styles.timerValue, { color: TIMER_COLORS[timerPhase] }, isTimerPending && styles.hidden]}>
             {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
           </Text>

@@ -16,13 +16,10 @@ export const READ_ALOUD_BAR_HEIGHT = 52
 export const READ_ALOUD_BAR_GAP = 12
 
 /**
- * ミニプレーヤーが本文の下端で占める高さ（下の間 + 高さ + 上の間）。本文の下の余白と単語のカードの位置に足す
+ * ミニプレーヤーが本文の下端で占める高さ（下の間 + 高さ + 上の間）
  */
 export const READ_ALOUD_BAR_SPACE = READ_ALOUD_BAR_GAP + READ_ALOUD_BAR_HEIGHT + READ_ALOUD_BAR_GAP
 
-/**
- * 再生ボタンの丸の大きさ
- */
 const PLAY_BUTTON_SIZE = 36
 
 /**
@@ -31,9 +28,6 @@ const PLAY_BUTTON_SIZE = 36
 const STOP_BUTTON_WIDTH = 28
 const STOP_BUTTON_HEIGHT = 32
 
-/**
- * 再生速度のボタンの枠の高さ
- */
 const RATE_BUTTON_HEIGHT = 30
 
 /**

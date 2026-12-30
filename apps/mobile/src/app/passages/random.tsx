@@ -10,9 +10,7 @@ import { passageApi } from "@/features/passage/passage.api"
 import { STUDY_REMINDER_HREF } from "@/features/study-reminder/study-reminder.schedule"
 import { useStudyReminderStore } from "@/features/study-reminder/study-reminder.store"
 
-/**
- * 静的なルートの `passages/random` は動的な `passages/[id]` より優先して照合される（expo-router の仕様）
- */
+// 静的なルートの `passages/random` は動的な `passages/[id]` より優先して照合される（expo-router の仕様）
 
 /**
  * 公開中の問題からランダムに選んだ 1 問の開始確認に置き換える画面。選ぶ間は読み込み中を表示し、公開中の問題が無い・取得に失敗したときは読解のタブへ戻る。
@@ -31,20 +29,16 @@ export default function RandomPassageScreen() {
         const id = await passageApi.getRandom(EMPTY_PASSAGE_FILTER)
         if (!isActive) return
         if (id === null) {
-          /**
-           * `replace` だとルートのスタックにタブがもう 1 つ積まれるので `dismissTo`。
-           * 通知から開いてスタックにタブが無いときは、dismissTo が置き換えにしてくれる
-           */
+          // `replace` だとルートのスタックにタブがもう 1 つ積まれるので `dismissTo`。
+          // 通知から開いてスタックにタブが無いときは、dismissTo が置き換えにしてくれる
           router.dismissTo("/passages")
           return
         }
         router.replace({ params: { id: String(id) }, pathname: "/passages/[id]" })
       } catch (error) {
-        /**
-         * refresh に失敗して強制ログアウトになった（起動時はトークンがあるだけでログイン中になるため、通知のタップで
-         * 開いたときはここで初めて切れていると分かる）。遷移先を戻し、ログイン後に useNotificationRedirect がもう一度開く
-         * （ログイン画面へは Stack.Protected が移す）
-         */
+        // refresh に失敗して強制ログアウトになった（起動時はトークンがあるだけでログイン中になるため、通知のタップで
+        // 開いたときはここで初めて切れていると分かる）。遷移先を戻し、ログイン後に useNotificationRedirect がもう一度開く
+        // （ログイン画面へは Stack.Protected が移す）
         if (useAuthStore.getState().status === "signedOut") {
           useStudyReminderStore.getState().setPendingHref(STUDY_REMINDER_HREF)
           return

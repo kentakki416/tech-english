@@ -9,8 +9,7 @@ import {
 import { apiClient } from "@/libs/api-client"
 
 /**
- * 取得・保存の打ち切り。axios の既定（0）と Android の通信の既定は無制限で、応答の無い通信があると
- * 直列キュー（study-reminder.sync.ts）の後ろの処理がいつまでも始まらないため
+ * 取得・保存の応答を待つ上限。応答が無くても、直列キュー（study-reminder.sync.ts）の後ろの処理を始められるように打ち切る
  */
 const REQUEST_TIMEOUT_MS = 15_000
 

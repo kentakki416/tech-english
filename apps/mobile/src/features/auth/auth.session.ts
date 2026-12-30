@@ -18,9 +18,7 @@ export const restoreSession = async (): Promise<void> => {
     const tokens = await getStoredTokens()
     useAuthStore.getState().setStatus(tokens ? "signedIn" : "signedOut")
   } catch (error) {
-    /**
-     * secure-store を読めない（端末の Keystore の不具合など）ときはログインし直してもらう
-     */
+    // secure-store を読めない（端末の Keystore の不具合など）ときはログインし直してもらう
     console.warn("Failed to restore session:", error)
     useAuthStore.getState().setStatus("signedOut")
   }
@@ -90,9 +88,7 @@ const cancelStudyReminders = async (): Promise<void> => {
   try {
     await clearStudyReminders()
   } catch (error) {
-    /**
-     * 失敗してもログアウトは続ける（次にログインしたときの同期で、そのユーザーの設定に作り直される）
-     */
+    // 失敗してもログアウトは続ける（次にログインしたときの同期で、そのユーザーの設定に作り直される）
     console.warn("Failed to cancel study reminders:", error)
   }
 }
@@ -116,10 +112,8 @@ const revokeRefreshToken = async (): Promise<void> => {
   if (!tokens) return
   try {
     await authApi.logout(tokens.refreshToken)
-    /**
-     * access token の期限切れで途中に refresh が挟まると、送った refresh token はローテーションで失効済みになり、
-     * 新しい refresh token が api 側に残る。その場合は新しい方も失効させる
-     */
+    // access token の期限切れで途中に refresh が挟まると、送った refresh token はローテーションで失効済みになり、
+    // 新しい refresh token が api 側に残る。その場合は新しい方も失効させる
     const latestTokens = await getStoredTokens()
     if (latestTokens && latestTokens.refreshToken !== tokens.refreshToken) await authApi.logout(latestTokens.refreshToken)
   } catch (error) {

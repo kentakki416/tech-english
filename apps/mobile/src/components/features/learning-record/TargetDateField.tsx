@@ -15,9 +15,7 @@ const SHEET_ACTION_LINE_HEIGHT = 20
  */
 const convertDateStringToLocalDate = (value: string): Date => {
   const [year, month, day] = value.split("-").map(Number)
-  /**
-   * 日付の選択は端末のローカル時刻で日付を扱うので、端末のタイムゾーンで作る
-   */
+  // 日付の選択は端末のローカル時刻で日付を扱うので、端末のタイムゾーンで作る
   return new Date(year, month - 1, day)
 }
 
@@ -29,13 +27,11 @@ const convertLocalDateToDateString = (value: Date): string =>
 
 /**
  * 目標日の入力欄を表示する。押すと日付の選択を出し（iOS はモーダルの中のカレンダー、Android は標準のダイアログ）、選んだ日付で onChange を呼ぶ。
- * 目標日は空欄にできるので、日付が入っているときは横に「日付を消す」を置く。value は `YYYY-MM-DD`（空欄は ""）
+ * 日付が入っているときは横に「日付を消す」を置く。value は `YYYY-MM-DD`（空欄は ""）
  */
 export function TargetDateField({ value, onChange }: { value: string, onChange: (value: string) => void }) {
   const [isIosPickerVisible, setIsIosPickerVisible] = useState(false)
-  /**
-   * iOS のモーダルで選んでいる途中の日付（「完了」で確定する）
-   */
+  // iOS のモーダルで選んでいる途中の日付（「完了」で確定する）
   const [draftDate, setDraftDate] = useState(() => new Date())
 
   /**
@@ -68,10 +64,8 @@ export function TargetDateField({ value, onChange }: { value: string, onChange: 
   return (
     <View style={styles.row}>
       {Platform.OS === "web" ? (
-        /**
-         * datetimepicker には web の実装が無い（何も表示しない）。開発時にブラウザで確かめるときだけ使う経路なので、
-         * web では `YYYY-MM-DD` を手で入力する欄で代用する（形式は保存時の updateUserGoalRequestSchema で検証する）
-         */
+        // datetimepicker には web の実装が無い（何も表示しない）。開発時にブラウザで確かめるときだけ使う経路なので、
+        // web では `YYYY-MM-DD` を手で入力する欄で代用する（形式は保存時の updateUserGoalRequestSchema で検証する）
         <TextInput
           accessibilityLabel="目標日"
           autoCapitalize="none"

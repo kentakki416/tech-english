@@ -21,10 +21,8 @@ export function useSoundEffects() {
   const choicePlayer = useAudioPlayer(CHOICE_SOUND)
   const isEnabled = useSyncExternalStore(subscribeSoundEffectSetting, readSoundEffectSetting, () => true)
 
-  /**
-   * 画面を開いたときにも効果音の音声のモード（iOS の ambient）を先に頼んでおき、最初の 1 回で設定を待たないようにする。
-   * ambient はカテゴリを変えるだけで音声のセッションを有効にしないので、ほかのアプリの音楽は止まらない
-   */
+  // 画面を開いたときにも効果音の音声のモード（iOS の ambient）を先に頼んでおき、最初の 1 回で設定を待たないようにする。
+  // ambient はカテゴリを変えるだけで音声のセッションを有効にしないので、ほかのアプリの音楽は止まらない
   useEffect(() => {
     void requestAudioMode("effect")
   }, [])

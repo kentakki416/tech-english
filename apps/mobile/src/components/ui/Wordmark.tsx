@@ -8,9 +8,7 @@ import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 export function Wordmark() {
   return (
     <View style={styles.wordmark}>
-      {/**
-        * 学習した日を表す「灯ったマス」をブランドの印にする
-        */}
+      {/* 学習した日を表す「灯ったマス」をブランドの印にする */}
       <View style={styles.wordmarkLamp} />
       <Text style={styles.wordmarkText}>tech-english</Text>
     </View>

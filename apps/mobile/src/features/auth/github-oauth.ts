@@ -33,9 +33,7 @@ export type GitHubAuthSessionResult =
  */
 export const openGitHubAuthSession = async (): Promise<GitHubAuthSessionResult> => {
   const state = Crypto.randomUUID()
-  /**
-   * custom scheme は他の app に横取りされうるため PKCE（S256）を使う。横取りされた code だけでは code_verifier が無いのでトークンに交換できない
-   */
+  // custom scheme は他の app に横取りされうるため PKCE（S256）を使う。横取りされた code だけでは code_verifier が無いのでトークンに交換できない
   const { codeChallenge, codeVerifier } = await createPkcePair()
   const authorizeUrl = `${GITHUB_AUTHORIZE_URL}?${buildQueryString({
     client_id: env.EXPO_PUBLIC_GITHUB_OAUTH_CLIENT_ID,

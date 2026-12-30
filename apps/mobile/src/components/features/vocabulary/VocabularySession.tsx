@@ -93,9 +93,7 @@ function SessionDone({
       {doneLead !== "" && <Text style={styles.doneLead}>{doneLead}</Text>}
       {buildVocabularyLimitNotices(blockingLimits).map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
       <View style={styles.doneActions}>
-        {/**
-          * 1 回分はタブの上に積んだスタックなので、dismissTo で読解のタブへ戻る
-          */}
+        {/* 1 回分はタブの上に積んだスタックなので、dismissTo で読解のタブへ戻る */}
         <PrimaryButton label={isNewWordStopped ? "読解の一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
