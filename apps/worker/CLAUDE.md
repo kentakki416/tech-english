@@ -29,7 +29,7 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 - **`jobs/<name>.ts`**: 純粋関数で、`JobProcessor<T>` を返す factory。repository は `repo`、それ以外の依存（収集の処理を読み込む関数・時計など）は `deps`、依存でない設定の値（収集の上限・GitHub の token など）は `options` で受け取る（`(repo) => JobProcessor<T>`、すべて使うなら `(repo, deps, options) => JobProcessor<T>`）。**BullMQ や ioredis を直接 import しない**
 - **`workers/<name>-worker.ts`**: `src/index.ts` から受け取った `QueueConnection` を `@repo/queue` の `createJobConsumer` に渡し、ジョブハンドラを結線するだけ。どの queue の実装かは知らない
 - **`repository/`**: interface は `repository/<name>.ts`、DB の実装は `repository/drizzle/`。interface の引数・戻り値は、`@repo/domain` の型か、それから `Pick` / `Omit` で作った型にする。domain に無い項目だけの入力（更新の入力など）と素の値（id などの数値・文字列）は、その場で書いてよい。書き込み先が形を決めるもの（ClickHouse に入れる行など）は外部が決める形で、domain の型から作らずに書き込み先に合わせて書く（置き場所はルートの `CLAUDE.md` の「型の置き場所」）。Drizzle の型は実装クラスの内側に閉じる（`@repo/eslint-config/db-boundary` が `@repo/db` の直接の import を止めるのは `src/repository/` の外だけ。`repository/<name>.ts` の interface の中の import と、interface の戻り値を通した型の伝わりは lint では止まらないので、レビューで確かめる。限界は `packages/eslint-config/README.md`）
-- **`service/<domain>/`**（任意）: ジョブの手順（取得 → `@repo/domain` の関数で判定・計算 → 保存）。`export const` のアロー関数で書く（引数の受け取り方はルートの `CLAUDE.md` の「関数とコメント」）
+- **`service/<domain>/`**（任意）: ジョブの手順（取得 → `@repo/domain` の関数で判定・計算 → 保存）。`export const` のアロー関数で書く（引数の受け取り方はルートの `CLAUDE.md` の「関数」）
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI
 - **`const/`**（任意）: ジョブ横断の定数。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - **`runtime/`**: 起動・終了と、重い依存を使うときに読む仕組み（`runtime/collection.ts`）

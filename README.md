@@ -357,4 +357,4 @@ npx dotenvx get -f apps/<app>/.env.local               # 復号した値を確�
 
 ### コーディング規約
 
-命名・コメント・関数の書き方など、lint で強制できない規約は [CLAUDE.md の「コーディング規約」](CLAUDE.md#コーディング規約) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。
+命名・関数の書き方など、lint で強制できない規約は [CLAUDE.md の「コーディング規約」](CLAUDE.md#コーディング規約) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。
