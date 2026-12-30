@@ -31,7 +31,7 @@ Google の code:
 | ファイル | 新規・変更 | 要点 |
 |---|---|---|
 | `packages/errors/src/error-message.ts`・`src/index.ts`・`README.md` | 変更 | 投げない `convertThrownValueToError` を足して export し、README の節を「投げられた値をログに残す形にする」にする |
-| `packages/errors/test/error-message.test.ts`・`vitest.config.ts`・`tsconfig.json`・`tsconfig.build.json`・`package.json` | 新規・変更 | `packages/logger` と同じ形で vitest を足し（`tsconfig.json` に `test` と `vitest/globals` を足し、build は `tsconfig.build.json`、lint は `test` も見る）、Error・文字列・`undefined`・数値・`Object.create(null)` を確かめる |
+| `packages/errors/test/error-message.test.ts`・`vitest.config.ts`・`tsconfig.json`・`tsconfig.build.json`・`package.json` | 新規・変更 | `packages/logger` と同じ形で vitest を足し（`tsconfig.json` に `test` と `vitest/globals` を足し、build は `tsconfig.build.json`、lint は `test` も見る）、Error・文字列・`undefined`・数値・`Object.create(null)`・取り消した Proxy を確かめる |
 | `apps/api/src/index.ts` | 変更 | `exitOnFatalError` の引数を `uncaughtValue: unknown` にして中で `convertThrownValueToError` で Error にし、終える処理を finally に置く。2 つのハンドラは値をそのまま渡す |
 | `apps/api/src/client/google-oauth.ts` | 変更 | `googleInvalidGrantErrorSchema` を足し、`invalid_grant` で info のログと `null`。interface の戻り値と説明を直す |
 | `apps/api/src/service/auth-service.ts`・`admin-auth-service.ts` | 変更 | `null` なら 401。関数の説明に 401 を足す |
