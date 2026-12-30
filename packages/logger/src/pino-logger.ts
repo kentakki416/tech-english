@@ -29,6 +29,7 @@ export class PinoLogger implements ILogger {
           // metadata がストアに残り、同じコンテキストで後に出すログにも付く
           return { ...logContext.getStore() }
         },
+        // metadata は各メソッドで redactMetadata を通すが、mixin で足すログのコンテキストは通らないので、機密キーはキーのパスでも伏せる
         redact: {
           censor: "[REDACTED]",
           paths: buildPinoRedactPaths(),
