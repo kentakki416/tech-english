@@ -30,11 +30,11 @@ afterAll(async () => {
 })
 
 /**
- * POST /api/events に送る行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
+ * POST /api/events に送る、今の時刻に起きた行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
  */
 const buildEvent = (overrides: Record<string, unknown> = {}) => ({
   name: "plan_page_viewed",
-  occurredAt: "2026-01-01T00:00:00.000Z",
+  occurredAt: new Date().toISOString(),
   properties: { from: "avatar_menu" },
   ...overrides,
 })
