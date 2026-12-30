@@ -1,4 +1,4 @@
-// 本番の画面で使うデザイントークン。値は web の `globals.css` の @theme の琥珀のテーマのもの（web は黄緑のテーマで、mobile の作業を始めるときにそろえる）
+// 本番の画面で使うデザイントークン。色は琥珀のテーマのもので、黄緑のテーマの web（`globals.css` の @theme）とは、コードと紙のカードの色のほかは値が違う（mobile の作業を始めるときにそろえる）
 
 export const THEME_COLORS = {
   amber: "#f3b24c",

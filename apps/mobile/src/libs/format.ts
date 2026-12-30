@@ -1,4 +1,4 @@
-// web の `src/libs/format.ts` と同じ
+// 関数は web の `src/libs/format.ts` の同じ名前の関数と同じ
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 
