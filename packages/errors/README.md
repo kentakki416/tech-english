@@ -64,6 +64,6 @@ const { deleted } = result.value
 
 - `convertErrorToMessage(error)`: メッセージだけを返す
 - `describeError(error)`: `エラーの種類: メッセージ` の形で返す（種類で失敗を見分けたいとき）
-- `convertThrownValueToError(thrownValue)`: logger の `error` に渡せる Error にする。Error はそのまま返し、String にすると投げる値（`Object.create(null)` など）でも投げない
+- `convertThrownValueToError(thrownValue)`: logger の `error` に渡せる Error にする。Error はそのまま返し、Error かを調べるか String にすると投げる値（`Object.create(null)`・取り消した Proxy など）でも投げない
 
 api での返し方（Controller が `sendError` を通して返す・try/catch を書かない）は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md) の「エラーハンドリング」。
