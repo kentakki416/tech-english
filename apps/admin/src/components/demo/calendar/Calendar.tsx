@@ -72,12 +72,22 @@ export default function Calendar() {
   }
 
   /**
-   * カレンダーで選んだ期間を開始日・終了日に入れ、ほかの入力を空にして予定の追加のダイアログを開く
+   * カレンダーで選んだ期間を開始日と終了日（予定に含めない最初の日）にして入れ、ほかの入力を空にして予定の追加のダイアログを開く。
+   * 日付は端末のタイムゾーンで、時間で選んだときの終了日は、選んだ最後の時刻の日の翌日にする
    */
   const openNewEventModal = (selectInfo: DateSelectArg) => {
     resetModalFields()
-    setEventStartDate(selectInfo.startStr)
-    setEventEndDate(selectInfo.endStr || selectInfo.startStr)
+    if (selectInfo.allDay) {
+      // start・end（Date）から作らないのは、日付を飛ばしたタイムゾーン（2011 年のサモアなど）ではその日の 0 時が無く、翌日になるため
+      setEventStartDate(selectInfo.startStr)
+      setEventEndDate(selectInfo.endStr)
+    } else {
+      // 週・日の表示で時間を選ぶと startStr・endStr は時刻付きになり、<input type="date"> が受け付けない。
+      // 翌日にするのは、足すのが end の日を含まない終日の予定で、選んだ最後の時刻の日も予定に入れるため
+      const lastSelectedMoment = new Date(selectInfo.end.getTime() - 1)
+      setEventStartDate(formatLocalDate(selectInfo.start))
+      setEventEndDate(formatLocalDate(new Date(lastSelectedMoment.getFullYear(), lastSelectedMoment.getMonth(), lastSelectedMoment.getDate() + 1)))
+    }
     openModal()
   }
 
