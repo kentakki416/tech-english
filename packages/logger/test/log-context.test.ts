@@ -5,15 +5,13 @@ import { PinoLogger } from "../src/pino-logger"
 import { captureJsonLines, JSON_LOGGER_CASES } from "./helpers"
 
 /**
- * 1 つのログのコンテキスト（requestId と userId）の中で、metadata を付けたログと付けないログを 1 行ずつ出し、使ったコンテキストを返す
+ * 渡したログのコンテキストの中で、metadata を付けたログと付けないログを 1 行ずつ出す
  */
-const logTwiceInOneContext = (logger: ILogger): LogContext => {
-  const context = { requestId: "request-1", userId: 42 }
+const logTwiceInOneContext = (logger: ILogger, context: LogContext) => {
   logContext.run(context, () => {
     logger.info("API Request Received", { duration: 0, ip: "203.0.113.1", method: "GET" })
     logger.warn("Web client IP secret mismatch")
   })
-  return context
 }
 
 describe("ログのコンテキスト", () => {
@@ -29,8 +27,9 @@ describe("ログのコンテキスト", () => {
   describe("正常系", () => {
     it.each(JSON_LOGGER_CASES)("$loggerType: 前のログの metadata は後のログにもコンテキストにも残らず、requestId と userId は両方に付く", ({ captureLines, createLogger, messageKey }) => {
       const lines = captureLines()
+      const context = { requestId: "request-1", userId: 42 }
 
-      const context = logTwiceInOneContext(createLogger())
+      logTwiceInOneContext(createLogger(), context)
 
       expect(lines).toHaveLength(2)
       expect(lines[0]).toMatchObject({ duration: 0, ip: "203.0.113.1", method: "GET", requestId: "request-1", userId: 42 })
