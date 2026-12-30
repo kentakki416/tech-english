@@ -18,9 +18,7 @@ export const startCollectSourceWorker = (
 ): JobConsumer =>
   createJobConsumer({
     ...deps.queueConnection,
-    /**
-     * 同時に 1 つだけ処理する（別のソースの収集は順番待ちになる）。GitHub の rate limit は token 単位で、並べても速くならないため
-     */
+    // GitHub の rate limit は token 単位で、並べても速くならないので、別のソースの収集は順番待ちにする
     concurrency: 1,
     processor: collectSource(repo, { loadCollectionRuntime: deps.loadCollectionRuntime, now: deps.now }, options),
     queueName: COLLECT_SOURCE_QUEUE_NAME,

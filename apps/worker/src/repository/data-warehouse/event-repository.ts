@@ -17,15 +17,12 @@ export class DataWarehouseEventRepository implements EventRepository {
   }
 
   /**
-   * 行動イベントを `events` テーブルの行の形（snake_case のカラム・DateTime64 の時刻・JSON の文字列の properties）に変え、
-   * 受け取った時刻を `received_at` カラムに入れて 1 回の INSERT で書き込む。0 件なら何もしない
+   * 行動イベントを `events` テーブルの行に変え、受け取った時刻を `received_at` カラムに入れて 1 回の INSERT で書き込む。0 件なら何もしない
    */
   public async insertAll(events: EventRow[]): Promise<void> {
     if (events.length === 0) return
 
-    /**
-     * `received_at` カラムは、送出側が入れた `occurred_at` カラムと比べて、書き込みまでの遅延や時計のずれを調べるために入れる
-     */
+    // `received_at` カラムは、送出側が入れた `occurred_at` カラムと比べて、書き込みまでの遅延や時計のずれを調べるために入れる
     const receivedAt = this._formatClickHouseDateTime(new Date())
     await this._dataWarehouse.insertAll(
       EVENTS_TABLE,
@@ -43,10 +40,10 @@ export class DataWarehouseEventRepository implements EventRepository {
   }
 
   /**
-   * DateTime64(3) が受け付ける `YYYY-MM-DD HH:mm:ss.SSS` 形式に変換する。
-   * ISO 8601 の `T` と `Z` をそのまま渡すとパースに失敗する。
+   * Date を、DateTime64(3) が受け付ける `YYYY-MM-DD HH:mm:ss.SSS` 形式の文字列に変える
    */
   private _formatClickHouseDateTime(date: Date): string {
+    // `date_time_input_format` が `basic`（ClickHouse 26.4 までの既定）のときは、toISOString の末尾の `Z` を残すとパースに失敗する
     return date.toISOString().replace("T", " ").slice(0, 23)
   }
 }

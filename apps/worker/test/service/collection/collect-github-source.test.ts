@@ -317,9 +317,7 @@ describe("collectGitHubSource", () => {
     })
 
     it("rate limit の残りが閾値を切ると、取得済みの文書を保存して rate_limited で終え、commit SHA を更新しない", async () => {
-      /**
-       * 103 → commits で 102 → tree で 101 → a.md で 100 → b.md で 99（ここで打ち切り）
-       */
+      // 103 → commits で 102 → tree で 101 → a.md で 100 → b.md で 99（ここで打ち切り）
       const client = createFakeGitHubClient(buildGitHubOptions(
         ["docs/a.md", "docs/b.md", "docs/c.md"],
         { rateLimitRemaining: 103 },

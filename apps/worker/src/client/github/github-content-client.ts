@@ -37,7 +37,7 @@ export interface IGitHubContentClient {
 
 export type GitHubContentClientOptions = {
   /**
-   * テストで差し替える。既定はグローバルの fetch
+   * 既定はグローバルの fetch
    */
   fetch?: typeof fetch
   /**
@@ -175,9 +175,7 @@ export class GitHubContentClient implements IGitHubContentClient {
     const rateLimitRemaining = response.headers.get("x-ratelimit-remaining")
     if (rateLimitRemaining !== null) this._rateLimitRemaining = Number(rateLimitRemaining)
     if (response.status === 404) throw new GitHubNotFoundError(path)
-    /**
-     * 403 は権限不足でも返るので、残りが 0 か Retry-After（secondary rate limit）があるときだけ rate limit とみなす
-     */
+    // 403 は権限不足でも返るので、残りが 0 か Retry-After（secondary rate limit）があるときだけ rate limit とみなす
     if ((response.status === 403 || response.status === 429) && (rateLimitRemaining === "0" || response.headers.has("retry-after"))) {
       throw new GitHubRateLimitError(path)
     }

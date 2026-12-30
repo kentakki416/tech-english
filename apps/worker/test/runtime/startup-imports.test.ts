@@ -1,6 +1,4 @@
-/**
- * @repo/passage-extractor を読んだら import が失敗するようにして、起動の経路のモジュールが読まないことを確かめる
- */
+// @repo/passage-extractor を読んだら import が失敗するようにして、起動の経路のモジュールが読まないことを確かめる
 vi.mock("@repo/passage-extractor", () => {
   throw new Error("@repo/passage-extractor must not be loaded at startup")
 })

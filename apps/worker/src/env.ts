@@ -20,10 +20,7 @@ const workerEnvSchema = z
     DATA_WAREHOUSE_DATABASE: z.string().default("tech_english"),
     DATA_WAREHOUSE_PASSWORD: z.string().default("password"),
     /**
-     * `none` は何も書かない実装を使う。
-     *
-     * 行動イベントの分析価値が無い環境のために ClickHouse を持つのはコストに
-     * 見合わないため、繋ぎ先を持たない選択肢を用意する。
+     * `none` は何も書かない実装を使う
      */
     DATA_WAREHOUSE_TYPE: z.enum(["clickhouse", "none"]).default("clickhouse"),
     /**

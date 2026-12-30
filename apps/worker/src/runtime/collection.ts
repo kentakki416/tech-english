@@ -28,10 +28,8 @@ export const createCollectionRuntimeLoader = (input: {
 }): (() => Promise<CollectionRuntime>) => {
   let collectionRuntime: Promise<CollectionRuntime> | null = null
   return async () => {
-    /**
-     * @repo/passage-extractor は jsdom を読むので、起動時に読むと worker の他のジョブと起動が重くなり、メモリも使い続けるため、
-     * 初めて使うときに読む
-     */
+    // @repo/passage-extractor は jsdom を読むので、起動時に読むと worker の他のジョブと起動が重くなり、メモリも使い続けるため、
+    // 初めて使うときに読む
     collectionRuntime ??= import("../service/collection/collect-source-by-id.js").then(
       (collectionModule) => {
         const repo = {

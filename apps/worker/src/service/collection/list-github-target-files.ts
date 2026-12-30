@@ -59,11 +59,8 @@ const findSubtreeSha = async (
 }
 
 /**
- * コミットのファイル一覧を trees API で取り、対象のファイルに絞る。
- *
- * trees API は巨大なリポジトリで結果が切り詰められる（truncated）ので、そのときは対象パスの glob の固定部分の
- * ディレクトリごとにサブツリーを取り直す。固定部分が無い glob（`**` で始まるもの）がある、または取り直しても
- * 切り詰められた場合は、取れた分だけを返して isComplete: false にする
+ * コミットのファイル一覧を trees API で取り、対象のファイルに絞って返す。一覧が切り詰められたら対象パスの glob の固定部分のディレクトリごとに
+ * サブツリーを取り直し、固定部分が無い glob（`**` で始まるもの）があるか、取り直しても切り詰められたら、取れた分だけを isComplete: false で返す
  */
 export const listGitHubTargetFiles = async (
   input: { commitSha: string; source: GitHubRepositorySource },
