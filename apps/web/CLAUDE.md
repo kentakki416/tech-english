@@ -24,7 +24,10 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ### データ取得（GET）
 
 - **基本**: Server Component で `apiClient.get()` → Express API
-- **Client Component から動的に取得が必要な場合**（タブ切替、検索等）: Route Handler (`app/api/*/route.ts`) を作成し、Client Component から fetch する
+- **Client Component から動的に取得が必要な場合**（URL に出さないタブ切替・入力中の候補・一覧の続き等）: Route Handler (`app/api/*/route.ts`) を作成し、Client Component から fetch する
+- どちらで取るかは、その状態を URL で共有したら相手も同じ画面を見るべきかで決める。見るべきなら URL のクエリにして、Server Component が `searchParams` で読む（考え方は [README](./README.md#読み取りの分岐点)）
+- Client Component が受け取った結果（Route Handler で取った続き・Server Action の返事）は、その画面の state（`useState`・部品から呼ぶフック）に入れ、モジュールに置く store には入れない（理由は [README](./README.md#取ったデータの持ち方)）
+- Client Component から呼ぶ Route Handler では `redirectIfSessionRejected`（`src/libs/session.ts`）を使わず、api の失敗は `ApiClientError` の status で返す（理由は [README](./README.md#4つの手段は2ペアで捉える)）
 
 ### データ変更（POST/PUT/DELETE）
 
