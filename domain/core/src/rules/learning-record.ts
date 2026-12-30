@@ -3,18 +3,15 @@ import type { CalendarLevel, ReadingCount, ReadingMastery, ReadingMasterySummary
 import type { AccuracyCount } from "../types/learning-analytics"
 import type { PassageDifficulty } from "../types/passage"
 
-/**
- * 学習記録の計算。日付は `YYYY-MM-DD` の文字列で受け渡し、関数の中でタイムゾーンを扱わない
- * （「今日」は呼び出し側が users.timezone で求めて引数で渡す）。
- * 日付の計算は Date.UTC で行い、ブラウザ / React Native でも同じ結果になるようにする
- */
+// 日付は `YYYY-MM-DD` の文字列で受け渡し、関数の中でタイムゾーンを扱わない（「今日」も引数で受け取る）。
+// 日付の計算は Date.UTC で行い、ブラウザ / React Native でも同じ結果になるようにする
 
 const MILLISECONDS_PER_DAY = 86_400_000
 
 const DAYS_PER_WEEK = 7
 
 /**
- * 色の段階が上がる学習秒数の上限（5 分 / 15 分 / 30 分。上限ちょうどは下の段階）
+ * 色の段階が上がる学習秒数の上限（上限ちょうどは下の段階）
  */
 const LEVEL_UPPER_SECONDS = [300, 900, 1800] as const
 
@@ -66,9 +63,7 @@ export const calculateStreak = (
   }
   if (latestRun === null) return { current: 0, longest }
 
-  /**
-   * 今日より後の日付（タイムゾーンを西に変えた直後に起こりうる）は今日と同じく「続いている」扱い
-   */
+  // 今日より後の日付（タイムゾーンを西に変えた直後に起こりうる）は今日と同じく「続いている」扱い
   const isStreakAlive = latestRun.end >= addDaysToDate(today, -1)
   return { current: isStreakAlive ? latestRun.runDays : 0, longest }
 }
@@ -109,7 +104,7 @@ export const calculateAccuracyPercent = (count: AccuracyCount): number | null =>
   count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100)
 
 /**
- * 読解の数に、正答率（四捨五入した整数 %。設問が 0 問なら null）を足して返す
+ * 読解の数に、正答率（calculateAccuracyPercent）を足して返す
  */
 const addReadingAccuracy = (count: ReadingCount): ReadingMastery => ({ ...count, accuracyPercent: calculateAccuracyPercent(count) })
 

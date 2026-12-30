@@ -11,10 +11,7 @@ import type { PassageDifficulty, PassageStatus } from "../types/passage"
  * 本文候補の見出しを、同じ見出しかを比べる形にそろえる。小文字にした見出しを返す
  */
 export const normalizePassageTitle = (title: string): string =>
-  /**
-   * 抽出の規則で見出しの大文字・小文字だけが変わっても、同じ節の問題を二重に作らないため、
-   * 大文字・小文字を区別しない（`content_hash` も小文字にして比べる）
-   */
+  // 抽出の規則で見出しの大文字・小文字だけが変わっても、同じ節の問題を二重に作らないため、大文字・小文字を区別しない
   title.toLowerCase()
 
 /**
@@ -39,7 +36,7 @@ export const calculateQuestionCount = (wordCount: number): number => {
 }
 
 /**
- * 問題の制限時間（秒）を求める。英単語数 ÷ 難易度ごとの想定 WPM × 60 ＋ 設問数 × 40 を 30 秒単位に切り上げる
+ * 問題の制限時間（秒）を求める。英単語数 ÷ 難易度ごとの想定 WPM × 60 ＋ 設問数 × SECONDS_PER_QUESTION を TIME_LIMIT_ROUNDING_SECONDS 秒単位に切り上げる
  */
 export const calculateTimeLimitSeconds = (
   wordCount: number,
@@ -47,10 +44,8 @@ export const calculateTimeLimitSeconds = (
   questionCount: number,
 ): number => {
   const wpm = READING_WPM_BY_DIFFICULTY[difficulty]
-  /**
-   * 浮動小数の誤差で 30 秒ずれないよう、整数だけで計算する
-   * （ceil((wordCount * 60 / wpm + questionCount * 40) / 30) * 30 の分母を払った形）
-   */
+  // 浮動小数の誤差で TIME_LIMIT_ROUNDING_SECONDS 秒ずれないよう、整数だけで計算する
+  // （ceil((wordCount * 60 / wpm + questionCount * SECONDS_PER_QUESTION) / TIME_LIMIT_ROUNDING_SECONDS) の分母を払った形）
   const numerator = wordCount * 60 + questionCount * SECONDS_PER_QUESTION * wpm
   return Math.ceil(numerator / (wpm * TIME_LIMIT_ROUNDING_SECONDS)) * TIME_LIMIT_ROUNDING_SECONDS
 }

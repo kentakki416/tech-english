@@ -27,17 +27,13 @@ export const forecastPathCompletion = ({
   let passedPlannedDayCount = 0
   for (const [index, unit] of progress.units.entries()) {
     if (unit.isCompleted) continue
-    /**
-     * 鍵のマスは今のプランでは埋められない。現在地は鍵のユニットを飛ばして次のユニットへ進むので、見通しも飛ばす
-     */
+    // 鍵のマスは今のプランでは埋められない。現在地は鍵のユニットを飛ばして次のユニットへ進むので、見通しも飛ばす
     if (unit.tiles.some((tile) => tile.state === "locked")) {
       lockedUnitCount += 1
       continue
     }
     remainingMinutes += unit.tiles.reduce((sum, tile) => (tile.completedAt === null ? sum + tile.tile.minutes : sum), 0)
-    /**
-     * 目安の時間が 0 分のマスだけが残ったユニットも、次の予定した日に終わるとみなす
-     */
+    // 目安の時間が 0 分のマスだけが残ったユニットも、次の予定した日に終わるとみなす
     const neededPlannedDayCount = Math.max(Math.ceil(remainingMinutes / schedule.dailyMinutes), 1)
     while (passedPlannedDayCount < neededPlannedDayCount) {
       date = addDaysToDate(date, 1)
@@ -45,9 +41,7 @@ export const forecastPathCompletion = ({
     }
     units.push({ completionDate: date, title: unit.unit.title, unitNumber: index + 1 })
   }
-  /**
-   * units は終わる日の順なので、目標日までに終わるものの最後が一番先のユニット
-   */
+  // units は終わる日の順なので、目標日までに終わるものの最後が一番先のユニット
   const unitsByTargetDate = targetDate === null ? [] : units.filter((unit) => unit.completionDate <= targetDate)
   const targetUnit = unitsByTargetDate[unitsByTargetDate.length - 1] ?? null
   return { lockedUnitCount, targetUnitNumber: targetUnit?.unitNumber ?? null, units }

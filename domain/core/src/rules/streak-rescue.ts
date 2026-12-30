@@ -21,11 +21,8 @@ const isConnectedToStudiedDate = (date: string, coveredDateSet: ReadonlySet<stri
 }
 
 /**
- * 連続学習日数を切らさないための救済の使い方を決める。
- * 今日の直前の学ばなかった日（学んだ日にも使った救済の日にも入っていない日）の列に、未使用の救済を増えた日の古い順に 1 日ずつ当て、救済と当てた日の組を返す。
- * 足りなければ空（切れる。救済は減らさない）。今日より後の日付は見ない。
- * 当てるのは列の最初の日より前に増えた救済だけ（増えた日より後の日にしか使えない。学んだ日の行が後から消えても同じ）。
- * 列の前の日が救済の日で、そこから空きを挟まずに学んだ日までたどれないとき（学んだ日の行が後から消えたとき）は、つないでも連続にならないので使わない
+ * 連続学習日数を切らさないための救済の使い方を決める。今日の直前の学ばなかった日（学んだ日にも使った救済の日にも入っていない日）の列に、
+ * 未使用の救済を増えた日の古い順に 1 日ずつ当て、救済と当てた日の組を返す。足りなければ空（切れる。救済は減らさない）。今日より後の日付は見ない
  */
 export const planStreakRescue = ({
   rescues,
@@ -39,11 +36,13 @@ export const planStreakRescue = ({
   const coveredBeforeToday = [...studyDates, ...listUsedDates(rescues)].filter((date) => date < today).sort()
   if (coveredBeforeToday.length === 0) return []
   const lastCoveredDate = coveredBeforeToday[coveredBeforeToday.length - 1]
+  // 列の前の日が救済の日で、そこから空きを挟まずに学んだ日までたどれないとき（学んだ日の行が後から消えたとき）は、つないでも連続にならないので使わない
   if (!isConnectedToStudiedDate(lastCoveredDate, new Set(coveredBeforeToday), new Set(studyDates))) return []
 
   const gapLength = countDaysBetween(lastCoveredDate, today) - 1
   if (gapLength <= 0) return []
   const gapDates = Array.from({ length: gapLength }, (_, index) => addDaysToDate(lastCoveredDate, index + 1))
+  // 救済は増えた日より後の日にしか使えない（学んだ日の行が後から消えても同じ）ので、列の最初の日より前に増えた救済だけを当てる
   const usableRescues = rescues
     .filter((rescue) => rescue.usedOn === null && rescue.earnedOn < gapDates[0])
     .sort((left, right) => left.earnedOn.localeCompare(right.earnedOn))
@@ -104,9 +103,7 @@ export const calculateStreakWithRescues = ({
   studyDates: readonly string[]
   today: string
 }): RescuedStreakSummary => {
-  /**
-   * 朝に開いて 0 に見え、学ぶと戻る、を避けるため、今日学べば使われる見込みの日（planStreakRescue の日）も救済の日にする
-   */
+  // 朝に開いて 0 に見え、学ぶと戻る、を避けるため、今日学べば使われる見込みの日（planStreakRescue の日）も救済の日にする
   const pendingRescueDates = planStreakRescue({ rescues, studyDates, today }).map((use) => use.usedOn)
   const rescuedDates = [...listUsedDates(rescues), ...pendingRescueDates].sort()
   const unusedRescueCount = rescues.filter((rescue) => rescue.usedOn === null).length

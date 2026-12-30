@@ -1,13 +1,6 @@
 import type { PassageBlock } from "../types/passage"
 import type { GlossaryEntry } from "../types/question"
 
-/**
- * 本文中の位置の計算と照合。cron の後処理と api の保存・公開の検査が同じ判定を使うためにここに置く
- * （実装が 2 か所に分かれると、cron が作った用語集が api の公開の検査で落ちる）。
- *
- * 位置はすべて PassageBlock.text（インラインコードのバッククォートを含む生の文字列）上の UTF-16 の index で、[startOffset, endOffset)
- */
-
 const ALPHANUMERIC_PATTERN = /[A-Za-z0-9]/
 
 const BACKQUOTE_PATTERN = /`/g
@@ -59,8 +52,7 @@ export const hasQuote = (text: string, quote: string): boolean => {
 }
 
 /**
- * ブロックごとに見出しの番号（1 始まり）を振る。heading だけを数え、それ以外は null。
- * 番号は要確認の理由・公開の条件で「見出し 2」のように見出しを指す番号
+ * ブロックごとに見出しの番号（1 始まり）を振る。heading だけを数え、それ以外は null
  */
 export const numberHeadings = (blocks: Pick<PassageBlock, "type">[]): (number | null)[] => {
   let headingNumber = 0
@@ -72,8 +64,7 @@ export const numberHeadings = (blocks: Pick<PassageBlock, "type">[]): (number | 
 }
 
 /**
- * ブロックごとに段落番号（1 始まり）を振る。heading と code は数えず null。
- * 番号は設問文の "paragraph 2"、要確認の理由・公開の条件の「段落 2」で段落を指す番号
+ * ブロックごとに段落番号（1 始まり）を振る。heading と code は数えず null。設問文の "paragraph 2" はこの番号で段落を指す
  */
 export const numberParagraphs = (blocks: Pick<PassageBlock, "type">[]): (number | null)[] => {
   let paragraphNumber = 0

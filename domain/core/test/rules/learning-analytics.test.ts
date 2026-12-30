@@ -19,9 +19,7 @@ const buildTagCount = (name: string, correctCount: number, questionCount: number
 describe("findLowestAccuracy", () => {
   describe("正常系", () => {
     it("設問のある項目のうち、丸める前の比が一番低い項目を返す", () => {
-      /**
-       * 2/3（67%）と 67/100（67%）は丸めると同じだが、比では 2/3 の方が低い
-       */
+      // 2/3（67%）と 67/100（67%）は丸めると同じだが、比では 2/3 の方が低い
       const items = [
         { correctCount: 67, key: "a", questionCount: 100 },
         { correctCount: 2, key: "b", questionCount: 3 },
@@ -138,7 +136,7 @@ describe("summarizeWeeklyReadingSpeed", () => {
   ]
 
   /**
-   * 全部の設問に答えた初めての提出
+   * 全部の設問に答えた初めての提出を作り、overrides の項目で上書きする
    */
   const buildAttempt = (overrides: { elapsedSeconds: number; studyDate: string; unansweredQuestionCount?: number; wordCount: number }) => ({
     unansweredQuestionCount: 0,
@@ -154,9 +152,7 @@ describe("summarizeWeeklyReadingSpeed", () => {
       ]
 
       expect(summarizeWeeklyReadingSpeed({ attempts, weeks })).toEqual([
-        /**
-         * (200 + 250) × 60 ÷ (120 + 180) = 90（提出ごとの WPM の平均 100 と 83 の 92 ではない）
-         */
+        // (200 + 250) × 60 ÷ (120 + 180) = 90（提出ごとの WPM の平均 100 と 83 の 92 ではない）
         { ...weeks[0], wordsPerMinute: 90 },
         { ...weeks[1], wordsPerMinute: 90 },
       ])
@@ -182,9 +178,7 @@ describe("summarizeWeeklyReadingSpeed", () => {
     it("設問に答えずに数秒で提出した挑戦は、週の速さに入れない", () => {
       const attempts = [
         buildAttempt({ elapsedSeconds: 120, studyDate: "2026-10-05", wordCount: 200 }),
-        /**
-         * 4 問中 3 問を答えずに 5 秒で提出（260 × 60 ÷ 5 = 3120 WPM）
-         */
+        // 4 問中 3 問を答えずに 5 秒で提出（260 × 60 ÷ 5 = 3120 WPM）
         buildAttempt({ elapsedSeconds: 5, studyDate: "2026-10-06", unansweredQuestionCount: 3, wordCount: 260 }),
       ]
 
@@ -200,9 +194,7 @@ describe("summarizeWeeklyReadingSpeed", () => {
     it("全部の設問に答えていても、1000 WPM を超える提出は入れない", () => {
       const attempts = [
         buildAttempt({ elapsedSeconds: 120, studyDate: "2026-10-05", wordCount: 200 }),
-        /**
-         * 501 × 60 ÷ 30 = 1002 WPM
-         */
+        // 501 × 60 ÷ 30 = 1002 WPM
         buildAttempt({ elapsedSeconds: 30, studyDate: "2026-10-06", wordCount: 501 }),
       ]
 

@@ -15,9 +15,7 @@ export const filterVisibleGrammarCatalog = (catalog: GrammarCatalog, options: { 
   if (options.includeDrafts) return catalog
   return {
     parts: catalog.parts
-      /**
-       * 章の中の節と章末テストの status が章とそろうことは package の検査が保証するので、章の status だけを見る
-       */
+      // 章の中の節と章末テストの status が章とそろうことは教材の検査が保証するので、章の status だけを見る
       .map((part) => ({ ...part, chapters: part.chapters.filter((chapter) => chapter.status === "published") }))
       .filter((part) => part.chapters.length > 0),
   }
@@ -40,9 +38,7 @@ export const countGrammarSectionExercises = (chapter: GrammarCatalogChapter): nu
  */
 export const findTopGrammarExampleSources = (chapter: GrammarCatalogChapter): GrammarExampleSource[] => {
   const exampleCountBySource = new Map<GrammarExampleSource, number>()
-  /**
-   * 章で読む英文の場面を示す値なので、設問の出どころは数えず、例文だけを数える
-   */
+  // 章で読む英文の場面を示す値なので、設問の出どころは数えず、例文だけを数える
   for (const example of chapter.sections.flatMap((section) => section.examples)) {
     exampleCountBySource.set(example.source, (exampleCountBySource.get(example.source) ?? 0) + 1)
   }
