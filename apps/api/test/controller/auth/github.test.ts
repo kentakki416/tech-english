@@ -149,9 +149,7 @@ describe("POST /api/auth/github", () => {
           avatar_url: "https://avatars.githubusercontent.com/u/12345",
           email: "octocat@example.com",
           name: "The Octocat",
-          /**
-           * timezone は初回作成時だけ使うので、既存ユーザーの値は変わらない
-           */
+          // timezone は初回作成時だけ使うので、既存ユーザーの値は変わらない
           timezone: "UTC",
           created_at: expect.any(String),
         },

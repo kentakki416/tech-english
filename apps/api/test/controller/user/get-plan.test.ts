@@ -155,9 +155,7 @@ describe("GET /api/user/plan", () => {
     })
 
     it("今日始めた新しい問題を usage.daily_new_passages.used に入れる（前の日に始めた問題は入れない）", async () => {
-      /**
-       * 挑戦を入れてからリクエストまでの間に日付が変わらないよう、今の時刻を東京の 2026-12-04 12:00 に止める（Date だけを止め、タイマーは動かす）
-       */
+      // 挑戦を入れてからリクエストまでの間に日付が変わらないよう、今の時刻を東京の 2026-12-04 12:00 に止める（Date だけを止め、タイマーは動かす）
       vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
       const fresh = await insertGeneratedPassage({ status: "published" })

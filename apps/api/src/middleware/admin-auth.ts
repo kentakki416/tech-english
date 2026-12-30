@@ -19,9 +19,7 @@ export interface AdminAuthRequest extends Request {
  * 大文字小文字と末尾の `/` は区別せず、下の階層（`/auth/google/x`）は公開のパスにしない
  */
 const isAdminPublicPath = (path: string): boolean => {
-  /**
-   * Express 5 の Router も大文字小文字と末尾の `/` を区別せずにルートへ届けるので、そろえてから比べる
-   */
+  // Express 5 の Router も大文字小文字と末尾の `/` を区別せずにルートへ届けるので、そろえてから比べる
   const normalizedPath = path.toLowerCase().replace(/\/$/, "")
   return ADMIN_PUBLIC_PATHS.some(p => p.toLowerCase() === normalizedPath)
 }
@@ -40,9 +38,7 @@ const rejectAdminRequest = (req: Request, res: Response, error: string) => {
  * それ以外はトークンが無い・検証できなければ 401 を返す。通したら `req.adminId` を埋め、以降のログのコンテキストに adminId を足す
  */
 export const adminAuthMiddleware = (req: AdminAuthRequest, res: Response, next: NextFunction) => {
-  /**
-   * ここでの req.path は mount からの相対（/auth/google など）
-   */
+  // ここでの req.path は mount からの相対（/auth/google など）
   if (isAdminPublicPath(req.path)) {
     return next()
   }
@@ -58,9 +54,6 @@ export const adminAuthMiddleware = (req: AdminAuthRequest, res: Response, next: 
   }
 
   req.adminId = payload.adminId
-  /**
-   * logRequest は全体に掛かっていて、ここより先に動く（userId しか積めない）。
-   * 以降のログに adminId が付くよう、今のログのコンテキストに足して続きを動かす
-   */
+  // 先に動く logRequest が作ったログのコンテキストには adminId が無いので、足して以降のログに付ける
   return logContext.run({ ...logContext.getStore(), adminId: payload.adminId }, () => next())
 }

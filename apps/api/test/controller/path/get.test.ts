@@ -31,9 +31,7 @@ const createPathController = (catalog = buildGrammarCatalogFixture()) =>
 const app = createTestApp()
 
 app.use("/api/path", pathRouter({ get: createPathController() }))
-/**
- * 読解の提出でパスが変わらないことを確かめる
- */
+// 読解の提出でパスが変わらないことを確かめる
 app.use(
   "/api/attempt",
   attemptRouter({

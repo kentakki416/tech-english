@@ -7,13 +7,8 @@ import type { EnqueueOptions, JobQueue } from "@repo/queue"
 export class FakeJobQueue<T> implements JobQueue<T> {
   public readonly enqueued: { data: T; options: EnqueueOptions | undefined }[] = []
 
-  /**
-   * Queue の接続を閉じる。この Queue は何もしない
-   */
   public async close(): Promise<void> {
-    /**
-     * 閉じる接続が無い
-     */
+    // 閉じる接続が無い
   }
 
   /**

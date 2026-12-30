@@ -24,10 +24,7 @@ export class HealthReadinessController {
     const { database, redis } = result.value
     const overallStatus = database.status === "ok" && redis.status === "ok" ? "ok" : "degraded"
 
-    /**
-     * degraded（依存サービスのいずれかが落ちている）時はアラートのため warn ログを残す
-     * sendError 経由ではなく独自に 503 を返すため、ログもこの場で出す
-     */
+    // sendError を通さずに 503 を返すので、アラートに使う warn のログはここで残す
     if (overallStatus !== "ok") {
       logger.warn("Readiness degraded", {
         database: database.status,

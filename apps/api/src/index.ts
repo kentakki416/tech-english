@@ -167,11 +167,9 @@ const db = createDrizzleClient({
   replicaUrl: env.DATABASE_REPLICA_URL,
   url: env.DATABASE_URL,
 })
-/**
- * Redis は refresh token と queue の両方を載せているため、障害は error として残す。
- */
 const redis = createRedisClient({
   onError: (error) => {
+    // Redis には refresh token と queue を載せているので、接続の障害は error で残す
     logger.error("redis connection error", error)
   },
   url: env.REDIS_URL,
@@ -212,10 +210,8 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(redis)
 const grammarCatalog = loadGrammarCatalog()
 const grammarIncludeDrafts = env.GRAMMAR_SHOW_DRAFTS ?? env.NODE_ENV !== "production"
 const grammarContentRepository = new PackageGrammarContentRepository({ catalog: grammarCatalog, includeDrafts: grammarIncludeDrafts })
-/**
- * 本番で下書きの章が出ていないかを、起動のログで確かめられるようにする
- */
 const grammarChapters = grammarCatalog.parts.flatMap((part) => part.chapters)
+// 本番で下書きの章が出ていないかを、起動のログで確かめられるようにする
 logger.info("Grammar content loaded", {
   chapterCount: grammarChapters.length,
   includeDrafts: grammarIncludeDrafts,
@@ -226,7 +222,7 @@ const gitHubOAuthClient = new GitHubOAuthClient(env.GITHUB_OAUTH_CLIENT_ID, env.
 const googleOAuthClient = new GoogleOAuthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)
 const githubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
 /**
- * 連絡先の URL は、未設定なら web のトップ（どの環境でも設定してある FRONTEND_URL）にする。api の実行環境に env を足さずに済ませるため
+ * どの環境でも設定してある FRONTEND_URL（web のトップ）を連絡先の URL の既定にして、api の実行環境に env を足さずに済ませる
  */
 const pageFetcher = new PageFetcher(env.COLLECT_WEB_CONTACT_URL ?? env.FRONTEND_URL)
 /**
@@ -587,17 +583,12 @@ const vocabularyWordsController = new VocabularyWordsController({ userRepository
 
 const app = express()
 
-/**
- * ALB 越しの X-Forwarded-For から実 IP を取る。設定しないと全ユーザーが
- * プロキシの内部 IP として扱われ、トークンの無いリクエストを IP で数えるレート制限が機能しない。
- * 値はプロキシの段数（プロキシが無い環境では false）。
- */
+// 間にあるプロキシ 1 段（ALB・API Gateway）が付けた X-Forwarded-For から、クライアントの IP を取る。
+// 取らないと全員がプロキシの IP になり、トークンの無いリクエストを IP で数えるレート制限が効かない
 app.set("trust proxy", 1)
 
-/**
- * 別オリジンのフロントから <img> 等で読む場合は crossOriginResourcePolicy を
- * cross-origin に緩める。
- */
+// helmet は Cross-Origin-Resource-Policy を same-origin にするので、別のオリジンの画面から <img> などで読ませるときは
+// crossOriginResourcePolicy を cross-origin にする
 app.use(helmet())
 
 app.use(
@@ -607,10 +598,8 @@ app.use(
   })
 )
 
-/**
- * Stripe の webhook の署名は生の body で確かめるので、このパスだけ express.json() より前に Buffer で受ける
- * （body を読んだ後の express.json() は何もしない）
- */
+// Stripe の webhook の署名は生の body で確かめるので、このパスだけ express.json() より前に Buffer で受ける
+// （body を読んだ後の express.json() は何もしない）
 app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }))
 app.use(express.json())
 
@@ -629,17 +618,13 @@ app.use(
     readiness: healthReadinessController,
   })
 )
-/**
- * 開発環境だけ、cron が .storage/audio/ に書いた読み上げの mp3 を /media で配信する（本番は S3 + CloudFront）。
- * <audio> は 1 ファイルに Range のリクエストを何度も送るので、レート制限より前に登録する
- */
+// 開発環境だけ、cron が .storage/audio/ に書いた読み上げの mp3 を /media で配信する（本番は S3 + CloudFront）。
+// <audio> は 1 ファイルに Range のリクエストを何度も送るので、レート制限より前に登録する
 if (env.NODE_ENV !== "production") {
   app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
-/**
- * ログインしていない人の採点は IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
- * 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になるため
- */
+// ログインしていない人の採点は IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
+// 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になる
 mountTrialApi(
   app,
   trialRouter({
@@ -647,16 +632,11 @@ mountTrialApi(
     passage: trialPassageController,
   }),
 )
-/**
- * Stripe の webhook は Stripe の IP から届くので、全体のレート制限より前に登録して数えない（同じ枠で数えると、
- * 更新が重なったときに 429 で反映が遅れる）。別の上限も掛けないのは、署名の違うリクエストは DB を引く前に 400 で返るため
- */
+// Stripe の webhook は Stripe の IP から届くので、全体のレート制限より前に登録して数えない（同じ枠で数えると、
+// 更新が重なったときに 429 で反映が遅れる）。署名の違うリクエストは DB を引く前に 400 で返るので、別の上限も掛けない
 mountStripeWebhook(app, billingWebhookController)
-/**
- * refresh の body の refresh token でユーザーを見分けるため、express.json() より後に登録する。
- * ヘルスチェック（/api/health）はロードバランサの死活監視で高頻度に叩かれるため、本ミドル
- * ウェアより前に登録して対象外にしている（制限に巻き込むと target が unhealthy 判定される恐れ）。
- */
+// refresh の body の refresh token でユーザーを見分けるので、express.json() より後に登録する。
+// /api/health はロードバランサーが死活監視で頻繁に呼ぶので、レート制限より前に登録して外す。制限に掛かると target が unhealthy になる
 app.use(apiRateLimiter)
 mountAdminApi(
   app,
@@ -816,9 +796,8 @@ app.use(
   })
 )
 
-/**
- * Express は handler の throw と、handler が返した Promise の reject を next(err) に渡し、後ろに登録された引数が 4 つの middleware を呼ぶ。そのため、すべてのルートの後に登録する
- */
+// Express は handler の throw と、handler が返した Promise の reject を、後ろに登録された引数が 4 つの middleware に渡すので、
+// すべてのルートの後に登録する
 app.use(unhandledExceptionHandler)
 
 const server = app.listen(env.PORT, (error) => {
@@ -838,9 +817,8 @@ let isShuttingDown = false
 let isExitingOnFatalError = false
 
 /**
- * API サーバーを止める。新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じ、
- * 溜めたトレース・ログ・メトリクスを送り切って、exit 0 でプロセスを終える。待つ間に致命的なエラーが来ていたら exit 1 にする。受けた signal はログに残す。
- * シグナルを何度受けても 1 回しか動かない
+ * 新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じ、溜めたトレース・ログ・メトリクスを送り切ってプロセスを終える。
+ * 待つ間に致命的なエラーが来ていれば exit 1、来ていなければ exit 0 で終え、何度呼んでも 1 回しか動かない
  */
 const shutdown = async (signal: string): Promise<void> => {
   if (isShuttingDown) return
@@ -860,30 +838,23 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"))
 process.on("SIGINT", () => void shutdown("SIGINT"))
 
 /**
- * どこでも catch されなかった例外・reject を error のログに出し、接続をすべて切って、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。
- * 何度呼ばれても、ログを出して終えるのは 1 回目だけ
+ * error を message と一緒に error のログに出し、HTTP の接続をすべて切って、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。
+ * 何度呼ばれても、動くのは 1 回目だけ
  */
 const exitOnFatalError = (message: string, error: Error): void => {
-  /**
-   * 送り切るのを待つ間に来た例外は捨てる。ログの書き込みが例外を起こす壊れ方だと、ログを出すたびに次の例外が来て、待つ間ずっと止まらないため
-   */
+  // ログの書き込みが例外を起こす壊れ方だと、ログを出すたびに次の例外が来て、送り切るのを待つ間ずっと止まらないので、2 回目からはログも出さない
   if (isExitingOnFatalError) return
   isExitingOnFatalError = true
   logger.error(message, error)
-  /**
-   * 送り切るのを待つ間に、壊れているかもしれない状態でリクエストを処理しないため。close だけでは、keep-alive の接続で来る次のリクエストを受けてしまう
-   */
+  // 送り切るのを待つ間に、壊れているかもしれない状態でリクエストを処理しないように、接続も切る。
+  // close だけでは、keep-alive の接続で来る次のリクエストを受けてしまう
   server.close()
   server.closeAllConnections()
   void shutdownTelemetry().then(() => process.exit(1))
 }
 
-/**
- * setTimeout やイベントのコールバックの中など、リクエストの処理の外で投げられ、どこでも catch されなかった例外が来る（unhandledExceptionHandler には届かない）
- */
+// setTimeout やイベントのコールバックの中など、unhandledExceptionHandler に届かない場所で投げられ、どこでも catch されなかった例外が来る
 process.on("uncaughtException", (error) => exitOnFatalError("Uncaught exception", error))
 
-/**
- * await していない Promise など、リクエストの処理の await のつながりの外で reject され、どこでも catch されなかったものが来る（unhandledExceptionHandler には届かない）
- */
+// await していない Promise など、unhandledExceptionHandler に届かない場所で reject され、どこでも catch されなかったものが来る
 process.on("unhandledRejection", (reason) => exitOnFatalError("Unhandled rejection", reason as Error))

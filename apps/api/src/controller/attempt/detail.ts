@@ -32,7 +32,7 @@ export class AttemptDetailController {
   ) {}
 
   /**
-   * 自分の挑戦を、状態（挑戦中・期限切れ・提出済み）に合った形で返す。提出済みなら、採点の結果をその提出で得た報酬（XP・連続日数）と合わせて返す。他人の挑戦・無い ID は 404 を返す
+   * 自分の挑戦を、状態（挑戦中・期限切れ・提出済み）に合った形で返し、提出済みなら採点の結果をその提出で得た報酬（XP・連続日数）と合わせて返す。他人の挑戦・無い ID は 404 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getAttemptPathParamSchema, req.params)

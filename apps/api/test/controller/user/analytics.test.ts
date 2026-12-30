@@ -16,9 +16,7 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-/**
- * 全員 Pro の期間は無い
- */
+// 全員 Pro の期間は無い
 app.use(
   "/api/user",
   userRouter({

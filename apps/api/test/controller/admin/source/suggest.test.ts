@@ -34,9 +34,7 @@ const policy: SourceWritePolicy = { isWebsiteSourceAllowed: true }
 
 const app = createTestApp()
 
-/**
- * /suggestion が /:id に吸われないことも確かめるため、詳細のコントローラーも登録する
- */
+// /suggestion が /:id に吸われないことも確かめるため、詳細のコントローラーも登録する
 mountAdminApi(app, adminRouter({
   source: {
     detail: new AdminSourceDetailController({

@@ -14,9 +14,7 @@ export class EventCreateController {
    */
   public async execute(req: AuthRequest, res: Response) {
     const userId = req.userId
-    /**
-     * userId が無いのは middleware の設定ミスなので、黙って捨てずに throw して想定外例外ハンドラに 500 を返させる
-     */
+    // userId が無いのは auth middleware の設定ミスなので、黙って捨てずに throw して 500 にする
     if (userId === undefined) {
       throw new Error("userId is missing. POST /api/events must be behind the auth middleware.")
     }

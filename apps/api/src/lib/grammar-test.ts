@@ -67,9 +67,7 @@ export const gradeGrammarTestAnswers = (
  */
 const isBetterGrammarTestSubmission = (submission: GrammarTestSubmission, best: GrammarTestSubmission): boolean =>
   submission.correctCount > best.correctCount
-  /**
-   * 同じ正答数なら問題の数が少ない（正答率が高い）採点にし、教材の問題の数が変わっても合格の採点が同点の不合格に負けないようにする
-   */
+  // 同じ正答数なら問題の数が少ない（正答率が高い）採点にし、教材の問題の数が変わっても合格の採点が同点の不合格に負けないようにする
   || (submission.correctCount === best.correctCount && submission.exerciseCount < best.exerciseCount)
 
 /**
@@ -98,9 +96,7 @@ export const attachGrammarTestExercises = (test: GrammarCatalogTest, items: read
  * 壊れた行として throw する（業務のエラーではない）
  */
 export const convertActivityToTestSubmission = (activity: GrammarActivity): GrammarTestSubmission => {
-  /**
-   * kind = 'test' の行は CHECK で answer（{ items }）・correct_count・exercise_count が必ずあるが、型の上では NULL になりうるので確かめる
-   */
+  // kind = 'test' の行は CHECK で answer（{ items }）・correct_count・exercise_count が必ずあるが、型の上では NULL になりうるので確かめる
   if (activity.kind !== "test" || activity.answer === null || !("items" in activity.answer)
     || activity.correctCount === null || activity.exerciseCount === null) {
     throw new Error(`Grammar activity is not a test submission: id=${activity.id}`)

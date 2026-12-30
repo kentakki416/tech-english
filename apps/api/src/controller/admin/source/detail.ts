@@ -15,7 +15,7 @@ export class AdminSourceDetailController {
   ) {}
 
   /**
-   * ソースの詳細を、状態ごとの問題の数と最新の収集の実行の記録と合わせて返す。ソースが無ければ 404 を返す。時間切れの収集の記録は先に failed にする
+   * 時間切れの収集の記録を failed にしてから、ソースの詳細を、状態ごとの問題の数と最新の収集の実行の記録と合わせて返す。ソースが無ければ 404 を返す
    */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getSourcePathParamSchema, req.params)

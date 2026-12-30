@@ -30,13 +30,10 @@ export class BillingWebhookController {
   ) {}
 
   /**
-   * Stripe の webhook を受け、署名を確かめてから利用者の購読を Stripe の今の状態に書き換え、200 を返す。
-   * body は express.raw() で受けた生の Buffer（署名の検証に要る）
+   * Stripe の webhook を受け、署名を確かめてから利用者の購読を Stripe の今の状態に書き換え、200 を返す。body が生の Buffer でなければ 400 を返す
    */
   public async execute(req: Request, res: Response) {
-    /**
-     * Content-Type が JSON でないと express.raw() が body を読まないので、署名を確かめられない
-     */
+    // Content-Type が JSON でないと express.raw() が body を読まないので、署名を確かめられない
     if (!Buffer.isBuffer(req.body)) {
       return sendError(req, res, badRequestError("Webhook body must be raw JSON"))
     }

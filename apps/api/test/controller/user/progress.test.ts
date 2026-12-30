@@ -23,9 +23,7 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-/**
- * 下書きの章も見せ、alpha（Free）・beta（Free）・gamma（Pro）の 3 ユニットにする。全員 Pro の期間は無い
- */
+// 下書きの章も見せ、alpha（Free）・beta（Free）・gamma（Pro）の 3 ユニットにする。全員 Pro の期間は無い
 app.use(
   "/api/user",
   userRouter({
@@ -64,18 +62,12 @@ describe("GET /api/user/progress", () => {
       const today = formatToday("Asia/Tokyo")
       const weekStart = getWeekRange(today).start
       const { passage, questions } = await insertGeneratedPassage({ difficulty: 1, publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published" })
-      /**
-       * 今日に初めて解く（10 + 5 × 2 = 20）
-       */
+      // 今日に初めて解く（10 + 5 × 2 = 20）
       await createSubmittedAttempt({ correctness: [true, true, false], passageId: passage.id, questionIds: questions.map((question) => question.id), studyDate: today, userId: user.id })
-      /**
-       * 先週の日曜に単語帳で 1 枚（1）
-       */
+      // 先週の日曜に単語帳で 1 枚（1）
       const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
       await insertVocabularyReview(user.id, card.id, { studyDate: addDaysToDate(weekStart, -1) })
-      /**
-       * 今週の月曜 00:00（Asia/Tokyo）に alpha の節 2 つ（5 × 2）と章末テストを終え、パスの alpha のユニットも埋める（20）
-       */
+      // 今週の月曜 00:00（Asia/Tokyo）に alpha の節 2 つ（5 × 2）と章末テストを終え、パスの alpha のユニットも埋める（20）
       const mondayStart = new Date(`${weekStart}T00:00:00.000+09:00`)
       for (const sectionKey of ["alpha.one", "alpha.two", "alpha.test"]) {
         await insertGrammarProgress(user.id, { completedActivityId: 1, completedAt: mondayStart, completedStudyDate: weekStart, correctCount: 0, sectionKey })
@@ -89,9 +81,7 @@ describe("GET /api/user/progress", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
-        /**
-         * beta の残り 19 分を毎日 10 分で、明日から 2 日。gamma は Free では鍵なので飛ばす
-         */
+        // beta の残り 19 分を毎日 10 分で、明日から 2 日。gamma は Free では鍵なので飛ばす
         forecast: {
           daily_minutes: 10,
           locked_unit_count: 1,

@@ -68,9 +68,7 @@ describe("POST /api/admin/auth/refresh", () => {
         accessToken: res.body.access_token,
         refreshToken: res.body.refresh_token,
       })
-      /**
-       * 一般ユーザーのキーには何も書かない
-       */
+      // 一般ユーザーのキーには何も書かない
       expect(await testRedis.keys("refresh_token*")).toEqual([])
     })
 

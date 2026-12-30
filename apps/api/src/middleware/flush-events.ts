@@ -36,10 +36,7 @@ export const flushEventsBeforeResponse = (eventTracker: EventTracker) =>
     res.end = ((...args: unknown[]) => {
       void waitForFlush(eventTracker)
         .catch((err: unknown) => {
-          /**
-           * flush は reject しない契約だが、万一 reject してもレスポンスは必ず返す。
-           * イベントは副次処理なので warn に留める
-           */
+          // flush は reject しない契約だが、reject してもレスポンスは返す。イベントの送出は副次の処理なので warn にする
           logger.warn("event flush failed before response", {
             error: convertErrorToMessage(err),
           })

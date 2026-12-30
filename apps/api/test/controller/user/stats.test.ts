@@ -64,9 +64,7 @@ describe("GET /api/user/stats", () => {
       const yesterday = addDaysToDate(today, -1)
       const { passage, questions } = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published" })
       const questionIds = questions.map((question) => question.id)
-      /**
-       * 設問は要旨・詳細・語義の順。今日の挑戦は単語の意味を使い、昨日の挑戦はアシストなし
-       */
+      // 設問は要旨・詳細・語義の順。今日の挑戦は単語の意味を使い、昨日の挑戦はアシストなし
       const todayAttempt = await createSubmittedAttempt({
         correctness: [true, false, true],
         elapsedSeconds: 312,
@@ -87,9 +85,7 @@ describe("GET /api/user/stats", () => {
       })
       await insertUserGoal(user.id, { dailyMinutes: 30, studyWeekdays: ["mon", "wed", "fri"], targetDate: addDaysToDate(today, 30) })
       const weekStart = getWeekRange(today).start
-      /**
-       * 今日が月曜なら昨日は先週
-       */
+      // 今日が月曜なら昨日は先週
       const weeklySeconds = 312 + (yesterday >= weekStart ? 150 : 0)
 
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
@@ -169,9 +165,7 @@ describe("GET /api/user/stats", () => {
           { accuracy_percent: null, correct_count: 0, question_count: 0, type: "purpose" },
         ],
         weakest_question_type: "detail",
-        /**
-         * 今週の行は無いので、今の予定（週 90 分で段 2）と文法の残り（fixture の節 2 つと章末テスト）から課題を出す。読解の進みは今週の提出の数
-         */
+        // 今週の行は無いので、今の予定（週 90 分で段 2）と文法の残り（fixture の節 2 つと章末テスト）から課題を出す。読解の進みは今週の提出の数
         weekly_mission: {
           is_completed: false,
           is_reached: false,
@@ -182,9 +176,7 @@ describe("GET /api/user/stats", () => {
           ],
           rescue_earned: false,
         },
-        /**
-         * 予定は月・水・金に 30 分ずつ。目標は今週に保存したので、今週の月曜から予定の曜日を予定した日にする
-         */
+        // 予定は月・水・金に 30 分ずつ。目標は今週に保存したので、今週の月曜から予定の曜日を予定した日にする
         weekly_plan: {
           daily_minutes: 30,
           days: Array.from({ length: 7 }, (_, index) => {
@@ -199,9 +191,7 @@ describe("GET /api/user/stats", () => {
             }
           }),
         },
-        /**
-         * 昨日の挑戦が初めて（10 + 5 × 3）、今日の挑戦は解き直し（5 + 2 × 2）
-         */
+        // 昨日の挑戦が初めて（10 + 5 × 3）、今日の挑戦は解き直し（5 + 2 × 2）
         xp: { level: { current: 2, progress_xp: 14, remaining_xp: 16 }, this_week: 9 + (yesterday >= weekStart ? 25 : 0), total: 34 },
       })
       expect(await selectWeeklyMissions(user.id)).toEqual([])
@@ -267,9 +257,7 @@ describe("GET /api/user/stats", () => {
       const first = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published", title: "Synchronizing with Effects" })
       const second = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published", title: "Pod Lifecycle" })
       const firstBase = { passageId: first.passage.id, questionIds: first.questions.map((question) => question.id), userId: user.id }
-      /**
-       * 先週の日曜に初めて（10 + 5 × 2 = 20。累計だけ）、今週の月曜に解き直し（5 + 2 × 3 = 11）、今日に別の問題を初めて（10 + 5 × 1 = 15）
-       */
+      // 先週の日曜に初めて（10 + 5 × 2 = 20。累計だけ）、今週の月曜に解き直し（5 + 2 × 3 = 11）、今日に別の問題を初めて（10 + 5 × 1 = 15）
       await createSubmittedAttempt({ ...firstBase, correctness: [true, true, false], studyDate: lastSunday })
       await createSubmittedAttempt({ ...firstBase, correctness: [true, true, true], studyDate: weekStart })
       await createSubmittedAttempt({

@@ -135,9 +135,7 @@ describe("GET /api/vocabulary/summary", () => {
       ["今日（users.timezone）", "2026-10-15", 3],
       ["users.timezone で前の日（UTC では今日）", "2026-10-14", 15],
     ])("%s（%s）に上限の 3 語前まで新しい単語を始めていれば、今日出す新しい単語は %d 語で、まだ出ていない単語の数は切らない（日付の境目）", async (_label, studyDate, todayNewCount) => {
-      /**
-       * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15、UTC では 2026-10-14。Date だけを止める（タイマーは動かす）
-       */
+      // テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15、UTC では 2026-10-14。Date だけを止める（タイマーは動かす）
       vi.useFakeTimers({ now: TOKYO_EARLY_MORNING, toFake: ["Date"] })
       const { token, user } = await createTestUser()
       const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")

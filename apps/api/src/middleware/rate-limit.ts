@@ -12,8 +12,7 @@ import { extractOriginalRequestPath } from "../lib/extract-original-request-path
 import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt"
 
 /**
- * 1 分あたりの上限。フロントが複数 API を並列取得しても引っかからない程度に緩く、
- * かつ機械的な連打は止まる水準。プロダクトに合わせて調整する。
+ * 1 分あたりの上限。画面が複数の API を並べて呼んでも超えず、機械的な連打は止める値
  */
 const API_RATE_LIMIT_PER_MINUTE = 300
 
@@ -36,13 +35,13 @@ const findAccessTokenUserId = (authorization: string | undefined): number | unde
   authorization?.startsWith("Bearer ") ? verifyAccessToken(authorization.substring(7))?.userId : undefined
 
 /**
- * POST /api/auth/refresh の body の refresh token を検証し、userId を返す。それ以外のリクエスト・不正・期限切れは undefined。
- * 失効（ローテーション済み・ログアウト済み）は Redis を引かないと分からないので見ない（数え方を決めるだけで、更新の可否は controller が判断する）。
- * body は express.json() が先に parse している前提
+ * POST /api/auth/refresh の body の refresh token の署名と期限を検証し、userId を返す。それ以外のリクエスト・不正・期限切れは undefined で、
+ * 失効（ローテーション済み・ログアウト済み）は見ない
  */
 const findRefreshTokenUserId = (req: Request): number | undefined => {
   if (req.method !== "POST" || req.path !== REFRESH_TOKEN_PATH) return undefined
   const parsed = authRefreshRequestSchema.safeParse(req.body)
+  // 失効は Redis を引かないと分からないので見ない。ここは数え方を決めるだけで、更新してよいかは controller が決める
   return parsed.success ? verifyRefreshToken(parsed.data.refresh_token)?.userId : undefined
 }
 
@@ -61,13 +60,9 @@ const findWebClientIp = (req: Request, webClientIpSecret: string | undefined): s
   const sentSecret = req.headers[WEB_CLIENT_IP_SECRET_HEADER]
   const clientIp = req.headers[WEB_CLIENT_IP_HEADER]
   if (typeof sentSecret !== "string" || typeof clientIp !== "string") return undefined
-  /**
-   * 利用者の IP の header は誰でも付けられるので、秘密が合うときだけ使う（偽の IP を変えながら送って上限を逃れられないように）
-   */
+  // 利用者の IP の header は誰でも付けられるので、秘密が合うときだけ使う（偽の IP を変えながら送って上限を逃れられないように）
   if (!isSameSecret(sentSecret, webClientIpSecret)) {
-    /**
-     * web と api の秘密がずれると、ログインしていない全員が web のサーバーの IP の 1 つの枠を分け合うので、気づけるように残す
-     */
+    // web と api の秘密がずれると、ログインしていない全員が web のサーバーの IP の 1 つの枠を分け合うので、気づけるように残す
     logger.warn("Web client IP secret mismatch", { path: extractOriginalRequestPath(req) })
     return undefined
   }
@@ -79,17 +74,12 @@ const findWebClientIp = (req: Request, webClientIpSecret: string | undefined): s
  * 無ければ IP（`ip:<IP>`）を返す。IP は、web のサーバーが秘密（webClientIpSecret）と一緒に渡した利用者の IP、無ければ接続元の IP
  */
 const resolveRateLimitKey = (req: Request, webClientIpSecret: string | undefined): string => {
-  /**
-   * web の Server Component・Route Handler・proxy からの呼び出しはすべて web サーバーの IP から来るため、
-   * 接続元の IP だけで数えると全ユーザーで 1 つの上限を分け合ってしまう。そのためトークンで利用者を見分ける。
-   * トークンが無い・検証できないリクエストは IP で数え、総当たりへの備えは弱めない
-   */
+  // web の Server Component・Route Handler・proxy からの呼び出しはすべて web のサーバーの IP から来るので、接続元の IP だけで数えると
+  // 全ユーザーで 1 つの上限を分け合う。トークンで利用者を見分け、トークンが無い・検証できないリクエストは IP で数えて、総当たりへの備えは弱めない
   const userId = findAccessTokenUserId(req.headers.authorization) ?? findRefreshTokenUserId(req)
   if (userId !== undefined) return `user:${userId}`
-  /**
-   * 接続元の IP は `req.ip`（`trust proxy` を反映した値）をそのまま使う。express-rate-limit 7.x の既定の keyGenerator と同じで、
-   * IPv6 をサブネットでまとめる `ipKeyGenerator` は 8.x からのため、この版では使えない
-   */
+  // 接続元の IP は、express-rate-limit 7.x の既定の keyGenerator と同じく `req.ip`（`trust proxy` を反映した値）をそのまま使う。
+  // IPv6 をサブネットでまとめる `ipKeyGenerator` は 8.x からなので、この版では使えない
   return `ip:${findWebClientIp(req, webClientIpSecret) ?? req.ip ?? "unknown"}`
 }
 
@@ -108,8 +98,8 @@ const createApiRateLimiter = (limit: number, webClientIpSecret: string | undefin
   })
 
 /**
- * カウントは in-memory（インスタンス単位）。複数インスタンス構成では実効上限が
- * インスタンス数倍になるため、厳密な分散制限が要る場合は Redis ストア化や WAF を検討する。
+ * API 全体の呼び出しを、利用者か IP ごとに 1 分 API_RATE_LIMIT_PER_MINUTE 回までに制限する。カウントはインスタンスごとのメモリに持つので、
+ * 複数のインスタンスでは上限がインスタンス数倍になる（厳密に絞るなら Redis のストアか WAF を使う）
  */
 export const apiRateLimiter = createApiRateLimiter(API_RATE_LIMIT_PER_MINUTE, env.WEB_CLIENT_IP_SECRET)
 

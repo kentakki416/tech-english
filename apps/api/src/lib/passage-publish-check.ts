@@ -39,9 +39,8 @@ const hasChoiceTranslations = (choicesJa: string[] | null): boolean =>
   choicesJa !== null && choicesJa.length === QUESTION_CHOICE_COUNT && choicesJa.every((choice) => !isBlank(choice))
 
 /**
- * admin の問題が公開の条件を満たすかを検査し、満たさない項目を返す。空なら公開できる。
- * cron の生成時の検査と同じ判定を @repo/domain の関数で行い、admin が修正で壊した場合を防ぐ。
- * message の段落の表記は numberParagraphs（「Q2：根拠の引用が段落 2 の本文に見つかりません」）
+ * admin の問題が公開の条件を満たすかを、cron の生成のときの検査と同じ @repo/domain の判定で検査し、満たさない項目を返す。
+ * 空なら公開できる（admin が修正で壊した問題を公開しないための検査）
  */
 export const listPublishViolations = (detail: AdminPassageDetail): ApiErrorDetail[] => {
   const { glossary, passage, questions } = detail
@@ -140,9 +139,7 @@ export const listPublishViolations = (detail: AdminPassageDetail): ApiErrorDetai
         path: ["glossary", index, "surface"],
       })
     }
-    /**
-     * cron は語義設問の対象が用語集に無いとき、意味が空の項目を足す（要確認にして管理者に入力させる）
-     */
+    // cron は語義設問の対象が用語集に無いとき、意味が空の項目を足す（要確認にして管理者に入力させる）
     if (isBlank(entry.meaningJa)) {
       violations.push({
         code: "glossary_meaning_empty",
