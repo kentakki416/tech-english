@@ -13,7 +13,7 @@ const FONT_SIZES: readonly ReaderFontSize[] = ["sm", "md", "lg"]
 const listeners = new Set<() => void>()
 
 /**
- * このタブで選んだサイズ。localStorage が使えない（プライベートブラウズ・容量超過）ときも、開いている間は選んだサイズを保つ
+ * このタブで選んだサイズ。localStorage が使えない（サイトのデータを保存しない設定・容量の超過）ときも、開いている間は選んだサイズを保つ
  */
 let selectedFontSize: ReaderFontSize | null = null
 

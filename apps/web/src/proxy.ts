@@ -196,7 +196,7 @@ export const proxy = async (req: NextRequest) => {
 
 export const config = {
   /**
-   * public と `src/app/` のファイルは `/next.svg` のように `/` 直下の URL で配られ、パスの先頭では見分けられないので、拡張子で外す。
+   * public のファイルと `src/app/` のメタデータのファイル（`favicon.ico` など）は、`/next.svg` のようにページと同じ形の URL で配られ、パスの先頭では見分けられないので、拡張子で外す。
    * ここに無い拡張子（`/robots.txt` など）や拡張子の無い URL（`/opengraph-image` など）のファイルを置くときは、それも足さないとログインしていないときに /sign-in へ redirect される
    */
   matcher: [
