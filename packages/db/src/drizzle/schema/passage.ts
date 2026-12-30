@@ -21,10 +21,8 @@ import { sourceDocuments } from "./source-document"
 import { joinSqlValues } from "./sql-values"
 
 /**
- * 本文候補 / 問題。状態（status）で収集から公開までを表す。物理削除するのはソースの削除のときだけ
- *
- * source_path / source_commit_sha / source_retrieved_at を source_documents と別に持つのは、
- * source_documents が次回の収集で最新の状態に上書きされても、問題が取得した時点を指し続けるため。
+ * 本文候補 / 問題。状態（status）で収集から公開までを表す。物理削除するのはソースの削除のときだけ。
+ * source_path・source_commit_sha・source_retrieved_at は、source_documents が次の収集で最新の状態に上書きされても問題を取得した時点を指し続けるよう、source_documents と別に持つ
  */
 export const passages = pgTable(
   "passages",
@@ -72,13 +70,9 @@ export const passages = pgTable(
   },
   (table) => [
     check("passages_status_check", sql`${table.status} IN (${joinSqlValues(PASSAGE_STATUSES)})`),
-    /**
-     * NULL は CHECK を通る（生成前）
-     */
+    // NULL（生成前）は CHECK を通る
     check("passages_difficulty_check", sql`${table.difficulty} IN (${joinSqlValues(PASSAGE_DIFFICULTIES)})`),
-    /**
-     * 文書の削除で問題が一緒に消えないよう restrict（ソースの削除は passages を先に消す）
-     */
+    // 文書の削除で問題が一緒に消えないよう restrict（ソースの削除は passages を先に消す）
     foreignKey({
       columns: [table.sourceDocumentId],
       foreignColumns: [sourceDocuments.id],
@@ -87,13 +81,9 @@ export const passages = pgTable(
       .onDelete("restrict")
       .onUpdate("cascade"),
     uniqueIndex("passages_content_hash_key").on(table.contentHash),
-    /**
-     * 生成タスクの取得と一覧
-     */
+    // 生成タスクの取得と一覧
     index("passages_status_created_at_idx").on(table.status, table.createdAt),
-    /**
-     * ソースごとの件数集計で source_documents と結合する
-     */
+    // ソースごとの件数集計で source_documents と結合する
     index("passages_source_document_id_idx").on(table.sourceDocumentId),
   ],
 )

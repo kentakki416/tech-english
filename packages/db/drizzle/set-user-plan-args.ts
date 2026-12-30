@@ -22,9 +22,7 @@ const UNTIL_PATTERN = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\
  */
 const isExistingDate = (date: string): boolean => {
   const parsedDate = new Date(`${date}T00:00:00.000Z`)
-  /**
-   * new Date() は 2027-02-30 を 03-02 に繰り上げて読むので、書いた日付のまま読めるかを確かめる
-   */
+  // new Date() は 2027-02-30 を 03-02 に繰り上げて読むので、書いた日付のまま読めるかを確かめる
   return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === date
 }
 
@@ -53,9 +51,7 @@ const readOptions = (args: string[]) => {
       },
     }).values
   } catch {
-    /**
-     * 知らないオプション・値の無いオプションは parseArgs が throw するので、ほかの不正な引数と同じく null にする
-     */
+    // 知らないオプション・値の無いオプションは parseArgs が throw するので、ほかの不正な引数と同じく null にする
     return null
   }
 }

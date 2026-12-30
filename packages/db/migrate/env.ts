@@ -3,8 +3,7 @@ import { z } from "zod"
 import { MIGRATIONS_DIR } from "./paths"
 
 /**
- * 既定値はローカルの docker compose で動く値にする（.env を置かずに migrate だけで動くように）。
- * AWS では migration のタスク定義が secret で上書きする
+ * 既定値は、.env を置かずにローカルの docker compose の DB へ流せる値にする。AWS では migration のタスク定義が secret で上書きする
  */
 const envSchema = z
   .object({

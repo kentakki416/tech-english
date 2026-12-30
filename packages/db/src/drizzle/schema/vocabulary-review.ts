@@ -52,18 +52,12 @@ export const vocabularyReviews = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * 冪等の判定。ユーザーごとに一意にして、他のユーザーの答えと衝突しないようにする
-     */
+    // 冪等の判定。ユーザーごとに一意にして、他のユーザーの答えと衝突しないようにする
     uniqueIndex("vocabulary_reviews_user_id_client_review_id_key").on(table.userId, table.clientReviewId),
-    /**
-     * 学習記録の集計（study_date ごと）
-     */
+    // 学習記録の集計（study_date ごと）
     index("vocabulary_reviews_user_id_study_date_idx").on(table.userId, table.studyDate),
     index("vocabulary_reviews_card_id_idx").on(table.cardId),
-    /**
-     * admin のダッシュボード：期間内に単語帳で答えたユーザー
-     */
+    // admin のダッシュボード：期間内に単語帳で答えたユーザー
     index("vocabulary_reviews_created_at_idx").on(table.createdAt),
     check("vocabulary_reviews_grade_check", sql`${table.grade} IN (${joinSqlValues(VOCABULARY_GRADES)})`),
     check(

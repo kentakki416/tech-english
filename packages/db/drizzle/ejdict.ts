@@ -1,8 +1,3 @@
-/**
- * EJDict-hand（https://github.com/kujirahand/EJDict）の行を dictionary_entries の行に変換する純関数。
- * DB と通信を知らない
- */
-
 export type EjdictEntry = {
   headword: string
   meaningJa: string
@@ -14,14 +9,8 @@ export type EjdictEntry = {
 const MEANING_SEPARATOR = " / "
 
 /**
- * EJDict-hand の行（`見出し語<TAB>意味`）を見出し語ごとの行にする。
- *
- * - 空行・TAB の無い行・意味が空の行は捨てる
- * - 見出し語がカンマ区切り（`color,colour`）なら分けて、それぞれ同じ意味で登録する
- * - 見出し語は前後の空白を除いて小文字化する（dictionary_entries の CHECK 制約 headword = lower(headword)）
- * - 小文字化で同じ見出し語になったもの（`Polish` / `polish`）は意味を ` / ` でつなげて 1 行にする（headword は unique）。
- *   同じ意味が重なる場合（`A,a,an` の `A` と `a`）は 1 つだけ残す
- * - 並びは見出し語が最初に出てきた順
+ * EJDict-hand（https://github.com/kujirahand/EJDict）の行（`見出し語<TAB>意味`）を、前後の空白を除いて小文字にした見出し語ごとの行にし、見出し語が最初に出てきた順で返す。
+ * 空行・TAB の無い行・意味が空の行は捨て、カンマ区切りの見出し語（`color,colour`）はそれぞれ同じ意味で登録し、同じ見出し語になったもの（`Polish` / `polish`）の意味は重なりを除いて ` / ` でつなげる
  */
 export const convertEjdictLinesToEntries = (lines: string[]): EjdictEntry[] => {
   const meaningsByHeadword = new Map<string, string[]>()
@@ -30,6 +19,7 @@ export const convertEjdictLinesToEntries = (lines: string[]): EjdictEntry[] => {
     if (tabIndex === -1) continue
     const meaningJa = line.slice(tabIndex + 1).trim()
     if (meaningJa.length === 0) continue
+    // dictionary_entries は CHECK 制約で小文字の見出し語だけを許し、headword が unique なので、小文字にそろえた見出し語ごとに意味をまとめる
     const headwords = line
       .slice(0, tabIndex)
       .split(",")
