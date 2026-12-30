@@ -48,7 +48,12 @@ export const GET = async (req: NextRequest) => {
     return NextResponse.redirect(buildSignInErrorUrl(req.url, "auth_failed", null))
   }
 
-  const tokens = authGoogleResponseSchema.parse(responseBody)
+  const parsedTokens = authGoogleResponseSchema.safeParse(responseBody)
+  if (!parsedTokens.success) {
+    console.error("Web Google sign-in failed", { error: parsedTokens.error.name })
+    return NextResponse.redirect(buildSignInErrorUrl(req.url, "auth_failed", null))
+  }
+  const tokens = parsedTokens.data
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
   return NextResponse.redirect(new URL(tokens.is_new_user ? "/welcome" : "/", req.url))

@@ -51,7 +51,13 @@ export const GET = async (req: NextRequest) => {
     return NextResponse.redirect(buildSignInErrorUrl(req.url, "auth_failed", redirectPath))
   }
 
-  const tokens = authGitHubResponseSchema.parse(responseBody)
+  const parsedTokens = authGitHubResponseSchema.safeParse(responseBody)
+  if (!parsedTokens.success) {
+    // api は 200 を返していて api 側に記録が残らないので、ここで出す。token を含みうる応答の中身は出さない
+    console.error("Web GitHub sign-in failed", { error: parsedTokens.error.name })
+    return NextResponse.redirect(buildSignInErrorUrl(req.url, "auth_failed", redirectPath))
+  }
+  const tokens = parsedTokens.data
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
   if (tokens.is_new_user) {
