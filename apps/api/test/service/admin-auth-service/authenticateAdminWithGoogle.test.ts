@@ -86,11 +86,7 @@ describe("authenticateAdminWithGoogle", () => {
 
       const result = await authenticateAdminWithGoogle(input, repo, deps)
 
-      expect(result.ok).toBe(false)
-      if (!result.ok) {
-        expect(result.error.statusCode).toBe(401)
-        expect(result.error.type).toBe("UNAUTHORIZED")
-      }
+      expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
       expect(mockFindByEmail).not.toHaveBeenCalled()
       expect(mockRecordSignIn).not.toHaveBeenCalled()
       expect(mockSave).not.toHaveBeenCalled()

@@ -214,11 +214,7 @@ describe("authenticateWithGoogle", () => {
         mockDeps
       )
 
-      expect(result.ok).toBe(false)
-      if (!result.ok) {
-        expect(result.error.statusCode).toBe(401)
-        expect(result.error.type).toBe("UNAUTHORIZED")
-      }
+      expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
       expect(mockFindByProvider).not.toHaveBeenCalled()
       expect(mockTokenGenerators.generateAccessToken).not.toHaveBeenCalled()
       expect(mockRefreshTokenSave).not.toHaveBeenCalled()
