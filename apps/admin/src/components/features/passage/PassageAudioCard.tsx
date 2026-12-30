@@ -36,7 +36,7 @@ const listAudioMessages = (audio: AdminPassageAudio): string[] => {
   const previousGeneratedMessages = audio.generated_at ? [`前回の作成：${formatDateTime(audio.generated_at)}`] : []
   switch (audio.status) {
   case "pending":
-    return ["公開から最大 1 時間で作成されます。", ...previousGeneratedMessages]
+    return ["公開中なら、生成タスク（generate:audio）が作成します。", ...previousGeneratedMessages]
   case "generating":
     return ["生成タスクが音声を作成しています。", ...previousGeneratedMessages]
   case "ready": {
@@ -130,7 +130,7 @@ export function PassageAudioCard({ audio, passageId }: Props) {
       <Modal className="m-4 max-w-[520px] p-6 lg:p-8" isOpen={isRegenerateOpen} onClose={() => setIsRegenerateOpen(false)}>
         <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">読み上げの音声を作り直す</h4>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          次回の生成タスク（最大 1 時間後）で、本文が同じでも Amazon Polly で音声を作り直します（1 問 約 12 円。月の上限に数えます）。
+          生成タスク（generate:audio）が、本文が同じでも Amazon Polly で音声を作り直します（1 問 約 12 円。月の上限に数えます）。
           作り直すまでは今の音声を出し続けます。
         </p>
         <div className="mt-6 flex justify-end gap-3">
