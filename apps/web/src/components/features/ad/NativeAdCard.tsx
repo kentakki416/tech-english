@@ -64,7 +64,7 @@ export function NativeAdCard({ creative, placement }: { creative: NativeAdCreati
   }
 
   useViewImpression(frameRef, () => {
-    // 閉じた枠は画面から外れても見張りの知らせが来ないことがあるので、見えた 1 秒の間に閉じたら送らない
+    // 閉じた枠は画面から外れても見張りの知らせが来ないことがあるので、見えたと数えるまでの間に閉じたら送らない
     if (isDismissed) return
     if (creative.sourceId === "house") countHouseAdView()
     trackEvent({ name: "ad_impression", properties: eventProperties })

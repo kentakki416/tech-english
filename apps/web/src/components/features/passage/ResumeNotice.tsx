@@ -7,7 +7,7 @@ import { describeAttemptExpiry, summarizeExpiry } from "@/features/attempt/attem
 const UNPUBLISHED_TEXT = "この問題は公開を終了しています。この挑戦は再開して提出できますが、新しく始めることはできません。"
 
 /**
- * 挑戦中の問題の再開の知らせ。残り時間と回答数（hydration の後）・期限までの時間（1 時間を切ったら警告の色）と、公開を終えた問題では新しく始められないことを表示する
+ * 挑戦中の問題の再開の知らせ。残り時間と回答数（hydration の後）・期限までの時間（期限が近ければ警告の色）と、公開を終えた問題では新しく始められないことを表示する
  */
 export function ResumeNotice({
   attemptId,

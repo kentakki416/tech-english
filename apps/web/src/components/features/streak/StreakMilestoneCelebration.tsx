@@ -15,7 +15,7 @@ import { MilestoneBadgeReveal } from "./MilestoneBadgeReveal"
 const MILESTONE_CELEBRATION_MS = 2000
 
 /**
- * 連続日数の節目のお祝い。body に画面全体の幕を重ねてルミと回って出る節目のバッジを見せ、2 秒で閉じる。押す・キーの 1 回目で動きを最後の形まで飛ばし、2 回目で先に閉じる
+ * 連続日数の節目のお祝い。body に画面全体の幕を重ねてルミと回って出る節目のバッジを見せ、MILESTONE_CELEBRATION_MS で閉じる。押す・キーの 1 回目で動きを最後の形まで飛ばし、2 回目で先に閉じる
  */
 export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: number, onClose: () => void }) {
   const isClient = useIsClient()

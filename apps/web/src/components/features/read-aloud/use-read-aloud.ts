@@ -73,7 +73,7 @@ type PlaybackUpdate = (current: ReadAloudPlayback | null) => ReadAloudPlayback |
 
 type PlayerEvents = {
   /**
-   * 再生中に audio の error イベント（音声の読み込みの失敗など）が届いたとき、再生を止めてから呼ぶ
+   * 再生中・一時停止中に audio の error イベント（音声の読み込みの失敗など）が届いたとき、再生を止めてから呼ぶ
    */
   onError: () => void
   onListened: (blockIndex: number) => void

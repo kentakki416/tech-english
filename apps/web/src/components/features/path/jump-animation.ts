@@ -400,7 +400,7 @@ export const playJumpStep = async ({
     // 床の光の輪は跳ねず、動かす箱と同じ時間と曲線で床を滑る
     ...(lumiParts.glow ? [lumiParts.glow.animate(keyframes.mover, timing)] : []),
   ]
-  // 踏み切り（160ms）と着地（680ms）は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない
+  // 踏み切りと着地は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない
   const takeoff = lumiParts.mover.animate([], { duration: LUMI_TAKEOFF_MS })
   const landing = lumiParts.mover.animate([], { duration: LUMI_LANDING_MS })
   startTogether([
