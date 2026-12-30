@@ -23,7 +23,8 @@ export class AuthGoogleController {
   ) {}
 
   /**
-   * Google の認可コードでログインし、user_logged_in を送って、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）
+   * Google の認可コードでログインし、user_logged_in を送って、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）。
+   * Google が code を拒んだとき（期限切れ・使用済み・不正な code）は 401 を返す
    */
   public async execute(req: Request, res: Response) {
     logger.info("AuthGoogleController: Verifying Google authorization code")

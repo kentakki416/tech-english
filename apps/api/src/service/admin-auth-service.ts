@@ -1,5 +1,5 @@
 import { Admin, normalizeEmail } from "@repo/domain"
-import { err, forbiddenError, notFoundError, ok, Result } from "@repo/errors"
+import { err, forbiddenError, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { type IGoogleOAuthClient } from "../client/google-oauth"
@@ -15,7 +15,7 @@ const DEV_ADMIN_EMAIL_DOMAIN = "@dev.local"
 
 /**
  * Google の認可コードで admin をログインさせ、ログインの日時と Google のプロフィール（名前・アイコン）を記録して、トークンと admin を返す。
- * email が Google で未確認か、`admins` テーブルに無ければ 403
+ * Google が code を拒んだとき（期限切れ・使用済み・不正な code）は 401、email が Google で未確認か、`admins` テーブルに無ければ 403
  */
 export const authenticateAdminWithGoogle = async (
   input: { code: string; redirectUri: string },
@@ -25,6 +25,9 @@ export const authenticateAdminWithGoogle = async (
   logger.info("AdminAuthService: Starting Google authentication")
 
   const googleUser = await deps.googleOAuthClient.getUserInfo(input.code, input.redirectUri)
+  if (!googleUser) {
+    return err(unauthorizedError("Google authorization code is invalid"))
+  }
   if (!googleUser.emailVerified) {
     logger.info("AdminAuthService: Google email is not verified", { googleId: googleUser.id })
     return err(forbiddenError("Google email is not verified"))

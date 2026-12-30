@@ -174,7 +174,7 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 | 結果 | 終了コード |
 | --- | --- |
 | 成功 | 0 |
-| 失敗（task が throw、または DB の切断に失敗） | 1 |
+| 失敗（task が throw、DB の切断に失敗、またはどこでも catch されなかった throw・reject〈`uncaughtException`・`unhandledRejection`〉。最後のものは task の完了と DB の切断を待たずに終える） | 1 |
 | 中断（SIGTERM / SIGINT） | `128 + シグナル番号`（SIGTERM=143 / SIGINT=130） |
 
 **task / service の中でシグナルを見てループを break する処理は書かない**。代わりに、途中で止まっても次の実行で続きから拾い直せる処理にする（中断したときの動きと理由は [README](./README.md#途中で止まっても壊れない)）。

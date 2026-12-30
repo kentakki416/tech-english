@@ -5,6 +5,7 @@ import express from "express"
 import helmet from "helmet"
 
 import { createDrizzleClient } from "@repo/db"
+import { convertThrownValueToError } from "@repo/errors"
 import { createEventTracker } from "@repo/events"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 import { logger } from "@repo/logger"
@@ -838,23 +839,27 @@ process.on("SIGTERM", () => void shutdown("SIGTERM"))
 process.on("SIGINT", () => void shutdown("SIGINT"))
 
 /**
- * error を message と一緒に error のログに出し、HTTP の接続をすべて切って、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。
+ * catch されなかった値を Error にして message と一緒に error のログに出し、HTTP の接続をすべて切って、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。
  * 何度呼ばれても、動くのは 1 回目だけ
  */
-const exitOnFatalError = (message: string, error: Error): void => {
+const exitOnFatalError = (message: string, uncaughtValue: unknown): void => {
   // ログの書き込みが例外を起こす壊れ方だと、ログを出すたびに次の例外が来て、送り切るのを待つ間ずっと止まらないので、2 回目からはログも出さない
   if (isExitingOnFatalError) return
   isExitingOnFatalError = true
-  logger.error(message, error)
-  // 送り切るのを待つ間に、壊れているかもしれない状態でリクエストを処理しないように、接続も切る。
-  // close だけでは、keep-alive の接続で来る次のリクエストを受けてしまう
-  server.close()
-  server.closeAllConnections()
-  void shutdownTelemetry().then(() => process.exit(1))
+  // ログを出すところで投げても、2 回目として捨てられて終えられなくならないよう、終える処理は finally に置く
+  try {
+    logger.error(message, convertThrownValueToError(uncaughtValue))
+  } finally {
+    // 送り切るのを待つ間に、壊れているかもしれない状態でリクエストを処理しないように、接続も切る。
+    // close だけでは、keep-alive の接続で来る次のリクエストを受けてしまう
+    server.close()
+    server.closeAllConnections()
+    void shutdownTelemetry().then(() => process.exit(1))
+  }
 }
 
 // setTimeout やイベントのコールバックの中など、unhandledExceptionHandler に届かない場所で投げられ、どこでも catch されなかった例外が来る
 process.on("uncaughtException", (error) => exitOnFatalError("Uncaught exception", error))
 
 // await していない Promise など、unhandledExceptionHandler に届かない場所で reject され、どこでも catch されなかったものが来る
-process.on("unhandledRejection", (reason) => exitOnFatalError("Unhandled rejection", reason as Error))
+process.on("unhandledRejection", (reason) => exitOnFatalError("Unhandled rejection", reason))

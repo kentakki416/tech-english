@@ -1,4 +1,5 @@
 import { createDrizzleClient, type DrizzleClient } from "@repo/db"
+import { convertThrownValueToError } from "@repo/errors"
 import { logger } from "@repo/logger"
 import { shutdownTelemetry } from "@repo/otel"
 
@@ -18,7 +19,8 @@ const SIGNAL_EXIT_CODES = {
 
 /**
  * task を 1 回実行し、溜めたトレース・ログ・メトリクスを送り切ってから exit する。
- * シグナルを受けたら task の完了を待たずに、シグナルに対応する終了コードで exit する
+ * シグナルを受けたら task の完了を待たずに、シグナルに対応する終了コードで exit する。
+ * どこでも catch されなかった throw・reject（uncaughtException・unhandledRejection）を受けたら、task の完了と DB の切断を待たずに、送り切ってから exit 1 で終える
  */
 export const runTask = (name: string, task: (context: TaskContext) => Promise<void>): void => {
   const db = createDrizzleClient({
@@ -61,6 +63,23 @@ export const runTask = (name: string, task: (context: TaskContext) => Promise<vo
   }
   process.on("SIGTERM", () => void exitOnSignal("SIGTERM"))
   process.on("SIGINT", () => void exitOnSignal("SIGINT"))
+
+  let isExitingOnFatalError = false
+  /**
+   * catch されなかった値を Error にして error のログに出し、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。何度受けても 1 回しか動かない
+   */
+  const exitOnFatalError = (message: string, uncaughtValue: unknown): void => {
+    if (isExitingOnFatalError) return
+    isExitingOnFatalError = true
+    process.exitCode = 1
+    try {
+      logger.error(message, convertThrownValueToError(uncaughtValue))
+    } finally {
+      void shutdownTelemetry().then(() => process.exit())
+    }
+  }
+  process.on("uncaughtException", (error) => exitOnFatalError(`${name} uncaught exception`, error))
+  process.on("unhandledRejection", (reason) => exitOnFatalError(`${name} unhandled rejection`, reason))
 
   task({ db })
     .finally(disconnect)

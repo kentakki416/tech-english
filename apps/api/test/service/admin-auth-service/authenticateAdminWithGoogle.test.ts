@@ -4,7 +4,7 @@ import { GoogleUserInfo, IGoogleOAuthClient } from "../../../src/client/google-o
 import { AdminRepository, RecordAdminSignInInput, RefreshTokenRepository } from "../../../src/repository"
 import { authenticateAdminWithGoogle } from "../../../src/service/admin-auth-service"
 
-const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo>>()
+const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo | null>>()
 const mockGoogleOAuthClient: IGoogleOAuthClient = { getUserInfo: mockGetUserInfo }
 
 const mockFindByEmail = vi.fn<(_0: string) => Promise<Admin | null>>()
@@ -81,6 +81,21 @@ describe("authenticateAdminWithGoogle", () => {
   })
 
   describe("異常系", () => {
+    it("Google が認可 code を拒んだ（getUserInfo が null）とき、401 で、admins を引かずトークンも発行しない", async () => {
+      mockGetUserInfo.mockResolvedValue(null)
+
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
+
+      expect(result.ok).toBe(false)
+      if (!result.ok) {
+        expect(result.error.statusCode).toBe(401)
+        expect(result.error.type).toBe("UNAUTHORIZED")
+      }
+      expect(mockFindByEmail).not.toHaveBeenCalled()
+      expect(mockRecordSignIn).not.toHaveBeenCalled()
+      expect(mockSave).not.toHaveBeenCalled()
+    })
+
     it("Google で email が未確認なら 403 で、admins を引かずトークンも発行しない", async () => {
       mockGetUserInfo.mockResolvedValue({ ...googleUser, emailVerified: false })
 

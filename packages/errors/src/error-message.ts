@@ -11,3 +11,16 @@ export const describeError = (error: unknown): string => {
   const kind = error.name === "Error" ? error.constructor.name : error.name
   return `${kind}: ${error.message}`
 }
+
+/**
+ * throw・reject された値を、ログに渡せる Error にする。Error はそのまま返し、Error でない値は String にした値をメッセージにする。
+ * String にすると投げる値（toString を持たないオブジェクトなど）でも投げず、固定の文言の Error を返す
+ */
+export const convertThrownValueToError = (thrownValue: unknown): Error => {
+  if (thrownValue instanceof Error) return thrownValue
+  try {
+    return new Error(String(thrownValue))
+  } catch {
+    return new Error("Thrown value could not be converted to a string")
+  }
+}

@@ -21,7 +21,7 @@ import {
   testRedis,
 } from "../setup"
 
-const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo>>()
+const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo | null>>()
 const mockGoogleOAuthClient: IGoogleOAuthClient = {
   getUserInfo: mockGetUserInfo,
 }
@@ -180,6 +180,20 @@ describe("POST /api/auth/google", () => {
 
       expect(res.status).toBe(400)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 400 })
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
+
+    it("Google が認可 code を拒んだ（getUserInfo が null）とき、401 を返し、ユーザーを作らず、user_logged_in を記録しない", async () => {
+      mockGetUserInfo.mockResolvedValue(null)
+
+      const res = await request(app)
+        .post("/api/auth/google")
+        .send({ code: "expired-code", redirect_uri: REDIRECT_URI })
+
+      expect(res.status).toBe(401)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
+      expect(await testDb.select().from(users)).toEqual([])
+      expect(await testRedis.keys("refresh_token:*")).toEqual([])
       expect(eventTracker.inputs).toHaveLength(0)
     })
 
