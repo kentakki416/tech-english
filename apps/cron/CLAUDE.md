@@ -32,7 +32,7 @@ task を足したら、`package.json` の起動のスクリプトは `tsx --impo
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI（`fetch` もコンストラクタで差し替えられるようにしてテストで偽物を渡す）
 - **`const/`**（任意）: タスク横断の定数（`const/audio.ts` など）。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 
-Repository の interface は api / worker と意図的に分離する（api は CRUD、cron は batch 系と操作セットが違うため）。一方、業務が決める形の型は `@repo/domain` で共有する。
+Repository の interface は api / worker と共有しない（理由はルートの `CLAUDE.md` の「置き場所の決め方」）。業務が決める形の型は `@repo/domain` で共有する。
 
 **英文の収集（`collect:passages`）は cron でやめ、worker の `collect-source`（admin の今すぐ収集）に移した**（収集の処理と規則は [`apps/worker/CLAUDE.md`](../worker/CLAUDE.md#collect-source英文の収集)）。
 
@@ -177,7 +177,7 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 | 失敗（task が throw、または DB の切断に失敗） | 1 |
 | 中断（SIGTERM / SIGINT） | `128 + シグナル番号`（SIGTERM=143 / SIGINT=130） |
 
-中断時は task の完了を待たずに終了する（実行中のクエリ・トランザクションの完了を待ってから切断する）。**task / service の中でシグナルを見てループを break する処理は書かない**。代わりに、途中で止まっても次の実行で続きから拾い直せる処理にする（理由は [README](./README.md#途中で止まっても壊れない)）。
+**task / service の中でシグナルを見てループを break する処理は書かない**。代わりに、途中で止まっても次の実行で続きから拾い直せる処理にする（中断したときの動きと理由は [README](./README.md#途中で止まっても壊れない)）。
 
 - `generate:questions` / `generate:audio` / `generate:word-audio`：確保した行は `generation_started_at` が 30 分を過ぎると、次の実行で回収・再確保される
 - `import:passages`：書き込みは 1 つのトランザクションなので、途中で止まると何も書かれずに戻る。流し直せばよい

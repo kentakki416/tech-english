@@ -15,7 +15,7 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ## アーキテクチャ
 
 - App Router 構成: `src/app/` 配下
-- 型・スキーマは `@repo/api-schema` から import（**ローカル独自定義は禁止**：API 側の変更に追従できず型不整合バグが発生するため）
+- 型・スキーマは `@repo/api-schema` から import し、**ローカルで定義しない**（理由は [README](./README.md#api型の利用ルール)）
 
 ## API 通信ルール
 
@@ -39,7 +39,7 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ### Server Action の配置
 
 - 対応するページと同じディレクトリに `actions.ts` として配置する（例: `app/(dashboard)/categories/actions.ts`）。中身は 検証 → `features/*.api.ts` に委譲 → revalidate/redirect のみの薄いグルーに保つ
-- **グローバルな共通 actions ディレクトリ（`src/actions/` / `app/actions/`）は作らない**。理由: 再利用したいロジックは `features/*.api.ts` にあり、action は revalidate/redirect が route 固有の薄いグルーなので、共通化しても feature 単位の凝集を横断で割るだけでメリットが無い
+- **グローバルな共通 actions ディレクトリ（`src/actions/` / `app/actions/`）は作らない**（理由は [README](./README.md#server-action-の配置)）
 - 複数ページで完全に同一の action のみ `features/{feature}/{feature}.actions.ts` に置いて import する
 
 ## テスト
