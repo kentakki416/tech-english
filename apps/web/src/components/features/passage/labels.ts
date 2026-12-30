@@ -2,10 +2,8 @@ import type { AttemptQuestion, PassageListItemResponse } from "@repo/api-schema"
 
 import type { PassageListSort } from "@/features/passage/passage-query"
 
-/**
- * Client Component からも使うので `server-only` を付けない。
- * 値の集合は `@repo/api-schema` の型で網羅を検査する（Zod のスキーマは bundle に入れないため import しない）
- */
+// Client Component からも使うので `server-only` を付けない。
+// 値の集合は `@repo/api-schema` の型で網羅を検査する（Zod のスキーマは bundle に入れないため import しない）
 
 export type PassageDifficulty = PassageListItemResponse["difficulty"]
 

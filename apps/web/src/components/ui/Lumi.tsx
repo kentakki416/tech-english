@@ -44,7 +44,7 @@ export function Lumi({
   const { props: motionImgProps } = getImageProps({ ...imageProps, alt, src: buildLumiMotionSrc(pose) })
   return (
     <picture className="contents">
-      {/**
+      {/*
         * 動く版は SVG の中の CSS で動く。img で読んだ SVG の中の prefers-reduced-motion はブラウザやテストの道具によって効かないことがあるので、動きを減らす設定では静止画に替えて確かに止める。
         * source は display: none ではないので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
         */}

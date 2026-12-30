@@ -164,9 +164,7 @@ describe("StudyCalendar", () => {
     })
 
     it("年表示のデータより前の月の見出しを押すと、その月を 1 回だけ取得しながら開き、最初のマスへフォーカスを移す", () => {
-      /**
-       * 取得の途中のまま確かめるので、応答を返さない
-       */
+      // 取得の途中のまま確かめるので、応答を返さない
       const fetchMock = vi.fn(async (_input: string) => new Promise<Response>(() => undefined))
       vi.stubGlobal("fetch", fetchMock)
       render(<StudyCalendar initialCalendar={buildYearCalendar("2026-03-03", "2027-03-02")} />)

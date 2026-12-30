@@ -69,9 +69,7 @@ export function LightBurst({ delayMs = 0, isPlaying, scale }: { delayMs?: number
           { offset: 0.55, opacity: 1, transform: `translate(${particle.x}px, ${particle.y}px) rotate(${particle.turn * 0.6}deg) scale(1)` },
           { opacity: 0, transform: `translate(${particle.x}px, ${particle.y + FALL_PX * scale}px) rotate(${particle.turn}deg) scale(0.7)` },
         ],
-        /**
-         * 遅れは setTimeout でなく delay で付け、finish したときに消えた状態で終わるようにする
-         */
+        // 遅れは setTimeout でなく delay で付け、finish したときに消えた状態で終わるようにする
         { delay: delayMs + particle.delayMs, duration: PARTICLE_MS, easing: EASE_OUT_SOFT, fill: "both" },
       )
       return element

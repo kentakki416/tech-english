@@ -8,8 +8,8 @@ import { Panel } from "@/components/ui/Panel"
 import type { EffectSample } from "./effect-samples"
 
 /**
- * デザインの頁の区画を 1 つ描く。見出し（title）・説明（description）の下に、見本（samples）を 1 つずつ札にして並べる。
- * 区画の要素には id を、見本の札には buildAnchorId で作った id を付け、目次から飛べるようにする
+ * デザインの画面の区画を 1 つ描く。見出し（title）・説明（description）の下に、見本（samples）を 1 つずつ札にして並べる。
+ * 区画の要素には id を、見本の札には buildAnchorId で作った id を付ける
  */
 export function SampleCardGallery({ buildAnchorId, description, id, samples, title }: { buildAnchorId: (sampleId: string) => string, description: string, id: string, samples: readonly EffectSample[], title: string }) {
   const headingId = `${id}-gallery-heading`
@@ -46,9 +46,7 @@ function SampleCard({ sample }: { sample: EffectSample }) {
           もう一度
         </Button>
       </div>
-      {/**
-        * 数え上げと CSS のアニメーションは描いたときに 1 回だけ動くので、key を変えて作り直す
-        */}
+      {/* 数え上げと CSS のアニメーションは描いたときに 1 回だけ動くので、key を変えて作り直す */}
       <div key={replayCount} aria-label={sample.title} className="mt-4" role="group">{sample.render()}</div>
       <p className="mt-4 text-xs text-fg-faint">動きを減らす設定では：{sample.reducedMotionAppearance}</p>
     </Panel>

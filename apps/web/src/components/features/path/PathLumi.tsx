@@ -27,13 +27,9 @@ export function PathLumi({
   top: number
 }) {
   return (
-    /**
-     * 情報はマスの読み上げのラベルで伝えるので、飾りにする
-     */
+    // 情報はマスの読み上げのラベルで伝えるので、飾りにする
     <div aria-hidden className={`pointer-events-none absolute z-10 ${LUMI_SINK_WITH_TILE_CLASS}`} data-lumi-part="layer" style={{ left: buildLumiStandLeft(offset, stand.x), top: top + stand.y }}>
-      {/**
-        * ジャンプの演出が部品を別々に動かせるよう、箱を入れ子にする
-        */}
+      {/* ジャンプの演出が部品を別々に動かせるよう、箱を入れ子にする */}
       <div
         className="absolute"
         data-lumi-part="mover"
@@ -46,9 +42,7 @@ export function PathLumi({
         />
         <div className="absolute inset-0" data-lumi-part="hop">
           <div className="absolute inset-0" data-lumi-part="squash" style={SQUASH_STYLE}>
-            {/**
-              * 現在地はファーストビューにあり、ボードの中で一番大きい絵になるので、遅らせずに読む
-              */}
+            {/* 現在地はファーストビューにあり、ボードの中で一番大きい絵になるので、遅らせずに読む */}
             <span className="absolute inset-0" data-lumi-part="idle">
               <MotionSettingLumi isEager pose={pose} size={PATH_LUMI_SIZE} />
             </span>

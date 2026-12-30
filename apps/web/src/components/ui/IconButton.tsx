@@ -17,7 +17,7 @@ const SIZE_CLASS: Record<IconButtonSize, string> = defineClassNames({
 })
 
 /**
- * 丸いので厚みを付けず、押している間は地の色を変える（沈む動きが無いので、視差効果を減らす設定でもそのまま）
+ * 丸いので厚みを付けず、押している間は地の色を変える（沈む動きが無いので、動きを減らす設定でもそのまま）
  */
 const VARIANT_CLASS: Record<IconButtonVariant, string> = defineClassNames({
   ghost: "text-fg-muted hover:bg-raised hover:text-fg active:bg-overlay",

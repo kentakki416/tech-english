@@ -10,18 +10,17 @@ import {
 import { formatDayLabel, formatMonthSlashDay } from "@/libs/format"
 
 /**
- * 見通しの帯。左端に今日、ユニットが終わる見込みの日に番号の丸、目標日に縦の線と「目標日」の文字を置く。読み上げは下の一覧に任せる
+ * 見通しの帯。左端に今日、ユニットが終わる見込みの日に番号の丸、目標日に縦の線と「目標日」の文字を置く。読み上げはしない
  */
 function ForecastTimelineBand({ forecast, today }: { forecast: PathForecast, today: string }) {
   const timeline = buildForecastTimeline(forecast, today)
   if (timeline === null) return null
+  // 同じ見込みの日は下の一覧が読み上げるので、帯は読み上げない
   return (
     <div aria-hidden className="mt-4 px-3">
       <div className="relative h-6">
         {timeline.targetPercent !== null && (
-          /**
-           * 端の近くでは文字が帯の外にはみ出さないよう、中心を端から文字の幅の半分より内に留める
-           */
+          // 端の近くでは文字が帯の外にはみ出さないよう、中心を端から文字の幅の半分より内に留める
           <span className="absolute bottom-0 -translate-x-1/2 text-[11px] font-bold whitespace-nowrap text-select" style={{ left: `clamp(1.25rem, ${timeline.targetPercent}%, calc(100% - 1.25rem))` }}>
             目標日
           </span>
@@ -69,9 +68,7 @@ export function PathForecastPanel({ forecast, today }: { forecast: PathForecast 
   return (
     <section aria-labelledby="path-forecast-heading">
       <h2 className="text-base font-semibold text-fg" id="path-forecast-heading">パスの見通し</h2>
-      {/**
-        * 「ユニット」と番号の間などで改行しないよう、文節の間でだけ改行する
-        */}
+      {/* 「ユニット」と番号の間などで改行しないよう、文節の間でだけ改行する */}
       <p className="mt-3 font-display text-xl font-extrabold text-balance text-fg">
         {listForecastHeadlinePhrases(forecast).map((phrase, index) => (
           <Fragment key={phrase}>

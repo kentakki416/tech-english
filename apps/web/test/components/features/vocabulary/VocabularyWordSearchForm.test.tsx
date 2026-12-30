@@ -2,9 +2,7 @@ import { render, screen } from "@testing-library/react"
 
 import { VocabularyWordSearchForm } from "@/components/features/vocabulary/VocabularyWordSearchForm"
 
-/**
- * next/form は App Router の中でしか動かないので、送り先とクエリの名前を見るために素の form にする
- */
+// next/form は App Router の中でしか動かないので、送り先とクエリの名前を見るために素の form にする
 vi.mock("next/form", () => ({
   default: ({ children, scroll: _scroll, ...props }: React.ComponentProps<"form"> & { scroll?: boolean }) => <form {...props}>{children}</form>,
 }))

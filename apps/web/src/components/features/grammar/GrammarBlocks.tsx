@@ -18,9 +18,7 @@ import { SentenceDiagram } from "./SentenceDiagram"
  * 文法の教材のブロック 1 つを、種類（見出し・段落・リスト・表・コード・例文・図・注記）ごとの部品で描く。教材の HTML は差し込まない
  */
 function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sectionHeading: string | undefined }) {
-  /**
-   * default を書かないので、ブロックの種類が増えると型エラーで気付ける
-   */
+  // default を書かないので、ブロックの種類が増えると型エラーで気付ける
   switch (block.type) {
   case "heading":
     return block.level === 2
@@ -38,9 +36,7 @@ function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sect
         <HorizontalScrollArea frameClassName={CODE_FRAME_CLASS} ground="canvas" label={formatScrollRegionLabel("コード", [block.lang ?? ""])}>
           <pre className={`p-4 ${FRAMED_CODE_CLASS}`}><code>{block.text}</code></pre>
         </HorizontalScrollArea>
-        {/**
-          * 右端の淡い地に隠れないよう、枠の後に置いて上に描く
-          */}
+        {/* 右端の淡い地に隠れないよう、枠の後に置いて上に描く */}
         {block.lang && <span className="absolute top-2 right-3 font-code text-[11px] text-fg-faint">{block.lang}</span>}
       </div>
     )
@@ -51,9 +47,7 @@ function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sect
       ? <SentenceDiagram figure={block.figure} />
       : (
         <figure className="my-8">
-          {/**
-            * 挿絵は SVG があり、画像の最適化は SVG を受けない設定なので、最適化せずにそのまま出す
-            */}
+          {/* 挿絵は SVG があり、画像の最適化は SVG を受けない設定なので、最適化せずにそのまま出す */}
           <Image unoptimized alt={block.figure.alt} className="mx-auto h-auto max-w-full" height={block.figure.height} src={block.figure.src} width={block.figure.width} />
           {block.figure.caption_ja && <figcaption className="mt-3 text-sm leading-[1.8] text-ink">{block.figure.caption_ja}</figcaption>}
         </figure>

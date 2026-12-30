@@ -121,9 +121,7 @@ export function ProgressBar({
       className={`relative overflow-hidden rounded-full ${ENGRAVED_CLASS} ${TRACK_SIZE_CLASS[size]} ${goal ? "flex-1" : className}`}
       role="progressbar"
     >
-      {/**
-        * 値が 0 でも先の端の光が溝の左の端に漏れるので、0 のときは棒ごと見せない
-        */}
+      {/* 値が 0 でも先の端の光が溝の左の端に漏れるので、0 のときは棒ごと見せない */}
       <span className={`${FILL_CLASS} ${FILL_SIZE_CLASS[size]} ${percent === 0 ? "opacity-0" : ""}`} style={{ translate: `${percent - 100}% 0` }} />
     </div>
   )
@@ -131,9 +129,7 @@ export function ProgressBar({
 
   const isReached = percent === 100
   return (
-    /**
-     * 灯った受け皿の光（before）を受け皿の後ろに描くため、ここで重なりの層を作る
-     */
+    // 灯った受け皿の光（before）を受け皿の後ろに描くため、ここで重なりの層を作る
     <div className={`isolate flex items-center gap-1.5 ${className}`}>
       {track}
       <span aria-hidden className={`${GOAL_CLASS} ${GOAL_SIZE_CLASS[size]}`}>

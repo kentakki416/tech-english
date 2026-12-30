@@ -13,9 +13,7 @@ export function ExpiredDialog({ passage }: { passage: Pick<AttemptPassage, "id" 
   const guide = buildExpiredAttemptGuide(passage)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
 
-  /**
-   * React の autoFocus はリンクにはフォーカスを移さない。背面は inert なので、移さないとフォーカスが body に残る
-   */
+  // React の autoFocus はリンクにはフォーカスを移さない。背面は inert なので、移さないとフォーカスが body に残る
   useEffect(() => {
     nextLinkRef.current?.focus()
   }, [])
@@ -24,9 +22,7 @@ export function ExpiredDialog({ passage }: { passage: Pick<AttemptPassage, "id" 
     <Dialog labelledBy="expired-title">
       <h2 className="text-lg font-semibold text-fg" id="expired-title">この挑戦は期限切れになりました</h2>
       <p className="mt-2 text-sm leading-relaxed text-fg-muted [word-break:auto-phrase]">{guide.message}</p>
-      {/**
-        * この挑戦はもう提出できないので閉じるボタンは置かない
-        */}
+      {/* この挑戦はもう提出できないので閉じるボタンは置かない */}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {guide.canRetry && <ButtonLink href="/passages" variant="secondary">読解の一覧に戻る</ButtonLink>}
         <ButtonLink ref={nextLinkRef} href={guide.nextHref}>{guide.nextLabel}</ButtonLink>

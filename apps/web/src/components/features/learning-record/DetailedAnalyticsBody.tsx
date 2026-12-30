@@ -82,8 +82,8 @@ function ReadingSpeedSection({ weeks }: { weeks: DetailedAnalytics["reading_spee
 }
 
 /**
- * 間違えたままの設問の 1 行。設問文（英語）と、問題の名前・設問の種類・答えた日を出す。isLinked なら、結果の頁でその設問の解説を開くリンクにし、
- * 問題が公開中なら、問題の頁へ移る「もう一度解く」を置く（640px 未満は答えた日の行の下、640px 以上は右）
+ * 間違えたままの設問の 1 行。設問文（英語）と、問題の名前・設問の種類・答えた日を出す。isLinked なら、結果の画面でその設問の解説を開くリンクにし、
+ * 問題が公開中なら、問題の画面へ移る「もう一度解く」を置く（640px 未満は答えた日の行の下、640px 以上は右）
  */
 function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: MissedQuestionItem }) {
   const content = (
@@ -105,9 +105,7 @@ function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: Missed
       <Link className={`block min-w-0 flex-1 rounded-md px-3 py-2.5 ${FOCUS_RING_CLASS}`} href={buildMissedQuestionHref(item)}>
         {content}
       </Link>
-      {/**
-        * ボタンの下の外側の余白はボタンの厚みに使っているので、行の端との余白は包む要素に持たせる
-        */}
+      {/* ボタンの下の外側の余白はボタンの厚みに使っているので、行の端との余白は包む要素に持たせる */}
       {retryHref !== null && (
         <div className="px-3 pb-3 sm:shrink-0 sm:p-0">
           <ButtonLink aria-label={`${item.passage_title} をもう一度解く`} href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
@@ -153,7 +151,7 @@ function MissedQuestionsSection({ analytics, isLinked }: { analytics: DetailedAn
 export function DetailedAnalyticsBody({ analytics, isLinked }: { analytics: DetailedAnalytics, isLinked: boolean }) {
   return (
     <div className="@container space-y-8">
-      {/**
+      {/*
         * 2 列にするかは画面の幅ではなく区画の幅で決める。区画が 672px 未満で 2 列にすると、読む速さの棒が細くなって 3 桁の数字が隣と重なる
         * （広いサイドバーと右の列が並ぶ 1024px など）
         */}

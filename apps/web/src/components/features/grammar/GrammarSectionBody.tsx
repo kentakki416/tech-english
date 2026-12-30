@@ -12,9 +12,7 @@ const loadSectionOrNotFound = async (sectionKey: string) => {
   try {
     return await grammarContentApi.getSection(sectionKey)
   } catch (error) {
-    /**
-     * 目次の取得と本文の取得の間に教材が変わると、節が消えていることがある
-     */
+    // 目次の取得と本文の取得の間に教材が変わると、節が消えていることがある
     if (error instanceof ApiClientError && error.status === 404) notFound()
     throw error
   }

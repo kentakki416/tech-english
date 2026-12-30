@@ -89,9 +89,7 @@ const isAnimation = (animation: Animation | undefined): animation is Animation =
  * 終わりのある動きか（繰り返しの回数が Infinity でないか）を判定する
  */
 const isFiniteAnimation = (animation: Animation): boolean =>
-  /**
-   * 繰り返す動き（現在地の輪の脈打ちなど）は、finish すると例外になり、待つと終わらないので除く
-   */
+  // 繰り返す動き（現在地の輪の脈打ちなど）は、finish すると例外になり、待つと終わらないので除く
   animation.effect?.getComputedTiming().iterations !== Infinity
 
 /**
@@ -138,9 +136,7 @@ const isImageReady = (part: HTMLElement): boolean => {
  * マスの中心に、ルミの足のずれ（マスの data 属性）を足した、ルミが立つ点を画面の座標で返す
  */
 const readStandPoint = (tile: HTMLElement): TilePoint => {
-  /**
-   * 画面の幅でマスの位置が変わるので、跳ぶたびに測る
-   */
+  // 画面の幅でマスの位置が変わるので、跳ぶたびに測る
   const rect = tile.getBoundingClientRect()
   return {
     x: rect.left + rect.width / 2 + Number(tile.dataset.lumiStandX ?? 0),
@@ -295,13 +291,9 @@ const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTil
   const mover = queryLumiPart(board, "mover")
   if (!mover) return undefined
   const rise = calculatePathLumiJumpRise({ from: readStandPoint(fromTile), to: readStandPoint(toTile) })
-  /**
-   * 上のバーは 640px 以上では出さず（display: none）、大きさが 0 になる
-   */
+  // 上のバーは 640px 以上では出さず（display: none）、大きさが 0 になる
   const topBarBottom = document.getElementById(TOP_NAV_BAR_ID)?.getBoundingClientRect().bottom ?? 0
-  /**
-   * 跳ぶ間のルミは縮めた帯より前に出るので、頭は縮めた帯に重なってよく、上のバーの下まで見せればよい
-   */
+  // 跳ぶ間のルミは縮めた帯より前に出るので、頭は縮めた帯に重なってよく、上のバーの下まで見せればよい
   return { allowedTop: Math.max(0, topBarBottom) + LUMI_APEX_TOP_GAP, top: mover.getBoundingClientRect().top - rise }
 }
 
@@ -393,30 +385,22 @@ export const playJumpStep = async ({
   const keyframes = buildLumiJumpKeyframes(calculateJumpVector({ from: readStandPoint(fromTile), to: readStandPoint(toTile) }))
   const timing: KeyframeAnimationOptions = { duration: LUMI_JUMP_MS, fill: "forwards" }
   const moverAnimation = lumiParts.mover.animate(keyframes.mover, timing)
-  /**
-   * jump の絵が読めていなければ 2 枚を切り替えず、idle のまま跳ぶ（ルミが消えるコマを出さない）
-   */
+  // jump の絵が読めていなければ 2 枚を切り替えず、idle のまま跳ぶ（ルミが消えるコマを出さない）
   const poseAnimations = lumiParts.jump && isImageReady(lumiParts.jump)
     ? [lumiParts.idle.animate(keyframes.idle, timing), lumiParts.jump.animate(keyframes.jump, timing)]
     : []
   const lumiAnimations = [
     moverAnimation,
-    /**
-     * 跳ぶ前に送る位置は、頭が縮めた帯に重なるところまで許すので、どの跳びでも頭を帯の裏に入れないため
-     */
+    // 跳ぶ間はルミを縮めた帯より前に出す。跳ぶ前に送る位置は頭が縮めた帯に重なるところまで許すので、帯の裏に頭が入らないようにする
     lumiParts.layer.animate([{ zIndex: JUMPING_LUMI_Z_INDEX }, { zIndex: JUMPING_LUMI_Z_INDEX }], timing),
     lumiParts.hop.animate(keyframes.hop, timing),
     lumiParts.squash.animate(keyframes.squash, timing),
     lumiParts.shadow.animate(keyframes.shadow, timing),
     ...poseAnimations,
-    /**
-     * 床の光の輪は跳ねず、動かす箱と同じ時間と曲線で床を滑る
-     */
+    // 床の光の輪は跳ねず、動かす箱と同じ時間と曲線で床を滑る
     ...(lumiParts.glow ? [lumiParts.glow.animate(keyframes.mover, timing)] : []),
   ]
-  /**
-   * 踏み切り（160ms）と着地（680ms）は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない
-   */
+  // 踏み切りと着地は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない
   const takeoff = lumiParts.mover.animate([], { duration: LUMI_TAKEOFF_MS })
   const landing = lumiParts.mover.animate([], { duration: LUMI_LANDING_MS })
   startTogether([
@@ -434,18 +418,14 @@ export const playJumpStep = async ({
   callbacks.onLand()
   clearTileLights(board, [step.fromTileKey])
   cancelAnimations(queryConnectorReveal(board, step.fromTileKey))
-  /**
-   * 現在地になったマスはボタンからリンクに替わって作り直されるので、取り直す。飛ばしたとき（時計が終わっている）は足さない
-   */
+  // 現在地になったマスはボタンからリンクに替わって作り直されるので、取り直す。飛ばしたとき（時計が終わっている）は足さない
   const landedTile = queryTile(board, step.toTileKey ?? step.fromTileKey)
   if (landedTile && moverAnimation.playState !== "finished") {
     emitLandingSparks(landedTile)
     const jumpStartTime = moverAnimation.startTime
     animateLandingSink({
       lumiLayer: lumiParts.layer,
-      /**
-       * onLand でマスを描き直す間にコマが遅れても、ルミがつぶれ始める着地の時刻から沈める（今の時刻から始めると、遅れた分だけルミの後に沈む）
-       */
+      // onLand でマスを描き直す間にコマが遅れても、ルミがつぶれ始める着地の時刻から沈める（今の時刻から始めると、遅れた分だけルミの後に沈む）
       startTime: typeof jumpStartTime === "number" ? jumpStartTime + LUMI_LANDING_MS : document.timeline.currentTime,
       tile: landedTile,
     })
@@ -453,9 +433,7 @@ export const playJumpStep = async ({
 
   await waitForAnimation(moverAnimation)
   callbacks.onSettle()
-  /**
-   * onSettle でルミを着いたマスに描き直した後に外す。同じタスクの中なので、元の位置に戻るコマは描かれない
-   */
+  // onSettle でルミを着いたマスに描き直した後に外す。同じタスクの中なので、元の位置に戻るコマは描かれない
   for (const animation of lumiAnimations) animation.cancel()
 }
 
@@ -463,9 +441,7 @@ export const playJumpStep = async ({
  * 替える前のルミの絵（fading の部品）を不透明度で消し、消え終わるまで待つ
  */
 export const fadeOutLumiPose = async (board: HTMLElement): Promise<void> =>
-  /**
-   * 不透明度だけを変えるので、動きを減らす設定でも同じに消す
-   */
+  // 不透明度だけを変えるので、動きを減らす設定でも同じに消す
   waitForAnimation(queryLumiPart(board, "fading")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LUMI_POSE_FADE_MS, easing: "ease-out", fill: "forwards" }))
 
 /**

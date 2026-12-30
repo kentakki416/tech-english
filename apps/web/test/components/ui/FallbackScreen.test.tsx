@@ -8,9 +8,7 @@ const { clearLastLoadRetry } = forTesting
 
 describe("LoadErrorScreen", () => {
   beforeEach(() => {
-    /**
-     * 押した記録はモジュールの変数に残るので、テストごとにまだ押していない状態から始める
-     */
+    // 押した記録はモジュールの変数に残るので、テストごとにまだ押していない状態から始める
     clearLastLoadRetry()
   })
 
@@ -28,9 +26,7 @@ describe("LoadErrorScreen", () => {
       const { unmount } = render(<LoadErrorScreen onRetry={onRetry} />)
 
       await user.click(screen.getByRole("button", { name: "もう一度読み込む" }))
-      /**
-       * 取り直しに失敗すると、エラーの画面は作り直される
-       */
+      // 取り直しに失敗すると、エラーの画面は作り直される
       unmount()
       render(<LoadErrorScreen onRetry={onRetry} />)
 

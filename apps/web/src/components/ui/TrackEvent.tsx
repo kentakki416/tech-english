@@ -15,14 +15,10 @@ type Props = {
  */
 export function TrackEvent({ name, properties }: Props) {
   const eventKey = JSON.stringify({ name, properties })
-  /**
-   * Strict Mode は useEffect を 2 回実行するため、ref でガードしないと 2 件記録される
-   */
+  // Strict Mode では useEffect が 2 回動くので、ref で同じイベントを 2 回送らないようにする
   const sentEventKeyRef = useRef<string | null>(null)
 
-  /**
-   * Server Component の側で送ると、プリフェッチやキャッシュヒットでも記録され、実際には見ていない閲覧が混ざるので、表示した後に端末で送る
-   */
+  // Server Component で送ると、先読み（prefetch）で描いただけでも記録されることがあるので、表示した後にブラウザで送る
   useEffect(() => {
     if (sentEventKeyRef.current === eventKey) return
     sentEventKeyRef.current = eventKey

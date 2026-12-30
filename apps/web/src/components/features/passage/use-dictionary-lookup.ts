@@ -17,10 +17,10 @@ export type DictionaryLookupResult = {
 export type LookupDictionary = (word: string) => Promise<DictionaryLookupResult | null>
 
 /**
- * Route Handler（/api/dictionary）が中継する api のレスポンスの形か。
- * Zod のスキーマは bundle に入れないため、必要な列だけを確かめる
+ * Route Handler（/api/dictionary）が中継する api のレスポンスの形かを、使う列だけで確かめる
  */
 const isDictionaryResponse = (value: unknown): value is { headword: string, meaning_ja: string, short_meaning_ja: string } =>
+  // Zod のスキーマを bundle に入れないため、ここで型を見る
   typeof value === "object"
   && value !== null
   && typeof (value as Record<string, unknown>).headword === "string"
@@ -32,15 +32,11 @@ const isDictionaryResponse = (value: unknown): value is { headword: string, mean
  */
 const fetchDictionaryEntry = async (word: string): Promise<DictionaryLookupResult | null> => {
   const res = await fetch(`/api/dictionary?${new URLSearchParams({ word })}`)
-  /**
-   * 400（api が単語として受け付けない形）も利用者にとっては辞書に無いのと同じなので null にする
-   */
+  // 400（api が単語として受け付けない形）も利用者にとっては辞書に無いのと同じなので null にする
   if (res.status === 400) return null
   if (!res.ok) throw new Error(`dictionary lookup failed: ${res.status}`)
   const body: unknown = await res.json()
-  /**
-   * 辞書に無ければ Route Handler が 200 の null を返す
-   */
+  // 辞書に無ければ Route Handler が 200 の null を返す
   if (body === null) return null
   if (!isDictionaryResponse(body)) throw new Error("dictionary lookup returned an unexpected body")
   return { headword: body.headword, meaningJa: body.meaning_ja, shortMeaningJa: body.short_meaning_ja }
@@ -54,9 +50,7 @@ export function useDictionaryLookup(): LookupDictionary {
   const cacheRef = useRef<Map<string, Promise<DictionaryLookupResult | null>>>(new Map())
 
   return useCallback(async (word: string) => {
-    /**
-     * api は小文字にしてから引くので、大文字小文字の違いは同じ単語として扱う
-     */
+    // api は小文字にしてから引くので、大文字小文字の違いは同じ単語として扱う
     const key = word.toLowerCase()
     const cache = cacheRef.current
     const cached = cache.get(key)

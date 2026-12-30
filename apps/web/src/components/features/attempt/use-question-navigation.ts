@@ -25,18 +25,12 @@ export function useQuestionNavigation({
   questions: Pick<AttemptQuestion, "id">[]
 }) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
-  /**
-   * 次のまだの設問へ送って今の設問になったときの向き。自分で移ったら null に戻す
-   */
+  // 次のまだの設問へ送って今の設問になったときの向き。自分で移ったら null に戻す
   const [advanceDirection, setAdvanceDirection] = useState<AdvanceDirection | null>(null)
-  /**
-   * 最後のまだの設問に答えて、「提出する」を次の一手として示すか
-   */
+  // 最後のまだの設問に答えて、「提出する」を次の一手として示すか
   const [isSubmitNudged, setIsSubmitNudged] = useState(false)
   const advanceTimerRef = useRef<number | null>(null)
-  /**
-   * 送る待ちを張ったときに答えた設問の id（送り先ではない）。待ちが無いときは null
-   */
+  // 送る待ちを張ったときに答えた設問の id（送り先ではない）。待ちが無いときは null
   const pendingAdvanceQuestionIdRef = useRef<number | null>(null)
 
   /**
@@ -55,7 +49,7 @@ export function useQuestionNavigation({
   }, [cancelPendingAdvance, isRunning])
 
   /**
-   * 選択肢を選んだ後に、選ぶ前の回答（previousAnswers）と一緒に呼ぶ。まだの設問に答えたなら AUTO_ADVANCE_DELAY_MS の後に次のまだの設問へ送り、
+   * 設問で選択肢を選んだときに、選ぶ前の回答（previousAnswers）と比べて次の設問へ送るかを決める。まだの設問に答えたなら AUTO_ADVANCE_DELAY_MS の後に次のまだの設問へ送り、
    * それが最後のまだの設問だったなら送らずに isSubmitNudged を true にする。同じ選択肢をもう一度選んだときは何もしない。
    * 別の選択肢に選び直したときは、その設問の送る待ちの間なら待ちを数え直して送り、待ちの外（送った後に戻ったときなど）なら送らない
    */

@@ -19,9 +19,7 @@ describe("playJumpStep", () => {
   const animateCalls: AnimateCall[] = []
   let playState: AnimationPlayState = "running"
 
-  /**
-   * jsdom に Web Animations が無いので、すぐ終わる動きに差し替え、作った動き（どの要素に・どの keyframes で・いつ始めたか）を記録する
-   */
+  // jsdom に Web Animations が無いので、すぐ終わる動きに差し替え、作った動き（どの要素に・どの keyframes で・いつ始めたか）を記録する
   beforeEach(() => {
     animateCalls.length = 0
     playState = "running"

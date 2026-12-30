@@ -70,9 +70,7 @@ export function GrammarTestTopBar({
           </div>
         )}
       </div>
-      {/**
-        * 答えた数は番号のタブの「回答済み」で伝えるので、線は読み上げない
-        */}
+      {/* 答えた数は番号のタブの「回答済み」で伝えるので、線は読み上げない */}
       {answering && (
         <div aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-line">
           <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${(answering.answeredCount / Math.max(exerciseCount, 1)) * 100}%` }} />

@@ -11,7 +11,7 @@ import { trackEvent } from "@/libs/event-tracker"
 import { useViewImpression } from "@/libs/use-view-impression"
 
 /**
- * Pro でできること（upsell.text）の 1 行と「Pro プランを見る」のリンクを出し、その間に children を添える。半分以上が 1 秒以上画面に入ったら upsell_impression を 1 回、リンクを押したら upsell_click を送る
+ * Pro でできること（upsell.text）の 1 行と「Pro プランを見る」のリンクを出し、その間に children を添える。見えたら upsell_impression を 1 回、リンクを押したら upsell_click を送る
  */
 export function ProUpsellLink({ children, upsell }: { children?: React.ReactNode, upsell: ProUpsell }) {
   const upsellRef = useRef<HTMLDivElement>(null)

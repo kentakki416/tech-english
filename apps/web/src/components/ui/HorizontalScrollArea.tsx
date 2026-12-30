@@ -13,7 +13,7 @@ import { resolveHorizontalScrollState } from "./horizontal-scroll-state"
 export type HorizontalScrollGround = "canvas" | "paper" | "surface"
 
 /**
- * 張り付く主要ボタンの区画の上端と同じく、影ではなく、置いた地と同じ色の淡い地で溶かす
+ * 隠れた中身のある端は、影ではなく、置いた地と同じ色の淡い地で溶かす
  */
 const FADE_GROUND_CLASS: Record<HorizontalScrollGround, string> = defineClassNames({
   canvas: "from-canvas/0 to-canvas/95",
@@ -51,9 +51,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
 
   useEffect(() => {
     const scrollArea = scrollAreaRef.current
-    /**
-     * ResizeObserver の無い環境（テストの jsdom など）では測らず、手がかりを出さない
-     */
+    // ResizeObserver の無い環境（テストの jsdom など）では測らず、手がかりを出さない
     if (scrollArea === null || typeof ResizeObserver === "undefined") return
     if (startAtEnd) scrollArea.scrollLeft = scrollArea.scrollWidth
     const updateScrollState = () => {
@@ -62,9 +60,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
       setHasMoreOnLeft(scrollState.hasMoreOnLeft)
       setHasMoreOnRight(scrollState.hasMoreOnRight)
     }
-    /**
-     * observe した直後にも 1 回呼ばれる。画面の幅と、書体の読み込みで中身の幅が変わったときにも測り直す
-     */
+    // observe した直後にも 1 回呼ばれる。画面の幅と、書体の読み込みで中身の幅が変わったときにも測り直す
     const resizeObserver = new ResizeObserver(updateScrollState)
     resizeObserver.observe(scrollArea)
     if (scrollArea.firstElementChild !== null) resizeObserver.observe(scrollArea.firstElementChild)
@@ -86,9 +82,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
       >
         {children}
       </div>
-      {/**
-        * 幅 24px は本文の 1 文字（15px）が丸ごと淡くなる幅
-        */}
+      {/* 幅 24px は本文の 1 文字（15px）が丸ごと淡くなる幅 */}
       <div
         aria-hidden
         className={`pointer-events-none absolute inset-y-px left-px w-6 rounded-l-control bg-linear-to-l ${FADE_TRANSITION_CLASS} ${FADE_GROUND_CLASS[ground]} ${hasMoreOnLeft ? "opacity-100" : "opacity-0"}`}

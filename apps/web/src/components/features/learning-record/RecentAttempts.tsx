@@ -16,9 +16,7 @@ export function RecentAttempts({ attempts }: { attempts: LearningRecordAttemptRe
         <h2 className="text-sm text-fg-muted">最近の挑戦</h2>
         <Link className={`text-xs text-fg-muted hover:text-fg ${TAP_TARGET_CLASS}`} href="/progress/history">すべて見る</Link>
       </div>
-      {/**
-        * 「すべて見る」の押せる範囲は 44px のままで、文字が小さいほど下へ広く出る。根の文字が 12px でも 1 行目のリンクと重ならない間を px で取る
-        */}
+      {/* 「すべて見る」の押せる範囲は 44px のままで、文字が小さいほど下へ広く出る。根の文字が 12px でも 1 行目のリンクと重ならない間を px で取る */}
       <ul className="mt-[16px] divide-y divide-line">
         {attempts.map(attempt => (
           <li key={attempt.id}>

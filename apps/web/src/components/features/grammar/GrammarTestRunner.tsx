@@ -39,7 +39,7 @@ const readFreshSavedProgress = (storageKey: string, fingerprint: string): SavedG
 
 /**
  * 章末テストの画面を、始める前・答えている・結果の順に切り替えて出す。始める前は、端末に保存した途中の答えがあれば続きから受けられるようにし、
- * 始める・やり直す・受け直すで新しく答え始め、提出すると結果を出す。答えている途中の答えは端末に 24 時間保存され、閉じても続きから受けられる
+ * 始める・やり直す・受け直すで新しく答え始め、提出すると結果を出す
  */
 export function GrammarTestRunner({
   chapter,
@@ -74,17 +74,11 @@ export function GrammarTestRunner({
   const choiceOrders = useMemo(() => buildChoiceOrders(test.exercises, userId), [test.exercises, userId])
   const fingerprint = useMemo(() => buildGrammarTestFingerprint(test.exercises), [test.exercises])
   const [phase, setPhase] = useState<Phase>({ kind: "intro" })
-  /**
-   * サーバーの描画とハイドレーションで「続きから」の有無が食い違わないよう、端末の保存はハイドレーションの後に読む
-   */
+  // サーバーの描画とハイドレーションで「続きから」の有無が食い違わないよう、端末の保存はハイドレーションの後に読む
   const isClient = useIsClient()
-  /**
-   * 続けて受け直したときに「最高点を更新しました」を比べる相手。採点のたびにその回の後の最高点に替える
-   */
+  // 続けて受け直したときに「最高点を更新しました」を比べる相手。採点のたびにその回の後の最高点に替える
   const [bestCorrectCount, setBestCorrectCount] = useState(progress.best_correct_count)
-  /**
-   * 続けて受け直したときの XP の累計の元。採点のたびにその回で得た XP を足す
-   */
+  // 続けて受け直したときの XP の累計の元。採点のたびにその回で得た XP を足す
   const [currentXpTotal, setCurrentXpTotal] = useState(xpTotal)
 
   /**

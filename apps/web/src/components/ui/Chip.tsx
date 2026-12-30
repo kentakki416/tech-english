@@ -19,18 +19,14 @@ export function Chip({ children, className = "", isSelected, type = "button", ..
     <button
       {...props}
       aria-pressed={isSelected}
-      /**
-       * before は枠（1px）の内側から測るので、枠の分も広げる。
-       * transition に outline-color を含めない（フォーカスの輪が文字の色から遅れて変わるため）
-       */
+      // before は枠（1px）の内側から測るので、枠の分も広げる。
+      // transition に outline-color を含めない（フォーカスの輪が文字の色から遅れて変わるため）
       className={`relative inline-flex h-8 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs transition-[color,background-color,border-color] duration-[160ms] before:absolute before:-inset-x-px before:inset-y-[-7px] ${FOCUS_RING_CLASS} disabled:pointer-events-none disabled:opacity-50 ${
         isSelected ? "border-primary/60 bg-primary-wash text-primary" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
       } ${className}`}
       type={type}
     >
-      {/**
-        * 選んだことを色だけで伝えない
-        */}
+      {/* 選んだことを色だけで伝えない */}
       {isSelected && (
         <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path d="M5 12l5 5 9-11" /></svg>
       )}

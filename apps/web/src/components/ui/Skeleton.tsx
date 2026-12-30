@@ -26,9 +26,7 @@ export function Skeleton({ className, isOnPaper = false, radius = "md" }: {
   isOnPaper?: boolean
   radius?: SkeletonRadius
 }) {
-  /**
-   * 読み上げは LoadingStatus に任せるので、箱は読ませない
-   */
+  // 読み上げは LoadingStatus に任せるので、箱は読ませない
   return <span aria-hidden className={`block motion-safe:animate-pulse ${isOnPaper ? "bg-paper-edge/70" : "bg-raised"} ${RADIUS_CLASS[radius]} ${className}`} />
 }
 
