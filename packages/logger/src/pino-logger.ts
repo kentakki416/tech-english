@@ -11,39 +11,25 @@ export class PinoLogger implements ILogger {
   private _logger: pino.Logger
 
   /**
-   * pino のロガーを作る。NODE_ENV が production なら info 以上、それ以外は debug 以上を出し、development だけ pino-pretty で整えて出す。
-   * ログごとにログのコンテキスト（logContext）を足し、機密キーをマスクする
+   * pino のロガーを作る。NODE_ENV が production なら info 以上、それ以外は debug 以上を出し、development だけ pino-pretty で整えて出す
    */
   constructor() {
     const env = (process.env.NODE_ENV || NODE_ENV.DEV) as NodeEnv
     const logLevel = env === NODE_ENV.PRD ? LOG_LEVEL.INFO : LOG_LEVEL.DEBUG
 
-    /**
-     * 開発環境 (development) のみ pino-pretty で可読性向上。
-     * 本番 (production) / テスト (test) / その他は JSON 形式で stdout に出力する。
-     * test で pino-pretty を使うと worker thread が起動し、vitest で
-     * 「open handle / プロセスが exit しない」やログノイズの原因になるため除外する。
-     */
     this._logger = pino(
       {
         base: {
           env: env,
         },
         level: logLevel,
-        /**
-         * ログ 1 件ごとに、いまのログのコンテキスト（logContext）の写しを返す
-         */
+        // ログ 1 件ごとに、いまのログのコンテキスト（logContext）を足す
         mixin: () => {
-          /**
-           * pino は mixin が返したオブジェクトに、そのログの metadata を書き込む。ストアをそのまま返すと
-           * metadata がストアに残り、同じコンテキストで後に出すログにも付く
-           */
+          // pino は mixin が返したオブジェクトに、そのログの metadata を書き込む。ストアをそのまま返すと
+          // metadata がストアに残り、同じコンテキストで後に出すログにも付く
           return { ...logContext.getStore() }
         },
-        /**
-         * accessToken / refreshToken / password 等を誤って metadata に含めても
-         * 平文で出さないよう、native redact でマスクする。
-         */
+        // metadata は各メソッドで redactMetadata を通すが、mixin で足すログのコンテキストは通らないので、機密キーはキーのパスでも伏せる
         redact: {
           censor: "[REDACTED]",
           paths: buildPinoRedactPaths(),
@@ -58,10 +44,8 @@ export class PinoLogger implements ILogger {
             translateTime: "yyyy-mm-dd HH:MM:ss",
           },
           target: "pino-pretty",
-          /**
-           * worker thread は本体の起動フラグ（`--import` で先に読むファイル）を引き継ぐが、tsx は worker thread では
-           * TypeScript を読めるようにしないため、引き継ぐと worker thread が起動時に落ちる。pino-pretty はどのフラグも要らない
-           */
+          // worker thread は本体の起動フラグ（`--import` で先に読むファイル）を引き継ぐが、tsx は worker thread では
+          // TypeScript を読めるようにしないため、引き継ぐと worker thread が起動時に落ちる。pino-pretty はどのフラグも要らない
           worker: { execArgv: [] },
         })
         : process.stdout

@@ -40,9 +40,7 @@ export const captureConsoleJsonLines = (): LogLine[] => {
  * winston の Console の出し先を差し替え、出されたログの JSON を順に貯める配列を返す
  */
 export const captureWinstonJsonLines = (): LogLine[] => {
-  /**
-   * winston の Console の出し先は、console._stdout があればその write、無ければ console.log
-   */
+  // winston の Console の出し先は、console._stdout があればその write、無ければ console.log
   const consoleStdout = (console as unknown as { _stdout?: { write: WriteFn } })._stdout
   return consoleStdout ? captureJsonLines(consoleStdout) : captureConsoleJsonLines()
 }
