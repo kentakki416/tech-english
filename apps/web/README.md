@@ -47,6 +47,8 @@ app/ → components/ → features/(ロジック)
 
 上位から下位への一方向のみ。`features/`（ロジック）はUIに依存しない。
 
+例外は、`components/` から `app/` の Server Action（`app/**/actions.ts`）への import だけ（決まりは [`CLAUDE.md`](./CLAUDE.md#アーキテクチャ)）。Server Action はページと同じディレクトリに置くので `app/` にあり、Client Component は `"use server"` のファイルから import して呼べる（Next.js の文書も、import して呼ぶ形と、ページから props で渡す形の両方を載せている）。`actions.ts` は画面の部品を使わない薄い処理なので、部品から import しても循環しない。
+
 ### API型の利用ルール
 
 API のリクエスト・レスポンスの型は、ローカルで定義せず `@repo/api-schema` から使う。API とフロントの型が食い違ったまま動くバグを防ぐため。`@repo/api-schema` は Zod のスキーマと、そこから作った型を持つので、検証と型の両方に使える。
@@ -93,10 +95,11 @@ Next.js で api のデータを取得・更新する手段は次の 4 つ。
 4. Client Component からの `fetch`（呼ぶ先は自分の Route Handler）
 
 ### 前提
-外部との通信は API サーバー（apps/api）が行うので、Route Handler の役割は次の 2 つだけ。
+外部のサービスは API サーバー（apps/api）が呼ぶので、web の Route Handler は次の 3 つのときだけ使う。
 
 1. 認証の cookie を書いて redirect する（OAuth の callback・開発用のログイン・セッション切れ）
 2. 自分の Client Component から fetch する private なエンドポイント（画面を開いた後の取得と、分析イベントの送信）
+3. ファイルのアップロードと、外部に公開する API（webhook など）。web には今どちらも無い
 
 ### 4つの手段は2ペアで捉える
 
