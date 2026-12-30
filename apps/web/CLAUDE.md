@@ -15,6 +15,7 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ## アーキテクチャ
 
 - App Router 構成: `src/app/` 配下
+- 依存は `app/ → components/ → features/` の一方向にする。例外として、`components/` は `app/` の Server Action（`app/**/actions.ts` の action と、その結果の型）だけを import してよい（理由は [README](./README.md#依存の方向)）。部品が action を import して呼ぶ形と、ページが action を props で渡す形の両方がある
 - 型・スキーマは `@repo/api-schema` から import し、**ローカルで定義しない**（理由は [README](./README.md#api型の利用ルール)）
 
 ## API 通信ルール
