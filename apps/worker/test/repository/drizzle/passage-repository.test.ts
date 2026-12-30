@@ -43,9 +43,7 @@ const normalizeParams = (text: string): string => text.replace(/\$\d+/g, "$?")
  */
 const buildAwaitableQuery = <T>(result: T, methods: Record<string, unknown>) => ({
   ...methods,
-  /**
-   * Promise にすると lint が async を付けて形が崩れるので thenable にする
-   */
+  // Promise にすると lint が async を付けて形が崩れるので thenable にする
   then: async (onFulfilled: (value: T) => unknown, onRejected?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(onFulfilled, onRejected),
 })

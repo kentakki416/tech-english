@@ -5,9 +5,7 @@ import { GitHubNotFoundError, GitHubRateLimitError } from "../client/github"
 import { selectGitHubMinRateLimitRemaining } from "../const/collection"
 import type { SourceCollectionOutcome, SourceCollectionRunClaim, SourceCollectionRunRepository } from "../repository"
 import type { CollectionRuntime } from "../runtime/collection"
-/**
- * service/collection の index は @repo/passage-extractor（jsdom）まで読むので、例外のクラスはファイルを直接読む
- */
+// service/collection の index は @repo/passage-extractor（jsdom）まで読むので、例外のクラスはファイルを直接読む
 import { SourceNotCollectableError } from "../service/collection/errors"
 
 /**
@@ -30,9 +28,7 @@ const UNEXPECTED_ERROR_REASON_MAX_LENGTH = 200
  */
 const extractUnexpectedErrorReason = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error).slice(0, UNEXPECTED_ERROR_REASON_MAX_LENGTH)
-  /**
-   * DB の失敗は Drizzle が包み、message が SQL と値（本文候補の全文）になるので、包まれた元の例外の message を使う
-   */
+  // DB の失敗は Drizzle が包み、message が SQL と値（本文候補の全文）になるので、包まれた元の例外の message を使う
   const reason = "cause" in error && error.cause instanceof Error ? error.cause.message : error.message
   return reason.slice(0, UNEXPECTED_ERROR_REASON_MAX_LENGTH)
 }
@@ -72,9 +68,7 @@ const collectClaimedSource = async (
       sourceId: claim.sourceId,
     })
   } catch (error) {
-    /**
-     * 失敗は記録に書いてジョブを正常に終え、BullMQ のリトライに回さない。リトライしても同じ失敗を繰り返すだけのため
-     */
+    // 失敗は記録に書いてジョブを正常に終え、BullMQ のリトライに回さない。リトライしても同じ失敗を繰り返すだけのため
     return convertCollectionErrorToOutcome(error, claim)
   }
 }

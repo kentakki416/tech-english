@@ -65,9 +65,7 @@ export class DrizzleSourceRepository implements SourceRepository {
     }
     if (row.fetchType === "github_repository") {
       const licenseSpdx = row.licenseSpdx
-      /**
-       * 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する（下のサイトの検証も同じ）
-       */
+      // 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する（下のサイトの検証も同じ）
       if (row.repository === null || row.branch === null || !isAllowedLicense(licenseSpdx)) {
         throw new Error(`Invalid github_repository source: id=${row.id}`)
       }

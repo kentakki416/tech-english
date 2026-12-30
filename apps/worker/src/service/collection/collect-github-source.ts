@@ -29,9 +29,7 @@ const findStopStatus = (
   input: CollectGitHubSourceInput,
   deps: { githubContentClient: IGitHubContentClient },
 ): Exclude<SourceCollectionStatus, "completed" | "up_to_date"> | null => {
-  /**
-   * 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
-   */
+  // 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
   if (progress.fetchedDocumentCount >= input.maxDocuments || progress.createdPassageCount >= input.maxPassages) {
     return "limit_reached"
   }
@@ -86,10 +84,8 @@ const collectFile = async (
       sourceId: source.id,
       sourcePath: file.path,
     }, { passageRepository: repo.passageRepository })
-  /**
-   * 本文候補の保存の後に記録する。途中で落ちても blob SHA・版が古いままなので次回やり直され、
-   * 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）
-   */
+  // 本文候補の保存の後に記録する。途中で落ちても blob SHA・版が古いままなので次回やり直され、
+  // 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）
   await repo.sourceDocumentRepository.markFetched(document.id, {
     blobSha: file.sha,
     commitSha,
@@ -102,15 +98,8 @@ const collectFile = async (
 }
 
 /**
- * GitHub リポジトリのソースを 1 つ収集する。
- *
- * 1. 最新コミットの SHA と抽出の版が前回（last_collected_commit_sha・last_collected_extraction_version）と同じなら up_to_date で終える
- * 2. コミットのツリーから対象のファイルを列挙し、列挙に無い文書（取得元から消えた・対象パスから外れた）の collected を却下する
- * 3. source_documents の blob SHA・抽出の版と比べて、新規・変更されたものと版が古いものだけ残す
- * 4. 上限・rate limit に掛かるまで、ファイルごとに本文を取得して本文候補を保存する
- * 5. 全件処理でき、ツリーも完全なら completed として commit SHA と抽出の版を記録する（それ以外は記録せず、次回に続きから処理する）
- *
- * 取得元から消えたファイルの source_documents と、下書き・公開済みの本文候補は残す（公開済みの問題は残す）
+ * GitHub リポジトリのソースを 1 つ収集し、取得した文書数・作った本文候補の数と終わり方を返す。
+ * 全件を処理できてツリーも完全なときだけ、completed として commit SHA と抽出の版を記録する（それ以外は記録せず、次回に続きから処理する）
  */
 export const collectGitHubSource = async (
   input: CollectGitHubSourceInput,
@@ -130,9 +119,7 @@ export const collectGitHubSource = async (
 
   const { files, isComplete } = await listGitHubTargetFiles({ commitSha, source }, deps)
   const listedPaths = new Set(files.map((file) => file.path))
-  /**
-   * ツリーが切り詰められていたら、列挙できなかっただけのファイルを消えたとみなさないよう、対象パスから外れた文書だけを却下する
-   */
+  // ツリーが切り詰められていたら、列挙できなかっただけのファイルを消えたとみなさないよう、対象パスから外れた文書だけを却下する
   await rejectOutOfTargetPassages({
     isOutOfTarget: (document) => !listedPaths.has(document.path) && (isComplete || !isTargetPath(document.path, source)),
     sourceId: source.id,
@@ -162,9 +149,7 @@ export const collectGitHubSource = async (
     progress.fetchedDocumentCount += 1
   }
 
-  /**
-   * ツリーが切り詰められていた場合は、列挙できなかったファイルが残っているので打ち切りと同じに扱う
-   */
+  // ツリーが切り詰められていた場合は、列挙できなかったファイルが残っているので打ち切りと同じに扱う
   const status = stopStatus ?? (isComplete ? "completed" : "limit_reached")
   const isRecorded = await repo.sourceRepository.markCollected(
     source.id,

@@ -15,7 +15,7 @@ import { startCollectSourceWorker } from "./workers/collect-source-worker"
 import { startTrackEventWorker } from "./workers/track-event-worker"
 
 /**
- * DB・Redis・データウェアハウスにつなぎ、collect-source・track-event の queue の worker を起動して、
+ * DB・Redis・データウェアハウスにつなぎ、queue ごとの worker を起動して、
  * OTel の SDK を起動していれば queue ごとのジョブの数の記録も始め、終了のシグナルで閉じるように登録する
  */
 const startWorkers = (): void => {
@@ -26,22 +26,16 @@ const startWorkers = (): void => {
     replicaUrl: env.DATABASE_REPLICA_URL,
     url: env.DATABASE_URL,
   })
-  /**
-   * BullMQ の Worker は `maxRetriesPerRequest: null` の Redis 接続が必須
-   */
   const redis = createRedisClient({
     onError: (error) => {
       logger.error("redis connection error", error)
     },
+    // BullMQ の Worker は `maxRetriesPerRequest: null` の Redis 接続が必須
     options: { maxRetriesPerRequest: null },
     url: env.REDIS_URL,
   })
   const queueConnection: QueueConnection = { redis, type: "bullmq" }
 
-  /**
-   * どのデータウェアハウスを使うかを決めるのはここだけ。
-   * Repository 以降は DataWarehouse 抽象にしか依存しない。
-   */
   const dataWarehouse = env.DATA_WAREHOUSE_TYPE === "none"
     ? createDataWarehouse({ type: "none" })
     : createDataWarehouse({
@@ -79,9 +73,7 @@ const startWorkers = (): void => {
     startTrackEventWorker({ eventRepository }, { queueConnection }, { concurrency: env.WORKER_CONCURRENCY }),
   ]
 
-  /**
-   * SDK を起動していないと、記録しても捨てられ、Redis に問い合わせるだけになる
-   */
+  // SDK を起動していないと、記録しても捨てられ、Redis に問い合わせるだけになる
   const jobCountsRecorder = isTelemetryStarted()
     ? createJobCountsRecorder({
       ...queueConnection,
