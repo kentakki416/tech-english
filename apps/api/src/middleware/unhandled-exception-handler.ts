@@ -31,7 +31,7 @@ const convertBodyReadErrorToApiError = (err: unknown): ApiError | undefined => {
 }
 
 /**
- * Controller・middleware が投げた例外を受け、body を読めないものは 400・413・415、リクエストのスキーマ違反は 400 を warn を残して返し、それ以外は error を残して 500 を返す。
+ * Controller・middleware が投げた例外を受け、body を読めないものは 400・413・415、リクエストのスキーマ違反は 400 を返して warn を残し、それ以外は 500 を返して error を残す。
  * レスポンスを送り始めた後は error を残し、送っている途中なら Express の既定のエラーハンドラにも渡す
  */
 export const unhandledExceptionHandler = (err: unknown, req: Request, res: Response, next: NextFunction) => {

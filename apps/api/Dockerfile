@@ -53,8 +53,8 @@ RUN pnpm deploy --filter api --prod /app/deploy
 # ==============================================================================
 FROM node:26-slim AS runner
 
-# tini: PID 1 の node にはカーネルの既定のシグナルの処理が効かず、終わった子プロセスも回収されないので、init として挟む。
-# イメージに入れておけば、ECS のタスク定義の initProcessEnabled や実行環境の設定に依らずに効く
+# tini: PID 1 の node は、ハンドラの無いシグナルを受けてもカーネルが既定の処理（終了など）をせず、終わった子プロセスも回収しないので、init として挟む。
+# ECS のタスク定義の initProcessEnabled や docker run の --init を指定しなくても効くように、イメージに入れる
 RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

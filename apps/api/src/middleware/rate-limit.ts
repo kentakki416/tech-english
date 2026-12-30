@@ -98,7 +98,7 @@ const createApiRateLimiter = (limit: number, webClientIpSecret: string | undefin
   })
 
 /**
- * API 全体の呼び出しを、1 分に API_RATE_LIMIT_PER_MINUTE 回までに制限する。カウントはインスタンスごとのメモリに持つので、
+ * API 全体の呼び出しを、利用者か IP ごとに 1 分 API_RATE_LIMIT_PER_MINUTE 回までに制限する。カウントはインスタンスごとのメモリに持つので、
  * 複数のインスタンスでは上限がインスタンス数倍になる（厳密に絞るなら Redis のストアか WAF を使う）
  */
 export const apiRateLimiter = createApiRateLimiter(API_RATE_LIMIT_PER_MINUTE, env.WEB_CLIENT_IP_SECRET)

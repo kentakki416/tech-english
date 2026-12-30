@@ -36,9 +36,9 @@ export interface IWebPageClient {
    */
   isAllowedByRobots(url: string): boolean
   /**
-   * サイトの robots.txt を読み、許可の判定とリクエストの間隔（Crawl-delay）に使うために持つ。429 / 503 のほかの 4xx（robots.txt が無い）なら全部許可にする。
-   * 読めない（5xx・ネットワークエラー）とき、Crawl-delay が maxCrawlDelaySeconds を超えるとき（CrawlDelayTooLongError）、
-   * 期限（deadlineAt）を過ぎたとき（WebDeadlineExceededError）は throw する
+   * サイトの robots.txt を読み、許可の判定とリクエストの間隔（Crawl-delay）に使うために持つ。429 のほかの 4xx（robots.txt が無い）なら全部許可にする。
+   * 429 / 503 なら WebSourceThrottledError、Crawl-delay が maxCrawlDelaySeconds を超えれば CrawlDelayTooLongError、期限（deadlineAt）を過ぎたら
+   * WebDeadlineExceededError を throw し、ほかの理由で読めない（5xx・ネットワークエラーなど）ときも throw する
    */
   loadRobots(): Promise<void>
 }
@@ -366,6 +366,7 @@ export class WebPageClient implements IWebPageClient {
       const response = await this._fetch(url, {
         dispatcher: this._dispatcher,
         headers,
+        // リダイレクト先も取得先の制限と robots.txt で確かめるので、undici にはたどらせない
         redirect: "manual",
         signal: AbortSignal.timeout(this._calculateTimeoutMs()),
       })

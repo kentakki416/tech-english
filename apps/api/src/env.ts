@@ -70,6 +70,7 @@ const apiEnvSchema = z.object({
   GITHUB_OAUTH_CLIENT_SECRET: z.string().default("dummy"),
 
   /**
+   * Google の OAuth の Client ID（POST /api/auth/google・POST /api/admin/auth/google で code を token に交換するときに使う）。
    * Google のログインを使わない開発環境でも起動できるように、Client Secret と合わせて既定値を置く
    */
   GOOGLE_CLIENT_ID: z.string().default("dummy"),
