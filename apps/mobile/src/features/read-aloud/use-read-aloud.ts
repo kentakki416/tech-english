@@ -391,7 +391,9 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
 
   return {
     applyPlaybackStatus,
-    // 再生を止め、読み込みを打ち切るタイマーと再生位置を捨てる。React の state は更新しない
+    /**
+     * 再生を止め、読み込みを打ち切るタイマーと再生位置を捨てる。React の state は更新しない
+     */
     dispose: () => {
       clearLoadTimer()
       cursor = null
@@ -401,15 +403,21 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
         // useAudioPlayer が先に player を解放していたら何もしない（解放で再生も止まる）
       }
     },
-    // 今の再生位置（ブロック・パート・全文か段落か）を返す。待機中は null
+    /**
+     * 今の再生位置（ブロック・パート・全文か段落か）を返す。待機中は null
+     */
     getCursor: (): PlaybackCursor | null => cursor,
     pause,
-    // 再生の速度を nextRate に変える。再生中なら player にもすぐ設定する
+    /**
+     * 再生の速度を nextRate に変える。再生中なら player にもすぐ設定する
+     */
     setRate: (nextRate: ReadAloudRate) => {
       rate = nextRate
       if (cursor) player.setPlaybackRate(nextRate, PITCH_CORRECTION_QUALITY)
     },
-    // blockIndex のブロックの最初から読む。全文は最後のブロックまで、段落はそのブロックだけ
+    /**
+     * blockIndex のブロックの最初から読む。全文は最後のブロックまで、段落はそのブロックだけ
+     */
     start: (input: { blockIndex: number, mode: ReadAloudMode, rate: ReadAloudRate, timeline: ReadAloudTimeline }) => {
       timeline = input.timeline
       rate = input.rate
@@ -420,7 +428,9 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
       startPart(input.blockIndex, 0, input.mode, { shouldPlay: true })
     },
     stop,
-    // 再生中なら一時停止し、一時停止中なら続きから鳴らす。待機中は何もしない
+    /**
+     * 再生中なら一時停止し、一時停止中なら続きから鳴らす。待機中は何もしない
+     */
     toggle: () => {
       if (!cursor) return
       if (isPlaying) {

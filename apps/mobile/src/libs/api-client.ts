@@ -9,6 +9,7 @@ import { useAuthStore } from "@/features/auth/auth.store"
 
 /**
  * refresh の応答を待つ上限。応答の無い通信があると refreshPromise が決着せず、それ以降に 401 になったリクエストがすべて待ち続けるため。
+ * モバイルの回線は遅いことがあるので、web の refresh（5 秒）より長くし、ほかの API と同じ 15 秒にする。
  * 打ち切った後に api が更新を終えていても、api は古い refresh token を短い間だけ受け付けるので、次の refresh で同じ新しい token を受け取れる
  */
 const REFRESH_TIMEOUT_MS = 15_000
