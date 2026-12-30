@@ -60,6 +60,24 @@ describe("QueueEventTracker", () => {
       expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/)
     })
 
+    it("occurredAt を渡したイベントにはその時刻を、渡さないイベントには送出の時刻を入れる", () => {
+      const enqueue = vi.fn<Enqueue>(async () => undefined)
+      const tracker = new QueueEventTracker(buildQueue(enqueue))
+
+      const trackStartedAtMs = Date.now()
+      tracker.trackAll([
+        { name: "plan_page_viewed", occurredAt: new Date("2026-01-01T09:00:00.123Z"), source: "web", userId: 1 },
+        { name: "path_tile_completed", source: "api", userId: 1 },
+      ])
+      const trackEndedAtMs = Date.now()
+
+      const events = enqueue.mock.calls[0]?.[0].events ?? []
+      expect(events[0]?.occurredAt).toBe("2026-01-01T09:00:00.123Z")
+      const defaultedOccurredAtMs = new Date(events[1]?.occurredAt ?? "").getTime()
+      expect(defaultedOccurredAtMs).toBeGreaterThanOrEqual(trackStartedAtMs)
+      expect(defaultedOccurredAtMs).toBeLessThanOrEqual(trackEndedAtMs)
+    })
+
     it("properties 未指定のとき空オブジェクトを入れる", () => {
       const enqueue = vi.fn<Enqueue>(async () => undefined)
       const tracker = new QueueEventTracker(buildQueue(enqueue))
@@ -71,6 +89,21 @@ describe("QueueEventTracker", () => {
   })
 
   describe("異常系", () => {
+    it("occurredAt が読めない日付（Invalid Date）でも例外を投げず、送出の時刻を入れて送る", () => {
+      const enqueue = vi.fn<Enqueue>(async () => undefined)
+      const tracker = new QueueEventTracker(buildQueue(enqueue))
+
+      const trackStartedAtMs = Date.now()
+      expect(() => {
+        tracker.track({ name: "plan_page_viewed", occurredAt: new Date("not a date"), source: "web", userId: 1 })
+      }).not.toThrow()
+      const trackEndedAtMs = Date.now()
+
+      const replacedOccurredAtMs = new Date(enqueue.mock.calls[0]?.[0].events[0]?.occurredAt ?? "").getTime()
+      expect(replacedOccurredAtMs).toBeGreaterThanOrEqual(trackStartedAtMs)
+      expect(replacedOccurredAtMs).toBeLessThanOrEqual(trackEndedAtMs)
+    })
+
     it("空配列のとき enqueue を呼ばない", () => {
       const enqueue = vi.fn<Enqueue>(async () => undefined)
       const tracker = new QueueEventTracker(buildQueue(enqueue))

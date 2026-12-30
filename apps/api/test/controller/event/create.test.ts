@@ -1,5 +1,7 @@
 import request from "supertest"
 
+import { logger } from "@repo/logger"
+
 import { EventCreateController } from "../../../src/controller/event/create"
 import { eventRouter } from "../../../src/routes/event-router"
 import { FakeEventTracker } from "../../fixture/fake-event-tracker"
@@ -17,6 +19,10 @@ beforeEach(async () => {
   eventTracker.inputs.length = 0
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 afterAll(async () => {
   await cleanupTestData()
   await disconnectTestDb()
@@ -24,11 +30,11 @@ afterAll(async () => {
 })
 
 /**
- * POST /api/events に送る行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
+ * POST /api/events に送る、今の時刻に起きた行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
  */
 const buildEvent = (overrides: Record<string, unknown> = {}) => ({
   name: "plan_page_viewed",
-  occurredAt: "2026-01-01T00:00:00.000Z",
+  occurredAt: new Date().toISOString(),
   properties: { from: "avatar_menu" },
   ...overrides,
 })
@@ -107,6 +113,51 @@ describe("POST /api/events", () => {
 
       expect(eventTracker.inputs).toHaveLength(3)
       expect(eventTracker.inputs.every((i) => i.userId === user.id)).toBe(true)
+    })
+
+    it("occurredAt が範囲の中（30 秒前）なら、そのまま EventTracker に渡し、warn のログを出さない", async () => {
+      const warnSpy = vi.spyOn(logger, "warn")
+      const { token } = await createTestUser()
+      const occurredAt = new Date(Date.now() - 30 * 1000)
+
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ events: [buildEvent({ occurredAt: occurredAt.toISOString() })] })
+
+      expect(res.status).toBe(200)
+      expect(eventTracker.inputs[0]?.occurredAt).toEqual(occurredAt)
+      expect(warnSpy).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ["2 時間前", () => new Date(Date.now() - 2 * 60 * 60 * 1000)],
+      ["10 分後", () => new Date(Date.now() + 10 * 60 * 1000)],
+      ["1800 年", () => new Date("1800-01-01T00:00:00.000Z")],
+    ])("occurredAt が範囲の外（%s）なら、400 にせず受け取った時刻を渡して件数を warn のログに出し、同じリクエストのほかのイベントも渡す", async (_label, buildOccurredAt) => {
+      const warnSpy = vi.spyOn(logger, "warn")
+      const { token } = await createTestUser()
+      const inRangeOccurredAt = new Date(Date.now() - 30 * 1000)
+
+      const requestedAt = new Date()
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          events: [
+            buildEvent({ occurredAt: buildOccurredAt().toISOString() }),
+            buildEvent({ occurredAt: inRangeOccurredAt.toISOString() }),
+          ],
+        })
+      const respondedAt = new Date()
+
+      expect(res.status).toBe(200)
+      expect(eventTracker.inputs).toHaveLength(2)
+      const outOfRangeEventOccurredAtMs = eventTracker.inputs[0]?.occurredAt?.getTime()
+      expect(outOfRangeEventOccurredAtMs).toBeGreaterThanOrEqual(requestedAt.getTime())
+      expect(outOfRangeEventOccurredAtMs).toBeLessThanOrEqual(respondedAt.getTime())
+      expect(eventTracker.inputs[1]?.occurredAt).toEqual(inRangeOccurredAt)
+      expect(warnSpy).toHaveBeenCalledWith(expect.any(String), { count: 1 })
     })
 
     // クライアントが他人の ID を名乗れないことを確かめる
