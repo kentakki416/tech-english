@@ -25,13 +25,9 @@ export const createTag = async (
   input: CreateTagInput,
   repo: { tagRepository: TagRepository },
 ): Promise<Result<Tag>> => {
-  /**
-   * 2 つのリクエストが同時に来ると同じ色になりうるが、色は識別に使わないので許す（ロックは取らない）
-   */
+  // 2 つのリクエストが同時に来ると同じ色になりうるが、色は識別に使わないので許す（ロックは取らない）
   const color = input.color ?? selectTagColor(await repo.tagRepository.findColors())
-  /**
-   * 重複の事前の検査はしない。lower(name) の unique index が同時のリクエストも含めて止める
-   */
+  // 重複の事前の検査はしない。lower(name) の unique index が同時のリクエストも含めて止める
   const result = await repo.tagRepository.create({ color, name: input.name })
   if (result.kind === "duplicate") {
     logger.debug("TagService: Tag already exists")
@@ -64,7 +60,7 @@ export const updateTag = async (
 }
 
 /**
- * タグを削除する。付けていたソースからも外れる（source_tags の CASCADE）。タグが無ければ 404
+ * タグを削除し、付けていたソースからも外す。タグが無ければ 404
  */
 export const deleteTag = async (
   id: number,

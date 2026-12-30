@@ -351,9 +351,7 @@ describe("getLearningActivityRewards", () => {
   })
 })
 
-/**
- * TODAY は 2026-12-04
- */
+// TODAY は 2026-12-04
 describe("getLearningActivityRewards（連続日数の救済）", () => {
   const SEVEN_DAYS = ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", TODAY]
 
@@ -446,9 +444,7 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
   })
 })
 
-/**
- * TODAY（2026-12-04）は金曜で、週は 2026-11-30（月）〜 2026-12-06（日）
- */
+// TODAY（2026-12-04）は金曜で、週は 2026-11-30（月）〜 2026-12-06（日）
 describe("getLearningActivityRewards（週のミッション）", () => {
   const WEEK_START = "2026-11-30"
 
@@ -570,9 +566,7 @@ describe("getLearningActivityRewards（レベル）", () => {
 
   const LATER = new Date("2026-12-05T00:00:00.000Z")
 
-  /**
-   * この活動（初めての問題の提出・3 問正解で 25 XP）だけの、読解の初めての提出の数
-   */
+  // この活動（初めての問題の提出・3 問正解で 25 XP）だけの、読解の初めての提出の数
   const THIS_READING_SUBMISSION = { correctCount: 3, submissionCount: 1 }
 
   /**
@@ -608,9 +602,7 @@ describe("getLearningActivityRewards（レベル）", () => {
 
       const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
-      /**
-       * 活動の前は 30 − 25 = 5 XP（Lv 1）、後は 30 XP（Lv 2）
-       */
+      // 活動の前は 30 − 25 = 5 XP（Lv 1）、後は 30 XP（Lv 2）
       expect(result.ok && result.value.levelUp).toBe(2)
       expect(repo.learningRecordRepository.countXpActivitiesUntil).toHaveBeenCalledWith(USER.id, SUBMITTED_AT, { fromPrimary: true })
       expect(repo.learningRecordRepository.findPathCompletions).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
@@ -637,9 +629,7 @@ describe("getLearningActivityRewards（レベル）", () => {
 
       const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
-      /**
-       * 累計は 25 + 15 + ユニット 20 = 60 XP（Lv 3）、活動の前は 35 XP（Lv 2）
-       */
+      // 累計は 25 + 15 + ユニット 20 = 60 XP（Lv 3）、活動の前は 35 XP（Lv 2）
       expect(result.ok && result.value.levelUp).toBe(3)
     })
   })
@@ -651,9 +641,7 @@ describe("getLearningActivityRewards（レベル）", () => {
 
       const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
-      /**
-       * 活動の前は 20 XP、後は 45 XP で、どちらも Lv 2
-       */
+      // 活動の前は 20 XP、後は 45 XP で、どちらも Lv 2
       expect(result.ok && result.value.levelUp).toBeNull()
     })
 
@@ -668,9 +656,7 @@ describe("getLearningActivityRewards（レベル）", () => {
 
       const result = await getLearningActivityRewards({ activity: READING_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
-      /**
-       * ユニットを入れないので累計は 40 XP（Lv 2）、活動の前は 15 XP（Lv 1）
-       */
+      // ユニットを入れないので累計は 40 XP（Lv 2）、活動の前は 15 XP（Lv 1）
       expect(result.ok && result.value.levelUp).toBe(2)
     })
 

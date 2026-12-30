@@ -30,7 +30,7 @@ const readingAttemptRepository = createMockReadingAttemptRepository()
 const userRepository = createMockUserRepository()
 
 /**
- * Fake TransactionRunner: 目印のトークンを tx として callback を実行する（書き込みが同じ tx に乗っているかを確かめるため）
+ * transactionRunner が callback に tx として渡す目印（書き込みが同じ tx に乗っているかを確かめるため）
  */
 const TX = { fake: "tx" } as unknown as TransactionContext
 const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) }
@@ -301,9 +301,7 @@ describe("submitAttempt", () => {
 
       const result = await submitAttempt(buildInput({ activeSeconds: 9999, answers: [], listenedBlockCount: 4 }), repo, DEPS)
 
-      /**
-       * listenedBlockCount も入力（4）ではなく保存済みの値（1）
-       */
+      // listenedBlockCount も入力（4）ではなく保存済みの値（1）
       expect(result).toEqual({ ok: true, value: buildExpectedSubmittedView() })
       expect(transactionRunner.run).not.toHaveBeenCalled()
       expect(readingAttemptRepository.markSubmitted).not.toHaveBeenCalled()
@@ -433,9 +431,7 @@ describe("submitAttempt", () => {
   })
 })
 
-/**
- * FIXED_NOW の Asia/Tokyo の今日（2026-10-13）の前の日 2026-10-12 を休んでいて、救済が 1 つある
- */
+// FIXED_NOW の Asia/Tokyo の今日（2026-10-13）の前の日 2026-10-12 を休んでいて、救済が 1 つある
 describe("submitAttempt（連続日数の救済）", () => {
   beforeEach(() => {
     vi.clearAllMocks()

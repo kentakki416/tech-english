@@ -199,10 +199,8 @@ export type UserStudyHistory = {
  */
 const findUser = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
-  /**
-   * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
-   * （削除済みユーザーの access token）
-   */
+  // 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
+  // （削除済みユーザーの access token）
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
@@ -253,9 +251,7 @@ const calculateGoalProgress = (goal: UserGoal, weekDays: DailyStudySummary[], to
     return { ...base, isWeeklyAchieved: false, weeklyMetric: null, weeklyProgress: null, weeklyTarget: null }
   }
   const weeklyMinutes = calculateWeeklyStudyMinutes(goal.studySchedule)
-  /**
-   * 表示する分は切り捨て（web / mobile の分の表示と同じ）。達成は表示の丸めに左右されないよう秒で判定する
-   */
+  // 表示する分は切り捨て（web / mobile の分の表示と同じ）。達成は表示の丸めに左右されないよう秒で判定する
   const studySeconds = weekDays.reduce((sum, day) => sum + day.studySeconds, 0)
   return {
     ...base,
@@ -277,8 +273,8 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
- * 今週（input.week）の週のミッションの課題と進み・全部の課題に届いたかを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（input.schedule）から決めた数で、進みは今週の活動の数。
- * 行も予定も無ければ null。行は作らない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * 今週（input.week）の週のミッションの課題と進み・全部の課題に届いたかを、行を作らずに返す。
+ * 課題の数は今週の行（mission）があればその数、無ければ今の予定（input.schedule）から決めた数で、行も予定も無ければ null
  */
 const resolveWeeklyMissionView = async (
   input: { mission: WeeklyMission | null; schedule: StudySchedule | null; userId: number; week: WeekRange },
@@ -313,7 +309,7 @@ const resolveWeeklyMissionView = async (
 
 /**
  * マイページの学習の統計（学習したことがあるか・連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・今週の週のミッション・XP）を返す。ユーザーが無ければ 401。
- * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * 今日・今週はリクエストの時点のユーザーのタイムゾーンで決め、活動は保存した学習した日（study_date）で数える（学習パスのユニットだけは、終えた時刻をそのタイムゾーンで日付にする）
  */
 export const getUserStats = async (
   userId: number,
@@ -416,9 +412,7 @@ export const getUserStats = async (
       studySeconds: totals.studySeconds,
     },
     typeAccuracy: typeCounts.map((count) => ({ ...calculateAccuracy(count), type: count.type })),
-    /**
-     * typeCounts は QUESTION_TYPES の順なので、同率なら QUESTION_TYPES の順で先の種類
-     */
+    // typeCounts は QUESTION_TYPES の順なので、同率なら QUESTION_TYPES の順で先の種類
     weakestQuestionType: findLowestAccuracy(typeCounts)?.type ?? null,
     weeklyMission: weeklyMissionView,
     weeklyPlan: savedSchedule === null
@@ -437,9 +431,7 @@ export const getUserStats = async (
  */
 const resolveDefaultCalendarRange = (today: string): { from: string; to: string } => {
   const firstColumnStart = addDaysToDate(getWeekRange(today).start, -7 * (CALENDAR_YEAR_WEEK_COUNT - 1))
-  /**
-   * 最初の列の月曜から数えると 367〜371 日になりうるので、366 日を超えないよう今日の 365 日前より前には広げない
-   */
+  // 最初の列の月曜から数えると 367〜371 日になりうるので、366 日を超えないよう今日の 365 日前より前には広げない
   const earliestFrom = addDaysToDate(today, -(CALENDAR_MAX_DAYS - 1))
   return { from: firstColumnStart > earliestFrom ? firstColumnStart : earliestFrom, to: today }
 }
@@ -482,9 +474,7 @@ export const getUserCalendar = async (
     const date = addDaysToDate(from, index)
     const summary = summaryByDate.get(date)
     const studySeconds = summary?.studySeconds ?? 0
-    /**
-     * 学習した日（summarizeByDate が返す日）は、秒数が 0 でも段階 1 にする（単語帳を 1 秒未満ずつ答えた日も色を付ける）
-     */
+    // 学習した日（summarizeByDate が返す日）は、秒数が 0 でも段階 1 にする（単語帳を 1 秒未満ずつ答えた日も色を付ける）
     const level = summary ? (Math.max(convertStudySecondsToLevel(studySeconds), 1) as CalendarLevel) : 0
     return {
       attemptCount: summary?.attemptCount ?? 0,
@@ -592,9 +582,7 @@ export const getUserStudyHistory = async (
     ? selectStudyHistoryDates(await repo.learningRecordRepository.findStudyDates(userId), { before: input.before, limit: input.limit })
     : { dates: [input.date], hasNext: false }
   if (page.dates.length === 0) return ok({ days: [], nextCursor: null })
-  /**
-   * 選んだ日は学習した日の連続した並びなので、最初と最後の日の範囲にある活動は選んだ日のものだけ
-   */
+  // 選んだ日は学習した日の連続した並びなので、最初と最後の日の範囲にある活動は選んだ日のものだけ
   const range = { from: page.dates[page.dates.length - 1], to: page.dates[0] }
 
   const [attempts, grammarRecords, vocabularyDays, catalog] = await Promise.all([

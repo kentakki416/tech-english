@@ -53,7 +53,7 @@ const mockRefreshTokenRepository: RefreshTokenRepository = {
 }
 
 /**
- * 単体テストでは実際のトランザクションの atomicity を検証しないので、tx に undefined を渡して callback をそのまま実行する
+ * 単体テストではトランザクションで巻き戻ることは確かめないので、tx に undefined を渡して fn をそのまま動かす
  */
 const mockTransactionRunner: TransactionRunner = {
   run: vi.fn(async (fn) => fn(undefined as unknown as TransactionContext)),

@@ -58,13 +58,12 @@ const SOURCE_COLLECTION_TIMED_OUT_ERROR = `${SOURCE_COLLECTION_RUN_TIMEOUT_MINUT
 const SOURCE_COLLECTION_ENQUEUE_FAILED_ERROR = "収集を始められなかった（Queue に積めなかった）"
 
 /**
- * 存在しないタグの id の詳細の code（既存の details の code と同じく `{対象}_not_found` の snake_case）
+ * 存在しないタグの id を指したときの details の code。ほかの details の code と同じく `{対象}_not_found` の snake_case にする
  */
 const TAG_NOT_FOUND_CODE = "tag_not_found"
 
 /**
- * サイトのソースはローカル（NODE_ENV !== "production"）でだけ受け付ける。
- * env を service で読まず index.ts が値を渡す（テストで切り替えるため）
+ * サイトのソースを受け付けるか（ローカルでだけ受け付ける）。テストで切り替えられるように、service は env を読まずにこれを受け取る
  */
 export type SourceWritePolicy = {
   isWebsiteSourceAllowed: boolean
@@ -114,9 +113,7 @@ const findMissingTagIds = async (
   repo: { tagRepository: Pick<TagRepository, "findByIds"> },
 ): Promise<number[]> => {
   if (tagIds.length === 0) return []
-  /**
-   * admin のフォームは登録済みのタグしか出さないが、送信までの間にタグの画面で消されることがある
-   */
+  // admin のフォームは登録済みのタグしか出さないが、送信までの間にタグの画面で消されることがある
   const existingIds = new Set((await repo.tagRepository.findByIds(tagIds)).map((tag) => tag.id))
   return tagIds.filter((tagId) => !existingIds.has(tagId))
 }
@@ -143,9 +140,7 @@ const failTimedOutCollectionRuns = async (
   repo: { sourceCollectionRunRepository: SourceCollectionRunRepository },
   deps: { now: Date },
 ): Promise<void> => {
-  /**
-   * worker が止まって記録が収集中のまま残っても、片付けてもう一度依頼できるようにする
-   */
+  // worker が止まって記録が収集中のまま残っても、片付けてもう一度依頼できるようにする
   const failedRunCount = await repo.sourceCollectionRunRepository.failTimedOut({
     error: SOURCE_COLLECTION_TIMED_OUT_ERROR,
     now: deps.now,
@@ -163,9 +158,7 @@ export const getSources = async (
   deps: { now: Date },
 ): Promise<Result<{ latestCollectionRun: SourceCollectionRun | null; passageCounts: PassageCounts; source: SourceWithTags }[]>> => {
   await failTimedOutCollectionRuns({}, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
-  /**
-   * 詳細と同じ理由で、すべて primary から読む（一覧も収集中は読み直し、終わると読み直さないので、遅れた件数が残らないように）
-   */
+  // 詳細と同じ理由で、すべて primary から読む（一覧も収集中は読み直し、終わると読み直さないので、遅れた件数が残らないように）
   const [sources, passageCountRows, latestCollectionRuns] = await Promise.all([
     repo.sourceRepository.findAll({ fromPrimary: true }),
     repo.sourceRepository.countPassagesBySource(undefined, { fromPrimary: true }),
@@ -188,10 +181,8 @@ export const getSourceById = async (
   repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { now: Date },
 ): Promise<Result<{ latestCollectionRun: SourceCollectionRun | null; passageCounts: PassageCounts; source: SourceWithTags }>> => {
-  /**
-   * 詳細は admin しか呼ばず数が少ないので、すべて primary から読む。収集中の読み直しで、記録（完了）と件数・最終収集が
-   * read replica の遅れで食い違わないようにするため（片付けの UPDATE の直後と、依頼の直後の読み直しも同じ）
-   */
+  // 詳細は admin しか呼ばず数が少ないので、すべて primary から読む。収集中の読み直しで、記録（完了）と件数・最終収集が
+  // read replica の遅れで食い違わないようにするため（片付けの UPDATE の直後と、依頼の直後の読み直しも同じ）
   const source = await repo.sourceRepository.findById(id, { fromPrimary: true })
   if (!source) {
     logger.debug("SourceService: Source not found", { id })
@@ -218,9 +209,7 @@ export const createSource = async (
     logger.debug("SourceService: Website source is not available", { fetchType: input.fetchType })
     return err(badRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
   }
-  /**
-   * 入力の誤りなので、重複（409）より先に確かめる
-   */
+  // 入力の誤りなので、重複（409）より先に確かめる
   const missingTagIds = await findMissingTagIds(input.tagIds, { tagRepository: repo.tagRepository })
   if (missingTagIds.length > 0) {
     logger.debug("SourceService: Tag not found", { missingTagIds })
@@ -231,16 +220,12 @@ export const createSource = async (
     return err(conflictError(DUPLICATE_SOURCE_MESSAGE))
   }
   const createResult = await repo.sourceRepository.create(disableWebsiteSource(input))
-  /**
-   * 事前の検査の後に同じ取得元が登録された（同時のリクエスト）。unique 制約で弾かれたので 409 にする
-   */
+  // 事前の検査の後に同じ取得元が登録された（同時のリクエスト）。unique 制約で弾かれたので 409 にする
   if (createResult.kind === "duplicate") {
     logger.debug("SourceService: Source registered concurrently", { fetchType: input.fetchType })
     return err(conflictError(DUPLICATE_SOURCE_MESSAGE))
   }
-  /**
-   * 事前の確認の後にタグが消された（同時のリクエスト）。外部キーで弾かれたので、存在しないタグと同じ 400 にする
-   */
+  // 事前の確認の後にタグが消された（同時のリクエスト）。外部キーで弾かれたので、存在しないタグと同じ 400 にする
   if (createResult.kind === "missing_tags") {
     logger.debug("SourceService: Tag deleted during the request", { fetchType: input.fetchType })
     return err(buildTagNotFoundError("Tag was deleted during the request"))
@@ -276,16 +261,12 @@ export const updateSource = async (
     return err(buildTagNotFoundError(`Tag not found: id=${missingTagIds.join(", ")}`))
   }
 
-  /**
-   * 収集の範囲が変わったら last_collected_commit_sha を null に戻す。
-   * 戻さないと、最新コミットが前回と同じ間は新しい対象パスが収集されない
-   */
+  // 収集の範囲が変わったら last_collected_commit_sha を null に戻す。
+  // 戻さないと、最新コミットが前回と同じ間は新しい対象パスが収集されない
   const shouldResetCollectedCommit = existingSource.fetchType === "github_repository"
     && input.fetchType === "github_repository"
     && hasCollectionScopeChanged(existingSource, input)
-  /**
-   * 取得元は入力に含まない（編集では変えない）ので、登録と違って重複は確かめない
-   */
+  // 取得元は入力に含まない（編集では変えない）ので、登録と違って重複は確かめない
   const updateResult = await repo.sourceRepository.update(id, input, { shouldResetCollectedCommit })
   if (updateResult.kind === "missing_tags") {
     logger.debug("SourceService: Tag deleted during the request", { id })
@@ -333,7 +314,7 @@ export type SourceSuggestion =
 const SOURCE_SUGGESTION_ERROR_MESSAGE = "Cannot suggest a source from the URL"
 
 /**
- * 大文字だけを見る。`docs/license.md` のようなページ（製品のライセンスの説明）で止めないため
+ * ライセンスのファイルの名前。`docs/license.md` のようなページ（製品のライセンスの説明）で止めないように、大文字だけを見る
  */
 const LICENSE_FILE_NAME_PATTERN = /^(LICENSE|LICENCE|COPYING)([-._].*)?$/
 
@@ -374,9 +355,7 @@ const suggestWebsiteSource = (url: string, policy: SourceWritePolicy): Result<So
   return ok({
     fetchType: "website",
     includeGlobs: [buildWebsiteIncludeGlob(sourceUrl.path)],
-    /**
-     * サイトのライセンスは自動で判定できないので、ローカルの用途（個人の学習用）にそろえる
-     */
+    // サイトのライセンスは自動で判定できないので、ローカルの用途（個人の学習用）にそろえる
     licenseSpdx: PERSONAL_USE_LICENSE,
     licenseUrl: sourceUrl.siteUrl,
     siteUrl: sourceUrl.siteUrl,
@@ -391,10 +370,8 @@ const findConflictingLicenseUrl = async (
   input: { branch: string; directory: string; licenseSha: string; repository: string },
   deps: { githubRepositoryClient: IGitHubRepositoryClient },
 ): Promise<string | null> => {
-  /**
-   * トップの検出はサブディレクトリのライセンスを見ないので、探さないと、
-   * ドキュメントだけ別のライセンスのリポジトリ（ClickHouse の docs/LICENSE）をトップのライセンスで登録してしまう
-   */
+  // トップの検出はサブディレクトリのライセンスを見ないので、探さないと、
+  // ドキュメントだけ別のライセンスのリポジトリ（ClickHouse の docs/LICENSE）をトップのライセンスで登録してしまう
   for (const directory of listDirectoryAndAncestors(input.directory)) {
     const directoryFiles = await deps.githubRepositoryClient.listDirectoryFiles(input.repository, input.branch, directory)
     const conflictingLicenseFile = directoryFiles.find((file) => LICENSE_FILE_NAME_PATTERN.test(file.name) && file.sha !== input.licenseSha)
@@ -411,9 +388,7 @@ const findVerifiedLicense = (
   input: { branch: string; defaultBranch: string; repository: string; targetPath: string },
   verifiedRepository: VerifiedDocumentRepository | undefined,
 ): RepositoryLicense | null => {
-  /**
-   * default branch のドキュメントの中だけに使う。ほかの場所の文章は確かめていないため
-   */
+  // default branch のドキュメントの中だけに使う。ほかの場所の文章は確かめていないため
   if (!verifiedRepository?.license || input.branch !== input.defaultBranch || !isInsideDirectory(input.targetPath, verifiedRepository.documentsPath)) return null
   return {
     conflictUrl: null,
@@ -425,9 +400,8 @@ const findVerifiedLicense = (
 }
 
 /**
- * GitHub の URL から、GitHub のソースの登録の初期値（ブランチ・対象パスと除外パスの glob・ライセンス）を作る。
- * URL に対象パスが無ければ、ドキュメントのディレクトリを確認済みの一覧か推定で決める。
- * リポジトリの URL でない・リポジトリが無い・対応していないリポジトリなら 400
+ * GitHub の URL から、GitHub のソースの登録の初期値（ブランチ・対象パスと除外パスの glob・ライセンス）を作る。URL に対象パスが無ければ
+ * ドキュメントのディレクトリを確認済みの一覧か推定で決め、リポジトリの URL でない・リポジトリが無い・対応していないリポジトリなら 400
  */
 const suggestGitHubRepositorySource = async (
   url: string,
@@ -457,14 +431,10 @@ const suggestGitHubRepositorySource = async (
   const targetPath = path !== ""
     ? path
     : verifiedRepository?.documentsPath ?? findDocumentsDirectory(await deps.githubRepositoryClient.listMarkdownPaths(repository, branch))
-  /**
-   * パスの無い blob の URL はトップと同じに扱う（推定したディレクトリをファイルにしない）
-   */
+  // パスの無い blob の URL はトップと同じに扱う（推定したディレクトリをファイルにしない）
   const isFile = sourceUrl.target === "file" && path !== ""
   const verifiedLicense = findVerifiedLicense({ branch, defaultBranch, repository, targetPath }, verifiedRepository)
-  /**
-   * 見つからなくても default branch のライセンスは見ない。無いブランチや、確かめていないブランチの文章を登録できてしまい、登録の後は直せないため
-   */
+  // 見つからなくても default branch のライセンスは見ない。無いブランチや、確かめていないブランチの文章を登録できてしまい、登録の後は直せないため
   const detectedLicense = verifiedLicense ? null : await deps.githubRepositoryClient.detectLicense(repository, branch)
   const conflictUrl = detectedLicense
     ? await findConflictingLicenseUrl(
@@ -499,17 +469,15 @@ export const suggestSourceFromUrl = async (
     : suggestGitHubRepositorySource(input.url, { githubRepositoryClient: deps.githubRepositoryClient })
 
 /**
- * ソースを、問題（状態を問わない）・挑戦の記録・文書も含めて削除する。先にそのソースの時間切れの収集の記録を failed にする。
- * ソースが無ければ 404、収集中なら 409。読み上げの音声の mp3 は消さない
+ * そのソースの時間切れの収集の記録を failed にしてから、ソースを問題（状態を問わない）・挑戦の記録・文書も含めて削除する（読み上げの音声の mp3 は消さない）。
+ * ソースが無ければ 404、収集中なら 409
  */
 export const deleteSource = async (
   id: number,
   repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   deps: { now: Date },
 ): Promise<Result<{ deleted: true }>> => {
-  /**
-   * 時間切れの収集の記録が残っていると削除できないままになるので、先に片付ける
-   */
+  // 時間切れの収集の記録が残っていると削除できないままになるので、先に片付ける
   await failTimedOutCollectionRuns({ sourceId: id }, { sourceCollectionRunRepository: repo.sourceCollectionRunRepository }, deps)
   const deleteResult = await repo.sourceRepository.deleteWithContent(id)
   if (deleteResult.kind === "not_found") {
@@ -538,9 +506,8 @@ const buildSourceNotCollectableError = (reason: SourceNotCollectableReason) => {
 }
 
 /**
- * ソースの収集を依頼する。収集の実行の記録を queued で作って collect-source の Queue に積み、作った記録を返す。
- * 先にそのソースの時間切れの収集の記録を failed にする。ソースが無ければ 404、サイトのソース・無効のソースなら 400、収集中なら 409。
- * Queue に積めなければ、作った記録を failed にしてから throw する
+ * ソースの収集を依頼する。そのソースの時間切れの収集の記録を failed にしてから、収集の実行の記録を queued で作って collect-source の Queue に積み、作った記録を返す。
+ * ソースが無ければ 404、サイトのソース・無効のソースなら 400、収集中なら 409 を返し、Queue に積めなければ作った記録を failed にしてから throw する
  */
 export const requestSourceCollection = async (
   sourceId: number,
@@ -564,10 +531,7 @@ export const requestSourceCollection = async (
     return err(conflictError(SOURCE_COLLECTION_RUNNING_MESSAGE))
   }
 
-  /**
-   * 積めなかった記録を queued のまま残すと、時間切れまで同じソースを依頼できなくなるので、failed にしてから throw し直す
-   * （apps/api/CLAUDE.md の try/catch の許容の「後始末をしてから throw し直す」）
-   */
+  // 積めなかった記録を queued のまま残すと、時間切れまで同じソースを依頼できなくなるので、failed にしてから throw し直す
   try {
     await deps.collectSourceQueue.enqueue({ runId: createRunResult.run.id }, { jobId: buildCollectSourceJobId(createRunResult.run.id) })
   } catch (error) {

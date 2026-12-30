@@ -40,9 +40,7 @@ describe("saveReminderSetting", () => {
 
       expect(repo.reminderSettingRepository.upsertByUserId).toHaveBeenCalledWith(USER.id, { ...REMINDER_INPUT, weekdays: [1, 3, 5] })
       expect(result).toEqual({ ok: true, value: { ...REMINDER_INPUT, weekdays: [1, 3, 5] } })
-      /**
-       * 入力の配列そのものは並べ替えない
-       */
+      // 入力の配列そのものは並べ替えない
       expect(input.weekdays).toEqual([5, 1, 3])
     })
 

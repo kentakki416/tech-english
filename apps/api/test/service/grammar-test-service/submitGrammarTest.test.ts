@@ -158,9 +158,7 @@ describe("submitGrammarTest", () => {
         buildPathCompletion({ id: 1, tileKey: "alpha.one" }),
         buildPathCompletion({ id: 2, tileKey: "alpha.two" }),
       ])
-      /**
-       * Asia/Tokyo の 2026-10-10 23:59:59.999。1ms 後は 2026-10-11 0:00
-       */
+      // Asia/Tokyo の 2026-10-10 23:59:59.999。1ms 後は 2026-10-11 0:00
       const now = new Date("2026-10-10T14:59:59.999Z")
       const occurredAt = new Date("2026-10-10T15:00:00.000Z")
       repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(now)
@@ -232,12 +230,9 @@ describe("submitGrammarTest", () => {
   })
 })
 
-/**
- * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
- */
 describe("submitGrammarTest（連続日数の救済）", () => {
   /**
-   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、未使用の救済が 1 つある状態の repo の mock を作る
    */
   const setupRescue = () => {
     const repo = createGrammarTestRepo()
@@ -273,7 +268,7 @@ describe("submitGrammarTest（連続日数の救済）", () => {
 
 describe("submitGrammarTest（行動イベント）", () => {
   /**
-   * 節のマスは採点より前（FIXED_NOW より前）に埋まっていて、現在地は章末テストのマス
+   * 節のマスが採点より前（FIXED_NOW より前）に埋まっていて、現在地が章末テストのマスの repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
    */
   const setupEvents = () => {
     const eventTracker = new FakeEventTracker()

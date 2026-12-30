@@ -13,8 +13,8 @@ export type LearningPathView = {
 }
 
 /**
- * ユーザーの学習パスの進み具合（ユニットごとのマスの状態と現在地）と、埋まったが演出をまだ見ていないマスのキーを返す。今のユニットに無いマスのキーは演出待ちに含めない。
- * 今のプランで確認問題と章末テストに鍵のかかる章のユニットは鍵のマスにし、現在地はそれを飛ばす。プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * ユーザーの学習パスの進み具合（ユニットごとのマスの状態と現在地）と、埋まったが演出をまだ見ていない、今のユニットにあるマスのキーを返す。
+ * 今のプランで確認問題と章末テストに鍵のかかる章のユニットは鍵のマスにし、現在地はそれを飛ばす
  */
 export const getLearningPath = async (
   userId: number,
@@ -27,16 +27,12 @@ export const getLearningPath = async (
 ): Promise<Result<LearningPathView>> => {
   const [catalog, completions, plan] = await Promise.all([
     repo.grammarContentRepository.getCatalog(),
-    /**
-     * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
-     */
+    // マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
     repo.learningPathRepository.findCompletions(userId, { fromPrimary: true }),
     findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const units = buildLearningPathUnits(catalog)
-  /**
-   * ユニットのキーは文法の章のキー
-   */
+  // ユニットのキーは文法の章のキー
   const lockedUnitKeys = listLockedGrammarChapterKeys(catalog, plan)
   return ok({
     pendingCelebrationTileKeys: completions

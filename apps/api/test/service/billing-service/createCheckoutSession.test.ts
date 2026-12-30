@@ -30,9 +30,7 @@ const setup = () => {
   const stripeBillingClient = createMockStripeBillingClient()
   stripeBillingClient.createCustomer.mockResolvedValue("cus_new")
   stripeBillingClient.createCheckoutSessionUrl.mockResolvedValue(CHECKOUT_URL)
-  /**
-   * 顧客を作ったら、その後の読み出しでその顧客を返す
-   */
+  // 顧客を作ったら、その後の読み出しでその顧客を返す
   repo.stripeCustomerRepository.create.mockImplementation(async (input) => {
     const customer = buildStripeCustomer(input)
     repo.stripeCustomerRepository.findByUserId.mockResolvedValue(customer)

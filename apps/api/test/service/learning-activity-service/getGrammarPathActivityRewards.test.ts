@@ -48,7 +48,8 @@ const buildCompletion = (tileKey: string, grammarActivityId: number | null, comp
   buildPathCompletion({ id, completedAt, grammarActivityId, tileKey, tileKind: tileKey.endsWith(".test") ? "grammar_test" : "grammar_section" })
 
 /**
- * カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）。活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
+ * getGrammarPathActivityRewards に渡す repo の mock を、埋まったマスを completions にして作る。カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）で、
+ * 活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
  */
 const setup = (completions: LearningPathCompletion[] = []) => {
   const learningRecordRepository = createMockLearningRecordRepository()
@@ -209,9 +210,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.test", 41, EARLIER_ACTIVITY_AT, 3),
         buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 4),
       ])
-      /**
-       * 下書きの章 beta も出し、alpha を飛ばして beta を進めた後の学習パスにする
-       */
+      // 下書きの章 beta も出し、alpha を飛ばして beta を進めた後の学習パスにする
       repo.grammarContentRepository.getCatalog.mockResolvedValue(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: true }))
       repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValueOnce({
         activityId: 41,
@@ -290,9 +289,7 @@ describe("getGrammarPathActivityRewards", () => {
 
       const result = await getGrammarPathActivityRewards({ activity: TEST_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
-      /**
-       * 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 3）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）で、2 つ上がる
-       */
+      // 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 3）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）で、2 つ上がる
       expect(result.ok && result.value).toMatchObject({ levelUp: 3, xp: { earned: 36 } })
       expect(repo.learningRecordRepository.countXpActivitiesUntil).toHaveBeenCalledWith(USER.id, ACTIVITY_AT, { fromPrimary: true })
     })

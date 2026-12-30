@@ -124,13 +124,9 @@ afterAll(async () => {
 })
 
 describe("ReadingAttemptRepository", () => {
-  /**
-   * 同じ問題の挑戦中は 1 つまで（reading_attempts_user_id_passage_id_in_progress_key）なので、同じ問題の前の挑戦は expired で入れる
-   */
+  // 同じ問題の挑戦中は 1 つまで（reading_attempts_user_id_passage_id_in_progress_key）なので、同じ問題の前の挑戦は expired で入れる
   describe("countNewPassagesStartedOn", () => {
-    /**
-     * 東京の 2026-10-15 12:00
-     */
+    // 東京の 2026-10-15 12:00
     const TOKYO_NOON = { now: parseIsoDate("2026-10-15T03:00:00.000Z"), timeZone: "Asia/Tokyo" }
 
     describe("正常系", () => {
@@ -225,9 +221,7 @@ describe("ReadingAttemptRepository", () => {
         expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: parseIsoDate("2026-12-04T16:00:00.000Z"), timeZone: "+09:00" })).toBe(1)
       })
 
-      /**
-       * Node 20 の Intl は +0900 を受けない（timezoneSchema も通さないので保存されない）
-       */
+      // Node 20 の Intl は +0900 を受けない（timezoneSchema も通さないので保存されない）
       it.runIf(isOffsetTimeZoneSupported)("Intl が +09:00 に直す形（+0900）も東が正として読む", async () => {
         const user = await insertAttemptUser()
         const [today, yesterday] = await insertPublishedPassages(2)

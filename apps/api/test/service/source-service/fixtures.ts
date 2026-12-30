@@ -75,7 +75,7 @@ export const LOCAL_POLICY = { isWebsiteSourceAllowed: true }
 export const PRODUCTION_POLICY = { isWebsiteSourceAllowed: false }
 
 /**
- * service はタグの存在の確認にしか使わないので findByIds だけ
+ * TagRepository の findByIds だけを持つ mock を作る。source-service はタグの存在の確認にしか使わない
  */
 export const createMockTagRepository = () => ({
   findByIds: vi.fn<TagRepository["findByIds"]>(),
@@ -131,7 +131,7 @@ export const buildWebsiteInput = (overrides: Partial<WebsiteInput> = {}): Websit
 })
 
 /**
- * buildGitHubInput・buildWebsiteInput のうち、編集で変えられる項目
+ * buildGitHubInput のうち編集で変えられる項目で、GitHub のソースを更新する入力を作る
  */
 export const buildGitHubUpdateInput = (overrides: Partial<GitHubRepositoryUpdateInput> = {}): GitHubRepositoryUpdateInput => ({
   excludeGlobs: [],
@@ -160,7 +160,7 @@ export const buildWebsiteUpdateInput = (overrides: Partial<WebsiteUpdateInput> =
 })
 
 /**
- * 入力の値を持つソース。tagIds はソースの列ではないので外し、タグは空にする（overrides の tags で付ける）
+ * buildGitHubInput の値で登録して収集した、ID 1 の GitHub のソース（タグなし）を作る
  */
 export const buildGitHubSource = (overrides: Partial<GitHubRepositorySourceWithTags> = {}): GitHubRepositorySourceWithTags => {
   const { tagIds, ...input } = buildGitHubInput()

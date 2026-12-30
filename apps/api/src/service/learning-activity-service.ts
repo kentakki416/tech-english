@@ -247,9 +247,7 @@ const resolveActivityRewards = async (
   const streak: LearningActivityStreakView = isFirstOfDay
     ? {
       current: streakSummary.current,
-      /**
-       * 週のミッションで増えた救済は、連続日数のごほうびとして知らせない
-       */
+      // 週のミッションで増えた救済は、連続日数のごほうびとして知らせない
       earnedRescue: rescues.some((rescue) => rescue.reason === "streak" && rescue.earnedOn === today),
       isFirstOfDay,
       milestone: findStreakMilestone(streakSummary.current),
@@ -297,11 +295,9 @@ const findActivityLevelUp = async (
 }
 
 /**
- * 活動 1 つの報酬（XP と連続学習日数）を返す。今日の最初の活動なら、連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
- * この活動で週のミッションを達成したなら、達成で救済が増えたかも返す（週は活動の学習日で決める）。この活動でレベルが上がったなら、上がった先のレベルも返す。
- * 長文の提出・文法の活動が記録に無ければ 404、単語帳の答えが無ければ XP 0 で返す。ユーザーが無ければ 401。
- * XP とレベルは保存せず記録から求める（レベルは活動の時刻までの記録で数える）ので、同じ活動について何度呼んでも同じ値を返す。連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
- * 学習パスのマスを返さないので、path.completedTiles はいつも空
+ * 活動 1 つの報酬（XP・連続学習日数・週のミッションの達成・上がった先のレベル）を返し、今日の最初の活動なら連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
+ * 長文の提出・文法の活動が記録に無ければ 404、ユーザーが無ければ 401 を返し、単語帳の答えが無ければ XP 0 で返す。
+ * XP とレベル（活動の時刻までの記録で数える）は保存せず記録から求めるので何度呼んでも同じで、連続日数とその日の最初の学習かは呼んだ時点の今日（users.timezone）で決まる。path.completedTiles はいつも空
  */
 export const getLearningActivityRewards = async (
   input: { activity: LearningActivity; userId: number },
@@ -342,14 +338,10 @@ export const recordStreakRescue = async (
   repo: { learningRecordRepository: LearningRecordRepository; streakRescueRepository: StreakRescueRepository; userRepository: UserRepository },
 ): Promise<RecordedStreakRescue> => {
   const { today, tx, userId } = input
-  /**
-   * users の行のロックで同じユーザーの活動を直列にするので、同時に届いた活動で救済を 2 回使わない
-   */
+  // users の行のロックで同じユーザーの活動を直列にするので、同時に届いた活動で救済を 2 回使わない
   const isLocked = await repo.userRepository.lockUser(userId, tx)
   if (!isLocked) return { earned: false, events: [], usedDates: [] }
-  /**
-   * その日の 2 回目の活動からは何も変わらない（直前の空きは 1 回目で使い終え、増やすのは 1 日 1 つ）ので、学習した日を全部読まずに返す
-   */
+  // その日の 2 回目の活動からは何も変わらない（直前の空きは 1 回目で使い終え、増やすのは 1 日 1 つ）ので、学習した日を全部読まずに返す
   if (await repo.learningRecordRepository.hasMultipleActivitiesOn(userId, today, tx)) {
     return { earned: false, events: [], usedDates: [] }
   }
@@ -361,10 +353,8 @@ export const recordStreakRescue = async (
   const rescueUses = planStreakRescue({ rescues, studyDates, today })
   if (rescueUses.length > 0) await repo.streakRescueRepository.markUsed(rescueUses, tx)
 
-  /**
-   * 使う前の行から求めても、今使った分（rescueUses と同じ日）を見込みとして数えるので、使った後の連続日数と残りの数になる。
-   * 今日より後の学習した日（タイムゾーンを西に変えた直後）は数えない。その日に達した節目で、さかのぼって増やさないため
-   */
+  // 使う前の行から求めても、今使った分（rescueUses と同じ日）を見込みとして数えるので、使った後の連続日数と残りの数になる。
+  // 今日より後の学習した日（タイムゾーンを西に変えた直後）は数えない。その日に達した節目で、さかのぼって増やさないため
   const studyDatesUntilToday = studyDates.filter((date) => date <= today)
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates: studyDatesUntilToday, today })
   const earned = shouldEarnStreakRescue({ availableCount: streakSummary.availableRescueCount, current: streakSummary.current })
@@ -382,8 +372,7 @@ export const recordStreakRescue = async (
 
 /**
  * 予定（input.schedule）・文法の残り（今のプランで鍵のかかる章を除いた、まだ終えていない節と章末テスト）・今週終えた文法の数（input.completedGrammarCount）から、
- * 週のミッションの課題の数を決める。予定が null なら null。tx を渡すと、文法の進みと契約をそのトランザクションで読む。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 週のミッションの課題の数を決める。予定が null なら null。tx を渡すと、文法の進みと契約をそのトランザクションで読む
  */
 export const resolveWeeklyMissionTargets = async (
   input: { completedGrammarCount: number; schedule: StudySchedule | null; tx?: TransactionContext; userId: number },
@@ -414,8 +403,7 @@ export const resolveWeeklyMissionTargets = async (
 }
 
 /**
- * weekStart の週のミッションの行を、予定（input.schedule）から決めた課題の数（resolveWeeklyMissionTargets）で作って返す。同じ週の行があればその行を返し、予定が null なら作らずに null。
- * プランは、活動の時刻（input.now）での契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * weekStart の週のミッションの行を、予定（input.schedule）と、活動の時刻（input.now）でのプランから決めた課題の数で作って返す。同じ週の行があればその行を返し、予定が null なら作らずに null
  */
 const createWeeklyMission = async (
   input: { completedGrammarCount: number; now: Date; schedule: StudySchedule | null; tx: TransactionContext; userId: number; weekStart: string },
@@ -441,10 +429,9 @@ const createWeeklyMission = async (
 }
 
 /**
- * 週のミッションを、活動を書いたトランザクション（input.tx）の中で記録する。その週（input.today〈活動の study_date〉の月曜〜日曜）の行が無ければ今の予定から課題の数を決めて作り、
- * 今週の活動の数が全部の課題に届いたら達成を書いて、救済を持てる数の上限より少なければ 1 つ増やす（reason は weekly_mission）。達成の時刻は活動の時刻（input.now）にする。
- * コミットの後に送るイベント（weekly_mission_completed）を返す。達成済みの週・行も予定も無いユーザー・消えたユーザーでは何もしない。
- * promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * 週のミッションを、活動を書いたトランザクション（input.tx）の中で記録し、コミットの後に送るイベント（weekly_mission_completed）を返す。その週（input.today〈活動の study_date〉の月曜〜日曜）の行が無ければ
+ * 今の予定から課題の数を決めて作り、今週の活動の数が全部の課題に届いたら活動の時刻（input.now）で達成を書いて、救済を持てる数の上限より少なければ 1 つ増やす（reason は weekly_mission）。
+ * 達成済みの週・行も予定も無いユーザー・消えたユーザーでは何もしない
  */
 export const recordWeeklyMission = async (
   input: { activity: LearningActivity; now: Date; today: string; tx: TransactionContext; userId: number },
@@ -461,18 +448,14 @@ export const recordWeeklyMission = async (
   deps: { promoProUntil: Date | null },
 ): Promise<RecordedWeeklyMission> => {
   const { today, tx, userId } = input
-  /**
-   * users の行のロックで同じユーザーの活動を直列にするので、同じ週に 2 回達成せず、救済を上限より多く増やさない
-   */
+  // users の行のロックで同じユーザーの活動を直列にするので、同じ週に 2 回達成せず、救済を上限より多く増やさない
   const isLocked = await repo.userRepository.lockUser(userId, tx)
   if (!isLocked) return { events: [] }
   const week = getWeekRange(today)
   const existingMission = await repo.weeklyMissionRepository.findByWeek(userId, week.start, { tx })
   if (existingMission?.completedAt) return { events: [] }
   const userGoal = existingMission ? null : await repo.userGoalRepository.findByUserId(userId, { tx })
-  /**
-   * 行の無い週に予定も無ければ課題を決められないので、今週の数を数えずに返す
-   */
+  // 行の無い週に予定も無ければ課題を決められないので、今週の数を数えずに返す
   if (!existingMission && !userGoal?.studySchedule) return { events: [] }
 
   const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(userId, { from: week.start, to: week.end }, { tx })
@@ -500,9 +483,7 @@ export const recordWeeklyMission = async (
   return {
     events: [{
       name: "weekly_mission_completed",
-      /**
-       * イベントの値は数か文字列だけなので、救済が増えたかは 1 / 0 にする
-       */
+      // イベントの値は数か文字列だけなので、救済が増えたかは 1 / 0 にする
       properties: { rescue_earned: rescueEarned ? 1 : 0, week_start: week.start },
       source: "api",
       userId,
@@ -579,16 +560,12 @@ export const recordGrammarPathActivity = async (
   const completedGrammarKeys = new Set(progressList.filter((row) => row.completedAt !== null).map((row) => row.sectionKey))
   const tileCount = units.reduce((sum, unit) => sum + unit.tiles.length, 0)
   const filledCompletions: LearningPathCompletion[] = []
-  /**
-   * マスの数を上限にする（定義やデータが壊れていても止まるように、while (true) にしない）
-   */
+  // マスの数を上限にする（定義やデータが壊れていても止まるように、while (true) にしない）
   for (let count = 0; count < tileCount; count += 1) {
     const progress = resolveLearningPathProgress({ completions: [...completions, ...filledCompletions], lockedUnitKeys: input.lockedUnitKeys, units })
     const tileToFill = findGrammarTileToFill({ activity: pathActivityFacts, completedGrammarKeys, progress })
     if (!tileToFill) break
-    /**
-     * 活動なしで埋めるマスも、completed_at を活動の created_at にする（報酬で、活動のマスまで届かなかったときも活動の時刻で引けるように）
-     */
+    // 活動なしで埋めるマスも、completed_at を活動の created_at にする（報酬で、活動のマスまで届かなかったときも活動の時刻で引けるように）
     const [insertedCompletion] = await repo.learningPathRepository.insertCompletions(
       [{
         completedAt: activity.createdAt,
@@ -599,9 +576,7 @@ export const recordGrammarPathActivity = async (
       }],
       tx,
     )
-    /**
-     * 同じマスを別の活動が先に埋めた（一意の索引）。続きはそちらが埋める
-     */
+    // 同じマスを別の活動が先に埋めた（一意の索引）。続きはそちらが埋める
     if (!insertedCompletion) break
     filledCompletions.push(insertedCompletion)
   }
@@ -648,9 +623,7 @@ const findGrammarPathCompletedTiles = async (
 
   const progress = resolveLearningPathProgress({ completions, units })
   const completedUnitByTileKey = findUnitsCompletedByTiles({ progress, tileKeys: activityTileKeys })
-  /**
-   * 後の活動で埋まったマスを入れると、この活動で現在地から埋めたマスも取り残しに見えるので、活動より前に埋まったマスだけで求める
-   */
+  // 後の活動で埋まったマスを入れると、この活動で現在地から埋めたマスも取り残しに見えるので、活動より前に埋まったマスだけで求める
   const progressBeforeActivity = resolveLearningPathProgress({
     completions: completions.filter((completion) => completion.completedAt.getTime() < activityFacts.createdAt.getTime()),
     units,
@@ -696,9 +669,7 @@ export const getGrammarPathActivityRewards = async (
   )
   if (!resolved.ok) return resolved
   const { occurredAt, rewards } = resolved.value
-  /**
-   * 累計は埋めたマスに依らないので、マスと並べて数える（XP を得なかった活動でも数える）
-   */
+  // 累計は埋めたマスに依らないので、マスと並べて数える（XP を得なかった活動でも数える）
   const [completedTiles, totalXpUntilActivity] = await Promise.all([
     findGrammarPathCompletedTiles(
       input,

@@ -78,7 +78,7 @@ const findDetailInStatus = async (
 }
 
 /**
- * admin の問題の一覧の 1 ページ分を、状態・ソース・要確認で絞り込み、cursor で区切って返す。状態ごとの件数（絞り込みなしの全体）も返す。
+ * admin の問題の一覧の 1 ページ分を、状態・ソース・要確認で絞り込み cursor で区切って、状態ごとの件数（絞り込みなしの全体）と合わせて返す。
  * cursor が読めなければ 400
  */
 export const getAdminPassageList = async (
@@ -98,9 +98,7 @@ export const getAdminPassageList = async (
     }),
     repo.passageRepository.countByStatus(),
   ])
-  /**
-   * 余った 1 件があれば次のページがある
-   */
+  // 余った 1 件があれば次のページがある
   const hasMore = rows.length > input.limit
   const items = rows.slice(0, input.limit)
   const last = items[items.length - 1]
@@ -142,9 +140,7 @@ export const updateAdminPassage = async (
   if (!detailResult.ok) return detailResult
   const detail = detailResult.value
 
-  /**
-   * 挑戦がある問題は設問の id の集合を変えられない（過去の回答が指す設問を消さないため。数の変更・削除・追加はすべて 409）
-   */
+  // 挑戦がある問題は設問の id の集合を変えられない（過去の回答が指す設問を消さないため。数の変更・削除・追加はすべて 409）
   if (detail.attemptCount > 0 && !hasSameQuestionIds(detail.questions, input.questions.map((question) => question.id))) {
     logger.debug("AdminPassageService: Questions of an attempted passage cannot be added or removed", {
       attemptCount: detail.attemptCount,
@@ -199,10 +195,7 @@ export const publishAdminPassage = async (
     if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], publishedAt: deps.now, reviewedAt: deps.now, to: "published" }, tx)) {
       return { isAudioReset: false, isPublished: false }
     }
-    /**
-     * 読み上げの音声が failed なら、同じトランザクションで pending に戻す。
-     * 本文を直して再公開したのに failed のまま作り直されない、ということが無いように
-     */
+    // 本文を直して公開し直したのに failed の音声が作り直されないままにならないよう、同じトランザクションで pending に戻す
     return { isAudioReset: await repo.passageAudioRepository.resetFailed(id, tx), isPublished: true }
   })
   if (!publishResult.isPublished) {
@@ -337,8 +330,7 @@ export const retryAdminPassageAudio = async (
 }
 
 /**
- * 読み上げの音声の作り直しを依頼する。表示上 ready（作成済み）のときだけ regenerate_requested_at を入れる。
- * 生成タスクは次の実行で、本文の hash が同じでも Polly で作り直す（作り直す間も前の音声を返し続ける）。
+ * 表示上 ready（作成済み）の読み上げの音声に regenerate_requested_at を入れ、生成タスクに本文の hash が同じでも作り直させる（作り直す間も前の音声を返し続ける）。
  * 問題が無ければ 404、音声の行が無い・ready でない（pending・generating・failed、非公開に戻した・公開し直した後の確認待ち）・同時に状態が変わったときは 409
  */
 export const regenerateAdminPassageAudio = async (

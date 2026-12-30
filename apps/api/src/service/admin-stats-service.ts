@@ -109,15 +109,11 @@ export const getAdminStatsOverview = async (
   const range = resolveStatsPeriod(period, deps.now)
   const firstUserCreatedAt = range.fromDate === null ? await repo.adminStatsRepository.findFirstUserCreatedAt() : null
   const fromDate = range.fromDate ?? (firstUserCreatedAt === null ? range.toDate : formatDateInTimeZone(firstUserCreatedAt, ADMIN_STATS_TIME_ZONE))
-  /**
-   * 数字と推移は重い集計なので、並べて流す（推移の始まりは最初の登録日が分かってから決まる）
-   */
+  // 数字と推移は重い集計なので、並べて流す（推移の始まりは最初の登録日が分かってから決まる）
   const [totals, points] = await Promise.all([
     repo.adminStatsRepository.summarizeOverview({ from: range.from, to: range.to }),
     repo.adminStatsRepository.findOverviewSeries(
-      /**
-       * date_trunc('week') の月曜と系列の日付を合わせるため、週ごとは始まりと終わりを月曜にそろえる
-       */
+      // 系列の日付を、集計の date_trunc('week') が返す月曜と合わせる
       range.bucket === "week"
         ? { bucket: "week", fromDate: getWeekRange(fromDate).start, toDate: getWeekRange(range.toDate).start }
         : { bucket: "day", fromDate, toDate: range.toDate },

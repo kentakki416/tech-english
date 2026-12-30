@@ -32,15 +32,10 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
     const [row] = await this._db
       .insert(userGoals)
       .values({ ...values, studyScheduleUpdatedAt: now, userId, updatedAt: now })
-      /**
-       * user_id の unique index を ON CONFLICT の対象にして 1 文で upsert する
-       */
       .onConflictDoUpdate({
         set: {
           ...values,
-          /**
-           * 同時に保存されても書く直前の行と比べるよう、予定が変わったかは SQL の中で比べる
-           */
+          // 同時に保存されても書く直前の行と比べるよう、予定が変わったかは SQL の中で比べる
           studyScheduleUpdatedAt: sql`CASE
             WHEN ${userGoals.studyWeekdays} IS NOT DISTINCT FROM excluded.${sql.identifier(userGoals.studyWeekdays.name)}
               AND ${userGoals.dailyMinutes} IS NOT DISTINCT FROM excluded.${sql.identifier(userGoals.dailyMinutes.name)}
@@ -62,16 +57,12 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
     return {
       id: row.id,
       goalText: row.goalText,
-      /**
-       * 曜日と分数は CHECK 制約で両方あるか両方 NULL
-       */
+      // 曜日と分数は CHECK 制約で両方あるか両方 NULL
       studySchedule: row.studyWeekdays === null || row.dailyMinutes === null
         ? null
         : { dailyMinutes: row.dailyMinutes, weekdays: row.studyWeekdays },
       studyScheduleUpdatedAt: row.studyScheduleUpdatedAt,
-      /**
-       * target_date は mode: "string" なので YYYY-MM-DD のまま
-       */
+      // target_date は mode: "string" なので YYYY-MM-DD のまま
       targetDate: row.targetDate,
       userId: row.userId,
       createdAt: row.createdAt,

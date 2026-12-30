@@ -3,7 +3,7 @@ import type { UserGoal } from "@repo/domain"
 import type { TransactionReadOptions } from "./read-options"
 
 /**
- * すべての項目を上書きする（空は null）。予定の曜日は月曜からの順で重複しないもの（DB は重複を止めない）
+ * 決めていない項目は null。予定の曜日は月曜からの順で重複しないもの（DB は重複を止めない）
  */
 export type UpsertUserGoalInput = Pick<UserGoal, "goalText" | "studySchedule" | "targetDate">
 

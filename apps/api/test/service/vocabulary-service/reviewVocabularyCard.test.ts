@@ -211,12 +211,9 @@ describe("reviewVocabularyCard", () => {
   })
 })
 
-/**
- * Asia/Tokyo の今日（2026-10-15）の前の日 2026-10-14 を休んでいて、救済が 1 つある
- */
 describe("reviewVocabularyCard（連続日数の救済）", () => {
   /**
-   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   * Asia/Tokyo の今日（2026-10-15）の前の日 2026-10-14 を休んでいて、未使用の救済が 1 つある状態の repo の mock を作る
    */
   const setupRescue = () => {
     const context = setup()
@@ -257,7 +254,7 @@ describe("reviewVocabularyCard（連続日数の救済）", () => {
 
 describe("reviewVocabularyCard（行動イベント）", () => {
   /**
-   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
+   * Asia/Tokyo の今日（2026-10-15）の前の日 2026-10-14 を休んでいて、未使用の救済が 1 つある状態の repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
    */
   const setupEvents = () => {
     const context = setup()
@@ -329,9 +326,7 @@ describe("reviewVocabularyCard（Free の単語帳の上限）", () => {
   const CARD_LIMIT = PLAN_LIMITS.vocabularyCards
   const REVIEW_LIMIT = PLAN_LIMITS.vocabularyDailyReviews
 
-  /**
-   * 今日の分の段階 1 のカード（作ってあるカードへの答え）
-   */
+  // 今日の分の段階 1 のカード（作ってあるカードへの答え）
   const DUE_CARD = buildCard({ dueDate: "2026-10-15", stage: 1 })
 
   /**

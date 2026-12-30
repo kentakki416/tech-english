@@ -12,9 +12,7 @@ export const getAdminById = async (
   repo: { adminRepository: AdminRepository },
 ): Promise<Result<Admin>> => {
   const admin = await repo.adminRepository.findById(adminId)
-  /**
-   * `admins` テーブルから消された admin のトークンは署名が正しくても使えないものとして扱うので、404 ではなく 401 を返す
-   */
+  // `admins` テーブルから消された admin のトークンは署名が正しくても使えないものとして扱うので、404 ではなく 401 を返す
   if (!admin) {
     logger.debug("AdminService: Admin not found", { adminId })
     return err(unauthorizedError("Admin no longer exists"))

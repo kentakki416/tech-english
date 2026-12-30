@@ -40,10 +40,8 @@ export type AdminUserDetail = {
  */
 const findUserForAdmin = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
-  /**
-   * マイページの Service はユーザーが居ないと 401（本人のトークンの検査の一部）を返すので、
-   * admin では使い回す前にここで確かめて 404 にする
-   */
+  // マイページの Service はユーザーが居ないと 401（本人のトークンの検査の一部）を返すので、
+  // admin では使い回す前にここで確かめて 404 にする
   if (!user) return err(notFoundError("User not found"))
   return ok(user)
 }
