@@ -74,6 +74,21 @@ describe("trackClientEvents", () => {
       expect(warnSpy).toHaveBeenCalledWith(expect.any(String), { count: 3 })
     })
 
+    it("申告された時刻が範囲の外の 1 件だけなら、受け取った時刻に替えて、替えた件数 1 を warn のログに 1 回出す", async () => {
+      const warnSpy = vi.spyOn(logger, "warn")
+      const deps = createDeps()
+
+      const result = await trackClientEvents(
+        { events: [buildClientEvent(new Date(NOW.getTime() - 2 * 60 * 60 * 1000))], userId: USER_ID },
+        deps,
+      )
+
+      expect(result).toEqual({ ok: true, value: 1 })
+      expect(deps.eventTracker.inputs.map((input) => input.occurredAt)).toEqual([NOW])
+      expect(warnSpy).toHaveBeenCalledTimes(1)
+      expect(warnSpy).toHaveBeenCalledWith(expect.any(String), { count: 1 })
+    })
+
     it("EventTracker が throw したら、例外がそのまま伝わる", async () => {
       const deps = createDeps()
       vi.spyOn(deps.eventTracker, "trackAll").mockImplementation(() => {
