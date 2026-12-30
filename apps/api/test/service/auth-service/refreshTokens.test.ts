@@ -104,7 +104,6 @@ describe("refreshTokens", () => {
       await refreshTokens({ refreshToken: "valid.token" }, repo, deps)
 
       expect(mockSaveRotatedTokens).toHaveBeenCalledWith("old-jti", ROTATED_TOKENS, 30)
-      // 旧 jti が消えて見えるときに猶予の記録が必ずあるよう、破棄より先に残す
       expect(mockSaveRotatedTokens.mock.invocationCallOrder[0]).toBeLessThan(mockDelete.mock.invocationCallOrder[0])
     })
 

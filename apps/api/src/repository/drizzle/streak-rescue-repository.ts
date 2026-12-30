@@ -42,9 +42,7 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
     const inserted = await resolveDrizzleClient(this._db, tx)
       .insert(streakRescues)
       .values({ earnedOn, reason, userId })
-      /**
-       * 一意の列を名指しせず、どの一意に当たっても入れずに false を返す。一意の列が変わってもこのコードを変えずに済むようにするため
-       */
+      // 一意の列が変わってもこのコードを変えずに済むよう、列を名指しせず、どの一意に当たっても入れない
       .onConflictDoNothing()
       .returning({ id: streakRescues.id })
     return inserted.length > 0

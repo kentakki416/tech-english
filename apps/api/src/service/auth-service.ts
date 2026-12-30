@@ -85,7 +85,7 @@ export const authenticateWithGoogle = async (
   } else {
     isNewUser = true
     logger.info("AuthService: Creating new user")
-    // User と AuthAccount を 1 トランザクションで作成。どちらか片方だけが残る不整合を防ぐ。
+    // ユーザーとログイン方法の片方だけが残らないように、1 つのトランザクションで作る
     user = await repo.transactionRunner.run(async (tx) => {
       const newUser = await repo.userRepository.create(
         {
@@ -156,7 +156,6 @@ export const authenticateWithGitHub = async (
     githubId: gitHubUser.id,
   })
 
-  // 表示名は name、未設定なら login。ログインのたびに最新化する
   const name = gitHubUser.name ?? gitHubUser.login
   const existingAccount = await repo.authAccountRepository.findByProvider("github", gitHubUser.id)
 
@@ -179,7 +178,7 @@ export const authenticateWithGitHub = async (
   // メールが一致しても既存ユーザーに紐づけない（メール一致での自動統合はアカウント乗っ取りの経路になるため）。
   // users.email の unique 衝突だけを避け、衝突する場合は email を持たないユーザーとして作る
   const emailOwner = gitHubUser.email ? await repo.userRepository.findByEmail(gitHubUser.email) : null
-  // User と AuthAccount を 1 トランザクションで作成。どちらか片方だけが残る不整合を防ぐ。
+  // ユーザーとログイン方法の片方だけが残らないように、1 つのトランザクションで作る
   const user = await repo.transactionRunner.run(async (tx) => {
     const newUser = await repo.userRepository.create(
       {
@@ -244,12 +243,11 @@ export const loginAsDevUser = async (
 export type RefreshVerifier = (token: string) => { jti: string; userId: number } | null
 
 /**
- * 持ち主がまだ居るかを確かめるのに findById だけを使う。
- * 一般ユーザーは UserRepository、admin は AdminRepository を渡し、admin の refresh でも同じ持ち主の確かめと猶予を使う
+ * refresh token の持ち主（一般ユーザーか admin）を ID で引く repository。UserRepository と AdminRepository のどちらも渡せるよう、findById だけを持つ
  */
 export type TokenOwnerRepository = {
   /**
-   * refresh token の持ち主（ユーザーか admin）を ID で引く。居なければ null
+   * ID の持ち主を返す。居なければ null
    */
   findById(id: number): Promise<{ id: number } | null>
 }
@@ -306,12 +304,8 @@ export const refreshTokens = async (
   }
 
   const userId = await repo.refreshTokenRepository.findUserId(payload.jti)
-  // 猶予の間に、ローテーション済みの旧 refresh token がもう一度来たときは、新しく発行せず、発行済みの同じペアを返す。
-  //
-  // 次の場合に、2 回目の更新が 401 になってログアウトさせないため:
-  // - 応答を受け取れなかったクライアント（web の timeout・通信断）。api はローテーションを終えているが、クライアントには旧 token が残る
-  // - 同じ token での同時の更新（ページと prefetch など）
-  // - web を複数台にしたとき（web のプロセス内のまとめ役は台をまたがない）
+  // 猶予の間にローテーション済みの旧 refresh token がもう一度来たら、新しく発行せず、発行済みの同じペアを返す。
+  // 応答を受け取れずに旧 token が残ったクライアント（timeout・通信断）や、同じ token での同時の更新（ページと prefetch、複数台の web）で、2 回目の更新を 401 にしてログアウトさせないため
   if (userId === null) {
     return reuseRotatedTokens(payload, repo, { refreshVerifier: deps.refreshVerifier })
   }
@@ -319,9 +313,8 @@ export const refreshTokens = async (
     return err(unauthorizedError("Refresh token has been revoked"))
   }
 
-  // 削除済みユーザーの端末に残った refresh token。jti を消してから 401 にする
-  // （jti はユーザー単位で一括削除できないため、使われたときに消す）
   const user = await repo.tokenOwnerRepository.findById(userId)
+  // 削除済みのユーザーの jti はユーザーごとにまとめて消せないので、使われたときに消してから 401 にする
   if (!user) {
     await repo.refreshTokenRepository.delete(payload.jti)
     return err(unauthorizedError("User not found"))
@@ -354,7 +347,7 @@ export const logout = async (
 
   const payload = deps.refreshVerifier(input.refreshToken)
   if (!payload) {
-    // 無効なトークンでも成功扱いにして冪等性を保つ
+    // 何度呼ばれても同じ結果になるように、refresh token を検証できなくてもエラーにしない
     return ok({ ok: true })
   }
   await repo.refreshTokenRepository.delete(payload.jti)

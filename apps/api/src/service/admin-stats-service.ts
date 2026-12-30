@@ -113,7 +113,7 @@ export const getAdminStatsOverview = async (
   const [totals, points] = await Promise.all([
     repo.adminStatsRepository.summarizeOverview({ from: range.from, to: range.to }),
     repo.adminStatsRepository.findOverviewSeries(
-      // date_trunc('week') の月曜と系列の日付を合わせるため、週ごとは始まりと終わりを月曜にそろえる
+      // 系列の日付を、集計の date_trunc('week') が返す月曜と合わせる
       range.bucket === "week"
         ? { bucket: "week", fromDate: getWeekRange(fromDate).start, toDate: getWeekRange(range.toDate).start }
         : { bucket: "day", fromDate, toDate: range.toDate },

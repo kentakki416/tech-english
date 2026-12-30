@@ -70,7 +70,7 @@ describe("authenticateAdminWithGoogle", () => {
         ok: true,
         value: { accessToken: "admin.access", admin: signedIn, refreshToken: "admin.refresh" },
       })
-      // email の大文字小文字の違いを吸収して照合する
+      // Google の email の大文字を小文字にそろえてから探す
       expect(mockFindByEmail).toHaveBeenCalledWith("admin@example.com")
       expect(mockRecordSignIn).toHaveBeenCalledWith(3, {
         profile: { avatarUrl: "https://example.com/a.png", name: "Admin From Google" },

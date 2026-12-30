@@ -58,13 +58,12 @@ const SOURCE_COLLECTION_TIMED_OUT_ERROR = `${SOURCE_COLLECTION_RUN_TIMEOUT_MINUT
 const SOURCE_COLLECTION_ENQUEUE_FAILED_ERROR = "収集を始められなかった（Queue に積めなかった）"
 
 /**
- * 存在しないタグの id の詳細の code（既存の details の code と同じく `{対象}_not_found` の snake_case）
+ * 存在しないタグの id を指したときの details の code。ほかの details の code と同じく `{対象}_not_found` の snake_case にする
  */
 const TAG_NOT_FOUND_CODE = "tag_not_found"
 
 /**
- * サイトのソースはローカル（NODE_ENV !== "production"）でだけ受け付ける。
- * env を service で読まず index.ts が値を渡す（テストで切り替えるため）
+ * サイトのソースを受け付けるか（ローカルでだけ受け付ける）。テストで切り替えられるように、service は env を読まずにこれを受け取る
  */
 export type SourceWritePolicy = {
   isWebsiteSourceAllowed: boolean
@@ -315,7 +314,7 @@ export type SourceSuggestion =
 const SOURCE_SUGGESTION_ERROR_MESSAGE = "Cannot suggest a source from the URL"
 
 /**
- * 大文字だけを見る。`docs/license.md` のようなページ（製品のライセンスの説明）で止めないため
+ * ライセンスのファイルの名前。`docs/license.md` のようなページ（製品のライセンスの説明）で止めないように、大文字だけを見る
  */
 const LICENSE_FILE_NAME_PATTERN = /^(LICENSE|LICENCE|COPYING)([-._].*)?$/
 
@@ -401,9 +400,8 @@ const findVerifiedLicense = (
 }
 
 /**
- * GitHub の URL から、GitHub のソースの登録の初期値（ブランチ・対象パスと除外パスの glob・ライセンス）を作る。
- * URL に対象パスが無ければ、ドキュメントのディレクトリを確認済みの一覧か推定で決める。
- * リポジトリの URL でない・リポジトリが無い・対応していないリポジトリなら 400
+ * GitHub の URL から、GitHub のソースの登録の初期値（ブランチ・対象パスと除外パスの glob・ライセンス）を作る。URL に対象パスが無ければ
+ * ドキュメントのディレクトリを確認済みの一覧か推定で決め、リポジトリの URL でない・リポジトリが無い・対応していないリポジトリなら 400
  */
 const suggestGitHubRepositorySource = async (
   url: string,
@@ -471,8 +469,8 @@ export const suggestSourceFromUrl = async (
     : suggestGitHubRepositorySource(input.url, { githubRepositoryClient: deps.githubRepositoryClient })
 
 /**
- * ソースを、問題（状態を問わない）・挑戦の記録・文書も含めて削除する。先にそのソースの時間切れの収集の記録を failed にする。
- * ソースが無ければ 404、収集中なら 409。読み上げの音声の mp3 は消さない
+ * そのソースの時間切れの収集の記録を failed にしてから、ソースを問題（状態を問わない）・挑戦の記録・文書も含めて削除する（読み上げの音声の mp3 は消さない）。
+ * ソースが無ければ 404、収集中なら 409
  */
 export const deleteSource = async (
   id: number,
@@ -508,9 +506,8 @@ const buildSourceNotCollectableError = (reason: SourceNotCollectableReason) => {
 }
 
 /**
- * ソースの収集を依頼する。収集の実行の記録を queued で作って collect-source の Queue に積み、作った記録を返す。
- * 先にそのソースの時間切れの収集の記録を failed にする。ソースが無ければ 404、サイトのソース・無効のソースなら 400、収集中なら 409。
- * Queue に積めなければ、作った記録を failed にしてから throw する
+ * ソースの収集を依頼する。そのソースの時間切れの収集の記録を failed にしてから、収集の実行の記録を queued で作って collect-source の Queue に積み、作った記録を返す。
+ * ソースが無ければ 404、サイトのソース・無効のソースなら 400、収集中なら 409 を返し、Queue に積めなければ作った記録を failed にしてから throw する
  */
 export const requestSourceCollection = async (
   sourceId: number,
@@ -535,7 +532,6 @@ export const requestSourceCollection = async (
   }
 
   // 積めなかった記録を queued のまま残すと、時間切れまで同じソースを依頼できなくなるので、failed にしてから throw し直す
-  // （apps/api/CLAUDE.md の try/catch の許容の「後始末をしてから throw し直す」）
   try {
     await deps.collectSourceQueue.enqueue({ runId: createRunResult.run.id }, { jobId: buildCollectSourceJobId(createRunResult.run.id) })
   } catch (error) {

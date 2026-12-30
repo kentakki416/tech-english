@@ -11,7 +11,7 @@ const passageRepository = createMockPassageRepository()
 const passageAudioRepository = createMockPassageAudioRepository()
 
 /**
- * 目印のトークンを tx として callback を実行する（公開と音声の再試行が同じ tx に乗っているかを確かめるため）
+ * transactionRunner が callback に tx として渡す目印（公開と音声の再試行が同じ tx に乗っているかを確かめるため）
  */
 const TX = { marker: "tx" } as unknown as TransactionContext
 

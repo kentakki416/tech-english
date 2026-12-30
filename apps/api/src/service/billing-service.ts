@@ -50,10 +50,8 @@ const checkoutBlockedError = (reason: CheckoutBlockReason) =>
   }])
 
 /**
- * 申し込み（Stripe Checkout）を始める。Checkout の画面の URL と、年額の無料体験を付けたか・その体験の終わり（無ければ null）を返す。
- * 顧客が無ければ Stripe に作って覚え、年額の体験は 1 人 1 回（体験を使った記録が DB にも Stripe の購読にも無いときだけ付ける）。
- * ユーザーの行をロックした中で、顧客の開いている Checkout を閉じ、Stripe の購読も見てから作る。完了の画面の URL には Session の ID が付く。
- * 決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か手で付けた Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
+ * 申し込み（Stripe Checkout）を始め、Checkout の画面の URL と、年額の無料体験を付けたか・体験の終わり（無ければ null）を返す。Stripe の顧客が無ければ作って覚え、
+ * 体験は使った記録が DB にも Stripe の購読にも無いときだけ付ける。決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か手で付けた Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
  */
 export const createCheckoutSession = async (
   input: { interval: BillingInterval; userId: number },
@@ -153,13 +151,9 @@ export const createPortalSession = async (
 }
 
 /**
- * Stripe の webhook を受け、イベントの購読の今の状態を Stripe から読み直して、利用者の購読の行を書き換える。
- * プランか期限が変わったときだけ user_plan_changes に 1 行足し、無料体験のある購読なら体験を使ったことを覚える。
- * 処理を終えたイベントは覚え、同じイベントがまた届いたら何もしない。購読を書き換えないイベントの種類と、
- * 顧客かユーザーが居ない（削除した）イベントは、書き換えずに成功にする（その購読の支払いが続いていれば warn を出す）。
- * ロックを BILLING_USER_LOCK_TIMEOUT_MS より長く待ったときと Stripe から読めないときは throw し、Stripe の再送に任せる。
- * プランの判定と履歴の時刻には、Stripe から読み直した後の deps.now() を使う。
- * 決済をつないでいなければ 503、署名が無い・違うなら 400
+ * Stripe の webhook のイベントの購読を Stripe から読み直して利用者の購読の行に書き、プランか期限が変わったら `user_plan_changes` テーブルに 1 行足し、体験のある購読なら体験を使ったことを覚える。
+ * 処理を終えたイベント・購読を書き換えない種類のイベント・顧客かユーザーが居ないイベントは書き換えずに成功にし、決済をつないでいなければ 503、署名が無い・違うなら 400、
+ * ロックを BILLING_USER_LOCK_TIMEOUT_MS より長く待ったときと Stripe から読めないときは throw する（Stripe が再送する）
  */
 export const handleStripeWebhook = async (
   input: { payload: Buffer, signature: string | undefined },
@@ -231,7 +225,7 @@ export const handleStripeWebhook = async (
     }
     await repo.userSubscriptionRepository.upsert(nextSubscription, tx)
 
-    // 全員 Pro の期間は api の env にしかなく、履歴は行で決まるプランの変化を残すので含めない（コマンドの履歴と同じ）
+    // 全員 Pro の期間は api の env にしかなく、履歴は行で決まるプランの変化を残すので含めない
     const from = resolvePlan({ now: syncedAt, promoProUntil: null, subscription: current })
     const to = resolvePlan({ now: syncedAt, promoProUntil: null, subscription: nextSubscription })
     if (isSamePlanPeriod(from, to)) return

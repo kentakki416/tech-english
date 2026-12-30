@@ -96,7 +96,6 @@ const findTagsBySourceIds = async (
 ): Promise<Map<number, Tag[]>> => {
   const tagsBySourceId = new Map<number, Tag[]>(sourceIds.map((sourceId) => [sourceId, []]))
   if (sourceIds.length === 0) return tagsBySourceId
-  // 一覧で N+1 にしないよう、1 回のクエリで全ソース分を取る
   const rows = await db
     .select({ sourceId: sourceTags.sourceId, tag: tags })
     .from(sourceTags)
@@ -176,7 +175,7 @@ export class DrizzleSourceRepository implements SourceRepository {
 
   public async deleteWithContent(id: number): Promise<SourceDeleteResult> {
     return this._db.transaction(async (tx): Promise<SourceDeleteResult> => {
-      // 行をロックするのは、判定の後に収集の記録が、消している間に挑戦が作られないようにするため（INSERT は外部キーの検査で親の行のロックを待つ）
+      // 判定の後に収集の記録が作られないように、ソースの行をロックする（INSERT は外部キーの検査で親の行のロックを待つ）
       const [source] = await tx.select({ id: sources.id }).from(sources).where(eq(sources.id, id)).for("update")
       if (!source) return { kind: "not_found" }
 
@@ -191,6 +190,7 @@ export class DrizzleSourceRepository implements SourceRepository {
       if (activeCollectionRun) return { kind: "collecting" }
 
       const documentIdsQuery = tx.select({ id: sourceDocuments.id }).from(sourceDocuments).where(eq(sourceDocuments.sourceId, id))
+      // 消している間に挑戦が作られないように、問題の行もロックする
       await tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIdsQuery)).for("update")
       const passageIdsQuery = tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIdsQuery))
       // 消す順は外部キーの RESTRICT に合わせる。回答・調べた単語は挑戦記録の、設問・用語集は問題の、source_tags・収集の記録はソースの CASCADE で消える

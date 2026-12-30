@@ -31,7 +31,7 @@ const TEST_ACTIVITY = buildGrammarActivity({
 })
 
 /**
- * カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）。
+ * recordGrammarPathActivity に渡す repo の mock を作る。カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）で、
  * completedKeys は grammar_section_progress の completed_at が入った節・章末テスト、filledKeys は埋まっているマス
  */
 const setup = ({ completedKeys = [], filledKeys = [] }: { completedKeys?: string[]; filledKeys?: string[] } = {}) => {
@@ -47,8 +47,7 @@ const setup = ({ completedKeys = [], filledKeys = [] }: { completedKeys?: string
 }
 
 /**
- * setup のカタログを、下書きの章 beta（beta.one → beta.test）・gamma も出したものにする。
- * 章 alpha を鍵で飛ばして beta のマスを埋めた後に鍵が外れると、alpha のマスが取り残しになる
+ * setup で作った repo のカタログを、下書きの章 beta（beta.one → beta.test）・gamma も出したものにして返す
  */
 const showDraftChapters = (repo: ReturnType<typeof setup>) => {
   repo.grammarContentRepository.getCatalog.mockResolvedValue(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: true }))

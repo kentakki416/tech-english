@@ -24,12 +24,9 @@ import type {
  * 塊ごとの「保存したときにどうなるか」
  */
 export type UrlImportChunk = Pick<PassageChunk, "rejectReasons" | "title" | "wordCount"> & {
-  /**
-   * 最初の見出しでないブロックの先頭（EXCERPT_LENGTH 文字。超えたら切って「…」を付ける）
-   */
   excerpt: string
   /**
-   * 同じ内容（content_hash）の本文候補（状態を問わない）。admin はその本文候補へのリンクを出す
+   * 同じ内容（content_hash）の本文候補（状態を問わない）
    */
   sameContentPassage: Pick<ImportPassage, "id" | "status"> | null
   status: UrlImportChunkStatus
@@ -97,7 +94,8 @@ const buildExcerpt = (chunk: PassageChunk): string => {
 }
 
 /**
- * 塊を保存したときにどうなるか（候補にならない・生成した見出し・新規・既存の collected・重複）を決める。保存（importUrl）と同じ順で判定する。同じ見出しの問題がある塊は、同じ内容の collected があっても挿入も優先もしない（その collected が同じ文書のものなら、前の切り分けとして却下する）
+ * 塊を保存したときにどうなるか（候補にならない・生成した見出し・新規・既存の collected・重複）を、保存（importUrl）と同じ順で決める。
+ * 同じ見出しの問題がある塊は、同じ内容の collected があっても保存で挿入も優先もしないので、生成した見出しにする
  */
 const classifyChunk = (
   chunk: PassageChunk,
@@ -123,7 +121,7 @@ const findSameContentPassage = (
 }
 
 /**
- * URL のオリジンのサイトのソース（無効のソースも含む）。site_url はオリジンに正規化して unique なので 1 つだけ当たる
+ * URL のオリジンのサイトのソース（無効のソースも含む）を返す。無ければ 400 で、オリジンが GitHub のソースの公開ページのものなら code を github_source にする
  */
 const findImportSource = async (
   url: string,
@@ -131,6 +129,7 @@ const findImportSource = async (
 ): Promise<Result<WebsiteSource>> => {
   const origin = new URL(url).origin
   const sources = await repo.sourceRepository.findAll()
+  // site_url はオリジンに正規化して unique なので、1 つだけ当たる
   const websiteSource = sources.find((source) => source.fetchType === "website" && source.siteUrl === origin)
   if (websiteSource?.fetchType === "website") return ok(websiteSource)
   const isGitHubSourceSite = sources.some((source) =>
@@ -214,8 +213,8 @@ const fetchImportPage = async (
 ): Promise<Result<{ page: FetchedPage; source: WebsiteSource }>> => {
   const source = await findImportSource(url, { sourceRepository: repo.sourceRepository })
   if (!source.ok) return source
-  // 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
-  // （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
+  // 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す。
+  // Crawl-delay を守り、保存の内容を確認した内容とそろえるため
   const cacheKey: UrlImportPageCacheKey = { sourceId: source.value.id, sourceUpdatedAt: source.value.updatedAt, url: buildPageCacheUrl(url) }
   const cachedPage = await findCachedPage(cacheKey, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   if (cachedPage !== null) return ok({ page: cachedPage, source: source.value })
@@ -270,12 +269,9 @@ export const previewUrlImport = async (
 }
 
 /**
- * URL のページを取得・抽出し、1 トランザクションで本文候補として保存する。
- *
- * 1. ページの文書を upsert する（取得の結果を記録する）
- * 2. その文書に同じ見出しの問題がある塊を除き、残りを生成を優先した collected で挿入する（同じ content_hash は飛ばす）
- * 3. 残した塊と同じ内容の collected（別の文書のものも）の生成を優先する
- * 4. その文書の collected のうち、残した塊に無いもの（前の切り分け）を却下する
+ * URL のページを取得・抽出し、1 トランザクションで、ページの文書を upsert して、その文書に同じ見出しの問題がある塊を除いた塊を生成を優先した collected で挿入し
+ * （同じ content_hash は飛ばし、同じ内容の collected は別の文書のものも生成を優先する）、その文書の collected のうち残した塊に無いもの（前の切り分け）を却下する。
+ * 生成を優先した本文候補と、作った・却下した件数を返す
  */
 export const importUrl = async (
   url: string,

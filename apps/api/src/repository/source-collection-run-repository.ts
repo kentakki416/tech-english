@@ -2,9 +2,6 @@ import type { SourceCollectionRun } from "@repo/domain"
 
 import type { ReadOptions } from "./read-options"
 
-/**
- * active_exists はそのソースの収集が queued / running で残っている（部分 unique index に違反した）
- */
 export type CreateSourceCollectionRunResult =
   | { kind: "active_exists" }
   | { kind: "created"; run: SourceCollectionRun }
@@ -31,7 +28,7 @@ export interface SourceCollectionRunRepository {
    */
   findLatestPerSource(options?: ReadOptions): Promise<SourceCollectionRun[]>
   /**
-   * queued のままの記録を failed にして error を書く。queued でなければ何もしない。終わった時刻は DB の今の時刻にする
+   * queued のままの記録を failed にして error を書く。queued でなければ何もしない
    */
   markQueuedAsFailed(input: { error: string; id: number }): Promise<void>
 }

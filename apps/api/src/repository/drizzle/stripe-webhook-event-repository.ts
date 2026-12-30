@@ -25,9 +25,7 @@ export class DrizzleStripeWebhookEventRepository implements StripeWebhookEventRe
     const rows = await resolveDrizzleClient(this._db, tx)
       .insert(stripeWebhookEvents)
       .values({ ...event, processedAt })
-      /**
-       * 同じイベントが同時に届いたとき、後の方は先の方のコミットを待ってから何もしない
-       */
+      // 同じイベントが同時に届いたとき、後の方は先の方のコミットを待ってから何もしない
       .onConflictDoNothing({ target: stripeWebhookEvents.eventId })
       .returning({ id: stripeWebhookEvents.id })
     return rows.length > 0

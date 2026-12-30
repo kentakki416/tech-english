@@ -202,10 +202,9 @@ describe("answerGrammarExercise", () => {
   })
 })
 
-// TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
 describe("answerGrammarExercise（連続日数の救済）", () => {
   /**
-   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、未使用の救済が 1 つある状態の repo の mock を作る
    */
   const setupRescue = () => {
     const repo = createGrammarProgressRepo()
@@ -241,7 +240,7 @@ describe("answerGrammarExercise（連続日数の救済）", () => {
 
 describe("answerGrammarExercise（行動イベント）", () => {
   /**
-   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
+   * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、未使用の救済が 1 つある状態の repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
    */
   const setupEvents = () => {
     const eventTracker = new FakeEventTracker()

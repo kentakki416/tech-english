@@ -114,8 +114,8 @@ const PUBLISHED_SUMMARY_COLUMNS = {
 }
 
 /**
- * 生成待ち（collected）に戻すときに書く値。生成の記録・却下の理由・確認の記録・要確認を空にし、失敗の回数を 0 に戻す
- * （英文とタイトルは残す。和訳は blocks から別に外す）
+ * 生成待ち（collected）に戻すときに書く値。難易度・制限時間・生成の記録・却下の理由・確認の記録・要確認を空にし、失敗の回数を 0 に戻す。
+ * 和訳は blocks から別に外す
  */
 const RESET_TO_COLLECTED_VALUES = {
   attentionReasons: [],
@@ -529,9 +529,7 @@ export class DrizzlePassageRepository implements PassageRepository {
             notExists(tx.select({ id: readingAttempts.id }).from(readingAttempts).where(eq(readingAttempts.passageId, passages.id))),
           ),
         )
-        /**
-         * 挑戦の insert は FK で同じ行の FOR KEY SHARE を取るので、ここで FOR UPDATE すると同時に始まった挑戦と直列になる
-         */
+        // 挑戦の insert は FK で同じ行の FOR KEY SHARE を取るので、ここで FOR UPDATE すると同時に始まった挑戦と直列になる
         .for("update")
       if (!lockedPassage) return false
 
@@ -551,9 +549,7 @@ export class DrizzlePassageRepository implements PassageRepository {
         .select({ blocks: passages.blocks })
         .from(passages)
         .where(and(eq(passages.id, id), eq(passages.status, "rejected")))
-        /**
-         * 再生成の resetForRegeneration も同じ行を FOR UPDATE するので、設問の有無の確認と書き込みの間に設問が消されない
-         */
+        // 再生成の resetForRegeneration も同じ行を FOR UPDATE するので、設問の有無の確認と書き込みの間に設問が消されない
         .for("update")
       if (!lockedPassage) return null
 
@@ -689,8 +685,7 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   /**
-   * admin の問題一覧で cursor の行より後ろに当たる条件を作る。並びは draft なら needs_attention DESC → updated_at ASC → id ASC、
-   * それ以外は updated_at DESC → id DESC。cursor が無ければ undefined（絞らない）
+   * admin の問題一覧の並び（AdminPassageListCursor）で、cursor の行より後ろに当たる条件を作る。cursor が無ければ undefined（絞らない）
    */
   private _buildCursorCondition(query: AdminPassageListQuery) {
     const { cursor } = query

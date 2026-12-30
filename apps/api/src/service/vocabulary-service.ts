@@ -168,7 +168,7 @@ const buildSentencePronunciation = (
 
 /**
  * カードごとに、見出し語の mp3 の URL と、元の問題の読み上げの 1 文の区間を付けて返す。
- * audioPublicUrlBase が null（production で AUDIO_PUBLIC_URL_BASE が未設定）なら、音声を引かずに単語も 1 文も null にする
+ * audioPublicUrlBase が null なら、音声を引かずに単語も 1 文も null にする
  */
 const attachPronunciations = async (
   cards: VocabularyCardView[],
@@ -197,10 +197,9 @@ const attachPronunciations = async (
 }
 
 /**
- * 単語帳の今日の 1 回分（VOCABULARY_SESSION_SIZE 枚まで）のカードを、発音の音声を付けて返す。今日の残りの枚数も返す。
- * 今日の復習を先に入れ、余った枠を新しい単語で埋める。復習は Free の 1 日の復習の上限の残りまで、新しい単語は 1 日の上限の残りと
- * Free のカードの数の上限の残りまでしか入れず、今日の残りにも数えない。
- * 何も書き込まない。ユーザーが居なければ 401
+ * 単語帳の今日の 1 回分（VOCABULARY_SESSION_SIZE 枚まで）のカードを、今日の復習を先に入れて余った枠を新しい単語で埋め、発音の音声を付けて今日の残りの枚数と返す。
+ * 復習は Free の 1 日の復習の上限の残りまで、新しい単語は 1 日の上限の残りと Free のカードの数の上限の残りまでしか入れず、今日の残りにも数えない。
+ * 何も書き込まず、ユーザーが居なければ 401
  */
 export const getVocabularySession = async (
   userId: number,
@@ -274,14 +273,9 @@ const buildVocabularyLimitErrorDetail = (reachedLimit: ReachedVocabularyLimit, r
     }
 
 /**
- * 単語帳のカードへの答えを保存し、カードを次の段階と次に出す日に進めて、進めた後のカードを返す。
- * 次の段階と次に出す日は users.timezone での今日から求める。保存したときは連続学習の救済と週のミッションも記録する（recordStreakRescue・recordWeeklyMission）。
- *
- * - 同じ client_review_id の答えが保存済みなら何もせず、そのカードの今の状態を返す（冪等）
- * - 今日の分ではないカード（次に出す日が今日より後・覚えた単語）への答えは保存せず、そのカードの今の状態を返す
- * - カードが無く、出題の候補にも無い（意味が用意できない）見出し語は 404
- * - Free で上限に当たる答え（覚えた単語を除くカードが上限の枚数ある日の新しい単語・今日の復習が上限の数ある日の復習）は保存せず 403 にし、plan_limit_reached を送る
- * - ユーザーが居なければ 401
+ * 単語帳のカードへの答えを保存し、users.timezone での今日からカードを次の段階と次に出す日に進め、連続学習の救済と週のミッションも記録して、進めた後のカードを返す。
+ * 同じ client_review_id の答えが保存済みのときと、今日の分ではないカード（次に出す日が今日より後・覚えた単語）への答えは、保存せずにカードの今の状態を返す。
+ * カードも出題の候補（意味が用意できる見出し語）も無ければ 404、Free の上限に当たれば保存せずに plan_limit_reached を送って 403、ユーザーが居なければ 401
  */
 export const reviewVocabularyCard = async (
   input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string; userId: number },
@@ -394,9 +388,8 @@ export type VocabularyWordView = VocabularyCardView & Pick<VocabularyCard, "dueD
 export type VocabularyWordPage = { nextCursor: string | null; words: VocabularyWordView[] }
 
 /**
- * 単語帳の単語の一覧を、区分（まだ出ていない・復習中・覚えた）で絞って見出し語の順に limit 語まで、カードと同じ中身（意味・1 文）で返す。
- * lemmaPrefix があれば、見出し語と同じ形（小文字）にそろえて、それで始まる見出し語だけにする。
- * 続きがあれば次の cursor（このページの最後の見出し語）も返す。何も書き込まない。ユーザーが居なければ 401
+ * 単語帳の単語の一覧を、区分（まだ出ていない・復習中・覚えた）と、見出し語と同じ形（小文字）にそろえた lemmaPrefix で絞って、見出し語の順に limit 語まで、カードと同じ中身（意味・1 文）で返す。
+ * 続きがあれば次の cursor（このページの最後の見出し語）も返し、ユーザーが居なければ 401
  */
 export const getVocabularyWords = async (
   input: Pick<FindVocabularyWordsQuery, "limit" | "status"> & { cursor?: string; lemmaPrefix?: string; userId: number },

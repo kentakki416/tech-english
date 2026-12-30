@@ -66,9 +66,7 @@ export class DrizzleSourceCollectionRunRepository implements SourceCollectionRun
   public async markQueuedAsFailed(input: { error: string; id: number }): Promise<void> {
     await this._db
       .update(sourceCollectionRuns)
-      /**
-       * 終わった時刻が依頼の時刻より前にならないように、DB の今の時刻にする
-       */
+      // 終わった時刻が依頼の時刻より前にならないように、DB の今の時刻にする
       .set({ error: input.error, finishedAt: sql`now()`, status: "failed" })
       .where(and(eq(sourceCollectionRuns.id, input.id), eq(sourceCollectionRuns.status, "queued")))
   }

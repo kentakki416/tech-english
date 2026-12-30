@@ -1,9 +1,7 @@
 declare const transactionContextBrand: unique symbol
 
 /**
- * Service から見て中身の無い**不透明トークン**。構造を持たない brand 型にしているのは、
- * Drizzle のトランザクションを公開すると service / controller が永続化技術に
- * 型付けされてしまうため。実体を解決するのは Repository 実装だけ。
+ * トランザクションを表す、中身の無い型。中身（Drizzle のトランザクション）は repository の実装だけが取り出し、service と controller が Drizzle の型に依らないようにする
  */
 export type TransactionContext = {
   readonly [transactionContextBrand]: true

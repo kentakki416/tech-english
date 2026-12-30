@@ -39,7 +39,7 @@ const setup = () => {
 }
 
 /**
- * 2026-10-05（月）〜 2026-10-11（日）の週の日ごとの集計
+ * date の日の集計（挑戦は 1 回ごとに 4 問中 3 問正解、単語帳は答えた枚数を全部覚えた）を作る
  */
 const buildWeekDay = (date: string, attemptCount: number, studySeconds: number, cardCount = 0) => ({
   attemptCount,

@@ -273,8 +273,8 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
- * 今週（input.week）の週のミッションの課題と進み・全部の課題に届いたかを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（input.schedule）から決めた数で、進みは今週の活動の数。
- * 行も予定も無ければ null。行は作らない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * 今週（input.week）の週のミッションの課題と進み・全部の課題に届いたかを、行を作らずに返す。
+ * 課題の数は今週の行（mission）があればその数、無ければ今の予定（input.schedule）から決めた数で、行も予定も無ければ null
  */
 const resolveWeeklyMissionView = async (
   input: { mission: WeeklyMission | null; schedule: StudySchedule | null; userId: number; week: WeekRange },
@@ -309,7 +309,7 @@ const resolveWeeklyMissionView = async (
 
 /**
  * マイページの学習の統計（学習したことがあるか・連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・今週の週のミッション・XP）を返す。ユーザーが無ければ 401。
- * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * 今日・今週はリクエストの時点のユーザーのタイムゾーンで決め、活動は保存した学習した日（study_date）で数える（学習パスのユニットだけは、終えた時刻をそのタイムゾーンで日付にする）
  */
 export const getUserStats = async (
   userId: number,

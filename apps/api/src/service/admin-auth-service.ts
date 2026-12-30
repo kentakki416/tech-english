@@ -15,7 +15,7 @@ const DEV_ADMIN_EMAIL_DOMAIN = "@dev.local"
 
 /**
  * Google の認可コードで admin をログインさせ、ログインの日時と Google のプロフィール（名前・アイコン）を記録して、トークンと admin を返す。
- * email が Google で未確認か、`admins` テーブルに無ければ 403 で、`admins` テーブルの行は作らない
+ * email が Google で未確認か、`admins` テーブルに無ければ 403
  */
 export const authenticateAdminWithGoogle = async (
   input: { code: string; redirectUri: string },
@@ -62,7 +62,7 @@ export const loginAsDevAdmin = async (
   deps: { tokenGenerators: TokenGenerators },
 ): Promise<Result<AuthenticateAdminSuccess>> => {
   const email = normalizeEmail(input.email)
-  // production 以外でも、@dev.local 以外の admin（admin:create で登録した実在の人）には Google を通さずにはなれない
+  // production 以外でも、admin:create で登録した実在の admin には、Google を通さずになれないようにする
   if (!email.endsWith(DEV_ADMIN_EMAIL_DOMAIN)) {
     return err(notFoundError("Dev admin not found"))
   }

@@ -86,10 +86,9 @@ const buildSubmissionView = (
 }
 
 /**
- * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、正答数・最高点・合格したか・設問ごとの正誤を返す。学習パスのマスを埋め、連続学習日数の救済と週のミッションを処理して、コミットの後にイベントを送る。
- * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。正しい答え・解説は今の中身から出す。
- * 今のプランでは鍵のかかる章なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、学習パスのマス・連続学習日数の救済・週のミッションを処理して、正答数・最高点・合格したか・設問ごとの正誤を返す。
+ * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作り、正しい答え・解説は今の中身から出す。
+ * 再送でない採点が今のプランで鍵のかかる章なら、何も記録せず plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）を返す
  */
 export const submitGrammarTest = async (
   input: {
@@ -134,6 +133,7 @@ export const submitGrammarTest = async (
       repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx),
       repo.grammarProgressRepository.findLatestActivityCreatedAt(userId, tx),
     ])
+    // 再送は答えの検査より前に返し、中身が更新されて答えが無効になっていても 400 にしない
     if (existing) {
       if (!isSameTestActivity(existing, test.key)) return err(conflictError("Client activity id is already used"))
       return ok({

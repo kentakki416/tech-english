@@ -89,7 +89,7 @@ export type SubmittedAttempt = Pick<
 > & { passageTitle: string }
 
 /**
- * cursor はその id の挑戦より後ろ（古い側）を返す。range は学習した日（from と to を含む）で絞る。limit を省くと全件
+ * cursor はその id の挑戦より後ろ（古い側）を返す。date はその学習した日だけ、range は学習した日（from と to を含む）で絞る。limit を省くと全件
  */
 export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; limit?: number; range?: { from: string; to: string } }
 
@@ -122,19 +122,14 @@ export type GrammarTestSubmissionFacts = Pick<GrammarTestSubmissionSummary, "cor
 }
 
 /**
- * 学習記録の集計（読み取りのみ）のリポジトリ。数えるのは status = 'submitted' の挑戦と、単語帳の答え（vocabulary_reviews）と、
- * 文法の活動（grammar_activities）だけで、他のユーザーの行は含めない。
- *
- * reading_attempts・vocabulary_reviews・grammar_activities から都度集計し、日付で合わせる。遅くなったら日ごとの集計テーブルに
- * 切り替える想定で、そのときはこの実装だけを差し替える（API の形は変えない）
+ * ユーザーの学習の記録を読んで集計する。数えるのは status が submitted の挑戦と、単語帳の答え（`vocabulary_reviews` テーブル）と、
+ * 文法の活動（`grammar_activities` テーブル）だけで、他のユーザーの行は含めない
  */
 export interface LearningRecordRepository {
   /**
-   * XP の元になる活動（読解の初めての提出と解き直し・単語帳の答え・文法の節の完了・章末テストの採点）を数える。range を省くと全期間。
-   * 読解の「初めて」は問題ごとに (submitted_at, id) が一番早い提出で、全期間で決めてから range（study_date。from と to を含む）で絞る。
-   * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
-   * 文法の節は完了した日（completed_study_date）で range に入れ、章末テストの行（{章のキー}.test）は数えない。
-   * 章末テストは採点の行を全期間で読み、初めてか・最高点の伸びを決めてから study_date で絞る
+   * XP の元になる活動（読解の初めての提出と解き直し・単語帳の答え・文法の節の完了・章末テストの採点）のうち、学習した日（study_date。文法の節は完了した日の
+   * completed_study_date）が range（from と to を含む。省くと全期間）のものを数える。読解の初めての提出（問題ごとに (submitted_at, id) が一番早い提出）と、
+   * 章末テストの初めてか・最高点の伸びは全期間で決めてから range で絞り、文法の節には章末テストの行を数えない
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
   /**
@@ -163,7 +158,8 @@ export interface LearningRecordRepository {
    */
   findGrammarActivityFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarActivityFacts | null>
   /**
-   * クライアントが付けた活動の ID の章末テストの採点の、正答数と、初めての採点か・それより前の最高点を返す。同じ章の採点を id の順に並べ、それより前の最高点と初めてかを求める。kind = 'test' でない・他のユーザーの ID なら null
+   * クライアントが付けた活動の ID の章末テストの採点の、正答数・学習した日と、同じ章の採点を id の順に並べたときに初めての採点か・それより前の最高点を返す。
+   * kind が test でない・他のユーザーの ID なら null
    */
   findGrammarTestSubmissionFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarTestSubmissionFacts | null>
   /**
@@ -185,11 +181,11 @@ export interface LearningRecordRepository {
    */
   findReadingSubmissionFacts(userId: number, attemptId: number, options?: ReadOptions): Promise<ReadingSubmissionFacts | null>
   /**
-   * 学習した日（挑戦を提出した日・単語帳で答えた日・文法の活動の日。重複なし。日付の昇順）
+   * ユーザーの学習した日（挑戦を提出した日・単語帳で答えた日・文法の活動の日）を、重複を除いて日付の昇順で返す
    */
   findStudyDates(userId: number, options?: TransactionReadOptions): Promise<string[]>
   /**
-   * 提出した挑戦を新しい順（submitted_at desc, id desc）に limit 件（省くと全件）。date を指定するとその日（学習した日）だけ、range を指定するとその期間だけ。
+   * ユーザーの提出した挑戦を、問題のタイトルと一緒に新しい順（submitted_at desc, id desc）で返す。
    * cursor が他のユーザーの挑戦・存在しない id なら 0 件
    */
   findSubmittedAttempts(userId: number, options: FindSubmittedAttemptsOptions): Promise<SubmittedAttempt[]>
@@ -203,8 +199,7 @@ export interface LearningRecordRepository {
    */
   hasActivityBefore(userId: number, at: { before: Date; studyDate: string }, options?: ReadOptions): Promise<boolean>
   /**
-   * study_date の日の活動（提出した挑戦・単語帳の答え・文法の活動）の行が 2 つ以上あるか。表ごとに 2 行までしか読まない。
-   * 同じトランザクション（tx）で書いた、まだコミットしていない行も数える
+   * study_date の日の活動（提出した挑戦・単語帳の答え・文法の活動）の行が 2 つ以上あるか。同じトランザクション（tx）で書いた、まだコミットしていない行も数える
    */
   hasMultipleActivitiesOn(userId: number, studyDate: string, tx: TransactionContext): Promise<boolean>
   /**
@@ -225,9 +220,8 @@ export interface LearningRecordRepository {
    */
   summarizeVocabularyByDate(userId: number, range: { from: string; to: string }): Promise<VocabularyStudyDay[]>
   /**
-   * 補助を使わずに解いた挑戦の正答数と設問数を合計する。補助を使わない挑戦は、段落の和訳・設問の和訳・単語・読み上げをどれも使っていない
-   * （translated_block_count = 0 かつ translated_question_count = 0 かつ word_lookup_count = 0 かつ listened_block_count = 0）
-   * 提出した挑戦
+   * 提出した挑戦のうち、補助（段落の和訳・設問の和訳・単語・読み上げ）をどれも使わずに解いたもの（translated_block_count・translated_question_count・
+   * word_lookup_count・listened_block_count がどれも 0）の正答数と設問数を合計する
    */
   summarizeNoAssistAccuracy(userId: number): Promise<AccuracyCount>
   /**

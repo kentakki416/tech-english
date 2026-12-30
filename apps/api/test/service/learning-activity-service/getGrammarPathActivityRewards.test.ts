@@ -48,7 +48,8 @@ const buildCompletion = (tileKey: string, grammarActivityId: number | null, comp
   buildPathCompletion({ id, completedAt, grammarActivityId, tileKey, tileKind: tileKey.endsWith(".test") ? "grammar_test" : "grammar_section" })
 
 /**
- * カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）。活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
+ * getGrammarPathActivityRewards に渡す repo の mock を、埋まったマスを completions にして作る。カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）で、
+ * 活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
  */
 const setup = (completions: LearningPathCompletion[] = []) => {
   const learningRecordRepository = createMockLearningRecordRepository()

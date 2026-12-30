@@ -67,8 +67,8 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
 }
 
 /**
- * 進捗の頁の、直近 12 週の週ごとの XP・4 機能の到達度（読解・単語・文法・学習パス）・学習パスの見通しを返す。ユーザーが無ければ 401。
- * 「今日」と週はリクエスト時点の users.timezone で決める。学習パスの鍵と見通しの止まる所は、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めた今のプランで決める
+ * 進捗の頁の、直近 12 週の週ごとの XP・4 機能の到達度（読解・単語・文法・学習パス）・学習パスの見通しを、リクエストの時点のユーザーのタイムゾーンで決めた今日と週で返す。
+ * ユーザーが無ければ 401 で、学習パスの鍵と見通しの止まる所は、今のプランで決める
  */
 export const getLearningProgress = async (
   userId: number,

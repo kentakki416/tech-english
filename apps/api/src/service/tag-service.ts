@@ -60,7 +60,7 @@ export const updateTag = async (
 }
 
 /**
- * タグを削除する。付けていたソースからも外れる（source_tags の CASCADE）。タグが無ければ 404
+ * タグを削除し、付けていたソースからも外す。タグが無ければ 404
  */
 export const deleteTag = async (
   id: number,

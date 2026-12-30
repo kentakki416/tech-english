@@ -186,9 +186,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         timeLimitSeconds: input.timeLimitSeconds,
         userId: input.userId,
       })
-      /**
-       * 部分 unique index（(user_id, passage_id) WHERE status = 'in_progress'）を ON CONFLICT の対象にするため、index と同じ条件を付ける
-       */
+      // 部分 unique index（(user_id, passage_id) WHERE status = 'in_progress'）を ON CONFLICT の対象にするため、index と同じ条件を付ける
       .onConflictDoNothing({ target: [readingAttempts.userId, readingAttempts.passageId], where: sql`status = 'in_progress'` })
       .returning()
     return row ? convertReadingAttemptRowToDomain(row) : null
@@ -275,9 +273,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         lookup: attemptWordLookups,
       })
       .from(attemptWordLookups)
-      /**
-       * 意味の出どころは source で決まるので、用語集・辞書の join にそれぞれ source の条件を付ける
-       */
+      // 意味の出どころは source で決まるので、用語集・辞書の join にそれぞれ source の条件を付ける
       .leftJoin(
         passageGlossaryEntries,
         and(eq(attemptWordLookups.source, "glossary"), eq(passageGlossaryEntries.id, attemptWordLookups.glossaryEntryId)),

@@ -295,11 +295,8 @@ const findActivityLevelUp = async (
 }
 
 /**
- * 活動 1 つの報酬（XP と連続学習日数）を返す。今日の最初の活動なら、連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
- * この活動で週のミッションを達成したなら、達成で救済が増えたかも返す（週は活動の学習日で決める）。この活動でレベルが上がったなら、上がった先のレベルも返す。
- * 長文の提出・文法の活動が記録に無ければ 404、単語帳の答えが無ければ XP 0 で返す。ユーザーが無ければ 401。
- * XP とレベルは保存せず記録から求める（レベルは活動の時刻までの記録で数える）ので、同じ活動について何度呼んでも同じ値を返す。連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
- * 学習パスのマスを返さないので、path.completedTiles はいつも空
+ * 活動 1 つの報酬（XP・連続学習日数・週のミッションの達成・上がった先のレベル）を返し、今日の最初の活動なら連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
+ * XP とレベル（活動の時刻までの記録で数える）は保存せず記録から求めるので何度呼んでも同じで、連続日数とその日の最初の学習かは呼んだ時点の今日（users.timezone）で決まる。path.completedTiles はいつも空
  */
 export const getLearningActivityRewards = async (
   input: { activity: LearningActivity; userId: number },
@@ -374,8 +371,7 @@ export const recordStreakRescue = async (
 
 /**
  * 予定（input.schedule）・文法の残り（今のプランで鍵のかかる章を除いた、まだ終えていない節と章末テスト）・今週終えた文法の数（input.completedGrammarCount）から、
- * 週のミッションの課題の数を決める。予定が null なら null。tx を渡すと、文法の進みと契約をそのトランザクションで読む。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 週のミッションの課題の数を決める。予定が null なら null。tx を渡すと、文法の進みと契約をそのトランザクションで読む
  */
 export const resolveWeeklyMissionTargets = async (
   input: { completedGrammarCount: number; schedule: StudySchedule | null; tx?: TransactionContext; userId: number },
@@ -406,8 +402,7 @@ export const resolveWeeklyMissionTargets = async (
 }
 
 /**
- * weekStart の週のミッションの行を、予定（input.schedule）から決めた課題の数（resolveWeeklyMissionTargets）で作って返す。同じ週の行があればその行を返し、予定が null なら作らずに null。
- * プランは、活動の時刻（input.now）での契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * weekStart の週のミッションの行を、予定（input.schedule）と、活動の時刻（input.now）でのプランから決めた課題の数で作って返す。同じ週の行があればその行を返し、予定が null なら作らずに null
  */
 const createWeeklyMission = async (
   input: { completedGrammarCount: number; now: Date; schedule: StudySchedule | null; tx: TransactionContext; userId: number; weekStart: string },
@@ -433,10 +428,9 @@ const createWeeklyMission = async (
 }
 
 /**
- * 週のミッションを、活動を書いたトランザクション（input.tx）の中で記録する。その週（input.today〈活動の study_date〉の月曜〜日曜）の行が無ければ今の予定から課題の数を決めて作り、
- * 今週の活動の数が全部の課題に届いたら達成を書いて、救済を持てる数の上限より少なければ 1 つ増やす（reason は weekly_mission）。達成の時刻は活動の時刻（input.now）にする。
- * コミットの後に送るイベント（weekly_mission_completed）を返す。達成済みの週・行も予定も無いユーザー・消えたユーザーでは何もしない。
- * promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * 週のミッションを、活動を書いたトランザクション（input.tx）の中で記録し、コミットの後に送るイベント（weekly_mission_completed）を返す。その週（input.today〈活動の study_date〉の月曜〜日曜）の行が無ければ
+ * 今の予定から課題の数を決めて作り、今週の活動の数が全部の課題に届いたら活動の時刻（input.now）で達成を書いて、救済を持てる数の上限より少なければ 1 つ増やす（reason は weekly_mission）。
+ * 達成済みの週・行も予定も無いユーザー・消えたユーザーでは何もしない
  */
 export const recordWeeklyMission = async (
   input: { activity: LearningActivity; now: Date; today: string; tx: TransactionContext; userId: number },

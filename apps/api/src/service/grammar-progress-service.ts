@@ -90,10 +90,9 @@ const findRecordedExerciseAnswer = (activity: GrammarActivity): GrammarAnswer | 
   activity.answer === null || "items" in activity.answer ? null : activity.answer
 
 /**
- * 文法の節の設問への答えを採点して答えの活動として記録し、正誤・設問・節を完了できるか（completion）を返す。節の進み具合の行が無ければ作り、連続学習日数の救済を処理して、コミットの後にイベントを送る。
- * 同じ client_activity_id の再送は採点しなおさず、記録した正誤と今の中身の設問を返す（答え・正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
- * 今のプランでは鍵のかかる章の節なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 文法の節の設問への答えを採点して答えの活動として記録し、節の進み具合の行が無ければ作り、連続学習日数の救済を処理して、正誤・設問・節を完了できるか（completion）を返す。
+ * 同じ client_activity_id の再送は採点しなおさず、記録した答え・正誤と今の中身の設問を返し（completion はその時点の状態）、再送でない答えが今のプランで鍵のかかる章の節なら、
+ * 何も記録せず plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）を返す
  */
 export const answerGrammarExercise = async (
   input: { activeSeconds: number; answer: GrammarAnswer; clientActivityId: string; exerciseKey: string; sectionKey: string; userId: number },
@@ -184,10 +183,9 @@ export const answerGrammarExercise = async (
 }
 
 /**
- * 文法の節を完了し、完了の活動を記録して、初めての完了なら節の進み具合を完了にする。学習パスのマスを埋め、連続学習日数の救済と週のミッションを処理して、コミットの後にイベントを送り、初めての完了かを返す。
- * 完了済みの節は条件を見ずに活動（学習時間）だけ記録し、isFirstCompletion は false。条件を満たさない初めての完了は何も記録せず 409。同じ client_activity_id の再送は記録せず、その活動で初めて完了したかを返す。
- * 今のプランでは鍵のかかる章の節なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 文法の節の完了の活動を記録し、初めての完了なら節の進み具合を完了にして、学習パスのマス・連続学習日数の救済・週のミッションを処理し、初めての完了かを返す。
+ * 完了済みの節は条件を見ずに活動（学習時間）だけ記録し、条件を満たさない初めての完了は何も記録せず 409。同じ client_activity_id の再送は記録せず、その活動で初めて完了したかを返す。
+ * 再送でない完了が今のプランで鍵のかかる章の節なら、何も記録せず plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）を返す
  */
 export const completeGrammarSection = async (
   input: { activeSeconds: number; clientActivityId: string; sectionKey: string; userId: number },
@@ -348,7 +346,7 @@ export const getGrammarSectionProgress = async (
 
 /**
  * ユーザーの文法の進み具合を、節ごとの行と、章末テストごとの結果（最高点・合格したか・採点の回数）に分けて返し、今のプランでは確認問題と章末テストに鍵のかかる章のキーを目次の順に添える。
- * 今の中身に見える節・章末テストの行だけを返し、下書きで隠れた・消えた節の行は消さずに無視する。プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 今の中身に見える節・章末テストの行だけを返し、下書きで隠れた・消えた節の行は消さずに無視する
  */
 export const getGrammarProgress = async (
   userId: number,

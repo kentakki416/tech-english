@@ -100,10 +100,8 @@ export class DrizzleUserRepository implements UserRepository {
       .select({ id: users.id })
       .from(users)
       .where(eq(users.id, userId))
-      /**
-       * FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
-       * FOR NO KEY UPDATE 同士はぶつかるので、同じ行を取るトランザクションどうしが直列になる
-       */
+      // FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
+      // FOR NO KEY UPDATE 同士はぶつかるので、同じ行を取るトランザクションどうしが直列になる
       .for("no key update")
     return rows.length > 0
   }

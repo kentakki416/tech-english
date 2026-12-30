@@ -442,10 +442,8 @@ export const listInProgressAttempts = async (
 }
 
 /**
- * そのユーザーの期限切れの挑戦中を expired にしてから、期限内の挑戦中があればそれを返し（isCreated: false）、
- * 無ければ新しく作る（isCreated: true）。新しく始められるのは公開中の問題だけで、非公開に戻された問題でも挑戦中なら再開できる。
- * Free で今日の新しい問題が上限に達していれば、前に挑戦したことの無い問題は始めさせず、plan_limit_reached を送る。
- * ユーザーが居なければ 401、問題が無い・新しく作るときに公開中でなければ 404、上限に当たれば 403（details[0].code が daily_new_passage_limit）
+ * そのユーザーの期限切れの挑戦中を expired にしてから、その問題の期限内の挑戦中があれば返し（isCreated: false）、無ければ公開中の問題に新しく作って返す（isCreated: true）。
+ * ユーザーが居なければ 401、問題が無いか新しく作るときに公開中でなければ 404、Free で今日の新しい問題（前に挑戦したことの無い問題）の上限に達していれば plan_limit_reached を送って 403（details[0].code が daily_new_passage_limit）を返す
  */
 export const startAttempt = async (
   input: { now: Date; passageId: number; userId: number },
@@ -479,6 +477,7 @@ export const startAttempt = async (
   if (existing) return ok({ isCreated: false, view: buildInProgressView(existing, content, input.now) })
 
   const { passage } = content
+  // 非公開に戻された問題でも挑戦中なら上で返して再開させ、新しく始めるのは公開中の問題だけにする
   if (!content.isPublished) {
     logger.debug("AttemptService: Passage is not published", { passageId: input.passageId, status: passage.status })
     return err(notFoundError("Passage not found"))
@@ -533,7 +532,7 @@ export const startAttempt = async (
 }
 
 /**
- * ユーザーの挑戦を、状態に合わせて挑戦中・提出済みの結果・期限切れの内容にして返す。先にそのユーザーの期限の過ぎた挑戦中を expired にする。
+ * そのユーザーの期限の過ぎた挑戦中を expired にしてから、挑戦を状態に合わせて挑戦中・提出済みの結果・期限切れの内容にして返す。
  * 他人の挑戦・存在しない ID は 404（存在を明かさない）
  */
 export const getAttempt = async (
@@ -606,9 +605,8 @@ const resolveWordLookups = (lookups: WordLookupInput[], glossary: GlossaryEntry[
 }
 
 /**
- * 挑戦を提出し、結果画面に返す内容を返す。採点は提出時点の設問で行い、かかった時間を壁時計で切り詰め、study_date をユーザーのタイムゾーンで決めて、
- * 挑戦・回答（全設問）・調べた単語の保存と連続学習日数の救済・週のミッションを 1 トランザクションで行い、コミットの後にイベントを送る。提出済みなら保存済みの結果を返す。
- * 週のミッションの文法の課題で鍵のかかる章は、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めたプランで決める
+ * 挑戦を提出時点の設問で採点し、挑戦・回答・調べた単語の保存と連続学習日数の救済・週のミッションの記録を 1 トランザクションで行って、結果画面に返す内容を返す。
+ * 提出済みなら保存済みの結果を返し、ユーザーが居なければ 401、他人の挑戦・存在しない ID は 404、期限切れなら 409、回答が問題の設問と合わなければ 400 を返す
  */
 export const submitAttempt = async (
   input: {
@@ -637,8 +635,8 @@ export const submitAttempt = async (
   },
   deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<SubmittedAttemptView>> => {
-  // 削除済みユーザーの access token が残っている場合
   const user = await findUserForStudyDate(input.userId, { userRepository: repo.userRepository })
+  // 削除済みユーザーの access token が残っている場合
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))
@@ -784,7 +782,7 @@ export const submitAttempt = async (
 
 /**
  * 挑戦の問題の読み上げの音声の状態と、作成済み（ready）ならブロックごとの音声の URL・長さ・単語の時刻を返す。
- * 他人の挑戦・存在しない ID は 404 で、挑戦の状態は問わない。audioPublicUrlBase が null（production で AUDIO_PUBLIC_URL_BASE が未設定）なら、音声があっても pending にする
+ * 他人の挑戦・存在しない ID は 404 で、挑戦の状態は問わない。audioPublicUrlBase が null なら、音声があっても pending にする
  */
 export const getAttemptAudio = async (
   input: { attemptId: number; userId: number },

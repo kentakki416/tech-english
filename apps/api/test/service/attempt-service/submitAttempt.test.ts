@@ -30,7 +30,7 @@ const readingAttemptRepository = createMockReadingAttemptRepository()
 const userRepository = createMockUserRepository()
 
 /**
- * Fake TransactionRunner: 目印のトークンを tx として callback を実行する（書き込みが同じ tx に乗っているかを確かめるため）
+ * transactionRunner が callback に tx として渡す目印（書き込みが同じ tx に乗っているかを確かめるため）
  */
 const TX = { fake: "tx" } as unknown as TransactionContext
 const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) }

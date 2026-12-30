@@ -10,8 +10,6 @@ import {
 } from "../learning-record-service/fixtures"
 import { createMockUserSubscriptionRepository, createMockVocabularyRepository } from "../vocabulary-service/fixtures"
 
-// 学習のまとめ・単語帳の数はマイページの Service のモックを使い回す
-
 export { FIXED_NOW, USER } from "../learning-record-service/fixtures"
 
 /**

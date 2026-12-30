@@ -32,9 +32,6 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
     const [row] = await this._db
       .insert(userGoals)
       .values({ ...values, studyScheduleUpdatedAt: now, userId, updatedAt: now })
-      /**
-       * user_id の unique index を ON CONFLICT の対象にして 1 文で upsert する
-       */
       .onConflictDoUpdate({
         set: {
           ...values,

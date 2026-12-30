@@ -34,7 +34,7 @@ export interface UrlImportRepository {
   insertCandidates(inputs: CandidateInput[], tx: TransactionContext): Promise<number[]>
   /**
    * collected で content_hash が contentHashes に入る本文候補の generation_prioritized_at（生成を優先した時刻）を、まだ無ければ now にし、
-   * その本文候補の id・content_hash・タイトルを返す（文書で絞らない。すでにあれば時刻を変えない）
+   * その本文候補の id・content_hash・タイトルを返す（文書で絞らない）
    */
   prioritizeCollected(
     input: { contentHashes: string[]; now: Date },
