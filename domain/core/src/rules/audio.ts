@@ -25,7 +25,7 @@ export const resolveAudioStatus = (
   if (passage.status !== "published") return "pending"
   /**
    * 音声を作った（または生成タスクが本文の同一を確かめた）後に公開し直された（updated_at < published_at）ときは、本文が変わってマニフェストの位置が
-   * ずれているかもしれないので、生成タスクが次の実行で作り直すか確かめるまで（最大 1 時間）pending にする。
+   * ずれているかもしれないので、生成タスクが次の実行で作り直すか確かめるまで pending にする。
    * voice の変更・作り直しの依頼で生成タスクが ready のまま作り直している間（generation_started_at がある）は、生成タスクが updated_at を進めないので
    * ready のまま前のマニフェストを返す
    */

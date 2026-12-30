@@ -128,7 +128,7 @@ flowchart LR
   - 行動イベント：service が `EventTracker`（`@repo/events`）に渡すと Queue に積まれ、worker が ClickHouse にまとめて書く（送出を無効にした構成〈`EVENT_TRACKER_TYPE=none`〉では、どこにも送らない）。service は送出を `await` せず、送り先を知らない
   - 英文の収集（admin の今すぐ収集）：api は収集の記録を作って Queue に積み、202 を返す
 - Queue は at-least-once なので、worker のジョブは同じものが何度届いても壊れない作り（冪等）にする（`apps/worker/CLAUDE.md`）
-- 時刻で決まる処理（読み上げの音声の生成など）は cron のタスクにする。1 回実行して exit し、常駐しない
+- 時刻で決まる処理と、画面を通さずに運用する人が手で起動する処理（読み上げの音声の生成など。どのタスクがいつ動くかは `apps/cron/src/task/README.md`）は cron のタスクにする。1 回実行して exit し、常駐しない
 
 ### インフラ
 
