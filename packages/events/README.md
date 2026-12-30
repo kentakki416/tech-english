@@ -61,24 +61,19 @@ web / mobile から `POST /api/events` で送るイベントは、同じファ�
 
 ## 使い方
 
-tracker は app の起動の処理で `createEventTracker` に `type` を渡して作る（`queue` なら `createJobQueue` で作った queue も渡す）。service 層は `EventTracker` を deps で受け取り、**操作が成功したときだけ**記録する。失敗も記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
+tracker は app の起動の処理で `createEventTracker` に `type` を渡して作る（`queue` なら `createJobQueue` で作った queue も渡す）。service 層は `EventTracker` を deps で受け取り、操作が成功した後に送る。失敗は別のイベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
 
 ```ts
-export const acknowledgePathCelebrations = async (
-  input: { tileKeys: string[]; userId: number },
-  repo: { learningPathRepository: LearningPathRepository },
-  deps: { eventTracker: EventTracker; now: Date },
-): Promise<Result<LearningPathCompletion[]>> => {
-  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(input.userId, [...new Set(input.tileKeys)], deps.now)
-  // 記録が成功したあとで送出する。await しない
-  deps.eventTracker.trackAll(celebratedCompletions.map((completion) => ({
-    name: "path_celebration_viewed",
-    properties: { tile_key: completion.tileKey },
-    source: "api",
-    userId: input.userId,
-  })))
-  return ok(celebratedCompletions)
-}
+// app の起動の処理：tracker を 1 回だけ作り、service に渡す
+const eventTracker = createEventTracker({ queue: trackEventQueue, type: "queue" })
+
+// service：操作が成功した後で送る。await しない
+deps.eventTracker.track({
+  name: "user_logged_in",
+  properties: { provider: "github" },
+  source: "api",
+  userId: user.id,
+})
 ```
 
 テストでは、送出を貯めるだけの fake（`EventTracker` を実装したもの）を DI して検証する。送出を確かめないテストには `createEventTracker({ type: "none" })` を渡す。**service 層のユニットテストに Redis も ClickHouse も要らない**。
