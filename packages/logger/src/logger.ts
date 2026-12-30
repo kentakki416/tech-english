@@ -1,14 +1,14 @@
 import { ConsoleLogger } from "./console-logger"
-import { LOGGER_TYPE, type LoggerType } from "./const"
-import type { ILogger } from "./interface"
+import { LOGGER_TYPE } from "./const/logger"
 import { PinoLogger } from "./pino-logger"
 import { SilentLogger } from "./silent-logger"
+import type { Logger, LoggerType } from "./types/logger"
 import { WinstonLogger } from "./winston-logger"
 
 /**
  * type に応じたロガーを作る。知らない type なら winston のロガーを作る
  */
-const createLogger = (type: LoggerType): ILogger => {
+const createLogger = (type: LoggerType): Logger => {
   switch (type) {
   case LOGGER_TYPE.CONSOLE:
     return new ConsoleLogger()
@@ -23,12 +23,12 @@ const createLogger = (type: LoggerType): ILogger => {
   }
 }
 
-let loggerInstance: ILogger | undefined
+let loggerInstance: Logger | undefined
 
 /**
  * アプリで使うロガーを返す。初回に環境変数 LOGGER_TYPE（既定は pino）で作り、以降は同じロガーを返す
  */
-const getLoggerInstance = (): ILogger => {
+const getLoggerInstance = (): Logger => {
   loggerInstance ??= createLogger((process.env.LOGGER_TYPE || LOGGER_TYPE.PINO) as LoggerType)
   return loggerInstance
 }
@@ -36,7 +36,7 @@ const getLoggerInstance = (): ILogger => {
 /**
  * 呼ばれたメソッドを、環境変数 LOGGER_TYPE で選んだロガーに渡すロガー。最初にメソッドが呼ばれるまでロガーを作らない
  */
-export const logger: ILogger = {
+export const logger: Logger = {
   debug: (message, metadata) => getLoggerInstance().debug(message, metadata),
   error: (message, error, metadata) => getLoggerInstance().error(message, error, metadata),
   info: (message, metadata) => getLoggerInstance().info(message, metadata),

@@ -1,6 +1,6 @@
 import { ClickHouseDataWarehouse, type ClickHouseConfig } from "./clickhouse/clickhouse-data-warehouse"
-import type { DataWarehouse } from "./data-warehouse"
 import { NoopDataWarehouse } from "./noop-data-warehouse"
+import type { DataWarehouse } from "./types/data-warehouse"
 
 export type DataWarehouseConfig =
   | ({ type: "clickhouse" } & ClickHouseConfig)

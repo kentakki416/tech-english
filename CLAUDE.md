@@ -59,6 +59,12 @@ package ごとの説明は各 package の README にある。package の名前�
    - 実装の class・関数は export しない。export するのは、factory・interface と config の型・interface が受け渡す型・その package が正本の定義（queue のジョブの定義・db のテーブル定義など）
    - 例外: otel は factory ではなく、SDK を起動・終了する関数と、起動したかを返す関数を export し、`OTEL_*` の env を直接読む。redis・db はライブラリの client をそのまま返し、config に `type` が無く、ライブラリの型（db はクエリの演算子も）を export する。logger は factory が無く、package の中で作ったもの（`logger`・`logContext`）を import して使い、env を直接読む。errors・eslint-config・typescript-config は factory が無い。package のコマンドは env を読む（値を読むのはコマンドの `env.ts` だけで、drizzle-kit・clickhouse-migrations の CLI などの子プロセスには親の env を引き継ぐ）
    - env を読まないことと実装を export しないことは、lint では止めていないので、レビューで確かめる
+7. `src/` の型と定数は、次のように置く。理由は [`packages/README.md`](packages/README.md)
+   - `types/` に置く型：interface と、package の外に export する型。package の中の 2 つ以上のファイルで使う型。`const/` の定数から作る型。interface の名前に `I` を付けない
+   - `const/` に置く定数：package の外に export する定数。package の中の 2 つ以上のファイルで使う定数。enum 的な定数（取りうる値を並べ、そこから型を作るもの。型を作らない値の並び〈logger の伏せるキーの一覧など〉は含めない）
+   - 上の 2 つに当たっても `types/`・`const/` に置かないもの：factory の config の型（`StorageConfig` など）は factory のファイルに、config に含める実装ごとの config（`ClickHouseConfig`）はその実装のファイルに置く。package が正本を持つ定義（queue のジョブの定義・db のテーブルの定義）は、定数・型・関数をまとめて専用のディレクトリに置く。redis・db がライブラリの client から作る型（`DrizzleClient` など）は client のファイルに置く
+   - どれにも当たらないもの（1 つのファイルでしか使わず、export もしない型・定数）は、使うファイルに書く
+   - `types/`・`const/` は 1 トピック 1 ファイルにし、ファイル名は interface かトピックの名前を kebab-case にする（`EventTracker` なら `types/event-tracker.ts`、logger の定数なら `const/logger.ts`）。`index.ts` は置かない（`domain/core` と同じ）。置くものが無い package には作らない
 
 迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
 

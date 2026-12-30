@@ -229,7 +229,7 @@ graph TB
 | [domain/feature/passage-extractor](domain/feature/passage-extractor/README.md) | 英文の文書（Markdown / MDX / HTML）の本文の抽出と、本文候補への切り分け |
 | [domain/feature/starter-vocabulary](domain/feature/starter-vocabulary/README.md) | 単語帳の最初の束の教材と、その検査 |
 | [packages/db](packages/db/README.md) | DB スキーマ / migration / client factory（Drizzle） |
-| [packages/logger](packages/logger/README.md) | `ILogger` と pino / winston / console / silent 実装 |
+| [packages/logger](packages/logger/README.md) | `Logger` と pino / winston / console / silent 実装 |
 | [packages/errors](packages/errors/README.md) | `Result<T>` / `ApiError` / 業務エラー生成ヘルパ |
 | [packages/redis](packages/redis/README.md) | `createRedisClient` |
 | [packages/queue](packages/queue/README.md) | `JobQueue` / `JobConsumer` の抽象と BullMQ 実装 |

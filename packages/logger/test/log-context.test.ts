@@ -1,13 +1,13 @@
-import { type LogContext, logContext } from "../src/context"
-import type { ILogger } from "../src/interface"
+import { logContext } from "../src/context"
 import { PinoLogger } from "../src/pino-logger"
+import type { LogContext, Logger } from "../src/types/logger"
 
 import { captureJsonLines, JSON_LOGGER_CASES } from "./helpers"
 
 /**
  * 渡したログのコンテキストの中で、metadata を付けたログと付けないログを 1 行ずつ出す
  */
-const logTwiceInOneContext = (logger: ILogger, context: LogContext) => {
+const logTwiceInOneContext = (logger: Logger, context: LogContext) => {
   logContext.run(context, () => {
     logger.info("API Request Received", { duration: 0, ip: "203.0.113.1", method: "GET" })
     logger.warn("Web client IP secret mismatch")

@@ -1,7 +1,2 @@
-export {
-  isTelemetryStarted,
-  shutdownTelemetry,
-  startTelemetry,
-  type StartTelemetryOptions,
-  type TelemetryLogLevel,
-} from "./telemetry"
+export { isTelemetryStarted, shutdownTelemetry, startTelemetry } from "./telemetry"
+export type { StartTelemetryOptions, TelemetryLogLevel } from "./types/telemetry"

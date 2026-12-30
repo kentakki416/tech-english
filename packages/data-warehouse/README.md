@@ -8,7 +8,7 @@ ClickHouse の採用理由・テーブル・CDC・運用は [`docs/tech-stack/cl
 ```
 packages/data-warehouse/
 ├── src/                          ライブラリ（build して worker が使う）
-│   ├── data-warehouse.ts         DataWarehouse interface（insertAll / close）
+│   ├── types/                    DataWarehouse interface（insertAll / close）
 │   ├── create-data-warehouse.ts  実装を選ぶ factory
 │   ├── noop-data-warehouse.ts    何も書き込まない実装
 │   └── clickhouse/               ClickHouse の実装

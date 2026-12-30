@@ -26,7 +26,7 @@ import { NodeSDK } from "@opentelemetry/sdk-node"
 import { ATTR_SERVICE_VERSION } from "@opentelemetry/semantic-conventions"
 
 import { SeverityFilterLogRecordProcessor } from "./severity-filter-log-record-processor"
-import type { StartTelemetryOptions, TelemetryLogLevel } from "./telemetry"
+import type { StartTelemetryOptions, TelemetryLogLevel } from "./types/telemetry"
 
 const MIN_SEVERITY_BY_LOG_LEVEL = {
   debug: SeverityNumber.DEBUG,

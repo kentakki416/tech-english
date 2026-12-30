@@ -1,9 +1,9 @@
 /* eslint-disable no-console */
 import { logContext } from "./context"
-import type { ILogger, LogMetadata } from "./interface"
 import { redactMetadata, redactSensitiveText } from "./redact"
+import type { LogMetadata, Logger } from "./types/logger"
 
-export class ConsoleLogger implements ILogger {
+export class ConsoleLogger implements Logger {
   /**
    * ログ 1 件を、レベル・文・時刻・ログのコンテキスト（logContext）と metadata をまとめた JSON の文字列にする。
    * 文と metadata は、機密キーの値と email・JWT などを伏せる
