@@ -29,9 +29,7 @@ describe("passage-rules", () => {
         { lang: "js", text: "const words = \"many words in code\"", type: "code" },
       ]
 
-      /**
-       * Call / here / 42 / a-b + Run / to / build
-       */
+      // Call / here / 42 / a-b + Run / to / build
       expect(countEnglishWords(blocks)).toBe(7)
     })
 
@@ -73,17 +71,11 @@ describe("passage-rules", () => {
     it.each([
       ["200 語", [buildParagraph(200)]],
       ["600 語", [buildParagraph(600)]],
-      /**
-       * 240 語は 1,199 文字で文章 15 行。コード 10 行で 10 / 25 = 40%
-       */
+      // 240 語は 1,199 文字で文章 15 行。コード 10 行で 10 / 25 = 40%
       ["コード 40%", [buildParagraph(240), buildCode(10)]],
-      /**
-       * 225 語で ASCII 英字 900 文字。かな 100 文字で 900 / 1,000 = 90%
-       */
+      // 225 語で ASCII 英字 900 文字。かな 100 文字で 900 / 1,000 = 90%
       ["英字 90%", [buildParagraph(225), { text: "あ".repeat(100), type: "paragraph" }]],
-      /**
-       * 11 語の項目は文章に数えないので 154 / 308 = 50%
-       */
+      // 11 語の項目は文章に数えないので 154 / 308 = 50%
       ["文章 50%", [buildParagraph(154), ...Array.from({ length: 14 }, () => buildListItem(11))]],
       ["12 語の項目が並ぶ塊", [buildParagraph(150), ...Array.from({ length: 14 }, () => buildListItem(12))]],
     ] satisfies [string, PassageBlock[]][])("境界値：%s は本文候補になる", (_, blocks) => {

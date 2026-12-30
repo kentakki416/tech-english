@@ -95,7 +95,8 @@ export type ExerciseInput = z.infer<typeof exerciseUnionSchema>
 const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => {
   switch (exercise.type) {
   case "choice": {
-    // 穴埋めの採点と同じならしで比べ、大文字小文字・空白などだけが違う選択肢も重複として止める
+    // 4 択は番号で採点するので、同じ語の選択肢が 2 つあると学習者は見分けられず、正解と同じ語を選んでも不正解になることがある。
+    // 大文字小文字・空白などだけが違う選択肢も同じ語に見えるので、穴埋めの採点と同じならしで比べる
     if (hasDuplicates(exercise.choices.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "choices_duplicated", "choices に重複がある", ["choices"])
     }
