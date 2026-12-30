@@ -94,7 +94,7 @@ export type GetAdminStatsOverviewResponse = z.infer<typeof getAdminStatsOverview
 // GET /api/admin/stats/passage - 問題ごとの成績
 
 /**
- * page の上限は、OFFSET が bigint に入らないほど大きい page で DB のエラーにならないよう置く
+ * page に上限を置くのは、OFFSET が bigint に入らないほど大きい page で DB のエラーにならないようにするため（10,000 はその境目よりずっと小さい）
  */
 export const getAdminPassageStatsListQueryStringSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),

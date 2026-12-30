@@ -24,7 +24,7 @@ const adminUserBaseSchema = z.object({
   last_studied_date: z.string().nullable(),
   name: z.string().nullable(),
   /**
-   * `auth_accounts` テーブルの `provider` カラムの値。名前順で、重複しない
+   * ログイン方法（`auth_accounts` テーブルの `provider` カラムの値。"github"・"google"・"dev" など）。名前順で、重複しない
    */
   providers: z.array(z.string()),
   /**
@@ -40,7 +40,7 @@ export type AdminUserSort = z.infer<typeof adminUserSortSchema>
 // GET /api/admin/user - ユーザー一覧
 
 /**
- * page の上限は、OFFSET が bigint に入らないほど大きい page で DB のエラーにならないよう置く
+ * page に上限を置くのは、OFFSET が bigint に入らないほど大きい page で DB のエラーにならないようにするため（10,000 はその境目よりずっと小さい）
  */
 export const getAdminUserListQueryStringSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),

@@ -157,7 +157,7 @@ export const adminPassageDetailSchema = adminPassageSummaryBaseSchema.extend({
     retrieved_at: z.string(),
   }),
   /**
-   * 制限時間（秒） = 英単語数 ÷ WPM × 60 ＋ 設問数 × seconds_per_question を rounding_seconds 単位に切り上げる、計算式の定数
+   * 制限時間の計算式の定数。制限時間（秒）は、英単語数 ÷ 難易度の wpm × 60 ＋ 設問数 × seconds_per_question を rounding_seconds 単位に切り上げたもの
    */
   time_limit_formula: z.object({
     rounding_seconds: z.number().int(),

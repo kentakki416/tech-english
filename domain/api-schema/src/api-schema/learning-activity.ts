@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { XP_BREAKDOWN_KINDS } from "@repo/domain"
 
-// 共通: 学習を 1 つ終えたときの報酬（読解の結果・単語帳の答え・文法の節の完了に含める）
+// 共通: 学習を 1 つ終えたときの報酬
 
 /**
  * count は正解の数・枚数（それ以外は 1）

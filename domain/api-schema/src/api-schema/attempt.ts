@@ -18,7 +18,7 @@ import { passageAttributionSchema, passageDifficultySchema } from "./passage"
 // 共通: 挑戦の部品
 
 /**
- * kind が code の text は、バッククォートを除いた中身。glossary_entry_id は用語集の語句のときだけ付く
+ * kind が code の text は、バッククォートを除いた中身。glossary_entry_id は用語集の語句（熟語も 1 つのセグメント）のときだけ付く
  */
 export const passageSegmentSchema = z.object({
   /**

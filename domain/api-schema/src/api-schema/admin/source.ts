@@ -292,7 +292,7 @@ export const updateSourcePathParamSchema = z.object({
 })
 
 /**
- * 編集で変えられない項目は、送られても捨てる（Zod の object の既定）
+ * スキーマに無い項目は、送られても捨てる（Zod の object の既定）
  */
 export const updateSourceRequestSchema = z
   .discriminatedUnion("fetch_type", [githubRepositoryUpdateInputSchema, websiteUpdateInputSchema])

@@ -200,6 +200,9 @@ export const getVocabularyWordsQueryStringSchema = z.object({
    * 見出し語の始まり（前方一致。大文字小文字を区別しない）。指定すると、区分と cursor の条件に加えて、この文字で始まる見出し語だけを返す
    */
   q: z.string().trim().min(1).max(VOCABULARY_WORD_SEARCH_QUERY_MAX_LENGTH).optional(),
+  /**
+   * 区分。new はまだ出ていない（カードの無い）単語、learning は復習中の単語、mastered は覚えた単語
+   */
   status: z.enum(VOCABULARY_WORD_STATUSES),
 })
 
