@@ -4,7 +4,7 @@ import { ErrorResponse } from "@repo/api-schema"
 import { ApiError, badRequestError, payloadTooLargeError, unsupportedMediaTypeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { buildFullRequestPath } from "../lib/build-full-request-path"
+import { extractOriginalRequestPath } from "../lib/extract-original-request-path"
 import { RequestSchemaMismatchError, ResponseSchemaMismatchError } from "../lib/parse-schema"
 import { sendError } from "../lib/send-error"
 
@@ -44,7 +44,7 @@ export const unhandledExceptionHandler = (err: unknown, req: Request, res: Respo
       err instanceof Error ? err : new Error(String(err)),
       {
         method: req.method,
-        path: buildFullRequestPath(req),
+        path: extractOriginalRequestPath(req),
       },
     )
     /**
@@ -69,7 +69,7 @@ export const unhandledExceptionHandler = (err: unknown, req: Request, res: Respo
     logger.warn("Request validation error", {
       issues: err.zodError.issues,
       method: req.method,
-      path: buildFullRequestPath(req),
+      path: extractOriginalRequestPath(req),
     })
     const errorResponse: ErrorResponse = {
       error: "Invalid request",
@@ -82,7 +82,7 @@ export const unhandledExceptionHandler = (err: unknown, req: Request, res: Respo
     logger.error("Response schema mismatch", err, {
       issues: err.zodError.issues,
       method: req.method,
-      path: buildFullRequestPath(req),
+      path: extractOriginalRequestPath(req),
     })
     const errorResponse: ErrorResponse = {
       error: "Internal Server Error",
@@ -99,7 +99,7 @@ export const unhandledExceptionHandler = (err: unknown, req: Request, res: Respo
     err instanceof Error ? err : new Error(String(err)),
     {
       method: req.method,
-      path: buildFullRequestPath(req),
+      path: extractOriginalRequestPath(req),
     }
   )
 

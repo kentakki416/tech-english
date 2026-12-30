@@ -88,13 +88,13 @@ const buildExpiredAccessToken = (userId: number): string =>
 /**
  * resolveRateLimitKey に渡す、CLIENT_IP からの GET /api/test の最小のリクエストを作る。overrides で項目を上書きする
  */
-const buildRequest = (overrides: Partial<Pick<Request, "baseUrl" | "body" | "headers" | "method" | "path">> = {}): Request =>
+const buildRequest = (overrides: Partial<Pick<Request, "body" | "headers" | "method" | "originalUrl" | "path">> = {}): Request =>
   ({
-    baseUrl: "",
     body: undefined,
     headers: {},
     ip: CLIENT_IP,
     method: "GET",
+    originalUrl: "/api/test",
     path: "/api/test",
     ...overrides,
   }) as unknown as Request
@@ -207,9 +207,13 @@ describe("resolveRateLimitKey", () => {
       expect(warn).toHaveBeenCalledWith("Web client IP secret mismatch", { path: "/api/test" })
     })
 
-    it("mount したルーターの中で秘密が違えば、warn の path に mount のパスも含める", () => {
+    it("mount したルーターの中で秘密が違えば、warn の path に mount のパスも含め、クエリ文字列は含めない", () => {
       const warn = vi.spyOn(logger, "warn")
-      const req = buildRequest({ baseUrl: "/api/trial", headers: buildWebClientIpHeaders(WEB_CLIENT_IP, "wrong-secret"), path: "/passage/119/grade" })
+      const req = buildRequest({
+        headers: buildWebClientIpHeaders(WEB_CLIENT_IP, "wrong-secret"),
+        originalUrl: "/api/trial/passage/119/grade?q=taro",
+        path: "/passage/119/grade",
+      })
 
       resolveRateLimitKey(req, WEB_CLIENT_IP_SECRET)
 
