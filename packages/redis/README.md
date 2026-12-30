@@ -22,14 +22,14 @@ ioredis の接続クライアントを生成する **factory + 型 re-export** �
 > - **subscribe するとその接続は通常コマンド（GET / SET 等）が使えなくなる**ため、Pub/Sub の subscriber は cache 用とは別接続にする
 
 > 💡 **なぜ factory が必ず `error` リスナを張るか（ioredis 固有の事情）**
-> ioredis は常駐接続を保ち、瞬断・再接続失敗時に `error` イベントを emit する。Node の EventEmitter 規約で `error` にリスナが 1 つも無いと throw され、常駐プロセスが落ちる。そのため factory 内で必ず `error` リスナを登録する（`onError` 省略時も `console.error` でフォールバック）。
-> DB も同じ事情がある（pg の Pool がアイドル中の接続の切断で `error` を emit する）ため、`@repo/db` の `createDrizzleClient` も `onError` を受け取って必ずリスナを張る。
+> ioredis は常駐接続を保ち、瞬断・再接続の失敗などの接続のエラーを `error` イベントで知らせる。リスナが無いとき、接続のエラーは ioredis が `[ioredis] Unhandled error event` として console.error に出すだけでプロセスは落ちないが、コマンドの待ち行列の食い違いや monitor の失敗のように ioredis が直接 `emit` する一部のエラーは、Node の EventEmitter が throw して常駐プロセスが落ちる。そのため factory 内で必ず `error` リスナを登録する（`onError` 省略時も `console.error` でフォールバック）。
+> DB でも、pg の Pool がアイドル中の接続の切断で `error` を直接 emit し、リスナが無いとプロセスが落ちるため、`@repo/db` の `createDrizzleClient` も `onError` を受け取って必ずリスナを張る。
 
 ```ts
-/** factory 内部（抜粋）: onError 省略時も必ず error リスナを張る */
+// factory 内部（抜粋）: onError 省略時も必ず error リスナを張る
 client.on("error", config.onError ?? ((e) => console.error("[redis]", e.message)))
 
-/** 利用側: app の logger を注入してログに残す */
+// 利用側: app の logger を注入してログに残す
 const redis = createRedisClient({
   onError: (e) => logger.error("redis connection error", e),
   url: env.REDIS_URL,

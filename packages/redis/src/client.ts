@@ -4,18 +4,17 @@ export type RedisClientConfig = {
   url: string
   options?: RedisOptions
   /**
-   * ioredis は再接続失敗時に `error` を emit し、**リスナが無いと常駐プロセスが落ちる**。
-   * 省略時は console.error にフォールバックするが、各 app の logger を渡すのが望ましい。
+   * client が emit する `error`（接続のエラーなど）を受け取る関数。省略すると console.error に出す
    */
   onError?: (error: Error) => void
 }
 
 /**
- * config の URL と options で Redis への新しい接続を作り、接続のエラーを onError（省略時は console.error）に渡すリスナを登録する。
- * 呼ぶたびに別の接続を作る（BullMQ や Pub/Sub の subscriber は別接続が必須）
+ * config の URL と options で、呼ぶたびに Redis への新しい接続を作り、`error` を onError に渡すリスナを登録する
  */
 export const createRedisClient = (config: RedisClientConfig): Redis => {
   const client = new Redis(config.url, config.options ?? {})
+  // リスナが無いと、ioredis が直接 emit する一部のエラーで例外が投げられてプロセスが落ちるので、省略時もリスナを張る
   const onError = config.onError ?? ((error: Error): void => {
     console.error("[redis] connection error:", error.message)
   })

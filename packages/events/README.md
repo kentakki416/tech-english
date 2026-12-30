@@ -21,7 +21,7 @@
 > `Promise` を返すと呼び出し側が `await` できてしまい、Redis が落ちているときにメモの保存が遅延したり失敗したりする。**戻り値を `void` にすることで型レベルで await を不可能にしている。** 失敗は実装側が catch して `logger.error` に落とす（欠落は許容し、検知はログで行う）。
 
 ```ts
-/** tracker.ts ── 戻り値が void なのは意図的 */
+// tracker.ts ── 戻り値が void なのは意図的
 export interface EventTracker {
   flush(): Promise<void>
   track(input: TrackEventInput): void
@@ -70,7 +70,7 @@ export const acknowledgePathCelebrations = async (
   deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<LearningPathCompletion[]>> => {
   const celebratedCompletions = await repo.learningPathRepository.markCelebrated(input.userId, [...new Set(input.tileKeys)], deps.now)
-  /** 記録が成功したあとで送出する。await しない */
+  // 記録が成功したあとで送出する。await しない
   deps.eventTracker.trackAll(celebratedCompletions.map((completion) => ({
     name: "path_celebration_viewed",
     properties: { tile_key: completion.tileKey },
