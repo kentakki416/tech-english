@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef } from "react"
 
 import { calculateFocusScroll, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+import { FADE_ABOVE_BAR_CLASS } from "@/components/ui/fade-above-bar-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
 type StickyBreakpoint = "lg" | "sm"
@@ -38,9 +39,9 @@ const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNam
 const PAGE_BOTTOM_BELOW_LG_CLASS = defineClassNames("max-lg:bottom-0 max-lg:bg-canvas/95 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:data-resting:bg-transparent max-lg:data-resting:backdrop-blur-none")
 
 /**
- * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ
+ * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる
  */
-const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out")
+const FADE_CLASS = defineClassNames(`${FADE_ABOVE_BAR_CLASS} opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out`)
 
 /**
  * 張り付かない幅では淡い地を出さない

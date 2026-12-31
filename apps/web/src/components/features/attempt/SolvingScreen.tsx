@@ -515,10 +515,12 @@ function SolvingSession({
 
   return (
     <>
-      {/**
-        * 全画面共通の背景の光（`.app-backdrop`）は本文の後ろにあると読みにくいため、画面全体を `canvas` の単色で覆う
+      {/*
+        * 全画面共通の背景の光（`.app-backdrop`）は本文の後ろにあると読みにくいため、画面全体を `canvas` の単色で覆う。
+        * 下の段の「?」の押せる範囲が画面の下へはみ出し、`overflow-hidden` ではこの箱がその分スクロールでき、
+        * 本文の `scrollIntoView` で画面ごと上へずれるので、スクロールできない `overflow-clip` で切る
         */}
-      <div className="flex h-dvh flex-col overflow-hidden bg-canvas" inert={isModalOpen}>
+      <div className="flex h-dvh flex-col overflow-clip bg-canvas" inert={isModalOpen}>
         <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-3 sm:px-4">
           <Link
             className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_BUTTON_CLASS}`}
@@ -592,15 +594,17 @@ function SolvingSession({
           </div>
         </header>
 
-        <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px]">
-          {/**
+        {/* 行の高さを決めないと、設問の列の中身が画面より高いときに行が伸び、2 列の下端が下の段の裏で切れて送っても届かない */}
+        <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)]">
+          {/*
             * ミニプレーヤーは本文の列の下端に sticky で固定する。止まる位置はスクロール領域の padding の内側なので、
             * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。一時停止中は main が inert なので押せない。
             * 1024px 未満で設問シートを開いている間は、シートの裏に隠れた本文に Tab と読み上げで移らないよう見えなくする。
-            * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする
+            * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする。
+            * 閉じたシートの分（pb-20）はスクロールの余白にも取り、Tab で移った本文の「訳」などがシートの裏に入らないようにする
             */}
           <main
-            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
+            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 max-lg:scroll-pb-20 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
             inert={isPaused}
             {...autoScroll.scrollHandlers}
           >
@@ -618,7 +622,11 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14">
+            {/*
+              * 1024px 未満の高さ 500px 以下は、上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、
+              * 張り付かせず本文の後に置く
+              */}
+            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 max-lg:short-window:static">
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar
@@ -684,7 +692,7 @@ function SolvingSession({
           {isPaused && <PauseOverlay onResume={() => setIsPaused(false)} />}
         </div>
 
-        <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] text-fg-muted lg:flex">
+        <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-fg-muted lg:flex">
           <span className="flex items-center gap-1.5">
             <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : STATUS_DOT_CLASS[timerPhase]}`} />
             {statusLabel}
@@ -693,17 +701,20 @@ function SolvingSession({
           <span className="tabular-nums">{attempt.passage.word_count} 語</span>
           <span aria-hidden className="h-3 w-px bg-line-strong" />
           <span className="tabular-nums">回答 {answeredCount} / {questions.length}</span>
-          <span aria-hidden className="h-3 w-px bg-line-strong" />
-          <span className="tabular-nums">和訳 {viewedTranslationBlocks.size} 段落</span>
-          <span className="tabular-nums">設問訳 {viewedTranslationQuestions.size} 問</span>
-          <span className="tabular-nums">単語 {wordLookups.length} 回</span>
-          <span className="tabular-nums">読み上げ {listenedBlocks.size} 段落</span>
+          {/* 1280px 未満では 1 行に入らないので隠す。同じ数は結果の画面の「アシストの使用」に出る */}
+          <span className="hidden items-center gap-4 xl:flex">
+            <span aria-hidden className="h-3 w-px bg-line-strong" />
+            <span className="tabular-nums">和訳 {viewedTranslationBlocks.size} 段落</span>
+            <span className="tabular-nums">設問訳 {viewedTranslationQuestions.size} 問</span>
+            <span className="tabular-nums">単語 {wordLookups.length} 回</span>
+            <span className="tabular-nums">読み上げ {listenedBlocks.size} 段落</span>
+          </span>
           <div className="ml-auto flex items-center gap-4">
             <span className="flex items-center gap-1.5"><Keycap>T</Keycap>全文訳</span>
             <span className="flex items-center gap-1.5"><Keycap>R</Keycap>読み上げ</span>
             <span className="flex items-center gap-1.5"><Keycap>J</Keycap><Keycap>K</Keycap>設問</span>
             <span className="flex items-center gap-1.5"><Keycap>⌘</Keycap><Keycap>↵</Keycap>提出</span>
-            <button className={`flex items-center gap-1.5 rounded hover:text-fg ${FOCUS_RING_CLASS}`} onClick={() => setIsShortcutsOpen(true)} type="button">
+            <button className={`flex items-center gap-1.5 rounded hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} onClick={() => setIsShortcutsOpen(true)} type="button">
               <Keycap>?</Keycap>ショートカット
             </button>
           </div>
