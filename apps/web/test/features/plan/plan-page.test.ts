@@ -4,6 +4,7 @@ import {
   describeCurrentPlan,
   describePlanPeriod,
   describePromoEndingNotice,
+  describeTrialEndingNotice,
   formatPlanName,
   resolvePlanPageEntryPoint,
 } from "@/features/plan/plan-page"
@@ -184,6 +185,21 @@ describe("describePromoEndingNotice", () => {
 
     it("終わる日時が無ければ、知らせを出すとされても null", () => {
       expect(describePromoEndingNotice({ ends_at: null, should_show_promo_ending_notice: true }, "Asia/Tokyo")).toBeNull()
+    })
+  })
+})
+
+describe("describeTrialEndingNotice", () => {
+  describe("正常系", () => {
+    it("知らせを出すなら、続けない場合の解約の手順と、体験の間の解約は料金がかからないことを返す", () => {
+      expect(describeTrialEndingNotice({ should_show_trial_ending_notice: true }))
+        .toBe("無料体験はまもなく終わります。続けない場合は、それまでに下の「支払いの管理を開く」から解約してください。体験の間に解約すれば、料金はかかりません")
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らせを出さないなら null", () => {
+      expect(describeTrialEndingNotice({ should_show_trial_ending_notice: false })).toBeNull()
     })
   })
 })

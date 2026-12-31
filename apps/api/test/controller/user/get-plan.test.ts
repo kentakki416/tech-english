@@ -125,6 +125,7 @@ describe("GET /api/user/plan", () => {
         plan: "free",
         plans: ALL_PLANS,
         should_show_promo_ending_notice: false,
+        should_show_trial_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
@@ -149,6 +150,7 @@ describe("GET /api/user/plan", () => {
         plan: "pro",
         plans: ALL_PLANS,
         should_show_promo_ending_notice: false,
+        should_show_trial_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
@@ -174,6 +176,7 @@ describe("GET /api/user/plan", () => {
         plan: "free",
         plans: ALL_PLANS,
         should_show_promo_ending_notice: false,
+        should_show_trial_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
       })
@@ -200,6 +203,7 @@ describe("GET /api/user/plan", () => {
         plan: "free",
         plans: ALL_PLANS,
         should_show_promo_ending_notice: false,
+        should_show_trial_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
@@ -219,6 +223,7 @@ describe("GET /api/user/plan", () => {
         plan: "pro",
         plans: ALL_PLANS,
         should_show_promo_ending_notice: false,
+        should_show_trial_ending_notice: false,
         subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
@@ -312,6 +317,59 @@ describe("GET /api/user/plan", () => {
     })
   })
 
+  describe("正常系（無料体験の終わりの知らせ）", () => {
+    /**
+     * userId のユーザーに、2026-12-08T00:00Z に体験が終わる年額の決済の購読の行を足す。解約の予約は cancelAtPeriodEnd
+     */
+    const insertTrialingSubscription = async (userId: number, cancelAtPeriodEnd: boolean) => {
+      await testDb.insert(userSubscriptions).values({
+        billingInterval: "year",
+        cancelAtPeriodEnd,
+        endsAt: new Date("2026-12-08T00:00:00.000Z"),
+        plan: "pro",
+        source: "stripe",
+        startsAt: new Date("2026-12-01T00:00:00.000Z"),
+        status: "trialing",
+        stripeSubscriptionId: "sub_trial",
+        trialEndsAt: new Date("2026-12-08T00:00:00.000Z"),
+        userId,
+      })
+    }
+
+    it("体験の終わる 3 日前ちょうどから、無料体験の終わりの知らせを出す", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-05T00:00:00.000Z"), toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await insertTrialingSubscription(user.id, false)
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ plan: "pro", should_show_trial_ending_notice: true })
+    })
+
+    it("体験の終わる 3 日前の 1 ミリ秒前は、知らせを出さない", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-04T23:59:59.999Z"), toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await insertTrialingSubscription(user.id, false)
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ plan: "pro", should_show_trial_ending_notice: false })
+    })
+
+    it("体験の途中で解約を予約した人には、体験の終わる 3 日前からでも知らせを出さない", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-05T00:00:00.000Z"), toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await insertTrialingSubscription(user.id, true)
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ plan: "free", should_show_trial_ending_notice: false })
+    })
+  })
+
   describe("正常系（決済の購読）", () => {
     it("決済の購読があれば、状態・支払いの期間の単位・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない。体験を使っていれば体験は使えない", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
@@ -341,6 +399,7 @@ describe("GET /api/user/plan", () => {
         plan: "pro",
         plans: ALL_PLANS,
         should_show_promo_ending_notice: false,
+        should_show_trial_ending_notice: false,
         subscription: {
           cancel_at_period_end: false,
           current_period_ends_at: "2026-12-08T00:00:00.000Z",

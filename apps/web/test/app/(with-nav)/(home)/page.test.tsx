@@ -121,6 +121,7 @@ const PROMO_ONLY_PRO_PLAN = {
   plan: "pro",
   plans: [],
   should_show_promo_ending_notice: false,
+  should_show_trial_ending_notice: false,
   subscription: null,
   usage: { daily_new_passages: { limit: null, used: 0 } },
 } satisfies GetUserPlanResponse

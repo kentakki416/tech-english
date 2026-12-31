@@ -167,6 +167,14 @@ export const describePromoEndingNotice = (
 }
 
 /**
+ * 無料体験の終わりの知らせの文を返す。api が知らせを出すとした（should_show_trial_ending_notice）ときだけ文を作り、出さないときは null
+ */
+export const describeTrialEndingNotice = (
+  { should_show_trial_ending_notice: shouldShow }: Pick<GetUserPlanResponse, "should_show_trial_ending_notice">,
+): string | null =>
+  (shouldShow ? "無料体験はまもなく終わります。続けない場合は、それまでに下の「支払いの管理を開く」から解約してください。体験の間に解約すれば、料金はかかりません" : null)
+
+/**
  * Free と Pro の比較の表の行を、api が返したすべてのプランのできること（plans）から作る
  */
 export const buildPlanComparisonRows = (plans: GetUserPlanResponse["plans"]): PlanComparisonRow[] =>
