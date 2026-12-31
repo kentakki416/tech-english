@@ -68,7 +68,7 @@ const ATTEMPT: InProgressAttempt = {
   time_limit_seconds: 600,
 }
 
-const ALL_ANSWERED_ANNOUNCEMENT = "全問に答えました。⌘ + Enter で提出できます"
+const ALL_ANSWERED_ANNOUNCEMENT = "全問に答えました。「提出する」か ⌘ + Enter で提出できます"
 
 /**
  * 設問 1 問の挑戦の解答画面を、読み上げの Pro の使い方（速さの変更・追いかけ・段落の再生）が無い人の画面として描く
@@ -142,7 +142,7 @@ describe("SolvingScreen", () => {
       expect(document.activeElement).toBe(submitButton)
     })
 
-    it("最後のまだの設問に答えたら、全問に答えたことと ⌘ + Enter で提出できることを、前からある読み上げだけの領域に入れる", async () => {
+    it("最後のまだの設問に答えたら、全問に答えたことと「提出する」か ⌘ + Enter で提出できることを、前からある読み上げだけの領域に入れる", async () => {
       const user = userEvent.setup()
       renderScreen()
       // 読み上げは、すでにある領域の中身が変わったときにだけ起きるので、答える前からある領域に入ることを確かめる
