@@ -51,7 +51,7 @@ export function BottomNotice({
       <div className="flex items-start gap-3 rounded-card border border-select/40 bg-overlay py-3 pr-2 pl-4 shadow-float motion-safe:animate-card-rise">
         {marker}
         <div className="flex-1">
-          <p className="py-0.5 text-sm leading-relaxed text-fg">{message}</p>
+          <p className="py-0.5 text-sm leading-relaxed text-fg [word-break:auto-phrase]">{message}</p>
           {action && <div className="mt-2">{action}</div>}
         </div>
         <IconButton

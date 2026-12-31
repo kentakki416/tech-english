@@ -7,6 +7,7 @@ import {
   PROMO_ENDING_NOTICE_DAYS,
   SUBSCRIPTION_RENEWAL_GRACE_DAYS,
   SUBSCRIPTION_STATUSES,
+  TRIAL_ENDING_NOTICE_DAYS,
   YEARLY_TRIAL_DAYS,
 } from "../const/plan"
 import type {
@@ -176,6 +177,26 @@ export const shouldShowPromoEndingNotice = ({
   promoProUntil !== null
   && isPromoOnlyPro({ now, promoProUntil, subscription })
   && promoProUntil.getTime() - now.getTime() <= PROMO_ENDING_NOTICE_DAYS * MILLISECONDS_PER_DAY
+
+/**
+ * 無料体験の終わりの知らせを出すかを判定する。決済の購読（source が stripe）が体験中（trialing）で解約を予約しておらず、
+ * 体験の終わりの前で、終わりまでが TRIAL_ENDING_NOTICE_DAYS 日以内なら true
+ */
+export const shouldShowTrialEndingNotice = ({
+  now,
+  subscription,
+}: {
+  now: Date
+  subscription: Pick<UserSubscription, "cancelAtPeriodEnd" | "source" | "status" | "trialEndsAt"> | null
+}): boolean =>
+  subscription !== null
+  && subscription.source === "stripe"
+  && subscription.status === "trialing"
+  // 体験の途中で解約を予約した人は、その時点で Free になり料金もかからないので知らせない
+  && !subscription.cancelAtPeriodEnd
+  && subscription.trialEndsAt !== null
+  && now < subscription.trialEndsAt
+  && subscription.trialEndsAt.getTime() - now.getTime() <= TRIAL_ENDING_NOTICE_DAYS * MILLISECONDS_PER_DAY
 
 /**
  * 申し込み（Checkout）を始められない理由を返す。決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、
