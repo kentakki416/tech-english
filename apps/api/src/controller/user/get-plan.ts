@@ -40,7 +40,7 @@ export class UserGetPlanController {
   /**
    * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限、すべてのプランのできることを返す。
    * 決済の購読と、申し込みを始められるか（始められない理由）・年額の無料体験を使えるか・全員 Pro の期間の終わり・全員 Pro の期間だけで Pro か・
-   * 全員 Pro の期間の終わりの知らせを出すかも返す
+   * 全員 Pro の期間の終わりの知らせと無料体験の終わりの知らせを出すかも返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.plan.getUserPlan(
@@ -67,6 +67,7 @@ export class UserGetPlanController {
       plan: plan.plan,
       plans: plan.plans.map(({ entitlements, plan: planName }) => ({ entitlements: convertEntitlementsToResponse(entitlements), plan: planName })),
       should_show_promo_ending_notice: plan.shouldShowPromoEndingNotice,
+      should_show_trial_ending_notice: plan.shouldShowTrialEndingNotice,
       subscription: convertBillingSubscriptionToResponse(plan.subscription),
       usage: {
         daily_new_passages: {

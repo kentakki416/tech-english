@@ -121,11 +121,26 @@ const PROMO_ONLY_PRO_PLAN = {
   plan: "pro",
   plans: [],
   should_show_promo_ending_notice: false,
+  should_show_trial_ending_notice: false,
   subscription: null,
   usage: { daily_new_passages: { limit: null, used: 0 } },
 } satisfies GetUserPlanResponse
 
 const PROMO_ENDING_MESSAGE = "公開記念で全員が Pro を使える期間は、2027年2月1日 00:00 までです。過ぎると自動で Free に戻ります"
+
+/**
+ * 年額の無料体験中（東京の 2027-01-08 14:32 に終わる）で、api が体験の終わりの知らせを出すとした人のプラン
+ */
+const TRIAL_ENDING_PLAN = {
+  ...PROMO_ONLY_PRO_PLAN,
+  checkout: { block_reason: "subscription_ongoing", can_start: false, is_yearly_trial_available: false, promo_ends_at: null },
+  ends_at: "2027-01-09T05:32:00.000Z",
+  is_promo_pro: false,
+  should_show_trial_ending_notice: true,
+  subscription: { cancel_at_period_end: false, current_period_ends_at: "2027-01-08T05:32:00.000Z", interval: "year", status: "trialing", trial_ends_at: "2027-01-08T05:32:00.000Z" },
+} satisfies GetUserPlanResponse
+
+const TRIAL_ENDING_MESSAGE = "無料体験は 2027年1月8日 14:32 に終わり、年額 7,800\u00a0円（税込）を請求します。続けない場合は、それまでに解約してください"
 
 describe("HomePage", () => {
   beforeEach(() => {
@@ -211,6 +226,49 @@ describe("HomePage", () => {
       expect(notice.textContent).toContain("連続日数をつなぎました")
       expect(notice.textContent).not.toContain(PROMO_ENDING_MESSAGE)
       expect(screen.queryByRole("link", { name: "プランを見る" })).toBeNull()
+    })
+
+    it("api が無料体験の終わりの知らせを出すとしたら、画面の下の知らせに、体験の終わる日時（ユーザーのタイムゾーン）・請求する金額とプランの画面へのリンクを出す", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserPlan).mockResolvedValue(TRIAL_ENDING_PLAN)
+
+      render(await HomePage())
+
+      const notice = screen.getByRole("status")
+      expect(notice.textContent).toContain(TRIAL_ENDING_MESSAGE)
+      expect(within(notice).getByRole("link", { name: "プランを見る" }).getAttribute("href")).toBe("/settings/plan?from=trial_ending_notice")
+    })
+
+    it("同じ体験の終わりを知らせた後なら、無料体験の終わりの知らせを出さない", async () => {
+      window.localStorage.setItem("tech-english:trial-ending-notice", TRIAL_ENDING_PLAN.subscription.trial_ends_at)
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserPlan).mockResolvedValue(TRIAL_ENDING_PLAN)
+
+      render(await HomePage())
+
+      expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("救済が効いた後なら、無料体験の終わりの知らせを出すとされても、救済の知らせだけを出す", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserStats).mockResolvedValue({
+        ...STATS,
+        streak: {
+          ...STATS.streak,
+          current: 2,
+          recent_days: [
+            { date: "2026-12-05", has_studied: false, is_rescued: true },
+            { date: "2026-12-06", has_studied: true, is_rescued: false },
+          ],
+        },
+      })
+      vi.mocked(getUserPlan).mockResolvedValue(TRIAL_ENDING_PLAN)
+
+      render(await HomePage())
+
+      const notice = screen.getByRole("status")
+      expect(notice.textContent).toContain("連続日数をつなぎました")
+      expect(notice.textContent).not.toContain(TRIAL_ENDING_MESSAGE)
     })
 
     it("api が終わりの知らせを出さないとしたら、全員 Pro の期間だけで Pro でも知らせを出さない", async () => {

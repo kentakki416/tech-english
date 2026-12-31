@@ -334,6 +334,7 @@ export function ResultScreen({
               reaction={reaction}
               streak={streak}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
+              xpFlight={isFirstViewAfterSubmit && xpTotal !== null ? { earned: result.rewards.xp.earned, target: "chip", totalAfter: xpTotal } : null}
             >
               {/**
                 * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので、提出の直後だけ累計を足す

@@ -4,6 +4,8 @@ import {
   describeCurrentPlan,
   describePlanPeriod,
   describePromoEndingNotice,
+  describeTrialEndingHomeNotice,
+  describeTrialEndingNotice,
   formatPlanName,
   resolvePlanPageEntryPoint,
 } from "@/features/plan/plan-page"
@@ -43,6 +45,7 @@ describe("buildPlanPageHref", () => {
       expect(buildPlanPageHref("playback_rate")).toBe("/settings/plan?from=playback_rate")
       expect(buildPlanPageHref("promo_ending_notice")).toBe("/settings/plan?from=promo_ending_notice")
       expect(buildPlanPageHref("settings")).toBe("/settings/plan?from=settings")
+      expect(buildPlanPageHref("trial_ending_notice")).toBe("/settings/plan?from=trial_ending_notice")
     })
   })
 })
@@ -56,6 +59,7 @@ describe("resolvePlanPageEntryPoint", () => {
       expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
       expect(resolvePlanPageEntryPoint("promo_ending_notice")).toBe("promo_ending_notice")
       expect(resolvePlanPageEntryPoint("settings")).toBe("settings")
+      expect(resolvePlanPageEntryPoint("trial_ending_notice")).toBe("trial_ending_notice")
     })
 
     it("?from= が無ければ direct", () => {
@@ -184,6 +188,49 @@ describe("describePromoEndingNotice", () => {
 
     it("終わる日時が無ければ、知らせを出すとされても null", () => {
       expect(describePromoEndingNotice({ ends_at: null, should_show_promo_ending_notice: true }, "Asia/Tokyo")).toBeNull()
+    })
+  })
+})
+
+describe("describeTrialEndingNotice", () => {
+  describe("正常系", () => {
+    it("知らせを出すなら、続けない場合の解約の手順と、無料体験中の解約は料金がかからないことを返す", () => {
+      expect(describeTrialEndingNotice({ should_show_trial_ending_notice: true }))
+        .toBe("無料体験はまもなく終わります。続けない場合は、それまでに下の「支払いの管理を開く」から解約してください。無料体験中に解約すれば、料金はかかりません")
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らせを出さないなら null", () => {
+      expect(describeTrialEndingNotice({ should_show_trial_ending_notice: false })).toBeNull()
+    })
+  })
+})
+
+describe("describeTrialEndingHomeNotice", () => {
+  const trialingSubscription = {
+    cancel_at_period_end: false,
+    current_period_ends_at: "2027-01-08T05:32:00.000Z",
+    interval: "year" as const,
+    status: "trialing" as const,
+    trial_ends_at: "2027-01-08T05:32:00.000Z",
+  }
+
+  describe("正常系", () => {
+    it("知らせを出すなら、体験の終わる日時（利用者のタイムゾーン）と、請求する支払いの期間の単位と金額を入れた文を返す", () => {
+      expect(describeTrialEndingHomeNotice({ should_show_trial_ending_notice: true, subscription: trialingSubscription }, "Asia/Tokyo"))
+        .toBe("無料体験は 2027年1月8日 14:32 に終わり、年額 7,800\u00a0円（税込）を請求します。続けない場合は、それまでに解約してください")
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らせを出さないなら null", () => {
+      expect(describeTrialEndingHomeNotice({ should_show_trial_ending_notice: false, subscription: trialingSubscription }, "Asia/Tokyo")).toBeNull()
+    })
+
+    it("知らせを出すとされても、購読か体験の終わりが無ければ null", () => {
+      expect(describeTrialEndingHomeNotice({ should_show_trial_ending_notice: true, subscription: null }, "Asia/Tokyo")).toBeNull()
+      expect(describeTrialEndingHomeNotice({ should_show_trial_ending_notice: true, subscription: { ...trialingSubscription, trial_ends_at: null } }, "Asia/Tokyo")).toBeNull()
     })
   })
 })

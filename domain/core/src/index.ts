@@ -62,6 +62,7 @@ export {
   PROMO_ENDING_NOTICE_DAYS,
   SUBSCRIPTION_RENEWAL_GRACE_DAYS,
   SUBSCRIPTION_STATUSES,
+  TRIAL_ENDING_NOTICE_DAYS,
   YEARLY_TRIAL_DAYS,
 } from "./const/plan"
 export {
@@ -193,6 +194,7 @@ export {
   judgeTodayVocabularyLimits,
   resolvePlan,
   shouldShowPromoEndingNotice,
+  shouldShowTrialEndingNotice,
   shouldSyncStripeSubscription,
 } from "./rules/plan"
 export { isCorrectChoiceConspicuouslyLong, isQuestionType, measureCorrectChoiceLength, shuffleQuestionChoices } from "./rules/question"
