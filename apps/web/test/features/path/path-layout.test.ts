@@ -208,40 +208,61 @@ describe("isCardCoveredByNotice", () => {
 describe("calculateScrollTarget", () => {
   describe("正常系", () => {
     it("マスが画面の上から 40% に来るスクロールの位置を返す", () => {
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 0, cardBottom: 1000, elementTop: 900, lumiTop: 800, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBe(580)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 0, bottomInset: 0, cardBottom: 1000, elementTop: 900, lumiTop: 800, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBe(580)
     })
 
     it("40% に送ってもカードの下端が画面に入らないときは、カードが入るまで送る", () => {
-      expect(calculateScrollTarget({ actionBottom: 1200, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 800, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
+      expect(calculateScrollTarget({ action: { bottom: 1200, top: 1146 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 800, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
     })
   })
 
   describe("境界値", () => {
     it("カードの下端まで送るとルミの頭が上のバーに隠れるときは、ルミの頭がバーの下に来る位置で止める", () => {
-      expect(calculateScrollTarget({ actionBottom: 1150, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 700, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(640)
+      expect(calculateScrollTarget({ action: { bottom: 1150, top: 1096 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 700, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(640)
     })
 
     it("ルミの頭と主要ボタンの両方は入らないときは、主要ボタンが入るまで送る（ルミは上に隠れる）", () => {
-      expect(calculateScrollTarget({ actionBottom: 1250, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 600, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(655)
+      expect(calculateScrollTarget({ action: { bottom: 1250, top: 1196 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 600, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(655)
     })
 
     it("長いページから戻ってルミが上のバーより上に隠れていれば、ルミが見える位置まで戻す", () => {
-      expect(calculateScrollTarget({ actionBottom: 350, bottomInset: 72, cardBottom: 400, elementTop: 100, lumiTop: 10, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBe(550)
+      expect(calculateScrollTarget({ action: { bottom: 350, top: 296 }, actionTopInset: 60, bottomInset: 72, cardBottom: 400, elementTop: 100, lumiTop: 10, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBe(550)
     })
   })
 
   describe("異常系", () => {
     it("ジャンプの演出が無ければルミの頭では止めず、カードの下端まで送る。上には戻さない", () => {
-      expect(calculateScrollTarget({ actionBottom: 1150, bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
-      expect(calculateScrollTarget({ actionBottom: 350, bottomInset: 72, cardBottom: 400, elementTop: 100, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBeNull()
+      expect(calculateScrollTarget({ action: { bottom: 1150, top: 1096 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
+      expect(calculateScrollTarget({ action: { bottom: 350, top: 296 }, actionTopInset: 60, bottomInset: 72, cardBottom: 400, elementTop: 100, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBeNull()
     })
 
     it("マスもカードも見えていれば動かさない", () => {
-      expect(calculateScrollTarget({ actionBottom: 380, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBeNull()
+      expect(calculateScrollTarget({ action: { bottom: 380, top: 326 }, actionTopInset: 0, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBeNull()
     })
 
     it("今の位置が 40% の位置より下でも、ルミが見えていれば戻さない", () => {
-      expect(calculateScrollTarget({ actionBottom: 380, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 300, topInset: 60, viewportHeight: 800 })).toBeNull()
+      expect(calculateScrollTarget({ action: { bottom: 380, top: 326 }, actionTopInset: 60, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 300, topInset: 60, viewportHeight: 800 })).toBeNull()
+    })
+  })
+
+  describe("低い画面の下の知らせ", () => {
+    // 375×380 の画面。上のバーと縮めた帯の下端（輪の分を足した scroll-margin-top）が 116px、下の知らせの上端から gap を引いた位置より下を空ける
+    const LOW_WINDOW = { actionTopInset: 116, scrollY: 0, topInset: 116, viewportHeight: 380 }
+
+    it("主要ボタンが上の帯と知らせの間に入るなら、カードの下端を知らせの上に出す位置へ送る", () => {
+      expect(calculateScrollTarget({ ...LOW_WINDOW, action: { bottom: 997, top: 943 }, bottomInset: 186, cardBottom: 1013, elementTop: 900 })).toBe(819)
+    })
+
+    it("主要ボタンが上の帯と知らせの間に入りきらないときは、主要ボタンの上端を上の帯の下に合わせ、知らせを主要ボタンに重ねる", () => {
+      expect(calculateScrollTarget({ ...LOW_WINDOW, action: { bottom: 997, top: 943 }, bottomInset: 255, cardBottom: 1013, elementTop: 900 })).toBe(827)
+    })
+
+    it("主要ボタンが上の帯と知らせの間にちょうど入るなら、主要ボタンの下端を知らせの上に出す位置へ送る", () => {
+      expect(calculateScrollTarget({ ...LOW_WINDOW, action: { bottom: 997, top: 943 }, bottomInset: 210, cardBottom: 997, elementTop: 900 })).toBe(827)
+    })
+
+    it("ユニットの帯を隠すと主要ボタンが縮めた帯の裏に入るときは、ユニットの帯を隠さない", () => {
+      expect(calculateScrollTarget({ ...LOW_WINDOW, action: { bottom: 997, top: 943 }, bottomInset: 186, cardBottom: 1013, elementTop: 960, stickyBand: { bottom: 112, top: 64 }, unitHeader: { bottom: 950, top: 750 } })).toBe(819)
     })
   })
 
@@ -249,28 +270,28 @@ describe("calculateScrollTarget", () => {
     const STICKY_BAND = { bottom: 112, top: 64 }
 
     it("送った位置で帯が上で途中から切れるなら、帯を丸ごと隠す（縮めた帯が出る）位置まで送る", () => {
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(596)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(596)
     })
 
     it("帯の位置が小数でも、丸めた後に帯の下端が縮めた帯の下端より下に残らないよう切り上げて送る", () => {
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708.3, top: 505 }, viewportHeight: 812 })).toBe(597)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708.3, top: 505 }, viewportHeight: 812 })).toBe(597)
     })
 
     it("帯を隠すとルミの頭が縮めた帯の下に入らないときは、帯が丸ごと見える位置まで戻す", () => {
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
     })
 
     it("ページの終わりまで送っても帯を隠せないときは、帯が丸ごと見える位置まで戻す", () => {
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, maxScrollY: 590, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, maxScrollY: 590, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
     })
 
     it("帯を隠せず、見せるとカードの下端が画面から出るときは、帯が切れたままにする（カードを先にする）", () => {
-      expect(calculateScrollTarget({ actionBottom: 1200, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(575)
+      expect(calculateScrollTarget({ action: { bottom: 1200, top: 1146 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(575)
     })
 
     it("帯が丸ごと隠れるか丸ごと見える位置なら、ずらさない", () => {
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 503, top: 300 }, viewportHeight: 812 })).toBe(575)
-      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 903, top: 700 }, viewportHeight: 812 })).toBe(575)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 503, top: 300 }, viewportHeight: 812 })).toBe(575)
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 903, top: 700 }, viewportHeight: 812 })).toBe(575)
     })
   })
 })

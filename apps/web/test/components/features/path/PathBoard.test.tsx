@@ -328,6 +328,21 @@ describe("PathBoard", () => {
       bottomNoticeStore.register(null)
     })
 
+    it("知らせが高く、カードの主要ボタンを知らせの上に出すと主要ボタンが画面の上に隠れるときは、主要ボタンの上端を画面の上端に合わせる", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+
+      mockRect(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" }), { bottom: 524, left: 55, right: 355, top: 352 })
+      mockRect(screen.getByRole("link", { name: "続きから" }), { bottom: 504, left: 70, right: 340, top: 450 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 595, left: 16, right: 359, top: 60 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 450 })
+      bottomNoticeStore.register(null)
+    })
+
     it("知らせが開いても、カードを覆わなければ画面を動かさない", () => {
       vi.stubGlobal("innerHeight", 667)
       const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
