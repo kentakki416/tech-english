@@ -19,9 +19,9 @@ const ELLIPSIS = "…"
 const INLINE_CODE_PATTERN = /`[^`\n]+`/g
 
 /**
- * 文の終わりの記号の直後に空白があれば、そこで文が切れる
+ * 文の終わりの記号（と、その直後に続く閉じ引用符・閉じ括弧）の直後に空白があれば、そこで文が切れる
  */
-const SENTENCE_END_PATTERN = /[.!?](?=\s)/g
+const SENTENCE_END_PATTERN = /[.!?]["'”’)\]]*(?=\s)/g
 
 /**
  * 文の終わりに見えるが区切らない略語（小文字で比べる）
@@ -29,7 +29,8 @@ const SENTENCE_END_PATTERN = /[.!?](?=\s)/g
 const ABBREVIATIONS = ["e.g.", "i.e.", "etc.", "vs."]
 
 /**
- * 本文の文の終わりの位置（記号の次の index）を並べる。インラインコードの中と略語（ABBREVIATIONS）の終わりは除く
+ * 本文の文の終わりの位置（文の終わりの記号に続く閉じ引用符・閉じ括弧の次の index）を並べる。
+ * 文の終わりの記号がインラインコードの中にあるものと、略語（ABBREVIATIONS）の終わりのものは除く
  */
 const findSentenceEnds = (text: string): number[] => {
   const codeRanges = [...text.matchAll(INLINE_CODE_PATTERN)].map((match) => ({
@@ -37,9 +38,12 @@ const findSentenceEnds = (text: string): number[] => {
     start: match.index,
   }))
   return [...text.matchAll(SENTENCE_END_PATTERN)]
-    .map((match) => match.index + 1)
-    .filter((end) => !codeRanges.some((range) => range.start < end && end <= range.end))
-    .filter((end) => !ABBREVIATIONS.some((abbreviation) => text.slice(0, end).toLowerCase().endsWith(abbreviation)))
+    .filter((match) => {
+      const markEnd = match.index + 1
+      return !codeRanges.some((range) => range.start < markEnd && markEnd <= range.end)
+        && !ABBREVIATIONS.some((abbreviation) => text.slice(0, markEnd).toLowerCase().endsWith(abbreviation))
+    })
+    .map((match) => match.index + match[0].length)
 }
 
 const INLINE_CODE_OR_WORD_PATTERN = new RegExp(`${INLINE_CODE_PATTERN.source}|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*`, "g")
