@@ -7,7 +7,7 @@
 - リポジトリは `/Users/kentafujimori/workspace/local/project/tech-english`。**main の作業ツリーはオーナーのアプリ（web 3000・admin 3030・api 8080・DB `tech-english_dev`）が使うので触らない**
 - **scratchpad はほかのエージェントと共有している。ファイル（PR 本文・メモ・スクリーンショット・スクリプト）は直下に置かず、自分の step の名前のフォルダ（例 `<scratchpad>/m10-5-files/`）に置く**（2026-12-29 に、直下の `pr-body.md` をほかの作者が上書きし、別の PR の本文で PR ができた）
 - **録画・スクリーンショットは、自分で立てたヘッドレスのブラウザ（Playwright のスクリプト）で撮る。** Playwright MCP のブラウザはほかのエージェントと共有で、途中で別の頁に替わることがある（2026-12-29）
-- **Stripe の sandbox で確かめるときは、作者の DB を写したユーザーで申し込まない。** 顧客を作る idempotency key がユーザー ID と作成時刻なので、写してから 24 時間は Stripe が作者の顧客を返し、申し込みが 409 になる。新しいユーザーを作るか、自分の DB の `stripe_customers` テーブルの行を消してから確かめる（2026-12-29）
+- **Stripe の sandbox で確かめるときは、作者の DB を写したユーザーで申し込まない。** 顧客を作る idempotency key がユーザー ID と作成時刻なので、写してから 24 時間は Stripe が作者の顧客を返し、申し込みが 409 になる。新しいユーザーを作るか、自分の DB の `stripe_customers` テーブルの行を消してから確かめる（2026-12-29）。api には `FRONTEND_URL=http://localhost:<自分の web>` も付けて起動する（付けないと、申し込みや Portal の後に Stripe がオーナーの web〈3000〉へ戻す。2026-12-31）
 - 作業ツリーは自分の scratchpad に作る：`git worktree add <scratchpad>/<名前> -b <branch> origin/main`（レビュー・判定は `--detach` で PR の head）。`ln -s /Users/kentafujimori/workspace/local/project/tech-english/.env.keys .env.keys`、`pnpm install`、`pnpm turbo run build --filter="./packages/**" --filter="./domain/**"`
 - **ポートと DB は統括が依頼の文で割り当てたものだけを使う**。3000・3030・8080 は使わない。6000 は Next が起動を拒む
 - 自分の DB はオーナーの DB を写して作る（オーナーの api が接続中なので TEMPLATE は使えない）：
