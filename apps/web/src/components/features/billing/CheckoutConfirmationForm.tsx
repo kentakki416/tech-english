@@ -155,7 +155,7 @@ export function CheckoutConfirmationForm({
             )}
           <ButtonLink href="/settings/plan" size="lg" variant="secondary">戻る</ButtonLink>
         </div>
-        <p className="mt-4 max-w-[40em] text-xs text-pretty text-fg-muted">
+        <p className="mt-4 max-w-[40em] text-xs text-pretty text-fg-muted [word-break:auto-phrase]">
           次の画面（Stripe の支払い画面）でカード情報を入れ、「登録」を押すと申し込みが確定します。カード情報は Stripe が扱い、tech-english には保存されません。
         </p>
       </form>

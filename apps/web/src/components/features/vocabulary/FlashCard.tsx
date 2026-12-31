@@ -174,7 +174,7 @@ export function FlashCard({
                 * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
                 */}
               <div key={flipCount} className={flipCount > 0 ? "motion-safe:animate-card-flip" : ""}>
-                {/* 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と裏の意味を、画面の下に張り付く答えの段より上に出す（例文が 2 行のカードでは、意味の下端が段の上の淡い地に少し掛かる） */}
+                {/* 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と例文・裏の意味を、画面の下に張り付く答えの段より上に出す（表の例文が 3 行以上のカードでは、「この文を聞く」が段の下に入る） */}
                 <PaperSheet className="relative h-[440px] sm:h-[380px] short-window:h-auto" tone={isBackShown ? "back" : "front"}>
                   {isBackShown
                     ? <PaperCardBack card={card} pronunciation={pronunciationControls} />

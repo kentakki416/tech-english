@@ -213,7 +213,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
         <span>設問 {questions.length} 問</span>
         <span>回答は保存されません</span>
       </div>
-      <p className="mt-4 max-w-[40em] text-sm leading-relaxed text-fg-muted">
+      <p className="mt-4 max-w-[40em] text-sm leading-relaxed text-fg-muted [word-break:auto-phrase]">
         英文を読んで、4 択の設問に答えてください。点線の下線の語句を押すと、この文での意味が出ます。段落番号の下の「訳」で和訳に切り替わります。
       </p>
 

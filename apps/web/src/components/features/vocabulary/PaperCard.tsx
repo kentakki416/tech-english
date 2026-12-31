@@ -1,12 +1,19 @@
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
 import { describeCardSource } from "@/features/vocabulary/vocabulary-session"
+import { defineClassNames } from "@/libs/class-names"
 
 import { CardMeaning } from "./CardMeaning"
 import { type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]
+
+/**
+ * カードの表と裏の中身を並べる箱の余白。上の余白は、見出しがリングの穴（640px 以上で上から 44px まで）に掛からないよう 44px 以上にし、
+ * 高さ 500px 以下では 44px まで詰める
+ */
+const CARD_FACE_CLASS = defineClassNames("flex h-full flex-col px-6 pt-12 pb-5 sm:px-10 short-window:pt-11")
 
 /**
  * 束の後ろの 2 枚。手前のカードと合わせて 3 枚に見えるよう、1 枚ごとに下へずらし、横にも少しずらして傾ける。
@@ -91,13 +98,13 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
 export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   const source = describeCardSource(card)
   return (
-    <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10">
+    <div className={CARD_FACE_CLASS}>
       {card.stage === null && (
         <span className="absolute top-4 right-4 rotate-2 rounded border border-ink-primary/50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink-primary sm:top-5 sm:right-5">
           新しい単語
         </span>
       )}
-      <div className="flex flex-1 flex-col justify-center gap-6">
+      <div className="flex flex-1 flex-col justify-center gap-6 short-window:gap-3">
         <WordHeading card={card} pronunciation={pronunciation} size="lg" />
         {card.sentence && (
           <div className="space-y-2">
@@ -110,7 +117,7 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
           </div>
         )}
       </div>
-      {source && <p className="mt-4 truncate text-center font-reading text-xs text-ink-faint italic">— {source}</p>}
+      {source && <p className="mt-4 truncate text-center short-window:mt-2 font-reading text-xs text-ink-faint italic">— {source}</p>}
     </div>
   )
 }
@@ -120,13 +127,13 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
  */
 export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   return (
-    // 高さ 500px 以下で詰める上の余白は、見出しがリングの穴（640px 以上で上から 44px まで）に掛からない 44px までにする
-    <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10 short-window:pt-11">
+    <div className={CARD_FACE_CLASS}>
       <WordHeading card={card} pronunciation={pronunciation} size="sm" />
+      {/* 高さ 500px 以下は例文を 1 行で切る（全文と語句の印は表で読める） */}
       {card.sentence && (
         <SentenceText
           isGlowInset
-          className="mt-1.5 line-clamp-2 text-[13px] text-ink-faint"
+          className="mt-1.5 line-clamp-2 text-[13px] text-ink-faint short-window:line-clamp-1"
           isPlaying={pronunciation?.playing === "sentence"}
           sentence={card.sentence}
         />

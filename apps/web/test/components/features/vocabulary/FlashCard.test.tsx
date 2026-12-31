@@ -167,6 +167,12 @@ describe("FlashCard", () => {
   })
 
   describe("異常系", () => {
+    it("音声が準備中で押せない発音のボタンは、押せる範囲を広げない", () => {
+      renderFlashCard()
+
+      expect(screen.getByRole("button", { name: "deploy の発音は準備中です" }).className).not.toContain(TAP_TARGET_CLASS)
+    })
+
     it("めくる前は、カードを横に動かしても答えない", () => {
       const onAnswer = renderFlashCard()
       dragCard(150)
