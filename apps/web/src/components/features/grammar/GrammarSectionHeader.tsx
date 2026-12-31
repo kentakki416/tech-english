@@ -47,7 +47,7 @@ export function GrammarSectionHeader({
         </span>
         <span>{formatGrammarMinutes(section.minutes)}</span>
       </p>
-      <h1 className="mt-3 text-[24px] leading-[1.5] font-bold text-ink [word-break:auto-phrase] sm:text-[28px]">{section.title}</h1>
+      <h1 className="mt-3 text-[24px] leading-[1.5] font-bold text-ink sm:text-[28px]">{section.title}</h1>
       <p className="mt-3 text-[15px] leading-[1.85] text-ink-muted">{section.summary}</p>
     </header>
   )

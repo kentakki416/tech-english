@@ -120,7 +120,7 @@ export function CompletionHero({
           */}
         <h2
           ref={headingRef}
-          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none [word-break:auto-phrase] motion-safe:animate-completion-rise max-[360px]:text-[24px]"
+          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise max-[360px]:text-[24px]"
           id={headingId}
           style={{ animationDelay: "120ms" }}
           tabIndex={-1}
