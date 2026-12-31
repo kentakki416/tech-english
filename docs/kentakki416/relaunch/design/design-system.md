@@ -340,6 +340,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | `ease-out-soft` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 出てくる動き（今の `lamp-on` などと同じ） |
 | `ease-back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | はねて止まる動き（着地、ポップ） |
 | `ease-travel` | `cubic-bezier(0.45, 0, 0.55, 1)` | 場所の移動（ジャンプの横の動き） |
+| 吸い込まれる | `cubic-bezier(0.55, 0, 0.75, 0.2)` | 得た XP の光の粒が、はじけた後に XP の札へ向かう動き（だんだん速くなる。M10-8 の `TRAVEL_EASING`） |
 
 押せる物を離したときの戻り（180ms の `ease-spring`。ボードのマスは `ease-back`）は M10 で足す。値は [game-3d-direction.md](game-3d-direction.md) の (c)。
 
