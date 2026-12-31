@@ -9,7 +9,7 @@
   - [成功と業務エラーを返す](#成功と業務エラーを返す)
   - [業務エラーの種類](#業務エラーの種類)
   - [呼び出し側で分ける](#呼び出し側で分ける)
-  - [投げられた値を文字列にする](#投げられた値を文字列にする)
+  - [投げられた値をログに残す形にする](#投げられた値をログに残す形にする)
 
 ## 設計の意図
 
@@ -58,11 +58,12 @@ if (!result.ok) {
 const { deleted } = result.value
 ```
 
-### 投げられた値を文字列にする
+### 投げられた値をログに残す形にする
 
-`catch` で受けた値（`unknown`）をログや記録に残すときに使う。
+`catch`・`uncaughtException`・`unhandledRejection` で受けた値（`unknown`）をログや記録に残すときに使う。
 
 - `convertErrorToMessage(error)`: メッセージだけを返す
 - `describeError(error)`: `エラーの種類: メッセージ` の形で返す（種類で失敗を見分けたいとき）
+- `convertThrownValueToError(thrownValue)`: logger の `error` に渡せる Error にする。Error はそのまま返し、Error かを調べるか String にすると投げる値（`Object.create(null)`・取り消した Proxy など）でも投げない
 
 api での返し方（Controller が `sendError` を通して返す・try/catch を書かない）は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md) の「エラーハンドリング」。

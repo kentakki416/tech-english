@@ -10,13 +10,14 @@ import { env } from "./env"
 import { DataWarehouseEventRepository } from "./repository/data-warehouse"
 import { DrizzleSourceCollectionRunRepository } from "./repository/drizzle"
 import { createCollectionRuntimeLoader } from "./runtime/collection"
+import { setupExitOnFatalError } from "./runtime/exit-on-fatal-error"
 import { setupGracefulShutdown } from "./runtime/graceful-shutdown"
 import { startCollectSourceWorker } from "./workers/collect-source-worker"
 import { startTrackEventWorker } from "./workers/track-event-worker"
 
 /**
  * DB・Redis・データウェアハウスにつなぎ、queue ごとの worker を起動して、
- * OTel の SDK を起動していれば queue ごとのジョブの数の記録も始め、終了のシグナルで閉じるように登録する
+ * OTel の SDK を起動していれば queue ごとのジョブの数の記録も始め、終了のシグナルで閉じるように、また致命的なエラーで exit 1 で終えるように登録する
  */
 const startWorkers = (): void => {
   const db = createDrizzleClient({
@@ -83,6 +84,7 @@ const startWorkers = (): void => {
     : undefined
 
   setupGracefulShutdown({ consumers, dataWarehouse, db, jobCountsRecorder, redis })
+  setupExitOnFatalError({ consumers })
 
   logger.info("worker started", {
     concurrency: env.WORKER_CONCURRENCY,

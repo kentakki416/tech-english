@@ -12,7 +12,7 @@ import {
 import { authenticateWithGoogle } from "../../../src/service/auth-service"
 import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 
-const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo>>()
+const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo | null>>()
 const mockGoogleOAuthClient: IGoogleOAuthClient = {
   getUserInfo: mockGetUserInfo,
 }
@@ -205,6 +205,22 @@ describe("authenticateWithGoogle", () => {
   })
 
   describe("異常系", () => {
+    it("Google が認可 code を拒んだ（getUserInfo が null）とき、401 を返し、アカウントを引かず、トークンを発行せず、user_logged_in を送らない", async () => {
+      mockGetUserInfo.mockResolvedValue(null)
+
+      const result = await authenticateWithGoogle(
+        { code: "expired", redirectUri: REDIRECT_URI },
+        mockRepository,
+        mockDeps
+      )
+
+      expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
+      expect(mockFindByProvider).not.toHaveBeenCalled()
+      expect(mockTokenGenerators.generateAccessToken).not.toHaveBeenCalled()
+      expect(mockRefreshTokenSave).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
+
     it("Google 認証エラー時に例外が伝播し、user_logged_in を送らない", async () => {
       mockGetUserInfo.mockRejectedValue(new Error("network"))
 

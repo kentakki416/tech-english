@@ -33,7 +33,7 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI
 - **`const/`**（任意）: ジョブ横断の定数。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - **`runtime/`**: 起動・終了と、重い依存を使うときに読む仕組み（`runtime/collection.ts`）
-- **`src/index.ts`**: 接続生成 → Repository インスタンス化 → Worker 起動 → graceful shutdown 登録。**どのデータウェアハウスと queue の実装を使うかを決めるのはここだけ**（`createDataWarehouse({ type: "clickhouse", ... })`・`QueueConnection` の `type`）
+- **`src/index.ts`**: 接続生成 → Repository インスタンス化 → Worker 起動 → graceful shutdown と致命的なエラーの処理の登録。**どのデータウェアハウスと queue の実装を使うかを決めるのはここだけ**（`createDataWarehouse({ type: "clickhouse", ... })`・`QueueConnection` の `type`）
 
 Repository の interface は api / cron と共有しない（理由はルートの `CLAUDE.md` の「置き場所の決め方」）。業務が決める形の型は `@repo/domain` で共有する。
 
@@ -46,6 +46,8 @@ Repository の interface は api / cron と共有しない（理由はルート�
 - exactly-once が必要なら DB 側で transactional outbox を組む（worker 単体では実現できない）
 
 `src/runtime/graceful-shutdown.ts` は SIGTERM/SIGINT で全 `JobConsumer.close()`（in-flight ジョブの完了を待つ）→ queue のジョブの数の記録を止める → データウェアハウス/DB/Redis 切断 → トレース・ログ・メトリクスを送り切る（5 秒まで）→ exit 0。1 ジョブの最大処理時間が、ECS のタスク定義の `stopTimeout`（`infra/terraform` で指定していないので、Fargate の既定の 30 秒）から送り切るのを待つ 5 秒を引いた時間を超えないよう設計する。
+
+`src/runtime/exit-on-fatal-error.ts` は、どこでも catch されなかった throw・reject（`uncaughtException`・`unhandledRejection`）で error のログを出し、全 `JobConsumer.close()` を始める（新しいジョブを取らない）→ トレース・ログ・メトリクスを送り切る → exit 1。in-flight ジョブの完了と DB/Redis の切断は待たないので、処理中だったジョブは lock が切れた後に BullMQ が待ちに戻して処理し直す（ここでも冪等であることに頼る）。graceful shutdown の途中で来ても exit 1 で終える。
 
 例外は `collect-source`（1 ソースの収集は数分かかり、`stopTimeout` を超えうる）。超えて殺されたら、BullMQ の stalled で次の worker が同じジョブを取り直し、`claim` が `running` の記録を取り直して続きから収集する。収集は冪等（下の「collect-source」）なので、途中で殺されても壊れない。
 

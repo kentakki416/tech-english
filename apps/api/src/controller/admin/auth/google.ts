@@ -17,7 +17,8 @@ export class AdminAuthGoogleController {
   ) {}
 
   /**
-   * Google の認可コードで admin としてログインし、admin の access token・refresh token と admin の情報を返す。email が Google で未確認か、`admins` テーブルに無ければ 403 を返す
+   * Google の認可コードで admin としてログインし、admin の access token・refresh token と admin の情報を返す。
+   * Google が code を拒んだとき（期限切れ・使用済み・不正な code）は 401、email が Google で未確認か、`admins` テーブルに無ければ 403 を返す
    */
   public async execute(req: Request, res: Response) {
     logger.info("AdminAuthGoogleController: Verifying Google authorization code")
