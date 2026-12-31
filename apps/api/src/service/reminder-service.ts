@@ -18,14 +18,10 @@ export const getReminderSetting = async (
   userId: number,
   repo: { reminderSettingRepository: ReminderSettingRepository },
 ): Promise<Result<ReminderSchedule>> => {
-  /**
-   * 読み取りなのでユーザーの存在は確かめない（削除済みなら行が無く既定値になる）
-   */
+  // 読み取りなのでユーザーの存在は確かめない（削除済みなら行が無く既定値になる）
   const setting = await repo.reminderSettingRepository.findByUserId(userId)
   if (!setting) {
-    /**
-     * 既定値の配列を呼び出し側に共有させない
-     */
+    // 既定値の配列を呼び出し側に共有させない
     return ok({ ...DEFAULT_REMINDER_SCHEDULE, weekdays: [...DEFAULT_REMINDER_SCHEDULE.weekdays] })
   }
   return ok({ isEnabled: setting.isEnabled, time: setting.time, weekdays: setting.weekdays })
@@ -36,14 +32,12 @@ export const getReminderSetting = async (
  * 値域（曜日 1〜7・重複なし・時刻の 15 分刻み）は検証しない
  */
 export const saveReminderSetting = async (
-  userId: number,
-  input: UpsertReminderSettingInput,
+  input: { data: UpsertReminderSettingInput; userId: number },
   repo: { reminderSettingRepository: ReminderSettingRepository; userRepository: UserRepository },
 ): Promise<Result<ReminderSchedule>> => {
-  /**
-   * 削除済みユーザーの access token（JWT なので最長 15 分は残る）で書き込まれないよう、先にユーザーの存在を確かめて 401 にする
-   * （外部キー違反の 500 にしない）
-   */
+  const { data, userId } = input
+  // 削除済みユーザーの access token（JWT なので最長 15 分は残る）で書き込まれないよう、先にユーザーの存在を確かめて 401 にする
+  // （外部キー違反の 500 にしない）
   const user = await repo.userRepository.findById(userId)
   if (!user) {
     logger.debug("ReminderService: User not found", {
@@ -52,8 +46,8 @@ export const saveReminderSetting = async (
     return err(unauthorizedError("User not found"))
   }
 
-  const weekdays = [...input.weekdays].sort((a, b) => a - b)
-  const setting = await repo.reminderSettingRepository.upsertByUserId(userId, { ...input, weekdays })
+  const weekdays = [...data.weekdays].sort((a, b) => a - b)
+  const setting = await repo.reminderSettingRepository.upsertByUserId(userId, { ...data, weekdays })
   logger.info("ReminderService: Reminder setting saved", {
     userId,
   })

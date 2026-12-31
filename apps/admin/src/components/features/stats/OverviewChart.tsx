@@ -10,13 +10,13 @@ import { formatCount, formatShortDate } from "@/libs/format-stats"
 type SeriesPoint = GetAdminStatsOverviewResponse["series"]["points"][number]
 
 /**
- * ApexCharts はブラウザでしか動かないので、テンプレートの StatisticsChart と同じく ssr: false で読む
+ * react-apexcharts のグラフ。ApexCharts は読み込んだときに window を触り、サーバーでは読めないので、ssr: false で読む
  */
 const Chart = dynamic(async () => import("react-apexcharts"), { ssr: false })
 
 /**
- * 横軸のラベルを間引くときの目安の数。点がこの 2 倍より多い（30 日の日ごと・全期間の週ごと）ときは ApexCharts の tickAmount に渡して間引く
- * （間隔は ApexCharts が点の数から決めるので、出るラベルはおおよそこの数〜少し多い。7 日はすべて出す）
+ * 横軸のラベルを間引くときに ApexCharts の tickAmount に渡す、ラベルの数の目安。
+ * ApexCharts は点の数をこの数 + 1 で割って丸めた間隔でラベルを出すので、出るラベルはこの数より少し多くなることがある
  */
 const MAX_X_LABELS = 8
 
@@ -26,7 +26,7 @@ const MAX_X_LABELS = 8
 const MIN_NICE_SCALE_MAX = 5
 
 /**
- * 折れ線 3 本の名前・線の色（ApexCharts）・凡例の点の色（同じ色の Tailwind のクラス）
+ * 折れ線ごとの名前と線の色。dotClass は凡例の点の色で、color と同じ色の Tailwind のクラスにする
  */
 const SERIES_STYLES = [
   { color: "#465FFF", dotClass: "bg-brand-500", key: "active_users", name: "学習したユーザー" },
@@ -41,17 +41,12 @@ export function OverviewChart({ series }: { series: GetAdminStatsOverviewRespons
   const categories = series.points.map(point => (series.bucket === "week" ? `${formatShortDate(point.date)}〜` : formatShortDate(point.date)))
   const chartSeries = SERIES_STYLES.map(style => ({ data: series.points.map(point => point[style.key]), name: style.name }))
   const maxValue = Math.max(0, ...chartSeries.flatMap(item => item.data))
-  /**
-   * 小さい値は 1 刻みの目盛り（最大は 1 以上）。大きい値は ApexCharts のきりのよい目盛りにし、ラベルは整数に丸める
-   */
   const yAxisScale = maxValue < MIN_NICE_SCALE_MAX ? { max: Math.max(1, maxValue), tickAmount: Math.max(1, maxValue) } : { forceNiceScale: true }
   /**
-   * グラフのツールチップの見出しを、マウスを乗せた点の年の付いた日付にする。週ごとは「2026-10-12 の週」（月曜の日付）
+   * グラフのツールチップの見出しを、マウスを乗せた点の年の付いた日付にする。週ごとのときは「2026-10-12 の週」の形にする
    */
   const formatTooltipDate = (_value: number, options?: { dataPointIndex?: number }): string => {
-    /**
-     * 横軸のラベルは年を省くので、ツールチップには年の付いた日付を出す
-     */
+    // 横軸のラベルは年を省くので、ツールチップには年の付いた日付を出す
     const date = series.points[options?.dataPointIndex ?? -1]?.date ?? ""
     return series.bucket === "week" ? `${date} の週` : date
   }
@@ -60,13 +55,9 @@ export function OverviewChart({ series }: { series: GetAdminStatsOverviewRespons
     colors: SERIES_STYLES.map(style => style.color),
     dataLabels: { enabled: false },
     grid: { xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } } },
-    /**
-     * 凡例はスクロールで隠れないよう、ApexCharts の凡例を使わずにグラフの外に出す
-     */
+    // 凡例はスクロールで隠れないよう、ApexCharts の凡例を使わずにグラフの外に出す
     legend: { show: false },
-    /**
-     * 点が 1 つ（全期間で最初の登録が今週など）だと線が引けないので、点を出す
-     */
+    // 点が 1 つ（全期間で最初の登録が今週など）だと線が引けないので、点を出す
     markers: { hover: { size: 5 }, size: series.points.length === 1 ? 5 : 0, strokeColors: "#fff", strokeWidth: 2 },
     stroke: { curve: "smooth", width: 2 },
     tooltip: { shared: true, x: { formatter: formatTooltipDate } },
@@ -97,9 +88,7 @@ export function OverviewChart({ series }: { series: GetAdminStatsOverviewRespons
           </li>
         ))}
       </ul>
-      {/**
-       * 狭い画面で横にスクロールするときは、直近（右端）から見せる（dir="rtl"。グラフの中は左から右のまま）
-       */}
+      {/* 狭い画面で横にスクロールするときは、直近（右端）から見せる（dir="rtl"。グラフの中は左から右のまま） */}
       <div className="custom-scrollbar mt-2 max-w-full overflow-x-auto" dir="rtl">
         <div className="min-w-[640px] xl:min-w-full" dir="ltr">
           <Chart height={300} options={options} series={chartSeries} type="line" />

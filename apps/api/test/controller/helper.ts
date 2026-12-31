@@ -21,8 +21,7 @@ export const createTestApp = (): express.Express => {
 }
 
 /**
- * テスト用の app に unhandledExceptionHandler を登録し、Controller が投げた例外・スキーマ違反をレスポンスにする。
- * Express のエラーハンドラはルートの後に登録しないと届かないので、ルートを登録してから呼ぶ
+ * テスト用の app に unhandledExceptionHandler を登録し、Controller が投げた例外・スキーマ違反をレスポンスにする
  */
 export const attachUnhandledExceptionHandler = (app: express.Express): void => {
   app.use(unhandledExceptionHandler)

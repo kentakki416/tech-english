@@ -5,8 +5,7 @@ import {
 } from "@repo/api-schema"
 
 /**
- * admin のソース API のスキーマ（@repo/api-schema）のうち、値を変換するものを確かめる。
- * DB・Redis に接続しないよう、controller のテストの fixtures（setup を読む）は使わない
+ * GitHub のソースの登録のリクエスト。DB・Redis に接続しないよう、setup を読む controller のテストの fixtures から import せずに書く
  */
 const GITHUB_REQUEST = {
   branch: "main",

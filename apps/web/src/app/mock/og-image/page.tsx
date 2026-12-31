@@ -2,8 +2,8 @@ import { LandingBoardSample } from "@/components/features/landing/LandingBoardSa
 import { LANDING_FEATURES } from "@/components/features/landing/LandingFeatureList"
 
 /**
- * ランディングの OGP の画像（app/sign-in/opengraph-image.jpg）の元の頁。見出し・4 つの機能の札・ボードの見本を 1200×630 の枠に並べる。
- * 画像は、この頁を 1200×630・動きを減らす設定（ルミが静止画になる）で撮り、JPEG にして置き換える
+ * ランディングの OGP の画像（app/sign-in/opengraph-image.jpg）の元の画面。見出し・4 つの機能の札・ボードの見本を 1200×630 の枠に並べる。
+ * 画像は、この画面を 1200×630・動きを減らす設定（ルミが静止画になる）で撮り、JPEG にして置き換える
  */
 export default function MockOgImagePage() {
   return (
@@ -30,9 +30,7 @@ export default function MockOgImagePage() {
           ))}
         </ul>
       </div>
-      {/**
-        * ユニットの帯と説明は画像では小さくて読めないので外し、マスとルミを大きく見せる
-        */}
+      {/* ユニットの帯と説明は画像では小さくて読めないので外し、マスとルミを大きく見せる */}
       <div className="absolute top-[22px] right-[100px] w-[400px] origin-top scale-[1.18]">
         <LandingBoardSample isBoardOnly />
       </div>

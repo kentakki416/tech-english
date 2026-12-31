@@ -14,9 +14,7 @@ function InkText({ text }: { text: string }) {
     <>
       {splitInlineCode(text).map((part, index) =>
         part.isCode ? (
-          /**
-           * 本文の InlineCode は暗い地の見た目なので、紙のカードでは使わない
-           */
+          // 本文の InlineCode は暗い地の見た目なので、紙のカードでは使わない
           <code key={index} className="rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.84em] text-ink">
             {part.text}
           </code>

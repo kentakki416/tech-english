@@ -27,10 +27,7 @@ const respondFailure = (reason: SourceSuggestionFailureReason, status: number) =
  * 失敗は読み込めなかった理由（reason）と status で返す（URL の形の誤りと api の 400 は 400、サインインの期限切れは 401、そのほかは 502）
  */
 export const GET = async (request: NextRequest) => {
-  /**
-   * GET 相当なので Server Action ではなく Route Handler にする。ブラウザから api を直接呼ばないための中継。
-   * 失敗は理由（reason）だけを返し、文言はフォームが決める
-   */
+  // GET 相当なので Server Action ではなく Route Handler にし、ブラウザから api を直接呼ばずにここで中継する
   const { searchParams } = request.nextUrl
   const parsedQuery = suggestSourceQueryStringSchema.safeParse({ fetch_type: searchParams.get("fetch_type"), url: searchParams.get("url") })
   if (!parsedQuery.success) return respondFailure("invalid_url", 400)
@@ -38,14 +35,10 @@ export const GET = async (request: NextRequest) => {
   try {
     return NextResponse.json(await sourceApi.suggest(parsedQuery.data))
   } catch (error) {
-    /**
-     * フォームの入力を消さないよう、ここではサインイン画面に移さない
-     */
+    // フォームの入力を消さないよう、ここではサインイン画面に移さない
     if (error instanceof ApiClientError && error.status === 401) return respondFailure("unauthorized", 401)
     if (error instanceof ApiClientError && error.status === 400) return respondFailure(convertApiErrorToFailureReason(error), 400)
-    /**
-     * GitHub の rate limit や通信障害。原因の詳細（api のエラーボディ）はブラウザに返さない
-     */
+    // GitHub の rate limit や通信障害。原因の詳細（api のエラーボディ）はブラウザに返さない
     console.error("Source suggestion failed", error)
     return respondFailure("failed", 502)
   }

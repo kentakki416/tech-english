@@ -21,9 +21,7 @@ export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number; 
 
   useEffect(() => {
     if (!shouldMoveFocus) return
-    /**
-     * 375px では案内が画面の下にはみ出すので、Pro の案内まで画面に入れる
-     */
+    // 375px では案内が画面の下にはみ出すので、Pro の案内まで画面に入れる
     sectionRef.current?.scrollIntoView({ block: "nearest" })
     headingRef.current?.focus({ preventScroll: true })
   }, [shouldMoveFocus])

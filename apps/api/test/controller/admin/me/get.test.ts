@@ -13,7 +13,7 @@ const adminRepository = new DrizzleAdminRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ me: { get: new AdminMeGetController(adminRepository) } }))
+mountAdminApi(app, adminRouter({ me: { get: new AdminMeGetController({ adminRepository }) } }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

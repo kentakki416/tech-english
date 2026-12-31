@@ -38,9 +38,7 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
      * Esc を押したら、メニューを閉じる
      */
     const closeOnEscape = (event: KeyboardEvent) => {
-      /**
-       * Esc は単語のカードの Esc と同時に効いてよい
-       */
+      // Esc は単語のカードの Esc と同時に効いてよい
       if (event.key === "Escape") setIsOpen(false)
     }
     window.addEventListener("mousedown", closeOnOutside)
@@ -94,7 +92,7 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
 }
 
 /**
- * 速度を変えられないときの再生速度のボタン。1 倍と錠前を出し、押すと onPress（Pro の案内を開く）を呼ぶ
+ * 速度を変えられないときの再生速度のボタン。1 倍と錠前を出し、押すと onPress を呼ぶ
  */
 function LockedSpeedButton({ onPress }: { onPress: () => void }) {
   return (
@@ -182,7 +180,7 @@ export function ReadAloudBar({
   blocks: AttemptBlock[]
   canChangeRate: boolean
   /**
-   * R のキーキャップ（解答画面の 1024px 以上だけ）
+   * true なら、1024px 以上の幅で R のキーキャップを出す
    */
   isShortcutVisible: boolean
   playback: ReadAloudPlayback | null
@@ -224,9 +222,7 @@ export function ReadAloudBar({
 
   return (
     <div className="relative flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-raised/95 px-2 shadow-[0_10px_30px_rgb(0_0_0/0.35)] backdrop-blur sm:gap-3">
-      {/**
-        * 開いたまま別の案内に替わったときも、開き直してフォーカスと戻し先を取り直す
-        */}
+      {/* 開いたまま別の案内に替わったときも、開き直してフォーカスと戻し先を取り直す */}
       {upsell && <ReadAloudUpsellPopover key={upsell.feature} upsell={upsell} onClose={closeUpsell} />}
       <IconButton
         disabled={availability === "loading"}

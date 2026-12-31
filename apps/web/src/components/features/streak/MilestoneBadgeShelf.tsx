@@ -15,7 +15,7 @@ export function MilestoneBadgeShelf({ milestones }: { milestones: GetUserStatsRe
     <section aria-labelledby="milestone-shelf-heading" className="p-5">
       <h2 className="text-sm text-fg-muted" id="milestone-shelf-heading">節目のバッジ</h2>
       <div className="relative mt-4">
-        {/**
+        {/*
           * 棚板の上面（48〜68px）に 60px（size-15）のコインの厚みの下端（65px）を乗せ、コインが板の上に立って見えるようにする。コインの大きさを変えたら top と h も直す。
           * 光は上から当たるので、上面を明るく、前の面（厚み）を暗くする
           */}

@@ -12,10 +12,12 @@ import { convertLearningPathToResponse } from "./mapper"
 
 export class PathGetController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _learningPathRepository: LearningPathRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      learningPathRepository: LearningPathRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -24,12 +26,8 @@ export class PathGetController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.learningPath.getLearningPath(
       req.userId!,
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        learningPathRepository: this._learningPathRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

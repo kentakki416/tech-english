@@ -1,14 +1,12 @@
+// zod は 3.25 だが、Zod から JSON Schema を作る `z.toJSONSchema` が v4 にしか無いので、このファイルは `zod/v4` で書く
 import { z } from "zod/v4"
 
 import { PASSAGE_DIFFICULTIES, QUESTION_CHOICE_COUNT, QUESTION_TYPES } from "@repo/domain"
 
 import { convertZodToStructuredOutputSchema } from "../client/anthropic"
 
-/**
- * zod は 3.25 だが、Zod から JSON Schema を作る `z.toJSONSchema` が v4 にしか無いので、このファイルは `zod/v4` で書く。
- * structured output は省略可能なキーより nullable の方が扱いやすいので、任意の値は null で表す。
- * description は JSON Schema に入ってモデルへの指示になる（短く保つ）
- */
+// structured output は省略可能なキーより nullable の方が扱いやすいので、任意の値は null で表す。
+// description は JSON Schema に入ってモデルへの指示になる（短く保つ）
 
 const blockIndexSchema = z.number().int().min(0).describe("0-based block index (the index attribute of <block>)")
 
@@ -63,9 +61,7 @@ const generateQuestionsOutputObjectSchema = z.object({
 })
 
 export const generateQuestionsOutputSchema = generateQuestionsOutputObjectSchema.superRefine((output, ctx) => {
-  /**
-   * vocabulary の設問だけが対象語句を持ち、選択肢の和訳を持たない（和訳から答えが分かるため）
-   */
+  // vocabulary の設問だけが対象語句を持ち、選択肢の和訳を持たない（和訳から答えが分かるため）
   output.questions.forEach((question, index) => {
     const isVocabulary = question.type === "vocabulary"
     if (isVocabulary !== (question.vocabularyTarget !== null)) {

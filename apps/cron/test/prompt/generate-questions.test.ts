@@ -183,9 +183,7 @@ describe("GENERATE_QUESTIONS_SYSTEM_PROMPT", () => {
 
 describe("問題生成のプロンプトの組み立て結果", () => {
   it("fixture の本文で、API に送る system prompt・user message・出力のスキーマを書き出す", async () => {
-    /**
-     * プロンプトを変えるとこのファイルの差分が出る（`pnpm test -u` で更新）。PROMPT_VERSION を上げ忘れていないかを確かめる
-     */
+    // プロンプトを変えるとこのファイルの差分が出る（`pnpm test -u` で更新）。PROMPT_VERSION を上げ忘れていないかを確かめる
     const rendered = [
       `=== PROMPT_VERSION ===\n${PROMPT_VERSION}`,
       `=== system ===\n${GENERATE_QUESTIONS_SYSTEM_PROMPT}`,

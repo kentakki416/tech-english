@@ -31,9 +31,7 @@ export const attemptAnswers = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * 挑戦された設問は削除できない（question-generation「公開済みの問題を直すとき」）
-     */
+    // 挑戦された設問は消せないようにし、回答の記録を残す
     foreignKey({
       columns: [table.questionId],
       foreignColumns: [questions.id],

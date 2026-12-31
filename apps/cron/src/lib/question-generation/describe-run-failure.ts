@@ -16,9 +16,7 @@ export const describeRunFailure = (counts: GenerateQuestionsRunCounts): string |
   if (counts.failedCount > 0) {
     reasons.push(`${counts.failedCount} passage(s) reached the attempt limit and were marked as failed`)
   }
-  /**
-   * JSON Schema が API に受け付けられないなど、設定や実装の誤りで毎回全件が失敗するのを、3 回目の failed まで待たずに知らせるため
-   */
+  // JSON Schema が API に受け付けられないなど、設定や実装の誤りで毎回全件が失敗するのを、3 回目の failed まで待たずに知らせるため
   if (counts.draftCount + counts.rejectedCount === 0 && counts.retryLaterCount > 0) {
     reasons.push(`no passage was generated; ${counts.retryLaterCount} passage(s) failed and were returned to collected`)
   }

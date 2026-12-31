@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken"
 import request from "supertest"
 
 import { WEB_CLIENT_IP_HEADER, WEB_CLIENT_IP_SECRET_HEADER } from "@repo/api-schema"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { generateAccessToken, generateRefreshToken } from "../../src/lib/jwt"
 import { forTesting } from "../../src/middleware/rate-limit"
@@ -88,13 +88,13 @@ const buildExpiredAccessToken = (userId: number): string =>
 /**
  * resolveRateLimitKey に渡す、CLIENT_IP からの GET /api/test の最小のリクエストを作る。overrides で項目を上書きする
  */
-const buildRequest = (overrides: Partial<Pick<Request, "baseUrl" | "body" | "headers" | "method" | "path">> = {}): Request =>
+const buildRequest = (overrides: Partial<Pick<Request, "body" | "headers" | "method" | "originalUrl" | "path">> = {}): Request =>
   ({
-    baseUrl: "",
     body: undefined,
     headers: {},
     ip: CLIENT_IP,
     method: "GET",
+    originalUrl: "/api/test",
     path: "/api/test",
     ...overrides,
   }) as unknown as Request
@@ -137,7 +137,7 @@ describe("resolveRateLimitKey", () => {
     })
 
     it("秘密が合えば warn を残さない", () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       resolveRateLimitKey(buildRequest({ headers: buildWebClientIpHeaders(WEB_CLIENT_IP, WEB_CLIENT_IP_SECRET) }), WEB_CLIENT_IP_SECRET)
 
@@ -184,7 +184,7 @@ describe("resolveRateLimitKey", () => {
     })
 
     it("秘密の header が無ければ、利用者の IP の header を見ず接続元の IP を返し、warn も残さない", () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const key = resolveRateLimitKey(buildRequest({ headers: { [WEB_CLIENT_IP_HEADER]: WEB_CLIENT_IP } }), WEB_CLIENT_IP_SECRET)
 
@@ -198,7 +198,7 @@ describe("resolveRateLimitKey", () => {
       ["前の一部だけ", WEB_CLIENT_IP_SECRET.slice(0, 16)],
       ["空文字", ""],
     ])("秘密の header が%sなら、利用者の IP の header を見ず接続元の IP を返し、秘密の値を含まない warn を残す", (_label, sentSecret) => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const key = resolveRateLimitKey(buildRequest({ headers: buildWebClientIpHeaders(WEB_CLIENT_IP, sentSecret) }), WEB_CLIENT_IP_SECRET)
 
@@ -207,9 +207,13 @@ describe("resolveRateLimitKey", () => {
       expect(warn).toHaveBeenCalledWith("Web client IP secret mismatch", { path: "/api/test" })
     })
 
-    it("mount したルーターの中で秘密が違えば、warn の path に mount のパスも含める", () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
-      const req = buildRequest({ baseUrl: "/api/trial", headers: buildWebClientIpHeaders(WEB_CLIENT_IP, "wrong-secret"), path: "/passage/119/grade" })
+    it("mount したルーターの中で秘密が違えば、warn の path に mount のパスも含め、クエリ文字列は含めない", () => {
+      const warn = vi.spyOn(logger, "warn")
+      const req = buildRequest({
+        headers: buildWebClientIpHeaders(WEB_CLIENT_IP, "wrong-secret"),
+        originalUrl: "/api/trial/passage/119/grade?q=taro",
+        path: "/passage/119/grade",
+      })
 
       resolveRateLimitKey(req, WEB_CLIENT_IP_SECRET)
 

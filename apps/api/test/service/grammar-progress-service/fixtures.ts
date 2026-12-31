@@ -42,7 +42,7 @@ export const buildCatalogWithProAlpha = (): GrammarCatalog =>
   filterVisibleGrammarCatalog(buildGrammarCatalogFixture({ alphaRequiredPlan: "pro" }), { includeDrafts: false })
 
 /**
- * 目印のトークンを tx として callback を実行する（読み書きが同じ tx に乗っているかを確かめるため）
+ * transactionRunner が callback に渡す、目印の tx（読み書きが同じ tx に乗っているかを確かめるため）
  */
 export const TX = { fake: "tx" } as unknown as TransactionContext
 

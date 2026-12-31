@@ -15,7 +15,9 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  userRouter({ putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)) }),
+  userRouter({ putGoal: new UserPutGoalController(
+    { userGoalRepository: new DrizzleUserGoalRepository(testDb), userRepository: new DrizzleUserRepository(testDb) },
+  ) }),
 )
 attachUnhandledExceptionHandler(app)
 

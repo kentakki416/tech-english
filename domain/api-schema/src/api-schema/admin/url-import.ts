@@ -5,12 +5,10 @@ import { CHUNK_REJECT_REASONS, URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES
 import { adminPassageStatusSchema } from "./passage"
 import { sourceLicenseSchema } from "./source"
 
-// ========================================================
 // 共通: 取り込むページの URL
-// ========================================================
 
 /**
- * 取り込むページの URL。https だけを受け付ける（サイトのソースは https のオリジンで登録しているため）
+ * サイトのソースは https のオリジンで登録しているので、https だけを受け付ける
  */
 const urlImportUrlSchema = z
   .string()
@@ -20,25 +18,20 @@ const urlImportUrlSchema = z
   .regex(/^https:\/\//i, { message: "Must be an https URL" })
 
 /**
- * 取り込めない理由（400 の details[0].code）
+ * 取り込めないときの、400 の details[0].code
  */
 export const urlImportErrorCodeSchema = z.enum(URL_IMPORT_ERROR_CODES)
 
 export type UrlImportErrorCode = z.infer<typeof urlImportErrorCodeSchema>
 
-// ========================================================
 // POST /api/admin/url-import/preview - URL のページの取り込みの確認
-// ========================================================
 
-/**
- * URL のページの取り込みの確認のリクエストスキーマ
- */
 export const previewUrlImportRequestSchema = z.object({
   url: urlImportUrlSchema,
 })
 
 /**
- * URL のページの取り込みの確認のレスポンススキーマ。chunks は切り分けた塊ごとに、保存したときにどうなるか（status）と、同じ内容の本文候補（same_content_passage。状態を問わない）
+ * chunks の status は保存したときにどうなるか、same_content_passage は同じ内容の本文候補（状態を問わない）
  */
 export const previewUrlImportResponseSchema = z.object({
   chunks: z.array(z.object({
@@ -68,19 +61,14 @@ export const previewUrlImportResponseSchema = z.object({
 export type PreviewUrlImportRequest = z.infer<typeof previewUrlImportRequestSchema>
 export type PreviewUrlImportResponse = z.infer<typeof previewUrlImportResponseSchema>
 
-// ========================================================
 // POST /api/admin/url-import - URL のページを本文候補として保存
-// ========================================================
 
-/**
- * URL のページを本文候補として保存するリクエストスキーマ
- */
 export const createUrlImportRequestSchema = z.object({
   url: urlImportUrlSchema,
 })
 
 /**
- * URL のページを本文候補として保存するレスポンススキーマ。passages は今回生成を優先した本文候補（is_new は今回作ったもの）
+ * passages は今回生成を優先した本文候補（is_new は今回作ったもの）
  */
 export const createUrlImportResponseSchema = z.object({
   created_count: z.number().int().nonnegative(),

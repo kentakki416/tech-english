@@ -75,9 +75,7 @@ const buildEyeLid = (eyeWhite: string, pose: string, side: EyeSide): string => {
   const lidEdgeY = formatRoundedToTenth(cy + 0.47 * ry)
   const lashY = formatRoundedToTenth(cy + 0.41 * ry)
   return [
-    /**
-     * 切り抜きを白目ちょうどにすると、白目の縁の画素が輪になって見えるので、1.5 広げる
-     */
+    // 切り抜きを白目ちょうどにすると、白目の縁の画素が輪になって見えるので、1.5 広げる
     `<clipPath id="lumi-${pose}-eyeclip-${side}"><ellipse cx="${formatRoundedToTenth(cx)}" cy="${formatRoundedToTenth(cy)}" rx="${formatRoundedToTenth(rx + 1.5)}" ry="${formatRoundedToTenth(ry + 1.5)}"/></clipPath>`,
     `<g clip-path="url(#lumi-${pose}-eyeclip-${side})"><g class="lumi-lid">`,
     `<path d="M${left} ${formatRoundedToTenth(cy - 2.4 * ry)} H${right} V${lidEdgeY} Q${formatRoundedToTenth(cx)} ${formatRoundedToTenth(cy + 1.53 * ry)} ${left} ${lidEdgeY} Z" fill="url(#lumi-${pose}-lid)"/>`,
@@ -87,7 +85,7 @@ const buildEyeLid = (eyeWhite: string, pose: string, side: EyeSide): string => {
 }
 
 /**
- * CSS からコメントと空行を除き、各行の前後の空白を詰める。動く版の 1 枚ごとに同じ CSS を埋め込むので軽くする（gzip 後 1 枚 0.3〜0.4KB）
+ * CSS からコメントと空行を除き、各行の前後の空白を詰める
  */
 const compactCss = (css: string): string =>
   css
@@ -117,10 +115,9 @@ export const buildLumiMotionSvg = (stillSvg: string, css: string): string => {
   if (titleEnd === -1) throw new Error("title の後に改行が無い")
   const lanternRange = findGroupRange(stillSvg, "lumi-lantern")
   if (!lanternRange) throw new Error("lumi-lantern の g が無い")
-  /**
-   * XML のパーサを使わず文字列で差し込む。パーサは属性の順と空白を書き直し、静止画との差分が絵と関係なく大きくなるため
-   */
+  // XML のパーサを使わず文字列で差し込む。パーサは属性の順と空白を書き直し、静止画との差分が絵と関係なく大きくなるため
   const insertions: Insertion[] = [
+    // 動く版の 1 枚ごとに同じ CSS を埋め込むので、コメントと空白を除いて軽くする
     { index: titleEnd + "</title>\n".length, text: `<style>\n${compactCss(css)}\n</style>\n` },
     { index: lanternRange.closeStart, text: buildLanternCore(findFirstTag(stillSvg, lanternRange, "circle"), pose) },
   ]
@@ -128,9 +125,7 @@ export const buildLumiMotionSvg = (stillSvg: string, css: string): string => {
     const eyeRange = findGroupRange(stillSvg, `lumi-eye-${side}`)
     if (eyeRange) insertions.push({ index: eyeRange.closeStart, text: buildEyeLid(findFirstTag(stillSvg, eyeRange, "ellipse"), pose, side) })
   }
-  /**
-   * 後ろの位置から差し込み、先に差し込んだ文字で残りの位置がずれないようにする
-   */
+  // 後ろの位置から差し込み、先に差し込んだ文字で残りの位置がずれないようにする
   return insertions
     .sort((a, b) => b.index - a.index)
     .reduce((svg, { index, text }) => `${svg.slice(0, index)}${text}${svg.slice(index)}`, stillSvg)

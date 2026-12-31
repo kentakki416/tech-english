@@ -14,7 +14,7 @@ interface PhoneInputProps {
 }
 
 /**
- * 国番号の選択と電話番号の入力欄。国を選ぶと番号をその国番号に置き換え、番号が変わるたびに onChange に渡す。selectPosition で国の選択を左右どちらに置くかを変える
+ * 国番号の選択と電話番号の入力欄。国を選ぶと番号をその国番号に置き換え、番号が変わるたびに onChange に渡す
  */
 export default function PhoneInput({
   countries,

@@ -1,6 +1,6 @@
 import request from "supertest"
 
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { AuthRefreshController } from "../../../src/controller/auth/refresh"
 import { generateRefreshToken, verifyRefreshToken } from "../../../src/lib/jwt"
@@ -23,7 +23,7 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
-const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
+const authRefreshController = new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository })
 app.use("/api/auth", authRouter({ refresh: authRefreshController }))
 attachUnhandledExceptionHandler(app)
 
@@ -83,9 +83,7 @@ describe("POST /api/auth/refresh", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)
 
-      /**
-       * 猶予の記録は 30 秒以内の TTL で残る
-       */
+      // 猶予の記録は 30 秒以内の TTL で残る
       const ttl = await testRedis.ttl(`refresh_token_rotated:${jti}`)
       expect(ttl).toBeGreaterThan(0)
       expect(ttl).toBeLessThanOrEqual(30)
@@ -105,9 +103,7 @@ describe("POST /api/auth/refresh", () => {
         .send({ refresh_token: token })
       expect(first.status).toBe(200)
 
-      /**
-       * 猶予の記録の TTL が切れた状態にする
-       */
+      // 猶予の記録の TTL が切れた状態にする
       await testRedis.del(`refresh_token_rotated:${jti}`)
 
       const second = await request(app)
@@ -169,9 +165,7 @@ describe("POST /api/auth/refresh", () => {
       expect(res.status).toBe(401)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
       expect(await refreshTokenRepository.findUserId(jti)).toBeNull()
-      /**
-       * 新しい token は発行・保存されない（Redis に残るキーが無い）
-       */
+      // 新しい token は発行・保存されない（Redis に残るキーが無い）
       expect(await testRedis.keys("refresh_token:*")).toEqual([])
     })
 
@@ -188,7 +182,7 @@ describe("POST /api/auth/refresh", () => {
       ["JSON として読めない", 400, "{\"refresh_token\":"],
       ["100KB を超える", 413, JSON.stringify({ refresh_token: "a".repeat(101 * 1024) })],
     ])("body が %s なら %i を返し、error のログに出さない", async (_label, status, body) => {
-      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
+      const error = vi.spyOn(logger, "error")
 
       const res = await request(app).post("/api/auth/refresh").set("Content-Type", "application/json").send(body)
 

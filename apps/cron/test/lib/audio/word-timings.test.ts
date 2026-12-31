@@ -33,9 +33,7 @@ describe("convertSpeechMarksToWordTimings", () => {
       )
       const npm = words[1]
       const install = words[2]
-      /**
-       * npm は開きのバッククォートの次から始まり、install は閉じのバッククォートを含まない
-       */
+      // npm は開きのバッククォートの次から始まり、install は閉じのバッククォートを含まない
       expect(npm?.[2]).toBe(text.indexOf("`npm") + 1)
       expect(install?.[3]).toBe(text.indexOf("install`") + "install".length)
       expect(text[install?.[3] ?? -1]).toBe("`")

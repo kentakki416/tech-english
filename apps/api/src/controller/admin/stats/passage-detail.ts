@@ -14,7 +14,7 @@ import * as service from "../../../service"
 import { convertPassageStatsToResponse } from "./convert-stats-to-response"
 
 export class AdminPassageStatsDetailController {
-  constructor(private _adminStatsRepository: AdminStatsRepository) {}
+  constructor(private _repo: { adminStatsRepository: AdminStatsRepository }) {}
 
   /**
    * 指定した期間の 1 問の成績と、設問ごとの選択肢を選んだ割合・正答率・見直しが要るかを返す
@@ -26,7 +26,7 @@ export class AdminPassageStatsDetailController {
     const result = await service.adminStats.getAdminPassageStats(
       id,
       period,
-      { adminStatsRepository: this._adminStatsRepository },
+      this._repo,
       { now: new Date() },
     )
 

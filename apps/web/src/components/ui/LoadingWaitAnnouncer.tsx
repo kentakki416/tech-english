@@ -14,9 +14,7 @@ const STUCK_MS = 10000
  * animation を読めない環境（テストの jsdom など）では 0 を返す
  */
 const measureElapsedSinceShownMs = (element: HTMLElement | null) => {
-  /**
-   * 初めて開いたときは JS の読み込みの分だけ hydration が遅れるので、hydration からではなく、見える文と同じ CSS の時計で数える
-   */
+  // 初めて開いたときは JS の読み込みの分だけ hydration が遅れるので、hydration からではなく、見える文と同じ CSS の時計で数える
   const startTime = element?.parentElement?.getAnimations?.()[0]?.startTime
   const now = document.timeline?.currentTime
   return typeof startTime === "number" && typeof now === "number" ? Math.max(0, now - startTime) : 0
@@ -40,8 +38,6 @@ export function LoadingWaitAnnouncer() {
     }
   }, [])
 
-  /**
-   * 見える文は CSS で替わり読み上げから外しているので、読み上げはここで伝える
-   */
+  // 見える文は CSS で替わり読み上げから外しているので、読み上げはここで伝える
   return <p ref={statusRef} className="sr-only" role="status">{message}</p>
 }

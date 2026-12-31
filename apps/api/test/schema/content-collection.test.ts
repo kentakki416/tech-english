@@ -19,8 +19,8 @@ const FOREIGN_KEY_VIOLATION = "23503"
 const UNIQUE_VIOLATION = "23505"
 
 /**
- * 指定した制約で失敗したことを表す matcher。Drizzle は pg のエラーを DrizzleQueryError の cause に入れる。
- * 文言ではなく SQLSTATE と制約名で判定する（別の理由で失敗したのを見逃さないため）
+ * Drizzle が pg のエラーを入れる DrizzleQueryError の cause の SQLSTATE と制約名で、指定した制約で失敗したことを表す matcher を作る。
+ * 文言で判定すると、別の理由で失敗したのを見逃す
  */
 const buildViolationMatcher = (code: string, constraint: string) => ({
   cause: expect.objectContaining({ code, constraint }),
@@ -318,9 +318,7 @@ describe("passages", () => {
 
       const [row] = await testDb.select({ blocks: passages.blocks }).from(passages).where(eq(passages.id, id))
 
-      /**
-       * toStrictEqual は lang が無いブロックに lang: undefined が入っていても失敗する
-       */
+      // toStrictEqual は lang が無いブロックに lang: undefined が入っていても失敗する
       expect(row.blocks).toStrictEqual(BLOCKS)
     })
 

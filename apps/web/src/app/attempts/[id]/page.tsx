@@ -48,14 +48,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 挑戦の頁。解答中なら解答画面（提出で submitAttemptAction）を表示し、提出済みなら結果画面へ移す。
+ * 挑戦の画面。解答中なら解答画面（提出で submitAttemptAction）を表示し、提出済みなら結果画面へ移す。
  * 期限切れなら端末の途中経過を消し、期限切れの知らせと次の行き先をナビの中に表示する
  */
 export default async function AttemptPage({ params }: Props) {
   const { id } = await params
-  /**
-   * プランは読み上げの Pro だけの使い方を出すかを決めるためだけに取る。取れなくても解答は始められる（読み上げは全文の等速だけ）
-   */
+  // プランは読み上げの Pro だけの使い方を出すかを決めるためだけに取る。取れなくても解答は始められる（読み上げは全文の等速だけ）
   const [attempt, userPlan] = await Promise.all([
     loadAttempt(id),
     planApi.get().catch(() => null),
@@ -76,9 +74,7 @@ export default async function AttemptPage({ params }: Props) {
   case "expired":
     return (
       <AppShell>
-        {/**
-          * もう提出できないので端末の途中経過を消す
-          */}
+        {/* もう提出できないので端末の途中経過を消す */}
         <ClearAttemptProgress attemptId={attempt.id} />
         <ExpiredAttemptNotice attempt={attempt} />
       </AppShell>

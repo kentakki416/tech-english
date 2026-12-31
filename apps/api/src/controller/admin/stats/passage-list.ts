@@ -10,7 +10,7 @@ import * as service from "../../../service"
 import { convertPassageStatsToResponse } from "./convert-stats-to-response"
 
 export class AdminPassageStatsListController {
-  constructor(private _adminStatsRepository: AdminStatsRepository) {}
+  constructor(private _repo: { adminStatsRepository: AdminStatsRepository }) {}
 
   /**
    * 指定した期間の問題ごとの成績を、ページに区切って全体の件数と合わせて返す
@@ -20,7 +20,7 @@ export class AdminPassageStatsListController {
 
     const result = await service.adminStats.getAdminPassageStatsList(
       query,
-      { adminStatsRepository: this._adminStatsRepository },
+      this._repo,
       { now: new Date() },
     )
 

@@ -20,22 +20,14 @@ type FakeState = {
 }
 
 /**
- * migration コマンドが使う query / command だけを持つ ClickHouse client の偽物
- *
- * 実行した SQL を記録し、system.databases / system.tables への問い合わせには state から答える。
+ * migration コマンドが使う query・command だけを持つ ClickHouse client の偽物を作る。実行した SQL を記録し、system.databases・system.tables への問い合わせには state から答える
  */
 export const createFakeClickHouseClient = (state: FakeState) => {
   const calls: RecordedCall[] = []
   const client = {
-    /**
-     * 実行した command の SQL を記録する
-     */
     command: async ({ query }: { query: string }) => {
       calls.push({ kind: "command", query })
     },
-    /**
-     * 実行した query の SQL を記録し、system.databases は state の pg_cdc と database から、system.tables は state の CDC のテーブルから答える
-     */
     query: async ({ query, query_params }: { query: string, query_params?: Record<string, unknown> }) => {
       calls.push({ kind: "query", query })
       /**

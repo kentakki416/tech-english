@@ -92,7 +92,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
   }, [isFollowing, readingBlockIndex])
 
   /**
-   * 読み上げ中に利用者が自分でスクロールしたら、読み上げの位置への自動スクロールを止める
+   * 読み上げ中なら、読み上げの位置への自動スクロールを止める
    */
   const stopFollowing = () => {
     if (isReading && isFollowing) setIsFollowing(false)

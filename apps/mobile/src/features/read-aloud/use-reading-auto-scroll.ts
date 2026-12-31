@@ -23,9 +23,7 @@ export function useReadingAutoScroll(
   const [previousBlockIndex, setPreviousBlockIndex] = useState(activeBlockIndex)
   const isReading = activeBlockIndex !== null
 
-  /**
-   * 読み上げが終わったら追う状態に戻す（描画中に前の値と比べて直す。Effect で直すと 1 回余分に描き直すため）
-   */
+  // 読み上げが終わったら追う状態に戻す（描画中に前の値と比べて直す。Effect で直すと 1 回余分に描き直すため）
   if (previousBlockIndex !== activeBlockIndex) {
     setPreviousBlockIndex(activeBlockIndex)
     if (activeBlockIndex === null) setIsFollowing(true)
@@ -33,11 +31,9 @@ export function useReadingAutoScroll(
 
   useEffect(() => {
     if (activeBlockIndex === null || !isFollowing) return
-    /**
-     * 段落の始まりを「本文の根拠を見る」と同じ位置（BLOCK_SCROLL_VIEW_OFFSET）に合わせる。まだ描画していない遠いブロックは
-     * PassageReader の onScrollToIndexFailed がやり直す。OS の「視差効果を減らす」のときはアニメーションさせない。
-     * scrollToIndex は drag を起こさないので、自動スクロールでは止まらない
-     */
+    // 段落の始まりを「本文の根拠を見る」と同じ位置（BLOCK_SCROLL_VIEW_OFFSET）に合わせる。まだ描画していない遠いブロックは
+    // PassageReader の onScrollToIndexFailed がやり直す。OS の「視差効果を減らす」のときはアニメーションさせない。
+    // scrollToIndex は drag を起こさないので、自動スクロールでは止まらない
     listRef.current?.scrollToIndex({ animated: !isReducedMotion, index: activeBlockIndex, viewOffset: BLOCK_SCROLL_VIEW_OFFSET })
   }, [activeBlockIndex, isFollowing, isReducedMotion, listRef])
 

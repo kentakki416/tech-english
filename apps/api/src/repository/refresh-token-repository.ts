@@ -6,9 +6,6 @@ export type RotatedTokens = {
   refreshToken: string
 }
 
-/**
- * ローテーション時は新 jti を save し、旧 jti → 発行したペアを短い猶予の間だけ saveRotatedTokens で残してから、旧 jti を delete する。
- */
 export interface RefreshTokenRepository {
   /**
    * jti の refresh token の記録を消し、その refresh token を使えなくする。記録が無ければ何もしない

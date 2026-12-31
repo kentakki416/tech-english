@@ -1,9 +1,5 @@
 import { AsyncLocalStorage } from "async_hooks"
 
-export interface LogContext {
-  adminId?: number
-  requestId?: string
-  userId?: number | string
-}
+import type { LogContext } from "./types/logger"
 
 export const logContext = new AsyncLocalStorage<LogContext>()

@@ -1,4 +1,4 @@
-export { convertErrorToMessage, describeError } from "./error-message"
+export { convertErrorToMessage, convertThrownValueToError, describeError } from "./error-message"
 export {
   badRequestError,
   conflictError,
@@ -11,4 +11,4 @@ export {
   unauthorizedError,
   unsupportedMediaTypeError,
 } from "./result"
-export type { ApiError, ApiErrorDetail, ApiErrorType, Result } from "./result"
+export type { ApiError, ApiErrorDetail, ApiErrorType, Result } from "./types/result"

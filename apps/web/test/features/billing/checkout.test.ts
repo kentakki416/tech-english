@@ -61,9 +61,7 @@ describe("buildCheckoutTermsRows", () => {
       ])
     })
 
-    /**
-     * 期待値は、Stripe の sandbox の test clock で、それぞれの時刻に始めた購読の 1 回目の更新の請求が来た日（日本時間）
-     */
+    // 期待値は、Stripe の sandbox の test clock で、それぞれの時刻に始めた購読の 1 回目の更新の請求が来た日（日本時間）
     it.each([
       { expected: "2027年5月31日", interval: "month", startedAt: "2027-05-01T05:00:00+09:00", title: "月額・前の月が 30 日の月の 1 日 5 時（日本時間）" },
       { expected: "2027年3月29日", interval: "month", startedAt: "2027-03-01T05:00:00+09:00", title: "月額・前の月が 28 日の月の 1 日 5 時" },

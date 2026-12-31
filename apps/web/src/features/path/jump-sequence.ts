@@ -70,9 +70,7 @@ const findStrandedFillKeys = ({
   const fillIndexByKey = new Map(pendingTileKeys.map((key, index) => [key, index]))
   return new Set(pendingTileKeys.filter((key, fillIndex) => {
     const laterTiles = pathTiles.slice(pathTiles.findIndex(tile => tile.key === key) + 1)
-    /**
-     * 埋めた時点でパスの後ろのマスが埋まっていたなら、そのマスは現在地より前の取り残しだった
-     */
+    // 埋めた時点でパスの後ろのマスが埋まっていたなら、そのマスは現在地より前の取り残しだった
     return laterTiles.some(tile => tile.state === "completed" && (fillIndexByKey.get(tile.key) ?? -1) < fillIndex)
   }))
 }
@@ -200,9 +198,7 @@ export const buildCelebrationAnnouncement = ({ plan, units }: { plan: JumpPlan, 
   const completedText = completedCount === 1
     ? `『${tilesByKey.get(lastStep.fromTileKey)?.title}』を完了しました。`
     : `${completedCount} つのマスを完了しました。`
-  /**
-   * まとめて色を変えたマスで終えたユニットも読み上げる
-   */
+  // まとめて色を変えたマスで終えたユニットも読み上げる
   const plannedTileKeys = [...plan.instantTileKeys, ...plan.instantStrandedTileKeys, ...plan.steps.map(step => step.fromTileKey)]
   const unitByCompletingTileKey = findUnitCompletingTiles({ pendingTileKeys: plannedTileKeys, units })
   const unitTexts = plannedTileKeys.flatMap((key) => {
@@ -227,14 +223,12 @@ export const resolveCageState = ({
   unit: LearningPathUnit
 }): "closed" | "open" | "opening" => {
   if (isOpening) return "opening"
-  /**
-   * 演出の途中は、ユニットの演出待ちのマスを巻き戻している間は閉じておく
-   */
+  // 演出の途中は、ユニットの演出待ちのマスを巻き戻している間は閉じておく
   return unit.is_completed && unit.tiles.every(tile => display.completedTileKeys.has(tile.key)) ? "open" : "closed"
 }
 
 /**
- * 演出待ちはパスのマスの数を超えない。目次の案の 27 章 × 1 章 6 マスまで（節 5・章末テスト）で 162 マスなので、200 で足りる
+ * 演出待ちはパスのマスの数を超えない。文法の章を 27 章まで増やしても、1 章 6 マスまで（節 5・章末テスト）で 162 マスなので、それより大きくしておけば足りる
  */
 const MAX_ACKNOWLEDGED_TILE_KEYS = 200
 
@@ -243,9 +237,7 @@ const MAX_ACKNOWLEDGED_TILE_KEYS = 200
  */
 export const chunkTileKeys = (tileKeys: string[], size: number): string[][] | null => {
   const uniqueKeys = [...new Set(tileKeys)]
-  /**
-   * パスのマスの数を超えるのは、正しい呼び出しではない
-   */
+  // パスのマスの数を超えるのは、正しい呼び出しではない
   if (uniqueKeys.length > MAX_ACKNOWLEDGED_TILE_KEYS) return null
   return Array.from({ length: Math.ceil(uniqueKeys.length / size) }, (_, index) => uniqueKeys.slice(index * size, (index + 1) * size))
 }

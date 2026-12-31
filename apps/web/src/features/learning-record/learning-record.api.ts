@@ -33,14 +33,14 @@ const buildSearchParams = (query: Record<string, number | string | undefined>): 
 
 export const learningRecordApi = {
   /**
-   * 自分の詳しい分析（技術タグ別の正答率・直近 12 週の読む速さ・間違えたままの設問）を api から取得する。詳しい分析を見られないプランなら、api が決めた見本を返す
+   * 自分の詳しい分析（技術タグ別の正答率・週ごとの読む速さ・間違えたままの設問）を api から取得する。詳しい分析を見られないプランなら、api が決めた見本を返す
    */
   getAnalytics: async (): Promise<GetUserAnalyticsResponse> => {
     const raw = await apiClient.get<unknown>("/api/user/analytics")
     return getUserAnalyticsResponseSchema.parse(raw)
   },
   /**
-   * 自分の学習カレンダー（日ごとの学習の量）を、from〜to の範囲で api から取得する。範囲を省略すると年表示（直近 53 週）の範囲を api が決める
+   * 自分の学習カレンダー（日ごとの学習の量）を、from〜to の範囲で api から取得する。範囲を省略すると年表示の範囲を api が決める
    */
   getCalendar: async (range?: { from: string, to: string }): Promise<GetUserCalendarResponse> => {
     const raw = await apiClient.get<unknown>(`/api/user/calendar?${buildSearchParams(range ?? {})}`)
@@ -54,14 +54,14 @@ export const learningRecordApi = {
     return getUserGoalResponseSchema.parse(raw)
   },
   /**
-   * 自分の学習履歴（読解・文法・単語帳）を、学習した日の新しい順に 10 日ずつ api から取得する。before でその日より前の続きを、date でその日だけを取る
+   * 自分の学習履歴（読解・文法・単語帳）を、学習した日の新しい順に、api の既定の日数ずつ取得する。before でその日より前の続きを、date でその日だけを取る
    */
   getHistory: async (query: { before?: string, date?: string } = {}): Promise<GetUserHistoryResponse> => {
     const raw = await apiClient.get<unknown>(`/api/user/history?${buildSearchParams(query)}`)
     return getUserHistoryResponseSchema.parse(raw)
   },
   /**
-   * 自分の直近 12 週の XP・4 機能の到達度・学習パスの見通しを api から取得する
+   * 自分の週ごとの XP・4 機能の到達度・学習パスの見通しを api から取得する
    */
   getProgress: async (): Promise<GetUserProgressResponse> => {
     const raw = await apiClient.get<unknown>("/api/user/progress")

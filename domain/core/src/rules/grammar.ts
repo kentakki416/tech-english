@@ -44,21 +44,15 @@ export const splitGrammarSectionKey = (key: string): { chapterKey: string, name:
  */
 export const normalizeGrammarAnswerText = (text: string): string =>
   text
-    /**
-     * 全角の英数字で打った答えも正解にする。NFKC は合字・上付き・丸数字も普通の文字にするが、答えは英語の語なので区別しなくてよい
-     */
+    // 全角の英数字で打った答えも正解にする。NFKC は合字・上付き・丸数字も普通の文字にするが、答えは英語の語なので区別しなくてよい
     .normalize("NFKC")
-    /**
-     * ’ と ‘ と、macOS の日本語入力が - の代わりに入れることのある − (U+2212) は、NFKC で変わらないので別に ' と - にする。
-     * ひらがなの入力の長音（ー）と句点（。）は - と . にしない（ひらがなの入力のままでは英字もかなになり、英語の答えとして打てないため）
-     */
+    // ’ と ‘ と、macOS の日本語入力が - の代わりに入れることのある − (U+2212) は、NFKC で変わらないので別に ' と - にする。
+    // ひらがなの入力の長音（ー）と句点（。）は - と . にしない（ひらがなの入力のままでは英字もかなになり、英語の答えとして打てないため）
     .replace(TYPOGRAPHIC_APOSTROPHES, "'")
     .replace(MINUS_SIGNS, "-")
     .replace(WHITESPACES, " ")
     .trim()
-    /**
-     * 空所は文の途中にもあるので、打ってしまった末尾のピリオドで不正解にしない
-     */
+    // 空所は文の途中にもあるので、打ってしまった末尾のピリオドで不正解にしない
     .replace(TRAILING_PERIOD, "")
     .trim()
     .toLowerCase()
@@ -102,21 +96,15 @@ export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: Gr
     return convertFoundIndexToGradeResult(answer.choiceIndex === exercise.answer ? 0 : -1)
   }
   if (exercise.type === "reorder" && answer.type === "reorder") {
-    /**
-     * 答えの語が設問の語の並べ替えでないのは web の誤りなので、不正解として記録しない
-     */
+    // 答えの語が設問の語の並べ替えでないのは送る側の誤りなので、不正解として記録しない
     if (!isPermutationOf(answer.tokens, exercise.tokens)) return { kind: "invalid", reason: "not_permutation" }
-    /**
-     * 語をつないだ文字列で比べる（同じ語が 2 つあっても順の比較で済む）
-     */
+    // 語をつないだ文字列で比べる（同じ語が 2 つあっても順の比較で済む）
     const answeredSentence = joinTokens(answer.tokens)
     return convertFoundIndexToGradeResult(exercise.answers.findIndex((candidate) => joinTokens(candidate) === answeredSentence))
   }
   if (exercise.type === "fill_blank" && answer.type === "fill_blank") {
     const normalizedAnswerText = normalizeGrammarAnswerText(answer.text)
-    /**
-     * ならすと空の答えは押し間違いなので、不正解として記録しない
-     */
+    // ならすと空の答えは押し間違いなので、不正解として記録しない
     if (normalizedAnswerText === "") return { kind: "invalid", reason: "empty_text" }
     return convertFoundIndexToGradeResult(exercise.accepted.findIndex((candidate) => normalizeGrammarAnswerText(candidate) === normalizedAnswerText))
   }
@@ -146,10 +134,8 @@ export const resolveGrammarCorrectAnswers = ({
   isCorrect: boolean
 }): GrammarCorrectAnswers => {
   if (exercise.type === "choice") return { correctAnswer: { choiceIndex: exercise.answer, type: "choice" }, otherAnswers: [] }
-  /**
-   * 正解した人に別の文を正しい答えと見せると、自分の答えが違うのかと迷わせるので、合った候補を出す。
-   * 不正解なら、教材の書き方の手引きで一番自然な形を書く決まりの最初の候補を出す
-   */
+  // 正解した人に別の文を正しい答えと見せると、自分の答えが違うのかと迷わせるので、合った候補を出す。
+  // 不正解なら、教材の書き方の手引きで一番自然な形を書く決まりの最初の候補を出す
   const graded = isCorrect ? gradeGrammarAnswer(exercise, answer) : null
   const shownCandidateIndex = graded?.kind === "graded" ? graded.matchedCandidateIndex ?? 0 : 0
   const candidates = listGrammarAnswerCandidates(exercise)
@@ -192,9 +178,7 @@ export const resolveGrammarSectionCompletion = ({
  * 章末テストに合格したかを判定する。設問が 1 つ以上あり、正解の割合が GRAMMAR_TEST_PASS_RATIO 以上なら true
  */
 export const isGrammarTestPassed = ({ correctCount, exerciseCount }: { correctCount: number; exerciseCount: number }): boolean =>
-  /**
-   * 割り算の結果と 0.7 はどちらも最も近い double なので、ちょうど 70%（7 / 10）は合格になる
-   */
+  // 割り算の結果と 0.7 はどちらも最も近い double なので、ちょうど 70%（7 / 10）は合格になる
   exerciseCount > 0 && correctCount / exerciseCount >= GRAMMAR_TEST_PASS_RATIO
 
 /**
@@ -205,14 +189,10 @@ export const summarizeGrammarTestSubmissions = (
   submissions: readonly GrammarTestSubmissionRecord[],
 ): GrammarTestSubmissionSummary[] => {
   const bestBySectionKey = new Map<string, number>()
-  /**
-   * createdAt はロックを取る前の now なので、同時に届いた採点でロックの順と逆になりうる。採点した順の id で並べる
-   */
+  // createdAt はロックを取る前の now なので、同時に届いた採点でロックの順と逆になりうる。採点した順の id で並べる
   return [...submissions].sort((a, b) => a.id - b.id).map((submission) => {
     const previousBestCorrectCount = bestBySectionKey.get(submission.sectionKey) ?? null
-    /**
-     * map の中で外の Map を更新して、章（sectionKey）ごとの最高点を次の採点へ持ち回る
-     */
+    // 章（sectionKey）ごとの最高点を次の採点へ持ち回る
     bestBySectionKey.set(submission.sectionKey, Math.max(previousBestCorrectCount ?? 0, submission.correctCount))
     return {
       id: submission.id,

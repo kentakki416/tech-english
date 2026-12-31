@@ -2,6 +2,8 @@ import express, { Router } from "express"
 import jwt from "jsonwebtoken"
 import request from "supertest"
 
+import { logger } from "@repo/logger"
+
 import { generateAdminAccessToken } from "../../src/lib/admin-jwt"
 import { generateAccessToken } from "../../src/lib/jwt"
 import { AdminAuthRequest } from "../../src/middleware/admin-auth"
@@ -20,6 +22,10 @@ const app = express()
 app.use(express.json())
 app.use(authMiddleware)
 mountAdminApi(app, echoRouter)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe("adminAuthMiddleware", () => {
   describe("正常系", () => {
@@ -54,6 +60,14 @@ describe("adminAuthMiddleware", () => {
 
       expect(res.status).toBe(401)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
+    })
+
+    it("拒否したときの warn の path は、mount 先を含みクエリ文字列を除いたパスになる", async () => {
+      const warn = vi.spyOn(logger, "warn")
+
+      await request(app).get("/api/admin/me?q=taro").expect(401)
+
+      expect(warn).toHaveBeenCalledWith("Admin authentication failed", { method: "GET", path: "/api/admin/me" })
     })
 
     it("一般ユーザーの access token は 401", async () => {

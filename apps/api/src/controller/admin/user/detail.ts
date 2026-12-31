@@ -26,18 +26,20 @@ import { convertAdminUserToResponse } from "./convert-user-to-response"
 
 export class AdminUserDetailController {
   constructor(
-    private _authAccountRepository: AuthAccountRepository,
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningRecordRepository: LearningRecordRepository,
-    private _streakRescueRepository: StreakRescueRepository,
-    private _userGoalRepository: UserGoalRepository,
-    private _userPlanChangeRepository: UserPlanChangeRepository,
-    private _userRepository: UserRepository,
-    private _vocabularyRepository: VocabularyRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _weeklyMissionRepository: WeeklyMissionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      authAccountRepository: AuthAccountRepository
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      learningRecordRepository: LearningRecordRepository
+      streakRescueRepository: StreakRescueRepository
+      userGoalRepository: UserGoalRepository
+      userPlanChangeRepository: UserPlanChangeRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      vocabularyRepository: VocabularyRepository
+      weeklyMissionRepository: WeeklyMissionRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -48,20 +50,8 @@ export class AdminUserDetailController {
 
     const result = await service.adminUser.getAdminUser(
       id,
-      {
-        authAccountRepository: this._authAccountRepository,
-        grammarContentRepository: this._grammarContentRepository,
-        grammarProgressRepository: this._grammarProgressRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
-        userGoalRepository: this._userGoalRepository,
-        userPlanChangeRepository: this._userPlanChangeRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        vocabularyRepository: this._vocabularyRepository,
-        weeklyMissionRepository: this._weeklyMissionRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
 
     if (!result.ok) {

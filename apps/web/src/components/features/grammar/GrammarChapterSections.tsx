@@ -37,9 +37,7 @@ export function GrammarChapterSections({ chapter, sectionStates }: { chapter: Gr
                     <span className="ml-2 tabular-nums">{section.minutes} 分</span>
                   </span>
                 </span>
-                {/**
-                  * 全部の行に「未着手」が並ぶと始めた節が目に入りにくいので、まだ始めていない節には札を出さない
-                  */}
+                {/* 全部の行に「未着手」が並ぶと始めた節が目に入りにくいので、まだ始めていない節には札を出さない */}
                 {sectionState !== "not_started" && <GrammarStateBadge state={sectionState} />}
               </Link>
             </li>

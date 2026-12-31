@@ -90,14 +90,10 @@ export function GrammarTestAnswering({
   const [answers, setAnswers] = useState<GrammarTestAnswers>(start.answers)
   const [currentIndex, setCurrentIndex] = useState(() => clampTestIndex(start.currentIndex, exercises.length))
   const currentExercise = exercises[currentIndex]
-  /**
-   * 問題ごとの答えの途中の値。並べ替えを全部置く前に問題を移っても、戻ると置いた語が残るように持つ（答えにならない値なので端末には保存しない）
-   */
+  // 問題ごとの答えの途中の値。並べ替えを全部置く前に問題を移っても、戻ると置いた語が残るように持つ（答えにならない値なので端末には保存しない）
   const [drafts, setDrafts] = useState<ReadonlyMap<string, ExerciseDraft>>(() => new Map())
   const draft = drafts.get(currentExercise.key) ?? restoreExerciseDraft(currentExercise, findTestAnswer(answers, currentExercise.key))
-  /**
-   * 空の欄は番号のタブで未回答と分かるので、打ったのに答えにならないときだけ理由を出す
-   */
+  // 空の欄は番号のタブで未回答と分かるので、打ったのに答えにならないときだけ理由を出す
   const fillBlankReason = currentExercise.type === "fill_blank" && draft.text !== "" && findTestAnswer(answers, currentExercise.key) === undefined
     ? describeMissingAnswer(currentExercise, draft)
     : null
@@ -110,21 +106,15 @@ export function GrammarTestAnswering({
   const reorderRef = useRef<ReorderExerciseHandle>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-  /**
-   * 問題を移ったら問いの見出しへフォーカスを移す（最初に描いたときも）。描き直しの後で移すので ref に残す
-   */
+  // 問題を移ったら問いの見出しへフォーカスを移す（最初に描いたときも）。描き直しの後で移すので ref に残す
   const shouldFocusHeadingRef = useRef(true)
-  /**
-   * 採点が通った後と、問題が更新されて採点できなかった後は、残っていた保存の Effect が端末に書き戻さないようにする
-   */
+  // 採点が通った後と、問題が更新されて採点できなかった後は、残っていた保存の Effect が端末に書き戻さないようにする
   const isSavingStoppedRef = useRef(false)
   const submitBlockerId = useId()
   const fillBlankReasonId = useId()
   const fillBlankReasonRef = useRef<HTMLParagraphElement>(null)
   const isSending = submitStatus === "sending"
-  /**
-   * 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
-   */
+  // 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
   const isAnswerLocked = isSending || submitStatus === "failed"
   const isLastExercise = currentIndex === exercises.length - 1
   const canSubmit = canSubmitGrammarTest(exerciseKeys, answers)
@@ -139,11 +129,9 @@ export function GrammarTestAnswering({
     tabRefs.current[currentIndex]?.scrollIntoView({ block: "nearest", inline: "nearest" })
   }, [currentIndex])
 
-  /**
-   * 何も答えていないときは保存を消す（「続きから」を 0 問で出さない）
-   */
   useEffect(() => {
     if (isSavingStoppedRef.current) return
+    // 何も答えていないときは保存を消す（「続きから」を 0 問で出さない）
     if (Object.keys(answers).length === 0) {
       clearGrammarTestProgress(storageKey, start.clientActivityId)
       return
@@ -159,9 +147,7 @@ export function GrammarTestAnswering({
     })
   }, [activeSeconds, answers, currentIndex, isAnswerLocked, start.clientActivityId, start.exercisesFingerprint, storageKey])
 
-  /**
-   * 送信中に「採点する」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
-   */
+  // 送信中に「採点する」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
   useEffect(() => {
     if (submitStatus === "failed" || submitStatus === "invalid") retryRef.current?.focus()
   }, [submitStatus])
@@ -188,9 +174,7 @@ export function GrammarTestAnswering({
    * 4 択の選択肢を選んで答えにし、選ぶ音を鳴らす。送信中と送れなかった後は何もしない
    */
   const selectChoice = (choiceIndex: number) => {
-    /**
-     * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で採点した選択肢からフォーカスが外れる）、選び直しだけをここで止める
-     */
+    // 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で採点した選択肢からフォーカスが外れる）、選び直しだけをここで止める
     if (isAnswerLocked) return
     changeDraft({ ...draft, choiceIndex })
     sound.playChoice()
@@ -212,9 +196,7 @@ export function GrammarTestAnswering({
     if (isSending || !canSubmitGrammarTest(exerciseKeys, answers)) return
     setSubmitStatus("sending")
     const submittedSeconds = activeSeconds
-    /**
-     * 送る前に端末へ書き、応答を待つ間に閉じても、続きから同じ答えで送り直させる
-     */
+    // 送る前に端末へ書き、応答を待つ間に閉じても、続きから同じ答えで送り直させる
     writeGrammarTestProgress(storageKey, {
       activeSeconds: submittedSeconds,
       answers,
@@ -247,9 +229,7 @@ export function GrammarTestAnswering({
    */
   const advanceOrSubmit = () => {
     if (findTestAnswer(answers, currentExercise.key) === undefined) {
-      /**
-       * 640px 未満は下端に張り付く前後のボタンの区画があり、入力欄の下の理由がその裏に入ることがある
-       */
+      // 640px 未満は下端に張り付く前後のボタンの区画があり、入力欄の下の理由がその裏に入ることがある
       fillBlankReasonRef.current?.scrollIntoView({ block: "nearest" })
       return
     }
@@ -277,9 +257,7 @@ export function GrammarTestAnswering({
       if (choiceIndex === undefined) return
       event.preventDefault()
       selectChoice(choiceIndex)
-      /**
-       * 選んだ選択肢へフォーカスを移し、続けて Enter で次へ進めるようにする（ほかの選択肢の上の Enter はそれを選び直すため）
-       */
+      // 選んだ選択肢へフォーカスを移し、続けて Enter で次へ進めるようにする（ほかの選択肢の上の Enter はそれを選び直すため）
       cardRef.current?.querySelectorAll<HTMLButtonElement>("li > button[aria-pressed]")[position]?.focus()
       return
     }
@@ -289,18 +267,14 @@ export function GrammarTestAnswering({
       return
     }
     if (event.key !== "Enter") return
-    /**
-     * 選んだ選択肢の上の Enter は、選び直しではなく次へにする（選ぶ → もう一度 Enter で次の問題）
-     */
+    // 選んだ選択肢の上の Enter は、選び直しではなく次へにする（選ぶ → もう一度 Enter で次の問題）
     const isSelectedChoice = target !== null && cardRef.current?.contains(target) === true && target.getAttribute("aria-pressed") === "true"
     if (target?.closest(SELF_ACTIVATING_SELECTOR) && !isSelectedChoice) return
     event.preventDefault()
     advanceOrSubmit()
   })
 
-  /**
-   * 問題を解くだけの画面なので、ショートカットは画面全体（window）で受ける
-   */
+  // 問題を解くだけの画面なので、ショートカットは画面全体（window）で受ける
   useEffect(() => {
     /**
      * window で受けた keydown を applyKeyboardShortcut に渡す
@@ -384,17 +358,13 @@ export function GrammarTestAnswering({
                 onSubmitRequest={advanceOrSubmit}
                 onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
               />
-              {/**
-                * この画面は AppShell の外で本文に scroll-margin が付かないので、理由に区画の高さの分を付けて区画の上へ出す
-                */}
+              {/* この画面は AppShell の外で本文に scroll-margin が付かないので、理由に区画の高さの分を付けて区画の上へ出す */}
               {fillBlankReason !== null && <p ref={fillBlankReasonRef} className="text-[13px] text-fg-muted max-sm:scroll-mb-[calc(var(--bottom-action-bar-h,0px)+8px)]" id={fillBlankReasonId}>{fillBlankReason}</p>}
             </>
           )}
         </div>
 
-        {/**
-          * 640px 未満は 4 択の長い選択肢で下のボタンが画面の外に出るので、画面の下端に張り付かせる。頁の左右の余白（px-4）の分だけ広げて端まで地を敷く
-          */}
+        {/* 640px 未満は 4 択の長い選択肢で下のボタンが画面の外に出るので、画面の下端に張り付かせる。画面の左右の余白（px-4）の分だけ広げて端まで地を敷く */}
         <BottomActionBar className="mt-6 max-sm:-mx-4 max-sm:px-4" placement="page-bottom">
           <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-between">
             <Button disabled={currentIndex === 0 || isSending} size="md" variant="secondary" onClick={() => moveToExercise(currentIndex - 1)}>

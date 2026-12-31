@@ -22,10 +22,8 @@ import { useAuthStore } from "@/features/auth/auth.store"
 import { useNotificationRedirect } from "@/hooks/use-notification-redirect"
 import { useStudyReminderSync } from "@/hooks/use-study-reminder-sync"
 
-/**
- * app が前面にいるときも通知を出す。iOS はバナーで出る。Android は shouldPlaySound: false で音・振動の無い通知になり、
- * 通知チャンネルの重要度も既定のため、ヘッドアップ（画面上部の表示）にはならず通知領域に入るだけ
- */
+// app が前面にいるときも通知を出す。iOS はバナーで出る。Android は shouldPlaySound: false で音・振動の無い通知になり、
+// 通知チャンネルの重要度も既定のため、ヘッドアップ（画面上部の表示）にはならず通知領域に入るだけ
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldPlaySound: false,
@@ -41,13 +39,11 @@ Notifications.setNotificationHandler({
 const NAVIGATION_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: "transparent" } }
 
 /**
- * 下から出るモーダルは下の画面が透けないよう塗る（中に AppBackdrop を敷く）
+ * 下から出るモーダルの地の色。下の画面が透けないよう塗る
  */
 const MODAL_CONTENT_STYLE = { backgroundColor: THEME_COLORS.canvas }
 
-/**
- * フォントとログイン状態が揃うまでスプラッシュを出したままにする
- */
+// フォントとログイン状態が揃うまでスプラッシュを出したままにする
 void SplashScreen.preventAutoHideAsync()
 
 export const unstable_settings = {
@@ -75,10 +71,8 @@ export default function RootLayout() {
     Literata_400Regular,
     Literata_600SemiBold,
   })
-  /**
-   * フォントの読み込みに失敗したときもスプラッシュを閉じる（システムのフォントで描画する）。
-   * 失敗を待ち続けると、スプラッシュのまま先に進めなくなるため
-   */
+  // フォントの読み込みに失敗したときもスプラッシュを閉じる（システムのフォントで描画する）。
+  // 失敗を待ち続けると、スプラッシュのまま先に進めなくなるため
   const isReady = (isFontLoaded || fontError !== null) && status !== "loading"
 
   useEffect(() => {
@@ -103,15 +97,11 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: "transparent" }
           }}
         >
-          {/**
-            * ログイン中だけ開ける画面。ログイン状態が変わると expo-router が開ける画面へ自動で移る
-            */}
+          {/* ログイン中だけ開ける画面。ログイン状態が変わると expo-router が開ける画面へ自動で移る */}
           <Stack.Protected guard={status === "signedIn"}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="modal" options={{ contentStyle: MODAL_CONTENT_STYLE }} />
-            {/**
-              * 開始確認は下から出るモーダル（閉じるボタンを画面が持つ）。解答・結果は上部バーを画面が持つ
-              */}
+            {/* 開始確認は下から出るモーダル（閉じるボタンを画面が持つ）。解答・結果は上部バーを画面が持つ */}
             <Stack.Screen name="passages/[id]" options={{ contentStyle: MODAL_CONTENT_STYLE, headerShown: false, presentation: "modal" }} />
             <Stack.Screen name="passages/random" options={{ contentStyle: MODAL_CONTENT_STYLE, headerShown: false, presentation: "modal" }} />
             <Stack.Screen name="attempts/[id]/index" options={{ headerShown: false }} />
@@ -123,14 +113,10 @@ export default function RootLayout() {
           <Stack.Protected guard={status === "signedOut"}>
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />
           </Stack.Protected>
-          {/**
-            * デザインモック（design-mock skill）。独自のヘッダーを持つので既存のヘッダーは出さない
-            */}
+          {/* デザインモック（design-mock skill）。独自のヘッダーを持つので既存のヘッダーは出さない */}
           <Stack.Screen name="mock" options={{ headerShown: false }} />
         </Stack>
-        {/**
-          * Stack より後に置き、ナビゲーションの準備ができてから遷移させる（エフェクトは前の兄弟から順に実行される）
-          */}
+        {/* Stack より後に置き、ナビゲーションの準備ができてから遷移させる（エフェクトは前の兄弟から順に実行される） */}
         <StudyReminderEffects />
         <StatusBar style="auto" />
       </ThemeProvider>

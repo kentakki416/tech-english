@@ -7,7 +7,7 @@ import { ApiClientError } from "@/libs/api-client"
 
 /**
  * 挑戦（id）の読み上げの音声のマニフェスト（パートの url と単語の時刻）を api から取って返す BFF。id が不正なら 400、
- * api の失敗はその status（api に届かなければ 500）で返す。挑戦の取得のレスポンスを重くしないよう、挑戦とは別に取る。
+ * api の失敗はその status（api に届かなければ 500）で返す。
  * mp3 そのものはブラウザが url（本番は CloudFront、開発は api の /media/*）から直接読む
  */
 export const GET = async (_req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {

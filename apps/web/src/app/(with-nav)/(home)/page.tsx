@@ -59,16 +59,14 @@ const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
 }
 
 /**
- * ホームの頁。今日の記録のパネル（連続学習日数・今日の目安・週の目標と今週の予定・単語の復習・挑戦中の読解の再開の知らせ。予定が無ければ予定を決めるカード）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
+ * ホームの画面。今日の記録のパネル（連続学習日数・今日の目安・週の目標と今週の予定・単語の復習・挑戦中の読解の再開の知らせ。予定が無ければ予定を決めるカード）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
  * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する。
  * 画面の下には、救済が効いた後の知らせか、api が全員 Pro の期間の終わりの知らせを出すとした人への終わる日時の知らせ（プランの画面へのリンク付き）を 1 つだけ出す
  */
 export default async function HomePage() {
-  /**
-   * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
-   * ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢と、全員 Pro の期間の終わりの日時）にだけ使うので、
-   * 取れなければルミを `idle` にし、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
-   */
+  // 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
+  // ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢と、全員 Pro の期間の終わりの日時）にだけ使うので、
+  // 取れなければルミを `idle` にし、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
   const [userStats, vocabularySummary, inProgressAttempts, path, user, userPlan] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
@@ -78,17 +76,13 @@ export default async function HomePage() {
     getUserPlan().catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
 
-  /**
-   * ナビの明かりの点と同じ判定を使い、ナビとパネルで「今日学習したか」が食い違わないようにする
-   */
+  // ナビの明かりの点と同じ判定を使い、ナビとパネルで「今日学習したか」が食い違わないようにする
   const isTodayStudied = hasStudiedToday(userStats.streak)
   const vocabularyDueCount = vocabularySummary?.today_review_count ?? null
   const pathStatus = resolveHomePathStatus(path)
-  /**
-   * 受け直しを出すのは全部の章を終えたときだけなので、そのときだけ読む（ほかの状態のホームの読み込みを増やさない）。
-   * パスが全部完了でも、番号の抜けた章や終えた章に後から足した節で一覧に続きが残ることがあるので、受け直すかは一覧と同じ決め方にし、
-   * ボードと一覧で次の一手を食い違わせない。読めなければ、全部の章を終えたときの読解の案内のままにする
-   */
+  // 受け直しを出すのは全部の章を終えたときだけなので、そのときだけ読む（ほかの状態のホームの読み込みを増やさない）。
+  // パスが全部完了でも、番号の抜けた章や終えた章に後から足した節で一覧に続きが残ることがあるので、受け直すかは一覧と同じ決め方にし、
+  // ボードと一覧で次の一手を食い違わせない。読めなければ、全部の章を終えたときの読解の案内のままにする
   const retakeTest = pathStatus === "completed" ? await loadGrammarRetakeTest().catch(() => null) : null
   const state = determineHomeState({
     hasStarted: path ? countCompletedTiles(path.units) > 0 : userStats.totals.attempt_count > 0,
@@ -96,17 +90,13 @@ export default async function HomePage() {
     vocabularyDueCount,
   })
   const currentTile = path ? findCurrentTile(path.units, path.current_tile_key) : null
-  /**
-   * おすすめの 1 問は主要ボタンをボードのマスへ向けられないときだけ使うので、そのときだけ選ぶ（ほかの状態のホームの読み込みを増やさない）
-   */
+  // おすすめの 1 問は主要ボタンをボードのマスへ向けられないときだけ使うので、そのときだけ選ぶ（ほかの状態のホームの読み込みを増やさない）
   const recommendedPassage = shouldRecommendPassage({ currentTile, pathStatus })
     ? await passageApi.getRandom(EMPTY_PASSAGE_FILTER).catch(ignoreUnlessNavigation)
     : null
   const primaryAction = resolveHomePrimaryAction({
     currentTile,
-    /**
-     * ボードの終わりの一文と同じ判定にし、カードと一文で次の章の言い方を食い違わせない
-     */
+    // ボードの終わりの一文と同じ判定にし、カードと一文で次の章の言い方を食い違わせない
     hasLockedTile: path !== null && hasLockedTile(path.units),
     pathStatus,
     recommendedPassageId: recommendedPassage?.id ?? null,
@@ -121,23 +111,17 @@ export default async function HomePage() {
     earnIntervalDays: userStats.streak.rescue_earn_interval_days,
     max: userStats.streak.rescues_max,
   }
-  /**
-   * どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
-   */
+  // どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
   const rescuedDates = findRecentRescuedDates(userStats.streak)
   const promoEndingNotice = user && userPlan && describePromoEndingNotice(userPlan, user.timezone)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
-    /**
-     * 横の余白は変数（--page-gutter）で決め、ボードの床の光の輪が同じ幅だけはみ出して、画面の端で切れるようにする
-     */
+    // 横の余白は変数（--page-gutter）で決め、ボードの床の光の輪が同じ幅だけはみ出して、画面の端で切れるようにする
     <main className="mx-auto max-w-6xl px-(--page-gutter) py-6 [--page-gutter:--spacing(4)] sm:py-10 sm:[--page-gutter:--spacing(6)]">
       <h1 className="sr-only">ホーム</h1>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-        {/**
-          * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
-          */}
+        {/* 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない */}
         <TodayPanel
           className="lg:col-start-2 lg:row-start-1"
           hasStudiedToday={isTodayStudied}
@@ -151,9 +135,7 @@ export default async function HomePage() {
           weeklyMission={userStats.weekly_mission}
           weeklyPlan={userStats.weekly_plan}
         />
-        {/**
-          * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
-          */}
+        {/* 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める */}
         <div className="@container/board-column min-w-0 lg:col-start-1 lg:row-start-1">
           {path === null && <PathBoardUnavailable footer={cardFooter} primaryAction={primaryAction} />}
           {pathStatus === "empty" && <PathBoardEmpty footer={cardFooter} primaryAction={primaryAction} />}
@@ -170,7 +152,7 @@ export default async function HomePage() {
             />
           )}
         </div>
-        {/**
+        {/*
           * 読み上げと Tab の順でボードより前に来ないよう、DOM でボードの後に置く。1024px 以上は右の列の 2 行目（ボードの下の高さ）に置き、
           * 今日の記録が張り付く範囲（1 行目）を狭めない。ボードでジャンプの演出を見せる間は出さない（演出を見た後は記録されるので、次に開いたときから出る）
           */}
@@ -180,7 +162,7 @@ export default async function HomePage() {
           </div>
         )}
       </div>
-      {/**
+      {/*
         * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない。
         * ボードが避ける下の知らせは 1 つだけなので、両方あるときは救済を出す。救済の知らせは救済の後の数日しか出せないが、全員 Pro の期間の終わりの知らせは終わる日まで出せる。
         * 開いたまま切り替わったときに、前の知らせの閉じた状態を引き継がず、前の知らせを覚え損ねないよう、key で別の部品にする

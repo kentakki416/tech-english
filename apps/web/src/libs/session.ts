@@ -15,11 +15,9 @@ const SESSION_EXPIRED_PATH = "/api/auth/session-expired"
 export const redirectIfSessionRejected = async (error: unknown): Promise<never> => {
   if (error instanceof ApiClientError && error.status === 401) {
     const accessToken = await getAccessToken()
-    /**
-     * access token が無い・期限が近いときの 401 は、proxy の更新が api の障害で失敗した場合なので、ログアウトさせずにページのエラー表示に任せる。
-     * Server Component は cookie を書き換えられず、cookie を残したまま `/sign-in` へ移すと proxy はログイン済みとして扱って次のページでも同じ 401 を繰り返すので、
-     * cookie の削除は Route Handler で行う
-     */
+    // access token が無い・期限が近いときの 401 は、proxy の更新が api の障害で失敗した場合なので、ログアウトさせずにページのエラー表示に任せる。
+    // Server Component は cookie を書き換えられず、cookie を残したまま `/sign-in` へ移すと proxy はログイン済みとして扱って次のページでも同じ 401 を繰り返すので、
+    // cookie の削除は Route Handler で行う
     if (isAccessTokenUsable(accessToken ?? undefined, Date.now())) redirect(SESSION_EXPIRED_PATH)
   }
   throw error

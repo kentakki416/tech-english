@@ -19,19 +19,20 @@ pnpm import:passages --file=/abs/passages.json # 取り込みの計画を出す�
 pnpm test              # Vitest（DB client を mock するので DB 不要）
 ```
 
+task を足したら、`package.json` の起動のスクリプトは `tsx --import ./src/instrumentation.ts src/task/<name>.ts` にする（OTel の計装は本体より先に読み込まないと効かないため）。コンテナでは Dockerfile の `NODE_OPTIONS` が読み込むので、ECS の `command` には要らない。
+
 ## レイヤード設計のルール
 
 参考実装: `src/task/import-starter-vocabulary.ts` / `src/service/vocabulary/import-starter-vocabulary.ts` / `src/repository/drizzle/starter-vocabulary-repository.ts`。
 
 - **`task/<name>.ts`**: cron 1 本 = 1 ファイル。`runTask` で包み、受け取った DB client（Drizzle）で Repository を生成して service に DI するだけ。**閾値計算や件数集計などのドメインロジックを書かない**。サブディレクトリは切らない
-- **`service/<domain>/`**: 処理の流れ。業務の判定そのもの（依存ゼロの規則）は `@repo/domain` に置き、service はそれを呼んで Repository や client とつなぐ。`export const` のアロー関数で、Repository は単一でも `repo: { xxxRepository }` のオブジェクト引数で受ける（将来増えてもシグネチャを変えずに済む）。**Repository class を service の中に書かない**
+- **`service/<domain>/`**: 処理の流れ。業務の判定そのもの（依存ゼロの規則）は `@repo/domain` に置き、service はそれを呼んで Repository や client とつなぐ。`export const` のアロー関数で書く（引数の受け取り方はルートの `CLAUDE.md` の「関数」）。**Repository class を service の中に書かない**
 - **`repository/`**: interface は `repository/<name>.ts`、実装は `repository/drizzle/`。interface の引数・戻り値は、`@repo/domain` の型か、それから `Pick` / `Omit` で作った型にする。domain に無い項目だけの入力（更新の入力など）と素の値（id などの数値・文字列）は、その場で書いてよい。書き込み先が形を決めるもの（ClickHouse に入れる行など）は外部が決める形で、domain の型から作らずに書き込み先に合わせて書く（置き場所はルートの `CLAUDE.md` の「型の置き場所」）。Drizzle の型は実装クラスの内側に閉じる（`@repo/eslint-config/db-boundary` が `@repo/db` の直接の import を止めるのは `src/repository/` の外だけ。`repository/<name>.ts` の interface の中の import と、interface の戻り値を通した型の伝わりは lint では止まらないので、レビューで確かめる。限界は `packages/eslint-config/README.md`）
 - **`lib/`**（任意）: 業務に依らない、env も DB も知らない小さな補助の純関数のみ。業務の判定と計算は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
-- **コメント**: 層の責務や DI の流れ、終了コードの扱いのような cron 全体の決まりはこの CLAUDE.md に書き、各ファイルのコメントで繰り返さない
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI（`fetch` もコンストラクタで差し替えられるようにしてテストで偽物を渡す）
 - **`const/`**（任意）: タスク横断の定数（`const/audio.ts` など）。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 
-Repository の interface は api / worker と意図的に分離する（api は CRUD、cron は batch 系と操作セットが違うため）。一方、業務が決める形の型は `@repo/domain` で共有する。
+Repository の interface は api / worker と共有しない（理由はルートの `CLAUDE.md` の「置き場所の決め方」）。業務が決める形の型は `@repo/domain` で共有する。
 
 **英文の収集（`collect:passages`）は cron でやめ、worker の `collect-source`（admin の今すぐ収集）に移した**（収集の処理と規則は [`apps/worker/CLAUDE.md`](../worker/CLAUDE.md#collect-source英文の収集)）。
 
@@ -53,7 +54,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 - **thinking と max_tokens**：思考（thinking）のトークンは、内容が返らなくても `max_tokens` に数えられる（[Steering thinking の Cost control](https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost)）。`claude-sonnet-5-5` は `thinking` を省略すると adaptive thinking で動き、effort の既定は `high`（`budget_tokens` は 400、思考を止めるのは `between_tools`。[Effort](https://platform.claude.com/docs/en/build-with-claude/effort)・[Troubleshooting thinking](https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting)）。structured output では effort が low / medium のときに思考が `max_tokens` まで続くことがあり、high 以上ではほぼ起きない（[Prompting Claude Sonnet 5.5 の Reasoning tasks with JSON output](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5)）。そこで生成は `thinking: { type: "adaptive" }` と `effort: "high"`（`GENERATION_EFFORT`）を明示する（既定と同じ値なのでキャッシュは変わらない。`GENERATION_MODEL` を既定が medium のモデルに変えても下がらない）。`max_tokens`（16000）は SDK の非ストリーミングの上限に近いので上げない。`between_tools`（思考なし）は読解の正解の質が下がるので使わない。検証（Claude Haiku 4.5）は adaptive thinking を 400 で拒否し effort も受け付けないので、thinking も effort も送らない
 - **リトライは SDK に任せる**：429 / 408 / 409 / 5xx / タイムアウト / 接続エラーを retry-after か指数バックオフで最大 2 回。自前でリトライを書かない
 - **出力の正しさは Zod で確かめる**：structured output は JSON の形（型・enum・必須のキー）までしか強制しない。文字数・配列の長さ・数値の範囲は JSON Schema から落としているので、`createStructuredMessage` は JSON.parse しただけの値を返し、呼び出し側が `generateQuestionsOutputSchema` で検証する（エラーを再生成の指示に使う）
-- **`zod/v4`**：cron の zod は 3.25 で、`z.toJSONSchema` は v4 にしか無いため、structured output のスキーマ（`prompt/*-schema.ts`・`structured-output-schema.ts`）だけ `import { z } from "zod/v4"` で書く。SDK の `zodOutputFormat` は `enum` を description に移して制約から外すので使わない
+- **`zod/v4`**：cron の zod は 3.25 で、`z.toJSONSchema` は v4 にしか無いため、structured output のスキーマ（`prompt/*-schema.ts`・`structured-output-schema.ts`）だけ `import { z } from "zod/v4"` で書く。SDK の `zodOutputFormat` は `enum` を description に移して制約から外すので使わない。API に渡す JSON Schema（`*_OUTPUT_JSON_SCHEMA`）は、読み込み時に `convertZodToStructuredOutputSchema` で 1 回だけ作って定数にし、毎回キーの順序まで同じスキーマを送る（API はスキーマから作った grammar を、最後に使ってから 24 時間キャッシュし、スキーマの構造が変わると作り直すため）
 - **プロンプトキャッシュ**：system prompt に日時・件数・本文などの可変値を入れない（可変値は user message）。`usage.cacheReadInputTokens` が 2 回目以降も 0 なら、最小キャッシュ長未満か可変値が混ざっている
 - **`PROMPT_VERSION`**：system prompt・user message の形・出力のスキーマを変えたら必ず上げる（`passages.generation_prompt_version` に入る）。`test/prompt/__snapshots__/generate-questions.prompt.txt` に fixture で組み立てた送信内容（system / user / 再生成の user / JSON Schema）を書き出しているので、変えたら `pnpm test -u` で更新して差分をレビューする。検証のプロンプトは `verify-questions.prompt.txt`（検証のプロンプトは生成した内容を変えないので `PROMPT_VERSION` には含めない）
 
@@ -108,7 +109,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 - **作り直しの依頼**（admin の「作り直す」。api が `ready` のときだけ `regenerate_requested_at = now`・`attempt_count = 0`・`last_error = null` にする）：本文の hash が同じでも Polly で作り直す（`unchanged` にしない）。hash が同じなら保存キーのディレクトリを `{textHash}-r{確保の時刻のミリ秒}` にする（同じキーに上書きすると CloudFront と端末の長期キャッシュ〈1 年・immutable〉に前の音声が残るため）。成功したら、確保の時刻までに出された依頼を消す（確保の後に出された依頼は残し、次の実行でもう一度作り直す）
 - **月の上限**：Polly の `SynthesizeSpeech`（音声と単語の時刻）のリクエストごとに課金文字数を `audio_synthesis_usages` に記録する（`TTS_PROVIDER=fake` は記録しない）。Polly を呼ぶ問題ごとに、作る前に「今月〈UTC の暦月〉の合計 + その問題の見込み〈`estimateBilledCharacters`〉」が `AUDIO_MONTHLY_CHARACTER_LIMIT` を超えるなら、その問題と残りの確保を外し（失敗の回数は増やさない。generating は pending に戻り、ready のまま確保した行は前の音声のまま）、error のログを出して exit 1 で止める。上限を上げるか翌月になれば、次の実行から続きを作る。`unchanged`（Polly を呼ばない）は上限を見ない
 - **取り下げた問題の音声**：毎回、確保の前に、却下（`rejected`）の問題と、ソースの削除で行が無くなった問題の `passage_audios`（確保中のものを除く）のマニフェストの mp3 をすべて消し、消せたら行も消す（一時的に消せなかった mp3 があれば行を残して次の実行でやり直す。保存先の設定の誤りは throw）。非公開（`draft`）の問題の音声は、再公開で同じ本文なら作り直さずに使うので消さない
-- **ライセンスなどで問題の音声を取り下げるとき**：① admin で問題を非公開に戻してから却下するか、ソースごと削除する ② 次の `generate:audio`（1 時間以内。急ぐなら手動で RunTask）で S3 から mp3 と行が消える（ログの `audio of a withdrawn passage was deleted`）③ CloudFront のキャッシュは 1 年なので、`aws cloudfront create-invalidation --distribution-id <id> --paths "/passages/<passage_id>/*"` でそのパスを無効化する（端末の HTTP キャッシュに残った分は消せない）
+- **ライセンスなどで問題の音声を取り下げるとき**：① admin で問題を非公開に戻してから却下するか、ソースごと削除する ② `generate:audio` を手で RunTask して、S3 から mp3 と行を消す（ログの `audio of a withdrawn passage was deleted` で確かめる。スケジュールで動いているなら、その実行を待ってもよい。いつ動くかは [`src/task/README.md`](src/task/README.md)）③ CloudFront のキャッシュは 1 年なので、mp3 が消えた後に `aws cloudfront create-invalidation --distribution-id <id> --paths "/passages/<passage_id>/*"` でそのパスを無効化する（消える前に無効化すると、S3 に残った mp3 をまた取り込む。端末の HTTP キャッシュに残った分は消せない）
 - **claim のガード**：結果の書き込みは `WHERE passage_id = ? AND status = <確保したときの状態（generating / ready）> AND generation_started_at = ?`。当たらなければ `lost_claim`（何も書かず、mp3 も消さない）。生成中に本文が変わった（非公開 → 修正 → 再公開）ら `text_changed` で `pending` に戻し、今回作った mp3 を消す
 - **失敗の扱い**：Polly の throttling・5xx は SDK のリトライ（`POLLY_MAX_ATTEMPTS`）に任せる。それでも失敗した・保存に一時的に失敗した（S3 の 5xx・ローカルの保存先の失敗）問題は `attempt_count` を増やし、3 回目で `failed`（`last_error` に「種類: メッセージ」。ready のまま確保した行は `ready` のまま）。`manifest` と `text_hash` は前の成功のまま残す（前の mp3 のキーを後で消すため）。設定の誤り（`isFatalAudioGenerationError`。Polly と保存先の両方）は失敗回数を増やさずに `releaseClaim` して throw（他の確保済みの行は 30 分後に回収される。保存は音声合成の後なので、保存先の誤りを 1 件の失敗にすると Polly の料金をかけて全件が `failed` に進む）
 - **保存先**：`audioStorage`（`@repo/storage`）。`local` はリポジトリ直下の `.storage/audio/`（git に入れない。api が開発環境でだけ `/media` で配信する。`production` の `local` はコンテナの一時領域に mp3 を書いて `ready` にしてしまうので、task が起動時に throw する。cron の他のタスクを止めないよう env のスキーマでは検査しない）、`s3` は `Cache-Control: public, max-age=31536000, immutable`（`AUDIO_CACHE_CONTROL`）。マニフェストにはキーだけを保存し、URL は api が組み立てる。削除の失敗は warn だけ（空のディレクトリは残る）。ただし保存先の設定の誤り（`isFatalAudioGenerationError`）は error を出して throw する（その問題の結果は書き終えたまま。以降も同じく消せず mp3 が残り続けるのに気づけないため）
@@ -125,7 +126,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 | `lib/audio/word-audio.ts` | `calculateWordTextHash`（voice と見出し語の SHA-256）、`buildWordAudioKey`（`words/{text_hash}.mp3`。見出し語に空白や記号があっても URL に使えるようハッシュにする） |
 | `runtime/audio-clients.ts` | `createTtsClient`・`createAudioStorage`・`assertAudioStorageAllowed`（`generate:audio` と共有） |
 | `service/audio/generate-word-audio.ts` | 本体。30 分以上 generating の行の回収 → `claimTargets` → 1 語ずつ（月の上限の判定 → トランザクションの外で音声合成と保存）→ `completeClaim` → voice の変更なら前の mp3 の削除 |
-| `repository/word-audio-repository.ts` | `claimTargets`（短いトランザクションで ① pending を `FOR UPDATE SKIP LOCKED` で選んで generating に ② まだ行が無い見出し語を調べた単語〈英和辞書と一致〉→ 公開中の問題の用語集の順に新しい順で選び、`ON CONFLICT (lemma) DO NOTHING` で generating の行を insert して候補の順に返す ③ voice が違う ready を `FOR UPDATE SKIP LOCKED` で選び、ready のまま `generation_started_at` だけを入れる。voice の変更は前の音声を出せるので最後）/ `completeClaim` / `releaseClaim` / `releaseStaleGenerating` |
+| `repository/word-audio-repository.ts` | `claimTargets`（短いトランザクションで ① pending を `FOR UPDATE SKIP LOCKED` で選んで generating に ② まだ行が無い見出し語を調べた単語〈英和辞書と一致〉→ 公開中の問題の用語集（それぞれ新しい順）→ 最初の束（出す順）の順に選び、`ON CONFLICT (lemma) DO NOTHING` で generating の行を insert して候補の順に返す ③ voice が違う ready を `FOR UPDATE SKIP LOCKED` で選び、ready のまま `generation_started_at` だけを入れる。voice の変更は前の音声を出せるので最後）/ `completeClaim` / `releaseClaim` / `releaseStaleGenerating` |
 
 - **候補**：api の単語帳の出題の候補（`VocabularyRepository` の encounters）のうち、意味が用意できる語句と同じ正規化（`lower(btrim(lemma))`）・英和辞書の一致（`headword = 見出し語`）。ユーザーは区別せず、自分が提出していない問題の用語集の語句と、最初の束（`starter_vocabulary_entries`）の語も作る（単語帳に出る前に作っておくため）。順は調べた単語 → 用語集 → 最初の束
 - **月の上限**：1 語ごとに、作る前に「今月の合計（読み上げと合算）+ 見出し語の文字数」が `AUDIO_MONTHLY_CHARACTER_LIMIT` を超えるなら、その語と残りの確保を外して exit 1。課金文字数は `audio_synthesis_usages` に `word_audio_id` つきで記録する（fake は記録しない）
@@ -166,17 +167,17 @@ Repository の interface は api / worker と意図的に分離する（api は 
 
 ## 中断は失敗として扱う
 
-run-once モデルなので、**処理の途中でシグナルを受けて終了した場合はタスクが未完了**を意味する。ここで exit 0 を返すと起動した側（RunTask・スケジューラ）が成功と誤認し、処理が途中で止まっても次回まで気付けない。
+**処理の途中でシグナルを受けて終了したときは、失敗の終了コードで終える**（下の表）。
 
-task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包む。DB client の生成・切断、シグナルの受信、終了コードは `runTask` が持つので、task 側には書かない。
+task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包む。DB client の生成・切断、シグナルの受信、終了コード、exit の前に溜めたトレース・ログ・メトリクスを送り切ること（5 秒まで）は `runTask` が持つので、task 側には書かない。
 
 | 結果 | 終了コード |
 | --- | --- |
 | 成功 | 0 |
-| 失敗（task が throw、または DB の切断に失敗） | 1 |
+| 失敗（task が throw、DB の切断に失敗、またはどこでも catch されなかった throw・reject〈`uncaughtException`・`unhandledRejection`〉。最後のものは task の完了と DB の切断を待たずに終える） | 1 |
 | 中断（SIGTERM / SIGINT） | `128 + シグナル番号`（SIGTERM=143 / SIGINT=130） |
 
-中断時は task の完了を待たずに終了する（実行中のクエリ・トランザクションの完了を待ってから切断する）。**task / service の中でシグナルを見てループを break する処理は書かない**（JS は実行中の処理を外から止められず、チェックが回る前にプロセスが終わる）。代わりに、途中で止まっても次の実行で続きから拾い直せる処理にする。
+**task / service の中でシグナルを見てループを break する処理は書かない**。代わりに、途中で止まっても次の実行で続きから拾い直せる処理にする（中断したときの動きと理由は [README](./README.md#途中で止まっても壊れない)）。
 
 - `generate:questions` / `generate:audio` / `generate:word-audio`：確保した行は `generation_started_at` が 30 分を過ぎると、次の実行で回収・再確保される
 - `import:passages`：書き込みは 1 つのトランザクションなので、途中で止まると何も書かれずに戻る。流し直せばよい
@@ -189,7 +190,8 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 
 | 変数 | 必須 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | `NODE_ENV !== "test"` で必須 | - | DB の接続文字列 |
+| `DATABASE_URL` | yes | - | DB の接続文字列 |
+| `DATABASE_REPLICA_URL` | no | - | read replica の接続文字列。指定すると read を replica に振る |
 | `ANTHROPIC_API_KEY` | `generate:questions` で必須 | - | Claude API のキー。他のタスクでは不要なのでスキーマでは任意にし、`generate:questions` の起動時に検査する（空文字は未設定と同じ） |
 | `GENERATION_MODEL` | no | `claude-sonnet-5-5` | generate:questions の生成モデル。adaptive thinking と effort を受け付けるモデル（Claude 4.6 以降）にする（生成は両方を明示して送る） |
 | `VERIFICATION_MODEL` | no | `claude-haiku-4-5-20251001` | generate:questions の解答キーを見ない検証のモデル |
@@ -208,6 +210,10 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 | `NODE_ENV` | no | `development` | `development` / `test` / `production` |
 | `LOGGER_TYPE` | no | `pino` | `pino` / `winston` / `console` / `silent` |
 | `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | - | OTLP の送り先。無ければ OTel の SDK を起動しない（`@repo/otel`。空文字は未設定と同じ） |
+| `OTEL_SDK_DISABLED` | no | `false` | `true` なら endpoint があっても OTel の SDK を起動しない |
+| `TELEMETRY_LOG_LEVEL` | no | `warn` | OTLP で送るログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない |
+| `SERVICE_VERSION` | no | - | OTel の `service.version` に入れる値。デプロイしたイメージには deploy の workflow がイメージのタグを入れ、ローカルでは無い（空文字は未設定と同じ） |
 
 ## テスト戦略
 

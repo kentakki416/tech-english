@@ -23,9 +23,6 @@ const buildFolder = (name: string, onlineStatements?: string[]): MigrationFolder
 const runMigrationsRecordingSteps = async (fake: ReturnType<typeof createFakeSqlExecutor>, folders: MigrationFolder[]) => {
   const steps: string[] = []
   const executor = {
-    /**
-     * index の文を steps に記録してから、fake の executor に流す
-     */
     query: async (sql: string, params?: unknown[]) => {
       if (/^(CREATE|DROP) (UNIQUE )?INDEX/.test(sql)) steps.push(sql)
       return fake.executor.query(sql, params)

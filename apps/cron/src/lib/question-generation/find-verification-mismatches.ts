@@ -1,10 +1,8 @@
 import { convertChoiceIndexToLetter } from "./choice-letter"
 
 /**
- * 解答キーを見ない検証の回答を正解と突き合わせる。
+ * 解答キーを見ない検証の回答（questionNumber は設問の配列の index + 1）を正解と突き合わせる。
  * 設問ごとに検証モデルが選んだ選択肢（回答が無い設問は null）と、食い違った設問の要確認の理由「Q3：検証モデルは A を選択（正解は B）」を返す
- *
- * questionNumber は 1 始まり（設問の配列の index + 1）
  */
 export const findVerificationMismatches = (
   questions: { correctChoiceIndex: number }[],

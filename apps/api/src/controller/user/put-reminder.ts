@@ -9,10 +9,7 @@ import { ReminderSettingRepository, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class UserPutReminderController {
-  constructor(
-    private _reminderSettingRepository: ReminderSettingRepository,
-    private _userRepository: UserRepository,
-  ) {}
+  constructor(private _repo: { reminderSettingRepository: ReminderSettingRepository; userRepository: UserRepository }) {}
 
   /**
    * 自分のリマインダーの設定（有効か・時刻・曜日）を保存し、保存した設定を返す
@@ -21,9 +18,8 @@ export class UserPutReminderController {
     const body = parseRequest(updateUserReminderRequestSchema, req.body)
 
     const result = await service.reminder.saveReminderSetting(
-      req.userId!,
-      { isEnabled: body.is_enabled, time: body.time, weekdays: body.weekdays },
-      { reminderSettingRepository: this._reminderSettingRepository, userRepository: this._userRepository },
+      { data: { isEnabled: body.is_enabled, time: body.time, weekdays: body.weekdays }, userId: req.userId! },
+      this._repo,
     )
 
     if (!result.ok) {

@@ -6,7 +6,7 @@ import { measureNavBarHeights } from "./nav-bars"
 import { createViewImpressionTracker, VIEW_IMPRESSION_MIN_VISIBLE_RATIO } from "./view-impression"
 
 /**
- * ref の要素が画面に半分以上、1 秒以上入ったら onImpression を 1 回だけ呼ぶ（数え方は createViewImpressionTracker）。
+ * ref の要素が画面に VIEW_IMPRESSION_MIN_VISIBLE_RATIO 以上入った状態が VIEW_IMPRESSION_MIN_VISIBLE_MS 続いたら、onImpression を 1 回だけ呼ぶ（数え方は createViewImpressionTracker）。
  * 640px 未満の上のバーと下のタブに隠れた部分は、画面に入っていないものとして数える。ブラウザのタブが隠れている間は数えない。IntersectionObserver の無い環境では呼ばない
  */
 export function useViewImpression(ref: RefObject<HTMLElement | null>, onImpression: () => void): void {
@@ -23,16 +23,12 @@ export function useViewImpression(ref: RefObject<HTMLElement | null>, onImpressi
     const navBarHeights = measureNavBarHeights()
     const observer = new IntersectionObserver(
       (entries) => {
-        /**
-         * 溜まった知らせが時刻の順にまとめて届くので、途中で半分を割った知らせも渡して 1 秒を数え直させる
-         */
+        // 溜まった知らせが時刻の順にまとめて届くので、最後の知らせだけでなく、途中でしきい値を下回った知らせも渡して数え直させる
         for (const entry of entries) tracker.setVisibleRatio(entry.intersectionRatio)
       },
       {
-        /**
-         * 見張りを作ったときのバーの高さを使い、画面の幅が変わってバーが出入りしても作り直さない。
-         * 640px をまたぐのは端末の向きを変えたときくらいなので、その後の数えずれは許す
-         */
+        // 見張りを作ったときのバーの高さを使い、画面の幅が変わってバーが出入りしても作り直さない。
+        // 640px をまたぐのは端末の向きを変えたときくらいなので、その後の数えずれは許す
         rootMargin: `${-navBarHeights.top}px 0px ${-navBarHeights.bottom}px 0px`,
         threshold: VIEW_IMPRESSION_MIN_VISIBLE_RATIO,
       },

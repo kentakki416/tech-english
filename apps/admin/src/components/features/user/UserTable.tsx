@@ -30,7 +30,7 @@ const buildEmptyMessage = (total: number, q: string | undefined): { description:
 }
 
 /**
- * ユーザー一覧の表。並べ替え・絞り込み・ページ送りは URL のクエリを変えるリンクで行い、API が返した 1 ページ分を出す。ユーザーを押すと詳細を開く
+ * API が返した 1 ページ分のユーザー一覧の表。並べ替え・絞り込み・ページ送りは URL のクエリを変えるリンクで行い、ユーザーを押すと詳細を開く
  */
 export function UserTable({ list, query }: { list: GetAdminUserListResponse, query: UserListQuery }) {
   const totalPages = Math.max(1, Math.ceil(list.total / list.limit))

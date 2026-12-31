@@ -39,13 +39,13 @@ import { updateUserReminderRequestSchema, updateUserReminderResponseSchema } fro
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 
 async execute(req: AuthRequest, res: Response) {
-  /** リクエスト body を検証（戻り値は UpdateUserReminderRequest 型に確定） */
+  // リクエスト body を検証（戻り値は UpdateUserReminderRequest 型に確定）
   const body = parseRequest(updateUserReminderRequestSchema, req.body)
 
-  const result = await service.reminder.saveReminderSetting(req.userId!, { /* ... */ }, { /* ... */ })
+  const result = await service.reminder.saveReminderSetting(/* ... */)
   if (!result.ok) return sendError(req, res, result.error)
 
-  /** レスポンスも返却前に検証する */
+  // レスポンスも返却前に検証する
   const response = parseResponse(updateUserReminderResponseSchema, { /* ... */ })
   return res.status(200).json(response)
 }
@@ -56,11 +56,11 @@ async execute(req: AuthRequest, res: Response) {
 基本は **型として** import する（ローカル独自定義は禁止）。API レスポンスを runtime 検証したい Route Handler でのみ `.parse()` を使う。
 
 ```typescript
-/** 型として利用（Server Component / features） */
+// 型として利用（Server Component / features）
 import type { GetUserResponse } from "@repo/api-schema"
 const user = await apiClient.get<GetUserResponse>("/api/user")
 
-/** Route Handler で API レスポンスを runtime 検証 */
+// Route Handler で API レスポンスを runtime 検証
 import { authGoogleResponseSchema } from "@repo/api-schema"
 const json = authGoogleResponseSchema.parse(await apiRes.json())
 ```
@@ -80,4 +80,4 @@ Zod 検証の失敗は **API と web で扱いが異なる**。
 
 ## 開発ルール
 
-スキーマの命名・ファイルの分け方・コメントの形・Zod で検証する範囲は [`CLAUDE.md`](./CLAUDE.md)。
+スキーマの命名・ファイルの分け方・Zod で検証する範囲は [`CLAUDE.md`](./CLAUDE.md)。

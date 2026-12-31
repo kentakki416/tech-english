@@ -11,10 +11,13 @@ import type { UrlImportPageCacheKey, UrlImportPageCacheRepository } from "../url
 const KEY_PREFIX = "url_import_page"
 
 /**
- * 確認から保存までの間に置いておく時間。過ぎたら保存のときにページを取り直す
+ * 確認から保存までの間にページを置いておく秒数
  */
 const TTL_SECONDS = 600
 
+/**
+ * 置いた値の形。FetchedPage に項目が増えたとき、古い形の値を使って項目が欠けたまま保存しないように、strict で確かめる
+ */
 const fetchedPageSchema = z.object({
   chunks: z.array(z.object({
     blocks: z.array(z.object({
@@ -37,8 +40,7 @@ const fetchedPageSchema = z.object({
 }).strict()
 
 /**
- * キーは `url_import_page:{sourceId}:{sourceUpdatedAt のミリ秒}:{url の SHA-256}`（URL は最大 2048 文字あるので、キーを短くするためにハッシュにする）。
- * 値の形は strict で確かめる（FetchedPage に項目が増えたとき、古い形の値を使って項目が欠けたまま保存しないため）
+ * URL の取り込みで取得・抽出したページを、`url_import_page:{sourceId}:{sourceUpdatedAt のミリ秒}:{url の SHA-256}` のキーで Redis に JSON で置く
  */
 export class IoRedisUrlImportPageCacheRepository implements UrlImportPageCacheRepository {
   private _redis: Redis
@@ -66,6 +68,7 @@ export class IoRedisUrlImportPageCacheRepository implements UrlImportPageCacheRe
    * ページを置く Redis のキーを、ソースの id・ソースの更新日時・URL のハッシュから作る
    */
   private _buildRedisKey(key: UrlImportPageCacheKey): string {
+    // URL は最大 2048 文字あるので、キーを短くするためにハッシュにする
     const urlHash = createHash("sha256").update(key.url).digest("hex")
     return `${KEY_PREFIX}:${key.sourceId}:${key.sourceUpdatedAt.getTime()}:${urlHash}`
   }

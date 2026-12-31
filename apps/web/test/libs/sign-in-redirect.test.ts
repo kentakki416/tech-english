@@ -15,6 +15,33 @@ describe("resolveSafeRedirectPath", () => {
       expect(resolveSafeRedirectPath("/\t/evil.example")).toBeNull()
       expect(resolveSafeRedirectPath("/.//evil.example")).toBeNull()
       expect(resolveSafeRedirectPath("https://evil.example/")).toBeNull()
+      expect(resolveSafeRedirectPath("https:evil.example")).toBeNull()
+      expect(resolveSafeRedirectPath("https:/evil.example")).toBeNull()
+    })
+
+    it("ブラウザが制御文字を除くとほかのサイトになる値（`/` の間に改行・CR、`//` の前に制御文字）は null を返す", () => {
+      expect(resolveSafeRedirectPath("/\n/evil.example")).toBeNull()
+      expect(resolveSafeRedirectPath("/\r/evil.example")).toBeNull()
+      expect(resolveSafeRedirectPath("/\r\n/evil.example")).toBeNull()
+      expect(resolveSafeRedirectPath("\u0000//evil.example")).toBeNull()
+      expect(resolveSafeRedirectPath("\u001f//evil.example")).toBeNull()
+    })
+
+    it("エンコードした `/`・`\\`・`:` は区切りとして読まないので、自分のオリジンのパスのまま返す（`/` で始まらなければ null）", () => {
+      expect(resolveSafeRedirectPath("/%2F%2Fevil.example")).toBe("/%2F%2Fevil.example")
+      expect(resolveSafeRedirectPath("/%5Cevil.example")).toBe("/%5Cevil.example")
+      expect(resolveSafeRedirectPath("/%2F/evil.example")).toBe("/%2F/evil.example")
+      expect(resolveSafeRedirectPath("%2F%2Fevil.example")).toBeNull()
+      expect(resolveSafeRedirectPath("https%3A%2F%2Fevil.example")).toBeNull()
+    })
+
+    it("返したパスはどれも、Location に入れても自分のオリジンのまま", () => {
+      const attackValues = ["//evil.example", "/\\evil.example", "/\t/evil.example", "/.//evil.example", "/%2F%2Fevil.example", "/%5Cevil.example", "/\n/evil.example", "/..//evil.example", "/./\\evil.example"]
+      for (const value of attackValues) {
+        const redirectPath = resolveSafeRedirectPath(value)
+        if (redirectPath === null) continue
+        expect(new URL(redirectPath, "https://app.example").origin).toBe("https://app.example")
+      }
     })
 
     it("`/` で始まらない値・文字列でない値・512 文字を超える値は null を返す", () => {

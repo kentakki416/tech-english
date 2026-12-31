@@ -6,7 +6,7 @@ import { formatSeconds } from "@/libs/format"
 const HOUR_MS = 60 * 60 * 1000
 
 /**
- * 期限までの残りを時間に切り上げた文。1 時間未満は「1 時間以内」（web の ResumeNotice と同じ）
+ * 挑戦の期限までの残りを、時間に切り上げた文にする。1 時間未満は「1 時間以内」にする（web の describeAttemptExpiry と同じ文）
  */
 const buildExpiryText = (remainingMs: number): string =>
   remainingMs < HOUR_MS

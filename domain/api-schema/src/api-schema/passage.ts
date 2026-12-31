@@ -2,15 +2,10 @@ import { z } from "zod"
 
 import { MAX_SERIAL_ID, PASSAGE_DIFFICULTIES, PASSAGE_LIST_SORTS, SOURCE_KINDS } from "@repo/domain"
 
-// ========================================================
 // 共通: 問題の部品
-// ========================================================
 
 const PASSAGE_DIFFICULTY_VALUES: readonly number[] = PASSAGE_DIFFICULTIES
 
-/**
- * 難易度（1〜3）。出力の型を 1 | 2 | 3 に絞る
- */
 export const passageDifficultySchema = z
   .number()
   .int()
@@ -18,23 +13,14 @@ export const passageDifficultySchema = z
     message: "Invalid difficulty",
   })
 
-/**
- * カンマ区切りのクエリ（`difficulty=1,3` / `tag=react,rust`）を配列にする。空の要素は捨てる
- */
 const commaSeparatedSchema = z
   .string()
   .max(500)
   .optional()
   .transform((value) => (value ? value.split(",").filter(Boolean) : []))
 
-/**
- * 難易度の絞り込み（カンマ区切り。どれかに当てはまる）
- */
 const difficultyFilterSchema = commaSeparatedSchema.pipe(z.array(z.coerce.number().pipe(passageDifficultySchema)))
 
-/**
- * 出典表示
- */
 export const passageAttributionSchema = z.object({
   /**
    * 取得時のコミット。サイトは null
@@ -57,14 +43,11 @@ export const passageAttributionSchema = z.object({
 
 export type PassageAttributionResponse = z.infer<typeof passageAttributionSchema>
 
-/**
- * 問題一覧の 1 行
- */
 export const passageListItemSchema = z.object({
   id: z.number().int(),
   difficulty: passageDifficultySchema,
   /**
-   * 自分の挑戦状況。attempt_count は提出済みの挑戦の数、best_correct_count はその最高正答数（未提出なら null）、
+   * attempt_count は提出済みの挑戦の数、best_correct_count はその最高正答数（未提出なら null）、
    * in_progress_attempt_id は期限内の挑戦中の ID
    */
   my_status: z.object({
@@ -85,12 +68,10 @@ export const passageListItemSchema = z.object({
 
 export type PassageListItemResponse = z.infer<typeof passageListItemSchema>
 
-// ========================================================
 // GET /api/passage - 問題一覧
-// ========================================================
 
 /**
- * 問題一覧のクエリ文字列スキーマ。tag / difficulty はカンマ区切りで、どれかに当てはまるもの（OR）。unattempted_only は提出済みの挑戦が 0 件の問題だけ
+ * tag / difficulty はカンマ区切りで、どれかに当てはまるもの（OR）。unattempted_only は提出済みの挑戦が 0 件の問題だけ
  */
 export const getPassageListQueryStringSchema = z.object({
   /**
@@ -112,7 +93,7 @@ export const getPassageListQueryStringSchema = z.object({
 })
 
 /**
- * 問題一覧のレスポンススキーマ。tags は公開中の問題があるソースのタグ全件、
+ * tags は公開中の問題があるソースのタグ全件、
  * total_count は絞り込み後の件数（cursor は無視）
  */
 export const getPassageListResponseSchema = z.object({
@@ -125,21 +106,13 @@ export const getPassageListResponseSchema = z.object({
 export type GetPassageListQueryString = z.infer<typeof getPassageListQueryStringSchema>
 export type GetPassageListResponse = z.infer<typeof getPassageListResponseSchema>
 
-// ========================================================
 // GET /api/passage/random - ランダムに 1 問
-// ========================================================
 
-/**
- * ランダムに 1 問のクエリ文字列スキーマ（一覧と同じ絞り込み）。未挑戦の問題から選び、無ければ挑戦済みから選ぶ
- */
 export const getRandomPassageQueryStringSchema = z.object({
   difficulty: difficultyFilterSchema,
   tag: commaSeparatedSchema,
 })
 
-/**
- * ランダムに 1 問のレスポンススキーマ
- */
 export const getRandomPassageResponseSchema = z.object({
   id: z.number().int(),
   /**
@@ -151,21 +124,15 @@ export const getRandomPassageResponseSchema = z.object({
 export type GetRandomPassageQueryString = z.infer<typeof getRandomPassageQueryStringSchema>
 export type GetRandomPassageResponse = z.infer<typeof getRandomPassageResponseSchema>
 
-// ========================================================
 // GET /api/passage/:id - 開始確認の概要
-// ========================================================
 
-/**
- * 開始確認の概要のパスパラメータスキーマ
- */
 export const getPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
 /**
- * 開始確認の概要のレスポンススキーマ（本文は含まない）。in_progress_attempt は期限内の挑戦中（無ければ null）、
- * server_now はクライアントが端末時計とのずれを補正するためのサーバーの現在時刻。
- * 公開中でない問題（非公開に戻された問題）は、自分の期限内の挑戦中があるときだけ返す（can_start: false。無ければ 404）
+ * in_progress_attempt は期限内の挑戦中（無ければ null）、
+ * server_now はクライアントが端末時計とのずれを補正するためのサーバーの現在時刻
  */
 export const getPassageResponseSchema = z.object({
   id: z.number().int(),

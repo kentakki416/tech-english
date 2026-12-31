@@ -2,7 +2,7 @@ import { ButtonLink } from "@/components/ui/Button"
 import { FallbackScreen } from "@/components/ui/FallbackScreen"
 
 /**
- * 頁が見つからないときに、404 と「ページが見つかりません」の知らせ、ホームへ戻るリンクを表示する
+ * 開いた URL の画面が無いときと、画面が notFound() を呼んだとき（問題や文法の章が無いときなど）に、404 と「ページが見つかりません」の知らせ、ホームへ戻るリンクを表示する
  */
 export default function NotFound() {
   return (

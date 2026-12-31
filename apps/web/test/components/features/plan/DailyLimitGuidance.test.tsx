@@ -8,9 +8,7 @@ const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }))
 
 vi.mock("@/libs/event-tracker", () => ({ trackEvent }))
 
-/**
- * Next.js の Link は App Router の中でしか移らないので、押しても移らない a に置き換える
- */
+// Next.js の Link は App Router の中でしか移らないので、押しても移らない a に置き換える
 vi.mock("next/link", () => ({
   default: ({ children, onClick, ...props }: React.ComponentProps<"a">) => (
     <a
@@ -31,9 +29,7 @@ const UPSELL_IMPRESSION = {
 }
 
 beforeEach(() => {
-  /**
-   * jsdom は scrollIntoView を持たない
-   */
+  // jsdom は scrollIntoView を持たない
   Element.prototype.scrollIntoView = vi.fn()
   stubIntersectionObserver()
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")

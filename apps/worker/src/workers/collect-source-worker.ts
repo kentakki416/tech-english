@@ -1,21 +1,25 @@
-import { COLLECT_SOURCE_QUEUE_NAME, type JobConsumer, startBullMQWorker } from "@repo/queue"
-import type { Redis } from "@repo/redis"
+import { COLLECT_SOURCE_QUEUE_NAME, createJobConsumer, type JobConsumer, type QueueConnection } from "@repo/queue"
 
-import { collectSource, type CollectSourceDeps } from "../jobs/collect-source"
-
-export type StartCollectSourceWorkerArgs = CollectSourceDeps & {
-  redis: Redis
-}
+import { collectSource } from "../jobs/collect-source"
+import type { SourceCollectionRunRepository } from "../repository"
+import type { CollectionRuntime } from "../runtime/collection"
 
 /**
- * collect-source の queue のジョブでソースを収集する BullMQ の worker を起動し、consumer を返す
+ * collect-source の queue のジョブでソースを収集する worker を、queueConnection の実装で起動し、consumer を返す
  */
-export const startCollectSourceWorker = ({ redis, ...deps }: StartCollectSourceWorkerArgs): JobConsumer =>
-  startBullMQWorker(redis, {
-    /**
-     * 同時に 1 つだけ処理する（別のソースの収集は順番待ちになる）。GitHub の rate limit は token 単位で、並べても速くならないため
-     */
+export const startCollectSourceWorker = (
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository },
+  deps: {
+    loadCollectionRuntime: () => Promise<CollectionRuntime>
+    now: () => Date
+    queueConnection: QueueConnection
+  },
+  options: { githubToken: string | undefined; limits: { maxDocuments: number; maxPassages: number } },
+): JobConsumer =>
+  createJobConsumer({
+    ...deps.queueConnection,
+    // GitHub の rate limit は token 単位で、並べても速くならないので、別のソースの収集は順番待ちにする
     concurrency: 1,
-    processor: collectSource(deps),
+    processor: collectSource(repo, { loadCollectionRuntime: deps.loadCollectionRuntime, now: deps.now }, options),
     queueName: COLLECT_SOURCE_QUEUE_NAME,
   })

@@ -10,8 +10,6 @@ import { users } from "./user"
 /**
  * ユーザーの今のプラン（1 ユーザー 1 行）。Free は行を作らない（行が無い = Free）。
  * Stripe の購読（source が stripe）は webhook で Stripe の今の状態に書き換え、終わった購読の行も消さずに残す
- *
- * users の削除で cascade する（アカウント削除でプランも消すため）。
  */
 export const userSubscriptions = pgTable(
   "user_subscriptions",

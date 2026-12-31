@@ -60,7 +60,7 @@ type TodayPanelProps = {
 
 /**
  * 週の目標の行（進みのバーと数）・今週の予定の行（7 日のマス）・今週のミッションの行（札と課題ごとの進み）と、今日の単語の復習の行（枚数と単語帳へのリンク。0 枚なら無いこと）を出す。
- * 予定が無ければ週の目標と今週の予定の行を出さず（予定を決めるカードが代わりに出る）、ミッションが無ければその行を出さず、復習の枚数が取れなかった（null）ときは単語の復習の行を出さない
+ * 予定が無ければ週の目標と今週の予定の行を、ミッションが無ければその行を、復習の枚数が取れなかった（null）ときは単語の復習の行を出さない
  */
 function TodayDetailRows({
   rescues,
@@ -143,10 +143,8 @@ export function TodayPanel({
     />
   )
 
-  /**
-   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる。画面より高くなると下の行に届かないので、
-   * 画面の高さから top-10 の分と、下の札の厚みが画面に残る分（8px）を引いた高さで止め、収まらない分はパネルの中で送る
-   */
+  // 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる。画面より高くなると下の行に届かないので、
+  // 画面の高さから top-10 の分と、下の札の厚みが画面に残る分（8px）を引いた高さで止め、収まらない分はパネルの中で送る
   return (
     <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto ${className}`} variant="slab">
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
@@ -158,9 +156,7 @@ export function TodayPanel({
           <TodayStreakValue current={streakDays} hasStudiedToday={hasStudiedToday} rescues={rescues} />
         </div>
 
-        {/**
-          * ボードに読解が無いので、記事を選びに行く入口をここに置く。畳んだときも出る行にし、ボードの文法の道とは別の「やれること」として並べる
-          */}
+        {/* ボードに読解が無いので、記事を選びに行く入口をここに置く。畳んだときも出る行にし、ボードの文法の道とは別の「やれること」として並べる */}
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">読解</dt>
           <dd className="ml-auto flex items-center gap-2">
@@ -177,16 +173,14 @@ export function TodayPanel({
         )}
       </dl>
 
-      {/**
-        * 初回の設定を閉じた人も、ホームに来れば予定を決められるようにする。畳んだときも出す
-        */}
+      {/* 初回の設定を閉じた人も、ホームに来れば予定を決められるようにする。畳んだときも出す */}
       {weeklyPlan === null && (
         <div className="mt-3">
           <StudyPlanPrompt isCompact HeadingTag="h3" href={studyPlanSetupHref} />
         </div>
       )}
 
-      {/**
+      {/*
         * 1024px 未満はボードの上に来るので、週の目標から下の行は開閉に入れる。
         * 同じ行を 2 か所に描き、見えない方は display: none で読み上げからも外れる
         */}

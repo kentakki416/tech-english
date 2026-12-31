@@ -142,9 +142,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
     const lastBucketDays = range.bucket === "week" ? 7 : 1
     const rangeStartUtc = convertTokyoDateToUtcStart(sql`${range.fromDate}::date`)
     const rangeEndUtc = convertTokyoDateToUtcStart(sql`${range.toDate}::date + ${lastBucketDays}::integer`)
-    /**
-     * 日（週）の系列を generate_series で作り、日本時間の日（週）で束ねた提出・単語帳の答え・文法の活動・登録を left join する（0 の日も返す）
-     */
+    // 日（週）の系列を generate_series で作り、日本時間の日（週）で束ねた提出・単語帳の答え・文法の活動・登録を left join する（0 の日も返す）
     const seriesResult = await this._db.execute<{ active_users: string; date: string; new_users: string; solved_attempts: string }>(sql`
       WITH buckets AS (
         SELECT generate_series(${range.fromDate}::date::timestamp, ${range.toDate}::date::timestamp, ${bucketInterval}::interval)::date AS bucket
@@ -210,9 +208,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
       return { items: passageStatsResult.rows.map(convertPassageStatsRow), total: Number(passageStatsResult.rows[0].total) }
     }
     if (query.offset === 0) return { items: [], total: 0 }
-    /**
-     * 範囲外のページ（offset が 1 以上で行が 0 件）では count(*) OVER () が取れないので、件数だけ数え直す
-     */
+    // 範囲外のページ（offset が 1 以上で行が 0 件）では count(*) OVER () が取れないので、件数だけ数え直す
     const passageCountResult = await this._db.execute<{ total: string }>(sql`
       SELECT count(*) AS total FROM (${this._buildPassageStatsSelect(query, passageCondition)}) counted
     `)
@@ -226,9 +222,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
   }
 
   public async findQuestionStats(passageId: number, range: StatsTimeRange): Promise<QuestionStatsRow[]> {
-    /**
-     * 設問の一覧と、(設問, 選んだ選択肢, 正誤) ごとの解答の数を別々に引き、設問ごとに足し合わせる
-     */
+    // 設問の一覧と、(設問, 選んだ選択肢, 正誤) ごとの解答の数を別々に引き、設問ごとに足し合わせる
     const [questionResult, answerGroupResult] = await Promise.all([
       this._db.execute<{ id: number; choices: string[]; correct_choice_index: number; order_index: number; prompt: string; type: QuestionType }>(sql`
         SELECT q.id, q.choices, q.correct_choice_index, q.order_index, q.prompt, q.type
@@ -270,9 +264,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
       if (answerGroup.selected_choice_index === null) {
         question.unansweredCount += groupAnswerCount
       } else if (answerGroup.selected_choice_index < question.choiceCounts.length) {
-        /**
-         * 選択肢は生成と admin の保存の検査でいつも QUESTION_CHOICE_COUNT 個あるので、範囲外の番号は起きない（起きても選択肢には数えない）
-         */
+        // 選択肢は生成と admin の保存の検査でいつも QUESTION_CHOICE_COUNT 個あるので、範囲外の番号は起きない（起きても選択肢には数えない）
         question.choiceCounts[answerGroup.selected_choice_index] += groupAnswerCount
       }
     }
@@ -280,10 +272,8 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
   }
 
   public async summarizeOverview(range: StatsTimeRange): Promise<OverviewTotals> {
-    /**
-     * 提出・単語帳の答え・文法の活動・登録をそれぞれ期間で絞り、1 行にまとめる。学習したユーザーは提出と単語帳と文法の user_id の和集合
-     * （CTE は使う列だけにし、和集合の前にそれぞれ重複を除いて、並べ替える行を減らす）
-     */
+    // 提出・単語帳の答え・文法の活動・登録をそれぞれ期間で絞り、1 行にまとめる。学習したユーザーは提出と単語帳と文法の user_id の和集合
+    // （CTE は使う列だけにし、和集合の前にそれぞれ重複を除いて、並べ替える行を減らす）
     const overviewResult = await this._db.execute<AttemptTotalsRow & { active_users: string; new_users: string; total_users: string }>(sql`
       WITH solved AS (
         SELECT ra.user_id, ra.correct_count, ra.question_count, ra.elapsed_seconds, ra.is_overtime,

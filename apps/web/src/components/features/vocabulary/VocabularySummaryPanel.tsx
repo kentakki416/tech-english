@@ -52,8 +52,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と読解の一覧への案内）、
- * 最初のカードの見本、復習中・定着した単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
- * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内と、区画の最後に Pro の案内を出す。
+ * 最初のカードの見本、復習中・定着した単語の数と単語の一覧へのリンク、復習の間隔を並べ、Free の上限の残りの数と、上限に当たったときの案内を添える。
  * 単語が 1 つも無ければ、単語の増やし方と読解の一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
@@ -93,9 +92,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
               </div>
               {summary.new_words_resume_tomorrow && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
               {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
-              {/**
-                * 区切りごとに折り返さない塊にして、語の途中（「カー」「ド」など）で折り返さないようにする
-                */}
+              {/* 区切りごとに折り返さない塊にして、語の途中（「カー」「ド」など）で折り返さないようにする */}
               {remainingSegments.length > 0 && (
                 <p className="mt-3 text-xs text-fg-muted">
                   {remainingSegments.map(segment => <span key={segment} className="inline-block">{segment}</span>)}
@@ -117,17 +114,13 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 </p>
               )}
               {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
-              {/**
-                * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
-                */}
+              {/* 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める */}
               <ButtonLink className="mt-5" href="/passages" variant="secondary">
                 {summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "読解の一覧へ" : "問題を解いて単語を増やす"}
               </ButtonLink>
             </>
           )}
-          {/**
-            * 読解の上限の案内と同じく、無料でできること（1 回分・読解の一覧）の後に控えめに出す
-            */}
+          {/* Pro の案内は、無料でできること（1 回分・読解の一覧）の後に控えめに出す */}
           {limitUpsell && (
             <div className="mt-6 border-t border-line pt-5">
               <ProUpsellLink upsell={limitUpsell} />

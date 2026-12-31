@@ -32,7 +32,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: updated })
 
-      const result = await updateSource(1, input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({ ok: true, value: updated })
       expect(sourceRepository.update).toHaveBeenCalledWith(1, input, {
@@ -46,7 +46,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: buildGitHubSource({ ...input, id: 1 }) })
 
-      const result = await updateSource(1, input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(true)
       expect(sourceRepository.update).toHaveBeenCalledWith(1, input, {
@@ -60,7 +60,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: buildWebsiteSource({ ...input, id: 2 }) })
 
-      const result = await updateSource(2, input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(2, input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(true)
       expect(sourceRepository.update).toHaveBeenCalledWith(2, input, {
@@ -73,7 +73,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: existing })
 
-      const result = await updateSource(1, buildGitHubUpdateInput(), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, buildGitHubUpdateInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(true)
       expect(sourceRepository.findByRepository).not.toHaveBeenCalled()
@@ -88,7 +88,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: updated })
 
-      const result = await updateSource(1, input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result).toEqual({ ok: true, value: updated })
       expect(tagRepository.findByIds).toHaveBeenCalledWith([2, 3])
@@ -103,7 +103,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: buildGitHubSource({ id: 1 }) })
 
-      const result = await updateSource(1, input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(true)
       expect(tagRepository.findByIds).not.toHaveBeenCalled()
@@ -115,7 +115,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(existing)
       sourceRepository.update.mockResolvedValue({ kind: "saved", source: existing })
 
-      const result = await updateSource(1, buildGitHubUpdateInput(), { sourceRepository, tagRepository }, PRODUCTION_POLICY)
+      const result = await updateSource(1, buildGitHubUpdateInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: PRODUCTION_POLICY })
 
       expect(result.ok).toBe(true)
     })
@@ -123,7 +123,7 @@ describe("updateSource", () => {
 
   describe("異常系", () => {
     it("production の設定（isWebsiteSourceAllowed: false）では website を 400 BAD_REQUEST にし、ソースを読まない", async () => {
-      const result = await updateSource(2, buildWebsiteUpdateInput(), { sourceRepository, tagRepository }, PRODUCTION_POLICY)
+      const result = await updateSource(2, buildWebsiteUpdateInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: PRODUCTION_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -137,7 +137,7 @@ describe("updateSource", () => {
     it("存在しない id なら 404 NOT_FOUND を返し、update を呼ばない", async () => {
       sourceRepository.findById.mockResolvedValue(null)
 
-      const result = await updateSource(999, buildGitHubUpdateInput(), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(999, buildGitHubUpdateInput(), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -153,7 +153,7 @@ describe("updateSource", () => {
     ])("取得方法を変える（%s）と 400 BAD_REQUEST を返し、update を呼ばない", async (_label, existing, input) => {
       sourceRepository.findById.mockResolvedValue(existing)
 
-      const result = await updateSource(1, input, { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, input, { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -167,7 +167,7 @@ describe("updateSource", () => {
       sourceRepository.findById.mockResolvedValue(buildGitHubSource({ id: 1 }))
       tagRepository.findByIds.mockResolvedValue([buildTag({ id: 1 })])
 
-      const result = await updateSource(1, buildGitHubUpdateInput({ tagIds: [1, 99] }), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, buildGitHubUpdateInput({ tagIds: [1, 99] }), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -183,7 +183,7 @@ describe("updateSource", () => {
       tagRepository.findByIds.mockResolvedValue([buildTag({ id: 1 })])
       sourceRepository.update.mockResolvedValue({ kind: "missing_tags" })
 
-      const result = await updateSource(1, buildGitHubUpdateInput({ tagIds: [1] }), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, buildGitHubUpdateInput({ tagIds: [1] }), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -197,7 +197,7 @@ describe("updateSource", () => {
     it("取得方法の変更（400）は tag の確認より先に返す（details を付けず、findByIds を呼ばない）", async () => {
       sourceRepository.findById.mockResolvedValue(buildGitHubSource({ id: 1 }))
 
-      const result = await updateSource(1, buildWebsiteUpdateInput({ tagIds: [99] }), { sourceRepository, tagRepository }, LOCAL_POLICY)
+      const result = await updateSource(1, buildWebsiteUpdateInput({ tagIds: [99] }), { sourceRepository, tagRepository }, { sourceWritePolicy: LOCAL_POLICY })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {

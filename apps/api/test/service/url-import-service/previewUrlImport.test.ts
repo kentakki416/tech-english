@@ -18,7 +18,7 @@ const urlImportPageCacheRepository = createMockUrlImportPageCacheRepository()
 const pageFetcher = createMockPageFetcher()
 const repo = { sourceRepository, urlImportPageCacheRepository, urlImportRepository }
 const CACHE_KEY = { sourceId: 2, sourceUpdatedAt: buildWebsiteSource().updatedAt, url: "https://go.dev/doc/tutorial/getting-started" }
-const deps = { pageFetcher }
+const deps = { now: NOW, pageFetcher }
 
 describe("previewUrlImport", () => {
   beforeEach(() => {
@@ -34,7 +34,7 @@ describe("previewUrlImport", () => {
     it("URL のオリジンのサイトのソースでページを取得し、ソース・ページ・塊ごとの結果を返す", async () => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result).toEqual({
         ok: true,
@@ -66,7 +66,7 @@ describe("previewUrlImport", () => {
     it("キャッシュにあるページはサイトに取りに行かずに使い、キャッシュに置き直さない", async () => {
       urlImportPageCacheRepository.find.mockResolvedValue(buildFetchedPage({ title: "Cached" }))
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok && result.value.page.title).toBe("Cached")
       expect(pageFetcher.fetchAndExtractPage).not.toHaveBeenCalled()
@@ -76,7 +76,7 @@ describe("previewUrlImport", () => {
     it("キャッシュのキーの URL はクエリとフラグメントを除く", async () => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
 
-      await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(urlImportPageCacheRepository.find).toHaveBeenCalledWith(CACHE_KEY)
       expect(pageFetcher.fetchAndExtractPage).toHaveBeenCalledWith({ now: NOW, source: buildWebsiteSource(), url: PAGE_URL })
@@ -88,7 +88,7 @@ describe("previewUrlImport", () => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
       const startedAt = Date.now()
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok).toBe(true)
       expect(pageFetcher.fetchAndExtractPage).toHaveBeenCalledTimes(1)
@@ -100,7 +100,7 @@ describe("previewUrlImport", () => {
       urlImportPageCacheRepository.save.mockRejectedValue(new Error("redis down"))
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok).toBe(true)
       expect(pageFetcher.fetchAndExtractPage).toHaveBeenCalledTimes(1)
@@ -111,7 +111,7 @@ describe("previewUrlImport", () => {
       sourceRepository.findAll.mockResolvedValue([source])
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok).toBe(true)
       expect(pageFetcher.fetchAndExtractPage).toHaveBeenCalledWith({ now: NOW, source, url: PAGE_URL })
@@ -120,7 +120,7 @@ describe("previewUrlImport", () => {
     it("URL のオリジンは大文字・小文字を区別せずにソースのサイトの URL と比べる", async () => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
 
-      const result = await previewUrlImport("HTTPS://GO.DEV/doc/", NOW, repo, deps)
+      const result = await previewUrlImport("HTTPS://GO.DEV/doc/", repo, deps)
 
       expect(result.ok).toBe(true)
     })
@@ -137,7 +137,7 @@ describe("previewUrlImport", () => {
         }),
       })
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok && result.value.chunks.map((chunk) => chunk.excerpt)).toEqual([`${"a".repeat(160)}…`, ""])
     })
@@ -163,7 +163,7 @@ describe("previewUrlImport", () => {
         buildImportPassage({ id: 3, contentHash: "hash-published", status: "published", title: "Published elsewhere" }),
       ])
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok && result.value.chunks.map((chunk) => [chunk.title, chunk.status, chunk.rejectReasons, chunk.sameContentPassage])).toEqual([
         ["Short", "not_candidate", ["too_short", "too_much_code"], null],
@@ -182,7 +182,7 @@ describe("previewUrlImport", () => {
       ])
       urlImportRepository.findPassagesByContentHashes.mockResolvedValue([buildImportPassage({ id: 2, status: "collected" })])
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok && result.value.chunks[0].status).toBe("generated_section")
     })
@@ -194,7 +194,7 @@ describe("previewUrlImport", () => {
         buildImportPassage({ contentHash: "hash-old", status: "draft", title: page.chunks[0].title.toUpperCase() }),
       ])
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok && result.value.chunks[0].status).toBe("generated_section")
     })
@@ -208,7 +208,7 @@ describe("previewUrlImport", () => {
         buildImportPassage({ contentHash: "hash-old", generatedAt, status: "rejected" }),
       ])
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result.ok && result.value.chunks[0].status).toBe(status)
     })
@@ -218,7 +218,7 @@ describe("previewUrlImport", () => {
     it("同じオリジンのサイトのソースが無ければ 400（source_not_found）で、ページを取得しない", async () => {
       sourceRepository.findAll.mockResolvedValue([buildWebsiteSource({ siteUrl: "https://example.com" })])
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result).toMatchObject({
         error: { details: [{ code: "source_not_found", path: ["url"] }], statusCode: 400, type: "BAD_REQUEST" },
@@ -228,7 +228,7 @@ describe("previewUrlImport", () => {
     })
 
     it("GitHub のソースの公開ページのオリジンなら 400（github_source）", async () => {
-      const result = await previewUrlImport("https://react.dev/learn", NOW, repo, deps)
+      const result = await previewUrlImport("https://react.dev/learn", repo, deps)
 
       expect(result).toMatchObject({ error: { details: [{ code: "github_source" }], statusCode: 400 }, ok: false })
       expect(pageFetcher.fetchAndExtractPage).not.toHaveBeenCalled()
@@ -237,7 +237,7 @@ describe("previewUrlImport", () => {
     it("公開ページの URL 規則が無い GitHub のソースには当たらない（source_not_found）", async () => {
       sourceRepository.findAll.mockResolvedValue([buildGitHubSource({ publicUrlTemplate: null })])
 
-      const result = await previewUrlImport("https://react.dev/learn", NOW, repo, deps)
+      const result = await previewUrlImport("https://react.dev/learn", repo, deps)
 
       expect(result).toMatchObject({ error: { details: [{ code: "source_not_found" }] }, ok: false })
     })
@@ -249,7 +249,7 @@ describe("previewUrlImport", () => {
     ] as const)("取得・抽出が %s で失敗したら、その code の 400 を返し DB を読まない", async (code, detail) => {
       pageFetcher.fetchAndExtractPage.mockResolvedValue({ code, detail, kind: "failed" })
 
-      const result = await previewUrlImport(PAGE_URL, NOW, repo, deps)
+      const result = await previewUrlImport(PAGE_URL, repo, deps)
 
       expect(result).toMatchObject({ error: { details: [{ code, path: ["url"] }], statusCode: 400 }, ok: false })
       expect(urlImportRepository.findDocumentPassages).not.toHaveBeenCalled()
@@ -259,7 +259,7 @@ describe("previewUrlImport", () => {
     it("取得で想定外のエラーが throw されたら伝播する", async () => {
       pageFetcher.fetchAndExtractPage.mockRejectedValue(new Error("unexpected"))
 
-      await expect(previewUrlImport(PAGE_URL, NOW, repo, deps)).rejects.toThrow()
+      await expect(previewUrlImport(PAGE_URL, repo, deps)).rejects.toThrow()
     })
   })
 })

@@ -18,8 +18,7 @@ export type SpeechMark = {
 }
 
 /**
- * 1 パートの Speech Marks をマニフェストの単語の時刻にする。
- * バイト位置 → パート内の UTF-16 の位置 → 読み上げ用テキストの位置（+ part.start）→ 元の本文の位置、の順に変換する。
+ * 1 パートの Speech Marks を、位置を元の本文の UTF-16 の位置にしたマニフェストの単語の時刻にする。
  * 範囲が空になった単語は捨て、endMs は次の単語の time（最後の単語はパートの durationMs）にする
  */
 export const convertSpeechMarksToWordTimings = (input: {

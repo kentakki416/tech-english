@@ -1,12 +1,7 @@
 import { z } from "zod"
 
-// ========================================================
 // GET /api/admin/me - サインイン中の admin
-// ========================================================
 
-/**
- * サインイン中の admin のレスポンススキーマ
- */
 export const getAdminMeResponseSchema = z.object({
   id: z.number(),
   avatar_url: z.string().nullable(),

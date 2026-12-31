@@ -9,7 +9,7 @@ export const isAudioStatus = (value: string): value is AudioStatus =>
   (AUDIO_STATUSES as readonly string[]).includes(value)
 
 /**
- * 問題の音声を画面に出すときの状態を決める（admin と利用者で共通）。音声が無ければ pending、ready 以外はその状態をそのまま返す。
+ * 問題の音声を画面に出すときの状態を決める。音声が無ければ pending、ready 以外はその状態をそのまま返す。
  * ready でも、問題が公開中でないとき・音声の更新より後に公開し直されたとき・マニフェストが無いときは pending を返す
  */
 export const resolveAudioStatus = (
@@ -18,17 +18,13 @@ export const resolveAudioStatus = (
 ): AudioStatus => {
   if (!audio) return "pending"
   if (audio.status !== "ready") return audio.status
-  /**
-   * 非公開に戻した問題は published_at が残り、下書きのまま本文を直せるので、updated_at と published_at の比較では
-   * 直した後の本文に古いマニフェストが重なってしまう。再公開すると生成タスクが本文の hash を確かめて ready に戻す（本文が同じなら作り直さない）
-   */
+  // 非公開に戻した問題は published_at が残り、下書きのまま本文を直せるので、updated_at と published_at の比較では
+  // 直した後の本文に古いマニフェストが重なってしまう
   if (passage.status !== "published") return "pending"
-  /**
-   * 音声を作った（または生成タスクが本文の同一を確かめた）後に公開し直された（updated_at < published_at）ときは、本文が変わってマニフェストの位置が
-   * ずれているかもしれないので、生成タスクが次の実行で作り直すか確かめるまで（最大 1 時間）pending にする。
-   * voice の変更・作り直しの依頼で生成タスクが ready のまま作り直している間（generation_started_at がある）は、生成タスクが updated_at を進めないので
-   * ready のまま前のマニフェストを返す
-   */
+  // 音声を作った（または生成タスクが本文の同一を確かめた）後に公開し直された（updated_at < published_at）ときは、本文が変わってマニフェストの位置が
+  // ずれているかもしれないので、生成タスクが次の実行で作り直すか確かめるまで pending にする。
+  // voice の変更・作り直しの依頼で生成タスクが ready のまま作り直している間（generation_started_at がある）は、生成タスクが updated_at を進めないので
+  // ready のまま前のマニフェストを返す
   return audio.manifest && passage.publishedAt && audio.updatedAt >= passage.publishedAt ? "ready" : "pending"
 }
 

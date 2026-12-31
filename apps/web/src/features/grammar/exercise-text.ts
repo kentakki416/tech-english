@@ -15,6 +15,9 @@ const BLANK_MARK = "____"
 
 const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
 
+/**
+ * 空白と 1 つのピリオドだけの答え。api は穴埋めの答えの前後の空白と末尾の 1 つのピリオドを除き、何も残らない答えを 400 にするので、それと同じ答えに当てる
+ */
 const BLANK_ANSWER_TEXT_PATTERN = /^\s*\.?\s*$/
 
 /**
@@ -37,7 +40,7 @@ export type SentenceAroundBlank = {
 }
 
 /**
- * 答えの途中の値。形式ごとに使う項目だけを見る（placed は並べ替えで置いた語の、tokens の添字の並び）
+ * 答えの途中の値。形式ごとに使う項目だけを見る（placed は並べ替えで置いた語の、tokens の添字の並び。同じ語が 2 つある並べ替えもあるので、語ではなく添字で持つ）
  */
 export type ExerciseDraft = {
   choiceIndex: number | null
@@ -70,9 +73,7 @@ export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(t
  * 穴埋めの入力欄の size（字数）を、入れた答えが全部見える幅にして返す。全角の文字は 2 字に数えて 2 字の余白を足し、MIN_FILL_BLANK_INPUT_SIZE より小さくしない
  */
 export const calculateFillBlankInputSize = (text: string): number => {
-  /**
-   * 全角の文字は size の約 1.5 字分の幅で描かれるので 2 字に数え、打っている間も採点の後も答えの全体が見えるようにする
-   */
+  // 全角の文字は size の約 1.5 字分の幅で描かれるので 2 字に数え、打っている間も採点の後も答えの全体が見えるようにする
   const columnCount = Array.from(text).reduce((sum, character) => sum + (WIDE_CHARACTER_PATTERN.test(character) ? 2 : 1), 0)
   return Math.max(MIN_FILL_BLANK_INPUT_SIZE, columnCount + 2)
 }
@@ -84,8 +85,7 @@ const listJapaneseInputCharacters = (text: string): string[] =>
   [...new Set(Array.from(text).filter(character => GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(character.normalize("NFKC"))))]
 
 /**
- * 穴埋めの答えに、採点できる中身があるかを返す。全角を半角にならし（NFKC）、空白と 1 つのピリオドだけなら false。
- * api はこのならしで前後の空白と末尾の 1 つのピリオドを除き、何も残らない答えを 400 にするので、それと同じ答えを送らない
+ * 穴埋めの答えに、採点できる中身があるかを返す。全角を半角にならし（NFKC）、空白と 1 つのピリオドだけなら false
  */
 const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
 
@@ -95,8 +95,7 @@ const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PAT
 export const joinReorderTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
 /**
- * 並べ替えで、語（tokens の添字）を置いた順の最後に足した新しい並びを返す。もう置いた語なら並びを変えない。
- * 同じ語が 2 つある並べ替えもあるので、語ではなく tokens の添字で置いた順を持つ
+ * 並べ替えで、語（tokens の添字）を置いた順の最後に足した新しい並びを返す。もう置いた語なら並びを変えない
  */
 export const placeReorderToken = (placed: readonly number[], tokenIndex: number): number[] =>
   placed.includes(tokenIndex) ? [...placed] : [...placed, tokenIndex]
@@ -153,16 +152,14 @@ export const restoreExerciseDraft = (exercise: GrammarPublicExercise, answer: Gr
 
 /**
  * 答えの途中の値から、問題の形式に合わせた答えを作る。4 択は選んでいなければ、穴埋めは中身が無いか日本語の文字を含めば、
- * 並べ替えは全部の語を置いていなければ null
+ * 並べ替えは全部の語を置いていないか語が無ければ null
  */
 const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
   switch (exercise.type) {
   case "choice":
     return draft.choiceIndex === null ? null : { choice_index: draft.choiceIndex, type: "choice" }
   case "fill_blank":
-    /**
-     * 教材の正解は英字だけなので、日本語の文字を含む答えは必ず不正解になる。入力の切り替え忘れで 1 回目を不正解にしないよう送らない
-     */
+    // 教材の正解は英字だけなので、日本語の文字を含む答えは必ず不正解になる。入力の切り替え忘れで 1 回目を不正解にしないよう送らない
     return hasFillBlankAnswerText(draft.text) && listJapaneseInputCharacters(draft.text).length === 0 ? { text: draft.text, type: "fill_blank" } : null
   case "reorder":
     return draft.placed.length === exercise.tokens.length && exercise.tokens.length > 0
@@ -172,14 +169,12 @@ const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDr
 }
 
 /**
- * 答えの途中の値から、api に送る答えを作る。答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけか、日本語の文字を含むなら）。
- * 答えのスキーマ（穴埋めの長さなど）に合わない答えも null にする
+ * 答えの途中の値から、api に送る答えを作る。答えがそろっていない（buildAnswerCandidate が null を返す）か、
+ * 答えのスキーマ（穴埋めの長さなど）に合わない答えなら null
  */
 export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
   const candidate = buildAnswerCandidate(exercise, draft)
-  /**
-   * スキーマに合わない答えを送ると、何度送り直しても通らず、答えも直せなくなるため
-   */
+  // スキーマに合わない答えを送ると、何度送り直しても通らず、答えも直せなくなるため
   return candidate !== null && grammarAnswerSchema.safeParse(candidate).success ? candidate : null
 }
 
@@ -255,7 +250,7 @@ export const describeOtherGrammarAnswers = (input: Parameters<typeof listOtherGr
 const removeInlineCodeMarks = (text: string): string => splitInlineCode(text).map(part => part.text).join("")
 
 /**
- * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける。
+ * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」（不正解なら「不正解。…」）の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける。
  * 正しい答えとほかの答え方からは、インラインコードを囲むバッククォートを外す
  */
 export const describeAnswerResultAnnouncement = ({
@@ -267,16 +262,12 @@ export const describeAnswerResultAnnouncement = ({
   exercise: GrammarPublicExercise
   result: GrammarAnswerResultResponse
 }): string => {
-  /**
-   * 画面では GrammarInlineText がバッククォートをコードの見た目にするが、読み上げの文に残ると記号の名前として読まれうるので外す
-   */
+  // 画面では GrammarInlineText がバッククォートをコードの見た目にするが、読み上げの文に残ると記号の名前として読まれうるので外す
   const correctAnswerText = removeInlineCodeMarks(describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise }))
   const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${correctAnswerText} です`
   const otherAnswerTexts = listOtherGrammarAnswerTexts({ choiceOrder, exercise, otherAnswers: result.other_answers }).map(removeInlineCodeMarks)
   if (otherAnswerTexts.length === 0) return resultSentence
-  /**
-   * 画面の区切りの「／」は読み上げで記号の名前として読まれうるので、読み上げは「・」でつなぐ
-   */
+  // 画面の区切りの「／」は読み上げで記号の名前として読まれうるので、読み上げは「・」でつなぐ
   return `${resultSentence}。ほかの答え方は ${otherAnswerTexts.join("・")} です`
 }
 
@@ -302,9 +293,7 @@ export type ChoiceAnswerView = {
 const splitChoiceIntoBlankWords = (choice: string, blankCount: number): string[] | null => {
   if (blankCount === 1) return [choice]
   const words = choice.split("/").map(word => word.trim())
-  /**
-   * 数が合わない語をずれた空所に入れると誤った文を読ませるので、どの空所にも入れない
-   */
+  // 数が合わない語をずれた空所に入れると誤った文を読ませるので、どの空所にも入れない
   return words.length === blankCount && words.every(word => word !== "") ? words : null
 }
 

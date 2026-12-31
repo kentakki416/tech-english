@@ -15,8 +15,7 @@ const adminEnvSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().default("dummy"),
 
   /**
-   * admin 自身の URL（OAuth の redirect_uri と、サインイン後の戻り先の検査に使う）。
-   * 末尾の / やパスが付いていてもよい（使う側は libs/app-origin.ts の APP_ORIGIN で origin にそろえる）
+   * admin 自身の URL（OAuth の redirect_uri と、サインイン後の戻り先の検査に使う）。末尾の / やパスが付いていてもよい
    */
   NEXT_PUBLIC_APP_URL: z
     .string()

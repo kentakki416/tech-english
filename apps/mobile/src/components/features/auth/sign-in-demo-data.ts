@@ -2,11 +2,9 @@ import type { AttemptBlock, AttemptGlossaryEntry } from "@repo/api-schema"
 
 import type { DictionaryLookupResult } from "@/features/dictionary/use-dictionary-lookup"
 
-/**
- * API を呼ばずに描画するための固定値で（未ログインでは API を呼べないため）、解答画面と同じ形（API のレスポンスの型）にしてある。
- * セグメントは api の分割（apps/api/src/lib/segment-passage.ts）が返すものと同じ（web の `sign-in-demo-data.ts` の段落と同じ値）。
- * 本文の英文はデモ用に書いたもので、実在の文書の引用ではない。
- */
+// ログイン画面のデモを API を呼ばずに描くための固定値（未ログインでは API を呼べないため）。
+// セグメントは api の分割（apps/api/src/lib/segment-passage.ts）が返すものと同じで、段落は web の `sign-in-demo-data.ts` と同じ値にする。
+// 本文の英文はデモ用に書いたもので、実在の文書の引用ではない
 
 export const DEMO_BLOCKS: AttemptBlock[] = [
   {

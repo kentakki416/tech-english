@@ -18,18 +18,14 @@ function WeeklyMissionItemRow({ item }: { item: WeeklyMissionItem }) {
   return (
     <li>
       <p className={`flex items-center gap-1.5 ${isReached ? "text-fg" : "text-fg-muted"}`}>
-        {/**
-          * まだの行も印の幅を空け、文の左端を届いた行とそろえる
-          */}
+        {/* まだの行も印の幅を空け、文の左端を届いた行とそろえる */}
         <span aria-hidden className="w-3.5 shrink-0 font-bold text-primary">{isReached ? "✓" : ""}</span>
         {text}
         {isReached && <span className="sr-only">（達成）</span>}
       </p>
       <div className="mt-1 flex items-center gap-3 pl-5">
         <ProgressBar className="flex-1" label={text} size="sm" value={item.progress / Math.max(item.target, 1)} />
-        {/**
-          * 数の幅をそろえ、行ごとの棒の右端を合わせる
-          */}
+        {/* 数の幅をそろえ、行ごとの棒の右端を合わせる */}
         <span className="min-w-14 shrink-0 text-right text-fg tabular-nums">{item.progress} / {item.target}</span>
       </div>
     </li>

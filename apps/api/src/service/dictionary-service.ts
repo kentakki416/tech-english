@@ -17,7 +17,7 @@ export const lookupWord = async (
   const entries = await repo.dictionaryRepository.findByHeadwords(candidates)
   const entry = pickFirstEntry(candidates, entries)
   if (!entry) {
-    logger.debug("DictionaryService: Word not found", { candidates, word: input.word })
+    logger.debug("DictionaryService: Word not found")
     return err(notFoundError("Word not found in the dictionary"))
   }
   return ok({ ...entry, shortMeaningJa: shortenDictionaryMeaning(entry) })

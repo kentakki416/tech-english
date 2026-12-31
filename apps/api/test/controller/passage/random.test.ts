@@ -25,14 +25,15 @@ const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 
 const app = createTestApp()
 
-/**
- * /:id と同じルーターに登録し、/random が /:id より先に解決されることも確かめる
- */
+// /:id と同じルーターに登録し、/random が /:id より先に解決されることも確かめる
 app.use(
   "/api/passage",
   passageRouter({
-    detail: new PassageDetailController(passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository, null),
-    random: new PassageRandomController(passageRepository, readingAttemptRepository),
+    detail: new PassageDetailController(
+      { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+      { promoProUntil: null },
+    ),
+    random: new PassageRandomController({ passageRepository }),
   }),
 )
 attachUnhandledExceptionHandler(app)

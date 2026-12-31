@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * 進捗の頁。今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し（予定を決めるカードを出していて見通しも無ければ出さない）、学習カレンダー、XP の推移、
+ * 進捗の画面。今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し（予定を決めるカードを出していて見通しも無ければ出さない）、学習カレンダー、XP の推移、
  * 読解・単語・文法・学習パスの到達度とこれまでの学習時間、詳しい分析（問題の種類別・技術タグ別の正答率、読む速さの推移、間違えたままの設問。Free は種類別の正答率の下をぼかした見本と Pro の案内）、
  * 連続学習日数・節目のバッジの棚・目標・最近の挑戦のパネルを表示する。まだ何も学んでいなければ最初の一歩の案内を出して連続学習日数を出さず、読解を提出していなければ詳しい分析・最近の挑戦を出さない
  */
@@ -33,10 +33,8 @@ export default async function ProgressPage() {
     getUserStats(),
     learningRecordApi.getCalendar(),
     learningRecordApi.getProgress(),
-    /**
-     * 詳しい分析は区画の 1 つなので、読めなくても頁は出し、区画にそのことを出す。区画を出すか（提出があるか）は統計を待たないと分からないが、
-     * 待ってから取ると頁の表示が遅れるので、区画を出さない人の分も並べて取る
-     */
+    // 詳しい分析は区画の 1 つなので、読めなくても画面は出し、区画にそのことを出す。区画を出すか（提出があるか）は統計を待たないと分からないが、
+    // 待ってから取ると画面の表示が遅れるので、区画を出さない人の分も並べて取る
     learningRecordApi.getAnalytics().catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
   const visibility = resolveProgressVisibility(userStats)
@@ -55,9 +53,7 @@ export default async function ProgressPage() {
             <StudyPlanPrompt href={resolveStudyPlanSetupHref(userStats.goal)} />
           )}
 
-          {/**
-            * 予定を決めるカードが出ていて見通しも無いときは、見通しの空の案内がカードと同じことを繰り返すので出さない
-            */}
+          {/* 予定を決めるカードが出ていて見通しも無いときは、見通しの空の案内がカードと同じことを繰り返すので出さない */}
           {(userStats.weekly_plan !== null || learningProgress.forecast !== null) && (
             <PathForecastPanel forecast={learningProgress.forecast} today={learningProgress.today} />
           )}
@@ -82,18 +78,12 @@ export default async function ProgressPage() {
           )}
         </div>
 
-        {/**
-          * 1024px 未満ではパネルを先に並べる（続ける動機になる連続日数と目標を先に見せる）
-          */}
+        {/* 1024px 未満ではパネルを先に並べる（続ける動機になる連続日数と目標を先に見せる） */}
         <aside className="order-first divide-y divide-line self-start rounded-xl border border-line bg-surface lg:order-none">
           <StreakPanel isEmpty={visibility.isFirstTime} streak={userStats.streak} />
-          {/**
-            * まだ学んでいない人にも、最初の節目までの日数を見せるので出す
-            */}
+          {/* まだ学んでいない人にも、最初の節目までの日数を見せるので出す */}
           <MilestoneBadgeShelf milestones={userStats.streak.milestones} />
-          {/**
-            * 目標のパネルが空なのは週の目標が無い、つまり予定が無いときで、予定を決めるカードが出ている。予定と目標を決める導線はカードの 1 つにそろえ、パネルにはリンクを出さない
-            */}
+          {/* 目標のパネルが空なのは週の目標が無い、つまり予定が無いときで、予定を決めるカードが出ている。予定と目標を決める導線はカードの 1 つにそろえ、パネルにはリンクを出さない */}
           <GoalPanel goal={userStats.goal} />
           {visibility.hasReadingRecord && <RecentAttempts attempts={userStats.recent_attempts} />}
         </aside>

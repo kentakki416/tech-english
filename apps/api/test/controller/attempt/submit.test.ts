@@ -38,21 +38,21 @@ app.use(
     submit: createAttemptSubmitController(),
   }),
 )
-/**
- * 提出を 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
- */
+// 提出を 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
 app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
-    new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-    new DrizzleGrammarProgressRepository(testDb),
-    learningRecordRepository,
-    streakRescueRepository,
-    new DrizzleUserGoalRepository(testDb),
-    userRepository,
-    new DrizzleUserSubscriptionRepository(testDb),
-    new DrizzleWeeklyMissionRepository(testDb),
-    null,
+    {
+      grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+      grammarProgressRepository: new DrizzleGrammarProgressRepository(testDb),
+      learningRecordRepository,
+      streakRescueRepository,
+      userGoalRepository: new DrizzleUserGoalRepository(testDb),
+      userRepository,
+      userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      weeklyMissionRepository: new DrizzleWeeklyMissionRepository(testDb),
+    },
+    { promoProUntil: null },
   ) }),
 )
 attachUnhandledExceptionHandler(app)
@@ -406,9 +406,7 @@ describe("POST /api/attempt/:id/submit", () => {
     })
 
     it("開始から 23:59:59 の挑戦は提出できる（境界値）", async () => {
-      /**
-       * 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
-       */
+      // 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
       vi.useFakeTimers({ toFake: ["Date"] })
       const { attempt, token } = await setupAttempt({ startedAt: new Date(Date.now() - DAY_MS + 1000) })
 
@@ -659,9 +657,7 @@ describe("POST /api/attempt/:id/submit（週のミッション）", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards.weekly_mission).toBeNull()
-      /**
-       * 月・水・金に 30 分（週 90 分）で段 2。文法の残りは fixture の節 2 つと章末テストの 3 つ
-       */
+      // 月・水・金に 30 分（週 90 分）で段 2。文法の残りは fixture の節 2 つと章末テストの 3 つ
       expect(await selectWeeklyMissions(user.id)).toMatchObject([{
         completedActivityKey: null,
         completedAt: null,

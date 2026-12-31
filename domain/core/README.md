@@ -34,13 +34,13 @@ Repository 実装が「DB row → domain」を変換し、Controller が「domai
 プランのサンプル（値・型・ルールを `const/` / `types/` / `rules/` に分ける。詳細は[ディレクトリ構成](#ディレクトリ構成)）:
 
 ```typescript
-/** src/const/plan.ts ── 値だけを持つ */
+// src/const/plan.ts ── 値だけを持つ
 export const PLANS = ["free", "pro"] as const
 
-/** src/types/plan.ts ── 型は定数から導出する（値を書き写さない） */
+// src/types/plan.ts ── 型は定数から導出する（値を書き写さない）
 export type Plan = (typeof PLANS)[number]
 
-/** src/rules/plan.ts ── 検証用の type guard と業務ルール */
+// src/rules/plan.ts ── 検証用の type guard と業務ルール
 export const isPlan = (value: string): value is Plan => (PLANS as readonly string[]).includes(value)
 export const isPlanAtLeast = (plan: Plan, required: Plan): boolean => PLANS.indexOf(plan) >= PLANS.indexOf(required)
 ```
@@ -68,41 +68,25 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 
 ## 型を domain に置くか
 
-型の置き場所は、その型の形を誰が決めているか（**業務**・**使う場面**・**外部**）で決める。
+型の置き場所は、その型の形を誰が決めているか（**業務**・**使う場面**・**外部**）で決める。決め方（使う場面が決める形でも domain に置くもの・迷ったときの問い方）はルートの [`CLAUDE.md`](../../CLAUDE.md) の「型の置き場所」、domain の型から `Pick` / `Omit` で作る決まりは同じファイルの「型」。
 
 | 形を決めているもの | 置き場所 | 例 |
 | --- | --- | --- |
-| 業務（どの app・どの操作から見ても同じ意味・同じ形） | `domain/core` | 業務の記録 1 件（`ReadingAttempt`）、値の集合（`Plan`）、業務の言葉で呼ぶ状態（提出済みの挑戦の `SubmittedReadingAttempt`） |
-| 使う場面（1 つの操作・画面・クエリでしか成り立たない形） | その操作を持つ app（package の関数の入力と結果はその package）。項目は domain の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す | 1 つの操作の入力（`CreateReadingAttemptInput`）、API・画面に返す形（`VocabularyWordView`）、クエリの結果（問題の題名と設問の数を JOIN した `AliveInProgressAttempt`） |
-| 外部（DB・外部 API・Queue） | その外部につなぐ場所（`packages/`、app の client・repository の実装）。外部の仕様に合わせて書き、domain の型から `Pick` / `Omit` で作らない（列の値の集合・JSON の中身のように業務が決める部分は domain の型・定数を使う） | DB の Row（`typeof users.$inferSelect`）、外部 API のレスポンス（`GoogleUserInfo`）、ジョブの payload、入力ファイル |
-
-使う場面が決める形でも、次のものは domain に置く。依存の向き（`apps → packages → domain`）のため、domain と packages は app の型を import できない。
-
-- domain の判定・計算（`rules/`）の引数と戻り値
-- api-schema の `z.enum` と DB の `CHECK` に使う値の集合
-
-迷ったら、その型の項目が変わるきっかけを次の順に問う。① つなぐ先の都合（テーブルの列の持ち方・外部 API の仕様・ジョブの受け渡し）だけを変えたときにも変わるなら外部 ② 画面・API・操作・クエリを変えたときにも変わるなら使う場面 ③ 業務の決まりが変わったときだけ変わるなら業務が決める形。
-
-使う場面が決める形は、domain の型から作る。項目を手で書き写すと、domain の型を直したときに写した側だけ古いまま残る。
-
-```typescript
-import type { ReadingAttempt } from "@repo/domain"
-
-/** apps/api/src/repository/reading-attempt-repository.ts ── 挑戦を始めるときに使う項目だけを取る */
-export type CreateReadingAttemptInput = Pick<ReadingAttempt, "passageId" | "startedAt" | "timeLimitSeconds" | "userId">
-```
+| 業務 | `domain/core` | 業務の記録 1 件（`ReadingAttempt`）、値の集合（`Plan`）、業務の言葉で呼ぶ状態（提出済みの挑戦の `SubmittedReadingAttempt`） |
+| 使う場面 | その操作を持つ app（package の関数の入力と結果はその package） | 1 つの操作の入力（`CreateReadingAttemptInput`）、API・画面に返す形（`VocabularyWordView`）、クエリの結果（問題の題名と設問の数を JOIN した `AliveInProgressAttempt`） |
+| 外部（DB・外部 API・Queue） | その外部につなぐ場所（`packages/`、app の client・repository の実装） | DB の Row（`typeof users.$inferSelect`）、外部 API のレスポンス（`GoogleUserInfo`）、ジョブの payload、入力ファイル |
 
 ## 置くもの / 置かないもの
 
 | 置く | 置かない |
 | --- | --- |
-| 業務が決める形の型（[型を domain に置くか](#型を-domain-に置くか)） | ❌ 使う場面・外部が決める形の型（[型を domain に置くか](#型を-domain-に置くか) の例外を除く） |
+| 業務が決める形の型（[型を domain に置くか](#型を-domain-に置くか)） | ❌ 使う場面・外部が決める形の型（ルートの `CLAUDE.md` の「型の置き場所」の例外を除く） |
 | ドメインの不変条件を表す純粋関数（例: `isPlanAtLeast(plan, required)`） | ❌ Repository interface |
 | ドメインエラー | ❌ Drizzle の型・client・テーブル定義 |
 | 値の集合を表す定数（例: `PLANS`） | ❌ logger / env / I/O / 外部通信 |
 | | ❌ Node 専用 API（`fs` / `Buffer` など） |
 
-**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（`passages` テーブルでも、api は一覧と管理画面の操作 / cron は問題の生成の `claimNextCollected`・`saveDraft` など / worker は収集の `insertIgnoringDuplicates`・`rejectCollected` など）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（app の間で共通の処理の扱いは、ルートの `CLAUDE.md` の「置き場所の決め方」）。
+**Repository interface を置いてはいけない。** interface は各 app の `src/repository/` に置く（理由はルートの `CLAUDE.md` の「置き場所の決め方」）。
 
 **依存ゼロを保つ。** `dependencies` は空のまま維持する。型・定数・純粋関数だけなので runtime 依存は不要で、これが「api / cron / worker のどこからでも安全に import できる」根拠になる。
 
@@ -137,11 +121,11 @@ graph LR
 例: 「Free は 1 日に始められる新しい問題の数に上限がある（解き直しは数えない）」
 
 ```typescript
-/** domain/core/src/rules/plan.ts ── 判定だけ。今日始めた数は引数で受け取る */
+// domain/core/src/rules/plan.ts ── 判定だけ。今日始めた数は引数で受け取る
 export const isDailyNewPassageLimitReached = (usage: DailyNewPassageUsage): usage is DailyNewPassageUsage & { limit: number } =>
   !usage.hasAttemptedPassage && usage.limit !== null && usage.usedCount >= usage.limit
 
-/** apps/api/src/service/attempt-service.ts ── 取得して rules を呼ぶ */
+// apps/api/src/service/attempt-service.ts ── 取得して rules を呼ぶ
 const usage = await findDailyNewPassageUsage({ now: input.now, passageId: input.passageId, user }, repo, { promoProUntil: deps.promoProUntil }, PRIMARY_READ)
 if (isDailyNewPassageLimitReached(usage)) {
   return err(forbiddenError("Daily new passage limit reached", [...]))

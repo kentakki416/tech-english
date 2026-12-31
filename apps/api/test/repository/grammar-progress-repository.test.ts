@@ -16,7 +16,7 @@ const transactionRunner = new DrizzleTransactionRunner(testDb)
 const parseIsoDate = (iso: string): Date => new Date(iso)
 
 /**
- * トランザクションの中の読み取りを確かめた後に、書いた行を巻き戻すため
+ * トランザクションの中の読み取りを確かめた後に投げて、書いた行を巻き戻すエラー
  */
 class RollbackForTest extends Error {}
 

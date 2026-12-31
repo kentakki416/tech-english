@@ -54,9 +54,7 @@ const findSentenceBySurface = (encounter: VocabularyEncounter): { blockIndex: nu
 const buildStarterSentence = (sentence: string, surface: string): ExtractedSentence | null => {
   const range = findSurfaceRange(sentence, surface)
   if (!range) return null
-  /**
-   * 例文は 2 文のこともあり、extractSentence で 1 文に切り出すと前後の文脈が欠けるので、例文の全体を使う
-   */
+  // 例文は 2 文のこともあり、extractSentence で 1 文に切り出すと前後の文脈が欠けるので、例文の全体を使う
   return { blockEndOffset: sentence.length, blockStartOffset: 0, highlightEnd: range.endOffset, highlightStart: range.startOffset, text: sentence }
 }
 
@@ -100,9 +98,7 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
       surface: encounter.surface,
     }
   }
-  /**
-   * Repository が意味のある見出し語だけを返すので、通常は来ない
-   */
+  // Repository が意味のある見出し語だけを返すので、通常は来ない
   if (encounter.dictionaryMeaningJa === null) return null
   const found = findSentenceBySurface(encounter)
   return {

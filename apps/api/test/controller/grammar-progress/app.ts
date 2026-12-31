@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import type { Plan } from "@repo/domain"
-import { type EventTracker, NoopEventTracker } from "@repo/events"
+import { createEventTracker, type EventTracker } from "@repo/events"
 
 import { GrammarAnswerController } from "../../../src/controller/grammar-progress/answer"
 import { GrammarCompleteController } from "../../../src/controller/grammar-progress/complete"
@@ -36,7 +36,7 @@ import { testDb } from "../setup"
  */
 export const createGrammarProgressTestApp = ({
   alphaRequiredPlan,
-  eventTracker = new NoopEventTracker(),
+  eventTracker = createEventTracker({ type: "none" }),
   includeDrafts = false,
   testExerciseCount,
 }: { alphaRequiredPlan?: Plan; eventTracker?: EventTracker; includeDrafts?: boolean; testExerciseCount?: number } = {}) => {
@@ -59,46 +59,52 @@ export const createGrammarProgressTestApp = ({
     "/api/grammar-progress",
     grammarProgressRouter({
       answer: new GrammarAnswerController(
-        grammarContentRepository,
-        grammarProgressRepository,
-        learningRecordRepository,
-        streakRescueRepository,
-        transactionRunner,
-        userRepository,
-        userSubscriptionRepository,
-        eventTracker,
-        null,
+        {
+          grammarContentRepository,
+          grammarProgressRepository,
+          learningRecordRepository,
+          streakRescueRepository,
+          transactionRunner,
+          userRepository,
+          userSubscriptionRepository,
+        },
+        { eventTracker, promoProUntil: null },
       ),
       complete: new GrammarCompleteController(
-        grammarContentRepository,
-        grammarProgressRepository,
-        learningPathRepository,
-        learningRecordRepository,
-        streakRescueRepository,
-        transactionRunner,
-        userGoalRepository,
-        userRepository,
-        userSubscriptionRepository,
-        weeklyMissionRepository,
-        eventTracker,
-        null,
+        {
+          grammarContentRepository,
+          grammarProgressRepository,
+          learningPathRepository,
+          learningRecordRepository,
+          streakRescueRepository,
+          transactionRunner,
+          userGoalRepository,
+          userRepository,
+          userSubscriptionRepository,
+          weeklyMissionRepository,
+        },
+        { eventTracker, promoProUntil: null },
       ),
-      list: new GrammarProgressListController(grammarContentRepository, grammarProgressRepository, userSubscriptionRepository, null),
-      section: new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository),
-      testGet: new GrammarTestGetController(grammarContentRepository, grammarProgressRepository),
+      list: new GrammarProgressListController(
+        { grammarContentRepository, grammarProgressRepository, userSubscriptionRepository },
+        { promoProUntil: null },
+      ),
+      section: new GrammarSectionProgressController({ grammarContentRepository, grammarProgressRepository }),
+      testGet: new GrammarTestGetController({ grammarContentRepository, grammarProgressRepository }),
       testSubmit: new GrammarTestSubmitController(
-        grammarContentRepository,
-        grammarProgressRepository,
-        learningPathRepository,
-        learningRecordRepository,
-        streakRescueRepository,
-        transactionRunner,
-        userGoalRepository,
-        userRepository,
-        userSubscriptionRepository,
-        weeklyMissionRepository,
-        eventTracker,
-        null,
+        {
+          grammarContentRepository,
+          grammarProgressRepository,
+          learningPathRepository,
+          learningRecordRepository,
+          streakRescueRepository,
+          transactionRunner,
+          userGoalRepository,
+          userRepository,
+          userSubscriptionRepository,
+          weeklyMissionRepository,
+        },
+        { eventTracker, promoProUntil: null },
       ),
     }),
   )
@@ -106,23 +112,25 @@ export const createGrammarProgressTestApp = ({
     "/api/user",
     userRouter({
       stats: new UserStatsController(
-        grammarContentRepository,
-        grammarProgressRepository,
-        learningRecordRepository,
-        streakRescueRepository,
-        userGoalRepository,
-        userRepository,
-        userSubscriptionRepository,
-        weeklyMissionRepository,
-        null,
+        {
+          grammarContentRepository,
+          grammarProgressRepository,
+          learningRecordRepository,
+          streakRescueRepository,
+          userGoalRepository,
+          userRepository,
+          userSubscriptionRepository,
+          weeklyMissionRepository,
+        },
+        { promoProUntil: null },
       ),
     }),
   )
   app.use(
     "/api/path",
     pathRouter({
-      celebrate: new PathCelebrateController(learningPathRepository, eventTracker),
-      get: new PathGetController(grammarContentRepository, learningPathRepository, userSubscriptionRepository, null),
+      celebrate: new PathCelebrateController({ learningPathRepository }, { eventTracker }),
+      get: new PathGetController({ grammarContentRepository, learningPathRepository, userSubscriptionRepository }, { promoProUntil: null }),
     }),
   )
   attachUnhandledExceptionHandler(app)

@@ -30,12 +30,11 @@ runTask("generate-questions", async ({ db }) => {
       generationModel: env.GENERATION_MODEL,
       maxPassagesPerRun: env.GENERATE_MAX_PASSAGES_PER_RUN,
       maxPendingDrafts: env.GENERATE_MAX_PENDING_DRAFTS,
-      now: () => new Date(),
       passageId: args.passageId,
       verificationModel: env.VERIFICATION_MODEL,
     },
     { passageRepository: new DrizzlePassageRepository(db) },
-    { llmClient: createAnthropicClient({ apiKey }) },
+    { llmClient: createAnthropicClient({ apiKey }), now: () => new Date() },
   )
   logger.info("generate-questions completed", questionRunResult)
   const runFailureReason = describeRunFailure(questionRunResult)

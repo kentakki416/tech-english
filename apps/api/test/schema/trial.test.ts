@@ -1,7 +1,7 @@
 import { gradeTrialPassageResponseSchema } from "@repo/api-schema"
 
 /**
- * 試す頁の採点のレスポンスのスキーマ（@repo/api-schema）のうち、値を補うものを確かめる
+ * 採点のレスポンスの設問 1 つの、evidence を除いた項目
  */
 const QUESTION = {
   id: 1,

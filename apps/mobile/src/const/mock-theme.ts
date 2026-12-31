@@ -1,8 +1,4 @@
-/**
- * デザインモック用のトークン（web の `globals.css` の @theme と同じ値）
- *
- * 日本語の UI は OS の標準書体を使い、英文（Literata）とコード（IBM Plex Mono）だけフォントを同梱する。
- */
+// デザインモック用のトークン。色は琥珀のテーマのもので、黄緑のテーマの web（`globals.css` の @theme）とは、コードと紙のカードの色のほかは値が違う
 
 export const MOCK_COLORS = {
   amber: "#f3b24c",
@@ -25,7 +21,7 @@ export const MOCK_COLORS = {
   heat3: "#a57a32",
   heat4: "#f3b24c",
   /**
-   * 単語帳の紙のカードの文字（墨色）。web の `--color-ink*` と同じ値
+   * 単語帳の紙のカードの文字（墨色）。inkAmber のほかは web の `--color-ink*` と同じ値
    */
   ink: "#2b261f",
   inkAmber: "#94600f",
@@ -47,6 +43,9 @@ export const MOCK_COLORS = {
 
 export const MOCK_HEAT_COLORS = [MOCK_COLORS.heat0, MOCK_COLORS.heat1, MOCK_COLORS.heat2, MOCK_COLORS.heat3, MOCK_COLORS.heat4]
 
+/**
+ * 英文（Literata）とコード（IBM Plex Mono）のフォント。日本語の UI は OS の標準書体を使うので、フォントを同梱しない
+ */
 export const MOCK_FONTS = {
   code: "IBMPlexMono_400Regular",
   codeMedium: "IBMPlexMono_500Medium",

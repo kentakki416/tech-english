@@ -29,9 +29,7 @@ export const convertDateToStudyWeekday = (date: string): StudyWeekday =>
  */
 export const isPlannedStudyDate = (savedSchedule: SavedStudySchedule | null, date: string): boolean => {
   if (savedSchedule === null) return false
-  /**
-   * 予定の履歴を持たないので、今の予定を昔の日に当てはめない。週の目標を今の予定から出すので、今の予定にした週は月曜から今の予定で数える
-   */
+  // 予定の履歴を持たないので、今の予定を昔の日に当てはめない。週の目標を今の予定から出すので、今の予定にした週は月曜から今の予定で数える
   if (date < getWeekRange(savedSchedule.savedDate).start) return false
   return savedSchedule.schedule.weekdays.includes(convertDateToStudyWeekday(date))
 }
@@ -50,9 +48,7 @@ export const buildWeeklyStudyPlanDays = (
     const date = addDaysToDate(week.start, index)
     const studySeconds = studySecondsByDate.get(date)
     const isPlanned = isPlannedStudyDate(savedSchedule, date)
-    /**
-     * 届いたかは、表示の分の切り捨てに左右されないよう秒で判定する
-     */
+    // 届いたかは、表示の分の切り捨てに左右されないよう秒で判定する
     const isReached = isPlanned && studySeconds !== undefined && studySeconds >= savedSchedule.schedule.dailyMinutes * SECONDS_PER_MINUTE
     return {
       date,

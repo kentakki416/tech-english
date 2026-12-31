@@ -1,8 +1,8 @@
 import request from "supertest"
 
 import { asc, eq, learningPathCompletions } from "@repo/db"
-import { FakeEventTracker } from "@repo/events"
 
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -134,9 +134,7 @@ describe("学習パスの行動イベント", () => {
         ["path_tile_completed", "alpha.test"],
         ["path_unit_completed", "alpha"],
       ])
-      /**
-       * 演出を見たイベントは UPDATE ... RETURNING の行の順に送るので、行の順は決まっていない
-       */
+      // 演出を見たイベントは UPDATE ... RETURNING の行の順に送るので、行の順は決まっていない
       expect(summaries.slice(4).sort(([, a], [, b]) => a.localeCompare(b))).toEqual([
         ["path_celebration_viewed", "alpha.one"],
         ["path_celebration_viewed", "alpha.test"],

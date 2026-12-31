@@ -4,10 +4,7 @@ import { timestamps } from "./columns"
 import { users } from "./user"
 
 /**
- * 認証アカウント（複数プロバイダー対応、 (provider, providerAccountId) で一意）
- *
- * OAuth プロバイダの access_token / refresh_token 等は本アプリでは保持しない
- * （プロバイダ側で発行・管理し、アプリは取得した user info を DB に保存後は内部 JWT で完結する）。
+ * ユーザーのログイン方法（provider と providerAccountId の組で一意で、1 人が複数持てる）。OAuth の access token・refresh token は保存せず、ログイン後はアプリが発行する JWT で認証する
  */
 export const authAccounts = pgTable(
   "auth_accounts",

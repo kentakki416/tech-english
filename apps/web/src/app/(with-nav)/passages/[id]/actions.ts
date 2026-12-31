@@ -25,9 +25,7 @@ export const startAttemptAction = async (
   _prev: StartAttemptState,
   _formData: FormData,
 ): Promise<StartAttemptState> => {
-  /**
-   * bind した引数はクライアントを経由するので検証する
-   */
+  // bind した引数はクライアントを経由するので検証する
   const parsed = startAttemptPathParamSchema.safeParse({ id: passageId })
   if (!parsed.success) return { message: START_FAILED_MESSAGE }
 
@@ -38,12 +36,8 @@ export const startAttemptAction = async (
     const limitDetail = error instanceof ApiClientError && error.status === 403 ? findStartAttemptLimitDetail(error.body) : null
     return limitDetail ? { limitDetail } : { message: START_FAILED_MESSAGE }
   }
-  /**
-   * 前に開いた同じ挑戦の解答画面のキャッシュ（古い途中の状態）を使わず、取り直させる
-   */
+  // 前に開いた同じ挑戦の解答画面のキャッシュ（古い途中の状態）を使わず、取り直させる
   revalidatePath(`/attempts/${attemptId}`)
-  /**
-   * redirect は NEXT_REDIRECT という例外で実現されるので try / catch の外で呼ぶ
-   */
+  // redirect は NEXT_REDIRECT という例外で実現されるので try / catch の外で呼ぶ
   redirect(`/attempts/${attemptId}`)
 }

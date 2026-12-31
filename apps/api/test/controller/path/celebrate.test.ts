@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES } from "@repo/api-schema"
 import { eq, learningPathCompletions } from "@repo/db"
-import { NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import { PathCelebrateController } from "../../../src/controller/path/celebrate"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
@@ -13,7 +13,10 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
+app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(
+  { learningPathRepository: new DrizzleLearningPathRepository(testDb) },
+  { eventTracker: createEventTracker({ type: "none" }) },
+) }))
 attachUnhandledExceptionHandler(app)
 
 /**

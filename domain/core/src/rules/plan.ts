@@ -193,9 +193,7 @@ export const findCheckoutBlockReason = ({
   promoProUntil: Date | null
   subscription: PlanDeterminingSubscription | null
 }): CheckoutBlockReason | null => {
-  /**
-   * 支払いの続いている人と手の Pro の人（全員 Pro の期間の後も Pro が続くことがある）には、期間の中でも「期間が終わってから申し込める」と知らせないよう、購読を先に見る
-   */
+  // 支払いの続いている人と手の Pro の人（全員 Pro の期間の後も Pro が続くことがある）には、期間の中でも「期間が終わってから申し込める」と知らせないよう、購読を先に見る
   if (subscription !== null && subscription.source === "stripe" && isSubscriptionOngoing(subscription.status)) return "subscriptionOngoing"
   if (subscription !== null && subscription.source === "manual" && findSubscriptionProPeriod(subscription, now) !== null) return "manualPro"
   if (findActivePromoEndsAt({ now, promoProUntil }) !== null) return "promoPeriod"
@@ -222,10 +220,8 @@ export const decideCheckoutTrialEndsAt = ({
   trialUsedAt: Date | null
 }): Date | null => {
   if (interval !== "year" || !isYearlyTrialAvailable(trialUsedAt)) return null
-  /**
-   * Session が開いている間のいつ登録しても、体験が登録から YEARLY_TRIAL_DAYS 日を割らないよう、Session を開いておける分だけ後ろにする。
-   * Stripe の画面は体験の残りを日で切り捨てて出すので、ちょうど YEARLY_TRIAL_DAYS 日後だと 1 日少なく出る
-   */
+  // Session が開いている間のいつ登録しても、体験が登録から YEARLY_TRIAL_DAYS 日を割らないよう、Session を開いておける分だけ後ろにする。
+  // Stripe の画面は体験の残りを日で切り捨てて出すので、ちょうど YEARLY_TRIAL_DAYS 日後だと 1 日少なく出る
   return new Date(now.getTime() + YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY + CHECKOUT_SESSION_LIFETIME_MINUTES * MILLISECONDS_PER_MINUTE)
 }
 
@@ -240,9 +236,7 @@ export const shouldSyncStripeSubscription = ({
   current: Pick<UserSubscription, "stripeSubscriptionId"> | null
   incoming: { id: string, status: SubscriptionStatus }
 }): boolean =>
-  /**
-   * 前に終わった別の購読の知らせが後から届いても、今の購読の行を書き換えないよう、別の購読は支払いの続いている状態のときだけ受ける
-   */
+  // 前に終わった別の購読の知らせが後から届いても、今の購読の行を書き換えないよう、別の購読は支払いの続いている状態のときだけ受ける
   current === null || current.stripeSubscriptionId === incoming.id || isSubscriptionOngoing(incoming.status)
 
 /**
@@ -255,9 +249,7 @@ export const isSamePlanPeriod = (a: ResolvedPlan, b: ResolvedPlan): boolean =>
  * プランで使える機能と上限（Entitlements）を返す。pro なら Pro の、それ以外は無料の機能と上限を返す
  */
 export const getEntitlements = (plan: Plan): Entitlements =>
-  /**
-   * 呼び出し側が書き換えても定数に響かないよう、毎回写しを返す
-   */
+  // 呼び出し側が書き換えても定数に響かないよう、毎回写しを返す
   ({ ...(plan === "pro" ? PRO_ENTITLEMENTS : FREE_ENTITLEMENTS) })
 
 /**
@@ -352,9 +344,7 @@ export const judgeTodayVocabularyLimits = ({
   const isCardLimitReached = hasReachedLimit(cardLimit, usage.cardCount)
   return {
     blockingLimits: {
-      /**
-       * まだ出ていない単語が無くても止めているとする。問題を解いて増えた単語も、カードにできないため
-       */
+      // まだ出ていない単語が無くても止めているとする。問題を解いて増えた単語も、カードにできないため
       vocabularyCards: isCardLimitReached ? { limit: cardLimit } : null,
       vocabularyDailyReviews: counts.dueCount > 0 && hasReachedLimit(dailyReviewLimit, usage.reviewedTodayCount) ? { limit: dailyReviewLimit } : null,
     },

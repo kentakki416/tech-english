@@ -45,11 +45,9 @@ export function LoadingWait({
   variant: LoadingWaitVariant
 }) {
   return (
-    /**
-     * 親（position: relative にする）の全面に重ね、骨組みの高さを変えない。出ても中身の位置はずれない
-     */
+    // 親（position: relative にする）の全面に重ね、骨組みの高さを変えない。出ても中身の位置はずれない
     <div className={`pointer-events-none absolute inset-0 z-10 flex justify-center ${POSITION_CLASS[position]} ${className}`}>
-      {/**
+      {/*
         * 出す・替える時刻は globals.css の animation-delay で決める。JS が読み込まれる前（初めて開いたとき）でも同じに動き、
         * 最短の表示時間を置かないので、中身が来たら Suspense の fallback ごと消えて中身を遅らせない
         */}
@@ -63,9 +61,7 @@ export function LoadingWait({
           </span>
         </p>
         <LoadingWaitAnnouncer />
-        {/**
-          * 今の URL を開き直すので、JS が読み込まれる前でも押せる
-          */}
+        {/* 今の URL を開き直すので、JS が読み込まれる前でも押せる */}
         <a className="loading-wait-reload pointer-events-auto inline-flex items-center px-3 text-sm font-semibold text-fg underline underline-offset-4 hover:text-primary" href="">
           もう一度読み込む
         </a>

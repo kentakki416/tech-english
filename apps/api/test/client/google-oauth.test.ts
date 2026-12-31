@@ -20,6 +20,12 @@ const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" }, status })
 
 /**
+ * google-auth-library の getToken が投げる GaxiosError と同じく、token のエンドポイントが返した本文を response.data に持つエラーを作る
+ */
+const createTokenEndpointError = (data: Record<string, string>): Error =>
+  Object.assign(new Error(data.error), { response: { data, status: 400 } })
+
+/**
  * Google の code の交換を固定の token で成功させ、userinfo への fetch が userInfo を返すように差し替える。差し替えた fetch の spy を返す
  */
 const stubGoogle = (userInfo: Response) => {
@@ -57,6 +63,30 @@ describe("GoogleOAuthClient.getUserInfo", () => {
         picture: "https://example.com/a.png",
       })
       expect(fetchSpy).toHaveBeenCalledWith(USERINFO_URL, { headers: { Authorization: "Bearer ya29.token" } })
+    })
+  })
+
+  describe("異常系", () => {
+    it("Google が code を invalid_grant で拒んだら、null を返す", async () => {
+      vi.spyOn(OAuth2Client.prototype, "getToken").mockRejectedValue(
+        createTokenEndpointError({ error: "invalid_grant", error_description: "Bad Request" }),
+      )
+
+      await expect(client.getUserInfo("expired-code", "http://localhost:3030/auth/callback/google")).resolves.toBeNull()
+    })
+
+    it("invalid_grant 以外の拒否（redirect_uri_mismatch）は、そのまま投げる", async () => {
+      const error = createTokenEndpointError({ error: "redirect_uri_mismatch", error_description: "Bad Request" })
+      vi.spyOn(OAuth2Client.prototype, "getToken").mockRejectedValue(error)
+
+      await expect(client.getUserInfo("auth-code", "http://localhost:3030/auth/callback/google")).rejects.toBe(error)
+    })
+
+    it("token のエンドポイントの応答を持たないエラー（通信の失敗など）は、そのまま投げる", async () => {
+      const error = new Error("socket hang up")
+      vi.spyOn(OAuth2Client.prototype, "getToken").mockRejectedValue(error)
+
+      await expect(client.getUserInfo("auth-code", "http://localhost:3030/auth/callback/google")).rejects.toBe(error)
     })
   })
 })

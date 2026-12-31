@@ -13,7 +13,7 @@ const STATES: { key: SolvingMockState, label: string }[] = [
 ]
 
 /**
- * 問題を解く画面のモックの頁。?state= のモックの状態で解く画面を表示し、状態を切り替える札を出す
+ * 問題を解く画面のモック。?state= のモックの状態で解く画面を表示し、状態を切り替える札を出す
  */
 export default async function MockAttemptPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams

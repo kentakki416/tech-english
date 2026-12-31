@@ -11,9 +11,7 @@ export function QuestionTranslationToggle({
   isTranslated: boolean
   onToggle: () => void
 }) {
-  /**
-   * 段落の「訳」と違い、ホバーしなくても常に出す。設問は 1 つずつしか見えず、置き場所を探させないため
-   */
+  // 段落の「訳」と違い、ホバーしなくても常に出す。設問は 1 つずつしか見えず、置き場所を探させないため
   return (
     <button
       aria-label={isTranslated ? "設問の和訳を隠す" : "設問の和訳を表示"}

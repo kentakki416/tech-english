@@ -10,12 +10,12 @@ import type { AdPlacement, NativeAdCreative } from "./ad-slot"
 export const AD_SLOT_UPSELL_SURFACE = "ad_slot"
 
 /**
- * 閉じた自社の枠のカードの ID を、`.` でつないで持つ cookie。閉じた日の終わり（端末の時刻の 0 時）に消える
+ * 閉じた自社の枠のカードの ID を、`.` でつないで持つ cookie
  */
 export const DISMISSED_HOUSE_AD_COOKIE = "dismissed_house_ads"
 
 /**
- * 自社の枠のカードが今日見えた回数を、`ID:回数` を `.` でつないで持つ cookie。見えた日の終わり（端末の時刻の 0 時）に消える
+ * 自社の枠のカードが今日見えた回数を、`ID:回数` を `.` でつないで持つ cookie
  */
 export const HOUSE_AD_VIEW_COOKIE = "house_ad_views"
 
@@ -34,14 +34,11 @@ type HouseAd = {
    * 出すのに要る、解いた問題の数（重複なし）。無ければ数を問わない
    */
   minSolvedPassageCount?: number
-  /**
-   * 出してよい位置。同じ位置に出せるカードが 2 つ以上あれば、この一覧の順に選ぶ
-   */
   placements: readonly AdPlacement[]
 }
 
 /**
- * 自社の枠のカード。Pro の案内は、いま api が Free で止めている上限と鍵だけを伝える
+ * 自社の枠のカード。同じ位置に出せるカードが 2 つ以上あれば、この配列の前のものから選ぶ。Pro の案内は、いま api が Free で止めている上限と鍵だけを伝える
  */
 const HOUSE_ADS: readonly HouseAd[] = [
   {
@@ -55,9 +52,7 @@ const HOUSE_ADS: readonly HouseAd[] = [
       title: "技術タグ別の正答率を Pro で見る",
       upsell: { cta: "plan_page", feature: "can_see_detailed_analytics" },
     },
-    /**
-     * 解いた数が少ないうちは分析に出る数も少なく、見たいと思えないため
-     */
+    // 解いた数が少ないうちは分析に出る数も少なく、見たいと思えないため
     minSolvedPassageCount: 10,
     placements: ["home_aside"],
   },
@@ -72,9 +67,7 @@ const HOUSE_ADS: readonly HouseAd[] = [
       title: "Pro なら 1 日に何問でも解けます",
       upsell: { cta: "plan_page", feature: PLAN_LIMIT_ERROR_CODES.dailyNewPassages },
     },
-    /**
-     * 今日まだ新しい問題を始めていない人は上限を感じていないので、「何問でも」の案内を出さない
-     */
+    // 今日まだ新しい問題を始めていない人は上限を感じていないので、「何問でも」の案内を出さない
     minDailyNewPassagesUsed: 1,
     placements: ["home_aside", "list_inline", "result_footer"],
   },
@@ -122,7 +115,7 @@ export const pickHouseAdCreative = ({
   )?.creative ?? null
 
 /**
- * 閉じた自社の枠の cookie の値から、カードの ID を取り出す。cookie が無ければ空で、知らない ID は捨てる
+ * 閉じた自社の枠の cookie の値から、カードの ID を取り出す。cookie が無ければ空で、知らない ID は捨て、同じ ID は 1 つにする
  */
 export const parseDismissedHouseAdIds = (value: string | undefined): string[] => {
   if (value === undefined) return []
@@ -138,10 +131,10 @@ const buildCookieExpiringAtNextMidnight = (name: string, value: string, now: Dat
 }
 
 /**
- * 閉じた自社の枠のカードの ID（dismissedIds）を持つ cookie の、`document.cookie` に入れる文字列を作る。
- * 閉じたカードはその日だけ出さないので、now の次の 0 時（端末の時刻）に消えるようにする
+ * 閉じた自社の枠のカードの ID（dismissedIds）を持つ cookie の、`document.cookie` に入れる文字列を作る。now の次の 0 時（端末の時刻）に消える
  */
 export const buildDismissedHouseAdCookie = (dismissedIds: readonly string[], now: Date): string =>
+  // 閉じたカードはその日だけ出さないので、次の 0 時に消える cookie にする
   buildCookieExpiringAtNextMidnight(DISMISSED_HOUSE_AD_COOKIE, [...new Set(dismissedIds)].join("."), now)
 
 /**

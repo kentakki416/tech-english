@@ -4,13 +4,10 @@ import { MAX_QUESTIONS_PER_PASSAGE, MAX_SERIAL_ID, QUESTION_CHOICE_COUNT } from 
 
 import { inProgressAttemptSchema, resultQuestionSchema } from "./attempt"
 
-// ========================================================
 // GET /api/trial/passage - ログインせずに試せる問題
-// ========================================================
 
 /**
- * ログインせずに試せる問題のレスポンススキーマ。解答中の挑戦と同じ形の本文（用語集の語句だけを押せる）・用語集（語義設問の対象語句を除く）・
- * 設問（正解なし）・出典・問題の概要
+ * blocks の can_look_up は用語集の語句だけが true。glossary は語義設問の対象語句を除く
  */
 export const getTrialPassageResponseSchema = inProgressAttemptSchema.pick({
   attribution: true,
@@ -22,19 +19,14 @@ export const getTrialPassageResponseSchema = inProgressAttemptSchema.pick({
 
 export type GetTrialPassageResponse = z.infer<typeof getTrialPassageResponseSchema>
 
-// ========================================================
 // POST /api/trial/passage/:id/grade - ログインせずに試した問題の採点
-// ========================================================
 
-/**
- * 試した問題の採点のパスパラメータスキーマ（問題の ID）
- */
 export const gradeTrialPassagePathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
 /**
- * 試した問題の採点のリクエストスキーマ。answers に無い設問は未回答として採点する。answers の上限は 1 つの問題の設問数の上限
+ * answers に無い設問は未回答として採点する
  */
 export const gradeTrialPassageRequestSchema = z.object({
   answers: z
@@ -51,7 +43,6 @@ export const gradeTrialPassageRequestSchema = z.object({
 })
 
 /**
- * 試した問題の設問ごとの採点の結果。読解の結果の設問から、正解が直されたか（is_answer_key_changed）を除いたもの。
  * 根拠の範囲（evidence）は GET /api/trial/passage が返す本文のブロック・セグメントの添字
  */
 export const trialResultQuestionSchema = resultQuestionSchema.omit({ is_answer_key_changed: true }).extend({
@@ -62,7 +53,7 @@ export const trialResultQuestionSchema = resultQuestionSchema.omit({ is_answer_k
 })
 
 /**
- * 試した問題の採点のレスポンススキーマ。回答は保存しない
+ * 回答は保存しない
  */
 export const gradeTrialPassageResponseSchema = z.object({
   correct_count: z.number().int(),

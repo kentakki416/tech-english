@@ -11,7 +11,7 @@ import type { FetchPageResult, IWebPageClient } from "./web-page"
 const URL_IMPORT_FETCH_DEADLINE_MS = 15_000
 
 /**
- * robots.txt の Crawl-delay の上限。`web-page/const.ts` の既定の上限（30 秒）だと、1 回待つだけで取得の期限を過ぎる
+ * robots.txt の Crawl-delay の上限。既定の上限（MAX_CRAWL_DELAY_SECONDS）だと、1 回待つだけで取得の期限（URL_IMPORT_FETCH_DEADLINE_MS）を過ぎる
  */
 const URL_IMPORT_MAX_CRAWL_DELAY_SECONDS = 10
 
@@ -121,9 +121,7 @@ export class PageFetcher implements IPageFetcher {
   }
 
   public async fetchAndExtractPage(input: { now: Date; source: WebsiteSource; url: string }): Promise<PageFetchResult> {
-    /**
-     * 本文の抽出（jsdom）とサイトの取得（undici）は使うときに import() で読む。重く、ほかの API のコールドスタートを遅くしないため
-     */
+    // 本文の抽出（jsdom）とサイトの取得（undici）は重く、ほかの API のコールドスタートを遅くしないように、使うときに import() で読む
     const [extractor, webPage] = await Promise.all([import("@repo/passage-extractor"), import("./web-page/index.js")])
     const { source } = input
     const normalizedUrl = extractor.normalizePageUrl(input.url, source.siteUrl)

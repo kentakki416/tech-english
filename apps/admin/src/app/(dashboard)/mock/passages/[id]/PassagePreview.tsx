@@ -14,9 +14,7 @@ type Run = {
  * バッククォートは除き、語句と引用はバッククォートを除いた本文の最初の出現に付ける
  */
 const buildRuns = (text: string, entries: AdminGlossaryEntry[], quote: string | null): Run[] => {
-  /**
-   * 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字ずつ属性を付けてからまとめる
-   */
+  // 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字ずつ属性を付けてからまとめる
   let plain = ""
   const codeFlags: boolean[] = []
   let isInCode = false

@@ -42,9 +42,7 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
     const inserted = await resolveDrizzleClient(this._db, tx)
       .insert(streakRescues)
       .values({ earnedOn, reason, userId })
-      /**
-       * 一意の列を名指しせず、どの一意に当たっても入れずに false を返す。一意の列が変わってもこのコードを変えずに済むようにするため
-       */
+      // 一意の列が変わってもこのコードを変えずに済むよう、列を名指しせず、どの一意に当たっても入れない
       .onConflictDoNothing()
       .returning({ id: streakRescues.id })
     return inserted.length > 0
@@ -52,9 +50,7 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
 
   public async markUsed(uses: readonly StreakRescueUse[], tx: TransactionContext): Promise<void> {
     const client = resolveDrizzleClient(this._db, tx)
-    /**
-     * 救済は最大 2 つなので 1 行ずつ更新する
-     */
+    // 救済は最大 2 つなので 1 行ずつ更新する
     for (const use of uses) {
       await client
         .update(streakRescues)

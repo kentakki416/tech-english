@@ -56,9 +56,7 @@ export function PassageList({ condition, initialPage, inlineAd }: {
   }
 
   if (passages.length === 0) {
-    /**
-     * 絞り込みが無いのに空なら、公開中の問題がまだ無い（絞り込みを解除しても変わらないので、解除のボタンは出さない）
-     */
+    // 絞り込みが無いのに空なら、公開中の問題がまだ無い（絞り込みを解除しても変わらないので、解除のボタンは出さない）
     const isFiltered = isPassageFilterActive(condition)
     return (
       <div className={`mt-3 rounded-xl border border-dashed border-line-strong px-6 pt-3 pb-8 text-center transition-opacity sm:mt-6 sm:py-12 ${isClearing ? "opacity-60" : ""}`}>

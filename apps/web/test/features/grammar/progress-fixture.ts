@@ -3,8 +3,8 @@ import type { GetGrammarProgressResponse } from "@repo/api-schema"
 type GrammarTestRow = GetGrammarProgressResponse["tests"][number]
 
 /**
- * completed は完了した節、started は 1 問以上答えて完了していない節、tests は章末テストを受けた章（既定は 9 問中 7 問で合格）、
- * locked は今のプランで問題に鍵のかかる章
+ * 自分の文法の進み（api の返事の形）を作る。completed は完了した節、started は 1 問以上答えて完了していない節、
+ * tests は章末テストを受けた章（既定は 9 問中 7 問で合格）、locked は今のプランで問題に鍵のかかる章
  */
 export const buildGrammarProgress = ({
   completed = [],

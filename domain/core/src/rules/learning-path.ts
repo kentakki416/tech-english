@@ -52,9 +52,7 @@ const resolveTileState = ({
 }): PathTileState => {
   if (completedAt !== null) return "completed"
   if (indexedTile.index === currentIndex) return "current"
-  /**
-   * 取り残しより先に見る（鍵のユニットのまだのマスは、現在地より前でも鍵のまま）
-   */
+  // 取り残しより先に見る（鍵のユニットのまだのマスは、現在地より前でも鍵のまま）
   if (indexedTile.isLocked) return "locked"
   if (indexedTile.index < lastCompletedIndex) return "stranded"
   return "upcoming"
@@ -135,10 +133,8 @@ export const findUnitsCompletedByTiles = ({
 }): Map<string, PathUnitProgress> =>
   new Map(progress.units.flatMap((unit): [string, PathUnitProgress][] => {
     const filledTiles = unit.tiles.filter((tile) => tileKeys.has(tile.tile.key))
-    /**
-     * 同じユニットのマスを 2 つ以上埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。
-     * ユニットの完了を 1 つに数えるため、定義の順で最後のマスだけで確かめる
-     */
+    // 同じユニットのマスを 2 つ以上埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。
+    // ユニットの完了を 1 つに数えるため、定義の順で最後のマスだけで確かめる
     const lastTile = filledTiles[filledTiles.length - 1]
     if (!lastTile || findUnitCompletedByTile({ progress, tileKey: lastTile.tile.key }) === null) return []
     return [[lastTile.tile.key, unit]]

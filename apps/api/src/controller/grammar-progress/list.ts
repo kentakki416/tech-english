@@ -12,10 +12,12 @@ import { convertGrammarProgressToResponse } from "./mapper"
 
 export class GrammarProgressListController {
   constructor(
-    private _grammarContentRepository: GrammarContentRepository,
-    private _grammarProgressRepository: GrammarProgressRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      grammarContentRepository: GrammarContentRepository
+      grammarProgressRepository: GrammarProgressRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -25,12 +27,8 @@ export class GrammarProgressListController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.grammarProgress.getGrammarProgress(
       req.userId!,
-      {
-        grammarContentRepository: this._grammarContentRepository,
-        grammarProgressRepository: this._grammarProgressRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

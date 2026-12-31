@@ -1,13 +1,5 @@
-/**
- * テスト以外のファイルでの `forTesting`（テストからだけ使う export。規約はルートの CLAUDE.md）の
- * import / re-export / プロパティ参照を error にする flat config フラグメント
- *
- * 既存の no-restricted-syntax / no-restricted-imports は app ごとの設定（mobile の env 参照、
- * db-boundary、frontend-boundary）で上書きし合うため、専用のルールにしている。
- *
- * **限界**: `export * from "./x"` で `forTesting` を持つファイルを re-export しても検出できない。
- * その場合は index.ts で名前を列挙して re-export する（規約に記載）。
- */
+// テスト以外のファイルで `forTesting`（テストからだけ使う export）を使ったら error にする flat config。
+// `export * from "./x"` の文そのものは報告できない
 
 const FOR_TESTING_NAME = "forTesting"
 
@@ -27,9 +19,12 @@ const TEST_FILE_PATTERNS = [
  */
 const readSpecifierName = (node) => (node.type === "Identifier" ? node.name : node.value)
 
+/**
+ * forTesting を使った箇所を報告するルール。no-restricted-syntax・no-restricted-imports は app ごとの設定と上書きし合うので、専用のルールにしている
+ */
 const noForTestingImport = {
   /**
-   * テスト以外のファイルで、forTesting を re-export・import・プロパティ参照する箇所を報告するリスナを返す
+   * forTesting の re-export・import・プロパティ参照を報告するリスナを返す
    */
   create: (context) => {
     /**
@@ -37,21 +32,15 @@ const noForTestingImport = {
      */
     const report = (node) => context.report({ messageId: "restricted", node })
     return {
-      /**
-       * `export { forTesting } from "./x"` を報告する
-       */
+      // `export { forTesting } from "./x"` を報告する
       "ExportNamedDeclaration[source] > ExportSpecifier": (node) => {
         if (readSpecifierName(node.local) === FOR_TESTING_NAME) report(node)
       },
-      /**
-       * `import { forTesting }` を報告する
-       */
+      // `import { forTesting }` を報告する
       ImportSpecifier: (node) => {
         if (readSpecifierName(node.imported) === FOR_TESTING_NAME) report(node)
       },
-      /**
-       * `x.forTesting` の参照を報告する（`x["forTesting"]` は見ない）
-       */
+      // `x.forTesting` の参照を報告する（`x["forTesting"]` は見ない）
       MemberExpression: (node) => {
         if (!node.computed && node.property.name === FOR_TESTING_NAME) report(node)
       },

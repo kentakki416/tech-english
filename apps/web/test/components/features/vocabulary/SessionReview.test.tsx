@@ -9,9 +9,7 @@ import { stubHangingFetch } from "../../../helpers/hanging-fetch"
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
-/**
- * 完了の区画の動き・効果音は、今日の残りの数え直しと関わらない
- */
+// 完了の区画の動き・効果音は、今日の残りの数え直しと関わらない
 vi.mock("@/components/features/learning-reward/CompletionHero", () => ({ CompletionHero: ({ children }: { children: ReactNode }) => <div>{children}</div> }))
 vi.mock("@/components/features/learning-reward/CompletionStats", () => ({
   CompletionStatCard: () => null,

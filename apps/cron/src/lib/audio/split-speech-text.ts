@@ -39,9 +39,7 @@ const findCut = (speechText: string, position: number, maxLength: number): { end
   pattern.lastIndex = position
   let sentenceCut: { end: number; next: number } | null = null
   for (let match = pattern.exec(speechText); match && match.index < limit; match = pattern.exec(speechText)) {
-    /**
-     * 区切りの記号（と閉じ括弧）までがパートに入る。空白は次のパートの前の空白として飛ばす
-     */
+    // 区切りの記号（と閉じ括弧）までがパートに入る。空白は次のパートの前の空白として飛ばす
     const end = match.index + match[0].trimEnd().length
     if (end <= limit) sentenceCut = { end, next: match.index + match[0].length }
   }
@@ -67,9 +65,7 @@ export const splitSpeechText = (speechText: string, maxLength: number): SpeechPa
     while (position < speechText.length && WHITESPACE_PATTERN.test(speechText[position] ?? "")) position++
     if (position >= speechText.length) break
 
-    /**
-     * Polly の上限（課金対象 3,000 文字）は文字数なので、UTF-16 の長さ（コードポイント数以上）で比べれば必ず収まる
-     */
+    // Polly の上限（課金対象 3,000 文字）は文字数なので、UTF-16 の長さ（コードポイント数以上）で比べれば必ず収まる
     const cut = speechText.length - position <= maxLength
       ? { end: speechText.length, next: speechText.length }
       : findCut(speechText, position, maxLength)

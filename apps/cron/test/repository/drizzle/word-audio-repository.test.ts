@@ -16,7 +16,7 @@ const CLAIM: ClaimedWordAudio = { claimedStatus: "generating", generationStarted
 const READY_CLAIM: ClaimedWordAudio = { ...CLAIM, claimedStatus: "ready", previousAudioKey: "words/old.mp3" }
 
 /**
- * 記録したクエリを SQL の文字列にする。接続しない（Pool は最初のクエリまで接続しない）実物の client の toSQL を使う
+ * 記録したクエリを SQL の文字列に組み立て直す、接続しない実物の client（Pool は最初のクエリまで接続しない）
  */
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
@@ -57,8 +57,8 @@ const createRecordingQuery = (result: unknown, calls: RecordedCall[]): object =>
 const createFakeDb = (results: unknown[]) => {
   const queries: RecordedCall[][] = []
   /**
- * method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を queries に足し、results の次の値を返す記録するクエリの偽物を返す
- */
+   * method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を queries に足し、results の次の値を返す記録するクエリの偽物を返す
+   */
   const startQuery = (method: string) => (...args: unknown[]) => {
     const calls: RecordedCall[] = [{ args, method }]
     const result = results[queries.length] ?? []
@@ -118,9 +118,7 @@ describe("DrizzleWordAudioRepository", () => {
         expect(pending.params).toEqual(["pending", 3])
         expect(findArgs(fake.queries[1], "set")?.[0]).toEqual({ generationStartedAt: NOW, status: "generating", updatedAt: NOW, voiceId: "Joanna" })
         expect(renderQuery(fake.queries[1]).sql).toContain("where ((\"word_audios\".\"id\" in ($?)) and (\"word_audios\".\"status\" = $?))")
-        /**
-         * 残りの枠（3 - 1 = 2）で、まだ行が無い見出し語を探す
-         */
+        // 残りの枠（3 - 1 = 2）で、まだ行が無い見出し語を探す
         expect(renderQuery(fake.queries[2]).params).toEqual([2])
       })
 
@@ -149,9 +147,7 @@ describe("DrizzleWordAudioRepository", () => {
           voiceId: "Joanna",
         })))
         expect(renderQuery(fake.queries[2]).sql).toContain("on conflict (\"lemma\") do nothing returning \"id\", \"lemma\"")
-        /**
-         * RETURNING の順（queue → server）ではなく候補の順に並べ、別の実行が先に作った見出し語（escape hatch）は確保しない
-         */
+        // RETURNING の順（queue → server）ではなく候補の順に並べ、別の実行が先に作った見出し語（escape hatch）は確保しない
         expect(claims).toEqual([
           { claimedStatus: "generating", generationStartedAt: NOW, id: 11, lemma: "server", previousAudioKey: null },
           { claimedStatus: "generating", generationStartedAt: NOW, id: 12, lemma: "queue", previousAudioKey: null },

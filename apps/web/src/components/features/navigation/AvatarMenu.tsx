@@ -43,10 +43,10 @@ const listMenuItems = (popover: HTMLElement | null): HTMLElement[] =>
 function LogoutMenuItem() {
   const { pending } = useFormStatus()
   /**
-   * 送信中に押されたら、フォームを送り直さないよう押した動きを止める。
-   * disabled にするとフォーカスが body に飛ぶので、押したときに止める
+   * 送信中に押されたら、フォームを送り直さないよう押した動きを止める
    */
   const preventResubmit = (event: MouseEvent<HTMLButtonElement>) => {
+    // disabled にするとフォーカスが body に飛ぶので、押したときに止める
     if (pending) event.preventDefault()
   }
   return (
@@ -74,9 +74,7 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
   const popoverRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
 
-  /**
-   * ブラウザの戻る・進むのようにメニューの外の操作でページが移ったときも閉じる。開いたままだと、移った先でも Tab がメニューの中を回り続ける
-   */
+  // ブラウザの戻る・進むのようにメニューの外の操作でページが移ったときも閉じる。開いたままだと、移った先でも Tab がメニューの中を回り続ける
   if (previousPathname !== pathname) {
     setPreviousPathname(pathname)
     setIsOpen(false)
@@ -127,10 +125,8 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
         <UserAvatar avatarUrl={avatarUrl} className="size-8 text-sm" name={name} size={32} />
       </IconButton>
       {isOpen && (
-        /**
-         * tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため。
-         * 高さの低い画面（スマホの横向き）でも端の項目が画面の外に出ないよう、上下のバーとアバターの分（8rem）を画面の高さから引いた高さで止め、中をスクロールさせる
-         */
+        // tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため。
+        // 高さの低い画面（スマホの横向き）でも端の項目が画面の外に出ないよう、上下のバーとアバターの分（8rem）を画面の高さから引いた高さで止め、中をスクロールさせる
         <div
           ref={popoverRef}
           className={`absolute z-40 max-h-[calc(100dvh-8rem)] w-52 overflow-y-auto rounded-control border border-line-strong bg-overlay p-1 shadow-float outline-none ${POPOVER_PLACEMENT_CLASS[placement]}`}

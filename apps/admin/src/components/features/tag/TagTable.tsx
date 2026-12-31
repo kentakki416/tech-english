@@ -65,9 +65,7 @@ export function TagTable({ colors, tags }: { colors: readonly TagColor[], tags: 
         }
         getRowKey={(row) => row.id}
       />
-      {/**
-        * key でタグごとに作り直す（別のタグの編集を開いたときに、前の入力・エラーを残さない）
-        */}
+      {/* key でタグごとに作り直す（別のタグの編集を開いたときに、前の入力・エラーを残さない） */}
       {(openModal?.kind === "create" || openModal?.kind === "edit") && (
         <TagFormModal key={openModal.kind === "edit" ? openModal.tag.id : "create"} colors={colors} onClose={closeModal} tag={openModal.kind === "edit" ? openModal.tag : null} />
       )}

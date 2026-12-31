@@ -26,10 +26,12 @@ const app = createTestApp()
 mountAdminApi(app, adminRouter({
   urlImport: {
     preview: new AdminUrlImportPreviewController(
-      new DrizzleSourceRepository(testDb),
-      new DrizzleUrlImportRepository(testDb),
-      new IoRedisUrlImportPageCacheRepository(testRedis),
-      fakePageFetcher,
+      {
+        sourceRepository: new DrizzleSourceRepository(testDb),
+        urlImportPageCacheRepository: new IoRedisUrlImportPageCacheRepository(testRedis),
+        urlImportRepository: new DrizzleUrlImportRepository(testDb),
+      },
+      { pageFetcher: fakePageFetcher },
     ),
   },
 }))

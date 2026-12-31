@@ -92,7 +92,7 @@ export function PaperSheet({ children, className = "", tone = "front" }: { child
 }
 
 /**
- * 語句と、見出し語が違うときの見出し語・品詞。発音のボタンは語句のすぐ右（表は左にボタンと同じ幅の空きを置いて、語句を中央に保つ）
+ * 語句と、見出し語が違うときの見出し語・品詞を表示する。発音のボタンは語句のすぐ右に置く（size が lg なら左にボタンと同じ幅の空きを置いて、語句を中央に保つ）
  */
 function WordHeading({ card, pronunciation, size }: { card: MockVocabularyCard, pronunciation?: MockPronunciation, size: "lg" | "sm" }) {
   return (

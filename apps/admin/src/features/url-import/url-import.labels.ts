@@ -2,10 +2,8 @@ import type { PreviewUrlImportResponse } from "@repo/api-schema"
 
 import type { BadgeColor } from "@/components/ui/badge/Badge"
 
-/**
- * Client Component からも使うので `server-only` を付けない。
- * 値の集合は `@repo/api-schema` の型で網羅を検査する（Zod のスキーマは bundle に入れないため import しない）
- */
+// Client Component からも使うので `server-only` を付けない。
+// 値の集合は `@repo/api-schema` の型で網羅を検査する（Zod のスキーマは bundle に入れないため import しない）
 
 type UrlImportChunk = PreviewUrlImportResponse["chunks"][number]
 

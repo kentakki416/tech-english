@@ -19,9 +19,7 @@ type AttemptRouterControllers = {
 export const attemptRouter = (controllers: AttemptRouterControllers): Router => {
   const router = Router()
 
-  /**
-   * /:id より前に登録する。後に置くと /:id に一致し、id の検証で 400 になる
-   */
+  // /:id より前に登録する。後に置くと /:id に一致し、id の検証で 400 になる
   if (controllers.inProgress) {
     const controller = controllers.inProgress
     router.get("/in-progress", async (req, res) => controller.execute(req, res))

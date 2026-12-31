@@ -9,22 +9,20 @@ import * as service from "../../../service"
 
 export class AdminPassagePublishController {
   constructor(
-    private _passageRepository: PassageRepository,
-    private _passageAudioRepository: PassageAudioRepository,
-    private _transactionRunner: TransactionRunner,
+    private _repo: {
+      passageAudioRepository: PassageAudioRepository
+      passageRepository: PassageRepository
+      transactionRunner: TransactionRunner
+    },
   ) {}
 
   /**
-   * 下書きの問題を公開する。公開の条件を満たさなければ 400（理由を details に載せる）、下書きでなければ 409 を返す。読み上げの音声が failed なら pending に戻す
+   * 下書きの問題を公開し、読み上げの音声が failed なら pending に戻す。公開の条件を満たさなければ 400（理由を details に載せる）、下書きでなければ 409 を返す
    */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(publishAdminPassagePathParamSchema, req.params)
 
-    const result = await service.adminPassage.publishAdminPassage(id, new Date(), {
-      passageAudioRepository: this._passageAudioRepository,
-      passageRepository: this._passageRepository,
-      transactionRunner: this._transactionRunner,
-    })
+    const result = await service.adminPassage.publishAdminPassage(id, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

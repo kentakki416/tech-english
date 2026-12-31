@@ -15,7 +15,7 @@ interface MultiSelectProps {
 }
 
 /**
- * 選択肢から複数を選ぶ欄。押すと選択肢の一覧を開閉し、選んだものを札で並べて、札の × で外せる。選択が変わるたびに onChange に渡し、disabled なら開かない
+ * 選択肢から複数を選ぶ欄。選んだものを札で並べて札の × で外せるようにし、選択が変わるたびに onChange に渡す
  */
 export default function MultiSelect({
   label,

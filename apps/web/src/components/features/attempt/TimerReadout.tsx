@@ -38,9 +38,7 @@ export function TimerReadout({
   const isWarning = phase === "warning"
   const statusRef = useRef<HTMLSpanElement>(null)
 
-  /**
-   * 読み上げは、すでにある領域の中身が変わったときにだけ起きる。再開して最初から残りわずかのときも知らせるよう、領域を空で作ってから描いた後に文を入れる
-   */
+  // 読み上げは、すでにある領域の中身が変わったときにだけ起きる。再開して最初から残りわずかのときも知らせるよう、領域を空で作ってから描いた後に文を入れる
   useEffect(() => {
     if (statusRef.current) statusRef.current.textContent = isWarning ? "残り時間がわずかです" : ""
   }, [isWarning])
@@ -49,16 +47,12 @@ export function TimerReadout({
     <>
       <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
         <span className="text-[11px] text-fg-muted">{PHASE_LABEL[phase]}</span>
-        {/**
-          * isPending の間（端末の経過を戻す前）は、保存していた値に飛ぶのを見せないよう数字を隠す
-          */}
+        {/* isPending の間（端末の経過を戻す前）は、保存していた値に飛ぶのを見せないよう数字を隠す */}
         <span className={`text-lg font-semibold tracking-tight ${isPending ? "invisible" : ""}`}>
           {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
         </span>
       </div>
-      {/**
-        * タイマーは毎秒読み上げないよう aria-live を切っているので、残りわずかになったことだけを別に 1 回知らせる
-        */}
+      {/* タイマーは毎秒読み上げないよう aria-live を切っているので、残りわずかになったことだけを別に 1 回知らせる */}
       <span className="sr-only" ref={statusRef} role="status" />
     </>
   )

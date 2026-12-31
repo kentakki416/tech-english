@@ -28,11 +28,13 @@ const convertEntitlementsToResponse = (entitlements: Entitlements): GetUserPlanR
 
 export class UserGetPlanController {
   constructor(
-    private _readingAttemptRepository: ReadingAttemptRepository,
-    private _stripeCustomerRepository: StripeCustomerRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _deps: { isBillingEnabled: boolean, promoProUntil: Date | null },
+    private _repo: {
+      readingAttemptRepository: ReadingAttemptRepository
+      stripeCustomerRepository: StripeCustomerRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { isBillingEnabled: boolean; promoProUntil: Date | null },
   ) {}
 
   /**
@@ -43,12 +45,7 @@ export class UserGetPlanController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.plan.getUserPlan(
       req.userId!,
-      {
-        readingAttemptRepository: this._readingAttemptRepository,
-        stripeCustomerRepository: this._stripeCustomerRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-      },
+      this._repo,
       { isBillingEnabled: this._deps.isBillingEnabled, now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
 

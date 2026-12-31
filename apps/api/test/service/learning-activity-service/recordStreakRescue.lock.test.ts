@@ -46,13 +46,13 @@ describe("recordStreakRescue（同時に届いた 2 つの活動）", () => {
       const firstCanCommit = createGate()
 
       const first = transactionRunner.run(async (tx) => {
-        const recorded = await recordStreakRescue(repo, { today: TODAY, tx, userId: user.id })
+        const recorded = await recordStreakRescue({ today: TODAY, tx, userId: user.id }, repo)
         firstRecorded.open()
         await firstCanCommit.opened
         return recorded
       })
       await firstRecorded.opened
-      const second = transactionRunner.run(async (tx) => recordStreakRescue(repo, { today: TODAY, tx, userId: user.id }))
+      const second = transactionRunner.run(async (tx) => recordStreakRescue({ today: TODAY, tx, userId: user.id }, repo))
       await new Promise((resolve) => setTimeout(resolve, WAIT_BEFORE_COMMIT_MS))
       firstCanCommit.open()
 

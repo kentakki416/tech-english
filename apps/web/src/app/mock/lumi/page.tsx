@@ -16,7 +16,7 @@ const GROUNDS = [
 ]
 
 /**
- * ルミのポーズの見本の頁。動く版と、地の色ごとの静止画を大きさ別に並べて表示する
+ * ルミのポーズの見本の画面。動く版と、地の色ごとの静止画を大きさ別に並べて表示する
  */
 export default function LumiPosesPage() {
   return (

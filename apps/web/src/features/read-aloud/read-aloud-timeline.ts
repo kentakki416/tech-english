@@ -1,8 +1,6 @@
 import type { AttemptBlock, GetAttemptAudioResponse, PassageSegmentResponse } from "@repo/api-schema"
 
-/**
- * ブラウザでだけ使うが、DOM に触れない純関数なので `server-only` も `"use client"` も付けない
- */
+// ブラウザでだけ使うが、DOM に触れない純関数なので `server-only` も `"use client"` も付けない
 
 type ReadyAudio = Extract<GetAttemptAudioResponse, { status: "ready" }>
 
@@ -73,9 +71,7 @@ const isOverlapping = (left: TextRange, right: TextRange): boolean => left.start
 const buildSegmentRanges = (segments: PassageSegmentResponse[]): TextRange[] => {
   let textOffset = 0
   return segments.map((segment) => {
-    /**
-     * api はインラインコードのセグメントからバッククォートを除いて返すので、code は 2 文字を足す（順に連結すると text に戻る）
-     */
+    // api はインラインコードのセグメントからバッククォートを除いて返すので、code は 2 文字を足す（順に連結すると text に戻る）
     const segmentLength = segment.text.length + (segment.kind === "code" ? 2 : 0)
     const segmentRange = { end: textOffset + segmentLength, start: textOffset }
     textOffset += segmentLength

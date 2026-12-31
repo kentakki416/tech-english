@@ -9,8 +9,6 @@ import { users } from "./user"
 
 /**
  * 学習パスの埋まったマス（1 マス 1 行）。まだのマスは行を持たない
- *
- * users の削除で cascade する（アカウント削除で進み具合も消すため）
  */
 export const learningPathCompletions = pgTable(
   "learning_path_completions",
@@ -42,13 +40,8 @@ export const learningPathCompletions = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * 同じマスを 2 回埋めない（同じ完了で 2 回演出待ちにしない）
-     */
+    // 同じマスの行を 2 つ作って、演出を 2 回待たせない
     uniqueIndex("learning_path_completions_user_id_tile_key_key").on(table.userId, table.tileKey),
-    /**
-     * 1 つの活動で埋めるマスは 1 つ
-     */
     uniqueIndex("learning_path_completions_grammar_activity_id_key")
       .on(table.grammarActivityId)
       .where(sql`${table.grammarActivityId} IS NOT NULL`),

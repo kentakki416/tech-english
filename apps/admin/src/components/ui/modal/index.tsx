@@ -11,8 +11,7 @@ interface ModalProps {
 }
 
 /**
- * 画面の中央に出すダイアログ。isOpen の間だけ出して背景のスクロールを止め、Esc・背景・右上の閉じるボタン（showCloseButton）で onClose を呼ぶ。
- * isFullscreen なら背景を敷かずに画面いっぱいに出す
+ * 画面の中央に出すダイアログ。isOpen の間だけ出して背景のスクロールを止め、Esc・背景・右上の閉じるボタンで onClose を呼ぶ
  */
 export function Modal({
   isOpen,

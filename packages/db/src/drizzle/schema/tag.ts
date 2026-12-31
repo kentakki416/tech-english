@@ -8,8 +8,6 @@ import { joinSqlValues } from "./sql-values"
 
 /**
  * ソースの技術タグ。管理者が admin の「タグ」で登録し、ソースには source_tags で付ける
- *
- * 大文字・小文字だけが違う名前（React と react）は lower(name) の unique index で拒否する。
  */
 export const tags = pgTable(
   "tags",
@@ -27,9 +25,7 @@ export const tags = pgTable(
   },
   (table) => [
     check("tags_color_check", sql`${table.color} IN (${joinSqlValues(TAG_COLORS)})`),
-    /**
-     * api-schema の検証（trim・1〜30 文字・カンマ禁止）と同じ。カンマはユーザーの問題一覧の URL の区切り（?tag=react,rust）
-     */
+    // api-schema の検証と同じ。カンマはユーザーの問題一覧の URL の区切り（?tag=react,rust）なので使わせない
     check(
       "tags_name_check",
       sql`${table.name} = btrim(${table.name}) AND char_length(${table.name}) BETWEEN 1 AND 30 AND strpos(${table.name}, ',') = 0`,

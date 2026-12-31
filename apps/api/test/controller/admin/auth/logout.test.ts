@@ -16,7 +16,7 @@ const userRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  auth: { logout: new AdminAuthLogoutController(adminRefreshTokenRepository) },
+  auth: { logout: new AdminAuthLogoutController({ refreshTokenRepository: adminRefreshTokenRepository }) },
 }))
 attachUnhandledExceptionHandler(app)
 
@@ -48,9 +48,7 @@ describe("POST /api/admin/auth/logout", () => {
     it("一般ユーザーの refresh token でも 200（冪等）で、どの jti も残る", async () => {
       const { jti: userJti, token } = generateRefreshToken(1)
       await userRefreshTokenRepository.save(userJti, 1, REFRESH_TTL_SECONDS)
-      /**
-       * 一般ユーザーの鍵でも検証が通ってしまうと消えるよう、同じ jti を admin のキーにも置いておく
-       */
+      // 一般ユーザーの鍵でも検証が通ってしまうと消えるよう、同じ jti を admin のキーにも置いておく
       await adminRefreshTokenRepository.save(userJti, 1, REFRESH_TTL_SECONDS)
       const { jti: adminJti } = generateAdminRefreshToken(3)
       await adminRefreshTokenRepository.save(adminJti, 3, REFRESH_TTL_SECONDS)

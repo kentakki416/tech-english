@@ -34,15 +34,13 @@ type TestPage = {
 }
 
 /**
- * 章末テストの頁に要る、章と次の章と章末テストの問題を取得する。形の合わないキー・目次に無い章（下書きで隠れた章を含む）・
+ * 章末テストの画面に要る、章と次の章と章末テストの問題を取得する。形の合わないキー・目次に無い章（下書きで隠れた章を含む）・
  * 問題が 1 問も無いテスト（受けられないので無い章と同じに扱う）は null。cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadTestPage = cache(async (chapterKey: string): Promise<TestPage | null> => {
   if (!getGrammarTestPathParamSchema.safeParse({ chapter_key: chapterKey }).success) return null
   const catalog = await grammarContentApi.getCatalog()
-  /**
-   * 目次に無い章は、問題の api を呼ばずに null にする（存在しない URL の連打で api の IP の枠を使わない）
-   */
+  // 目次に無い章は、問題の api を呼ばずに null にする（存在しない URL の連打で api の IP の枠を使わない）
   const foundChapter = findGrammarChapter(catalog, chapterKey)
   if (!foundChapter) return null
   try {
@@ -55,7 +53,7 @@ const loadTestPage = cache(async (chapterKey: string): Promise<TestPage | null> 
 })
 
 /**
- * 章末テストの頁の題名（「第 N 章 {題} 章末テスト | 文法」）を決める。無ければ「章末テストが見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ * 章末テストの画面の題名（「第 N 章 {題} 章末テスト | 文法」）を決める。無ければ「章末テストが見つかりません」、読み込めなければ読み込めなかったことを題名にする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterKey } = await params
@@ -73,9 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 async function GrammarTestLoader({ page }: { page: TestPage }) {
   const { chapter, nextChapter, test } = page
-  /**
-   * 自分の結果が読めないと受けられないので、401 のほかの失敗はページのエラーに任せる
-   */
+  // 自分の結果が読めないと受けられないので、401 のほかの失敗はページのエラーに任せる
   const [user, progress, grammarProgress, userStats] = await Promise.all([
     getUser(),
     grammarProgressApi.getTest(chapter.key).catch(redirectIfSessionRejected),
@@ -117,14 +113,12 @@ async function GrammarTestLoader({ page }: { page: TestPage }) {
 }
 
 /**
- * 章末テストの頁。ナビを出さずに問題を解く画面を表示し、自分の記録を読む間は章末テストの骨組みを出す。目次に無い章・問題の無いテストは 404 にする
+ * 章末テストの画面。ナビを出さずに問題を解く区画を表示し、自分の記録を読む間は章末テストの骨組みを出す。目次に無い章・問題の無いテストは 404 にする
  */
 export default async function GrammarChapterTestPage({ params }: Props) {
   const { chapterKey } = await params
   const testPage = await loadTestPage(chapterKey)
-  /**
-   * 無い章の 404 は目次と問題（キャッシュ）だけで決め、Suspense の外で notFound() にする（loading.tsx で骨組みを先に流すと、HTTP の status が 200 のまま送られるため）
-   */
+  // 無い章の 404 は目次と問題（キャッシュ）だけで決め、Suspense の外で notFound() にする（loading.tsx で骨組みを先に流すと、HTTP の status が 200 のまま送られるため）
   if (testPage === null) notFound()
 
   const { chapter, test } = testPage

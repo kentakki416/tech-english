@@ -77,10 +77,8 @@ const DISABLED_GHOST_CLASS = defineClassNames("cursor-not-allowed bg-transparent
 const resolveStateClass = (variant: ButtonVariant, isBusy: boolean, isDisabled: boolean): string => {
   if (isBusy) return BUSY_VARIANT_CLASS[variant]
   if (!isDisabled) return VARIANT_CLASS[variant]
-  /**
-   * 無効は `disabled:` の変種で書かず、ここで種類の色と入れ替える。`bg-raised` と `bg-primary` のように同じ性質のクラスを
-   * 2 つ付けると、勝つのは CSS の中の順で決まり、書いた順にならないため
-   */
+  // 無効は `disabled:` の変種で書かず、ここで種類の色と入れ替える。`bg-raised` と `bg-primary` のように同じ性質のクラスを
+  // 2 つ付けると、勝つのは CSS の中の順で決まり、書いた順にならないため
   return variant === "ghost" ? DISABLED_GHOST_CLASS : DISABLED_PRESSABLE_CLASS
 }
 

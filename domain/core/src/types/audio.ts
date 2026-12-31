@@ -15,7 +15,7 @@ export type PassageAudioPart = {
   durationMs: number
   /**
    * Storage のキー（passages/{passage_id}/{text_hash}/{block_index}-{part}.mp3。作り直しの依頼で本文の hash が前と同じときは
-   * passages/{passage_id}/{text_hash}-r{確保の時刻のミリ秒}/{block_index}-{part}.mp3）。URL は api が組み立てる
+   * passages/{passage_id}/{text_hash}-r{確保の時刻のミリ秒}/{block_index}-{part}.mp3）
    */
   key: string
   words: AudioWordTiming[]
@@ -51,7 +51,7 @@ export type PassageAudio = {
   manifest: PassageAudioManifest | null
   passageId: number
   /**
-   * admin が「作り直す」を押した時刻（作り直しの依頼）。生成タスクが作り直しに成功すると null に戻る
+   * admin が作り直しを依頼した時刻。生成タスクが作り直しに成功すると null に戻る
    */
   regenerateRequestedAt: Date | null
   status: AudioStatus

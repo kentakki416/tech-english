@@ -1,10 +1,10 @@
 import type { FetchedPage } from "../client/page-fetcher"
 
-/**
- * ソースの更新日時を含めるのは、ソースの設定（対象パス・本文の CSS セレクタなど）を変えた後に取り直すため
- */
 export type UrlImportPageCacheKey = {
   sourceId: number
+  /**
+   * ソースの設定（対象パス・本文の CSS セレクタなど）を変えた後に取り直すため、キーに含める
+   */
   sourceUpdatedAt: Date
   /**
    * クエリとフラグメントを除いた URL

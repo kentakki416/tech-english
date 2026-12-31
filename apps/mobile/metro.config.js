@@ -7,9 +7,7 @@ const monorepoRoot = path.resolve(projectRoot, '../..')
 
 const config = getDefaultConfig(projectRoot)
 
-/**
- * workspace のパッケージは projectRoot の外にあるので、monorepo 全体を監視する
- */
+// workspace のパッケージは projectRoot の外にあるので、monorepo 全体を監視する
 config.watchFolders = [monorepoRoot]
 
 config.resolver.nodeModulesPaths = [
@@ -28,10 +26,8 @@ const singletonPkgs = {
   'react-native': fs.realpathSync(path.resolve(projectRoot, 'node_modules/react-native')),
 }
 
-/**
- * Metro のモジュールの解決を差し替える。react・react-native とその下のファイルは、どのモジュールから require しても同じ実体のファイルの
- * パスを返し、それ以外は Metro の既定の解決に任せる
- */
+// Metro のモジュールの解決を差し替える。react・react-native とその下のファイルは、どのモジュールから require しても同じ実体のファイルの
+// パスを返し、それ以外は Metro の既定の解決に任せる
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (singletonPkgs[moduleName]) {
     const pkgDir = singletonPkgs[moduleName]

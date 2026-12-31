@@ -16,7 +16,7 @@ export type ClaimedWordAudio = Pick<WordAudio, "id" | "lemma"> & {
   claimedStatus: WordAudioClaimStatus
   generationStartedAt: Date
   /**
-   * 前の成功の mp3 のキー。voice の変更で作り直したとき、新しいキーと違えば消す。まだ成功していなければ null
+   * 前の成功の mp3 のキー。まだ成功していなければ null
    */
   previousAudioKey: string | null
 }
@@ -40,23 +40,19 @@ export type WordAudioClaimResult = "failed" | "lost_claim" | "ready" | "retry_la
 
 export interface WordAudioRepository {
   /**
-   * 短いトランザクションで次の順に limit 件まで確保して commit する。
-   * ① pending（作り直し待ち。FOR UPDATE SKIP LOCKED）。generating にする
-   * ② まだ行が無い見出し語：調べた単語のうち英和辞書の見出し語と一致するもの（調べたのが新しい順）→ 公開中の問題の用語集の語句（公開の新しい順）。
-   *    generating の行を insert する（ON CONFLICT (lemma) DO NOTHING。実行が重なっても二重に確保しない）。候補の順に返す
-   * ③ voice が今と違う ready（確保中でなく、失敗が maxAttempts 未満。FOR UPDATE SKIP LOCKED）。ready のまま generation_started_at だけを入れる。
-   *    作り直す間も前の音声を出せるので最後にする（voice を変えた直後も、新しく出た見出し語を先に作る）
+   * 短いトランザクションで、pending の行 → まだ行が無い見出し語（調べた単語 → 公開中の問題の用語集 → 最初の束）→ voice が今と違う ready の行
+   * （確保中でなく、失敗が maxAttempts 未満）の順に limit 件まで確保し、確保した順に返す。pending と新しい見出し語は generating に、
+   * voice が違う ready の行は ready のまま generation_started_at だけを入れる
    */
   claimTargets(input: { limit: number; maxAttempts: number; now: Date; staleBefore: Date; voiceId: string }): Promise<ClaimedWordAudio[]>
   /**
-   * 確保した時刻を条件に結果を書く（条件に合わなければ lost_claim で何も書かない）。
-   * ready は audio_key・text_hash・voice_id・billed_characters・generated_at を入れ、attempt_count = 0・last_error = null。
-   * failed は attempt_count を増やして last_error を残し、audio_key・text_hash は前の成功のまま残す（前の mp3 を後で消すため）
+   * 確保した行に生成の結果を書いて、その結果を返す。確保が古ければ何も書かずに lost_claim、失敗は失敗回数を増やして、
+   * 上限に達したかで failed か retry_later を返す
    */
   completeClaim(claim: ClaimedWordAudio, outcome: WordAudioClaimOutcome, now: Date): Promise<WordAudioClaimResult>
   /**
-   * 確保を外す（失敗回数を増やさない）。generating は pending に戻し、ready のまま確保した行は generation_started_at だけを null に戻す。
-   * 月の上限・設定の誤りで止めるときに使う
+   * 確保を、失敗回数を増やさずに外す（generating で確保した行は pending に戻し、ready のまま確保した行は generation_started_at だけを null にする）。
+   * 確保が古ければ何もしない
    */
   releaseClaim(claim: ClaimedWordAudio): Promise<void>
   /**

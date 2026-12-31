@@ -10,7 +10,7 @@ import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 export const LEGAL_FOOTER_HEIGHT_CLASS = "[--legal-footer-h:calc(1px+7rem)] sm:[--legal-footer-h:calc(1px+4.25rem)]"
 
 /**
- * 頁の下に、法務の 4 つの文書へのリンクを出す
+ * 画面の下に、法務の 4 つの文書へのリンクを出す
  */
 export function LegalFooter() {
   return (
@@ -19,7 +19,7 @@ export function LegalFooter() {
         <ul className="flex flex-wrap justify-center gap-x-5">
           {LEGAL_DOCUMENTS.map(document => (
             <li key={document.slug}>
-              {/**
+              {/*
                 * 先読みしない。フッターは本文の読み込み中から画面に入るので、先読みが 4 ページ分の取得をホームの本文の取得と取り合わせ、
                 * 本文より骨組みが先に出る回が増える（Lighthouse で確かめた）。法務のページは開く人が少なく、先読みの得が小さい
                 */}

@@ -53,9 +53,7 @@ const readFrameHeader = (audio: Buffer, offset: number): FrameHeader | null => {
   const byte1 = audio[offset + 1] ?? 0
   const byte2 = audio[offset + 2] ?? 0
   const byte3 = audio[offset + 3] ?? 0
-  /**
-   * 同期ビット（11 bit）
-   */
+  // 同期ビット（11 bit）
   if (audio[offset] !== 0xff || (byte1 & 0xe0) !== 0xe0) return null
   const versionBits = (byte1 >> 3) & 0b11
   const layerBits = (byte1 >> 1) & 0b11
@@ -68,9 +66,7 @@ const readFrameHeader = (audio: Buffer, offset: number): FrameHeader | null => {
   if (bitrateKbps === 0 || sampleRate === undefined) return null
 
   const padding = (byte2 >> 1) & 0b1
-  /**
-   * Layer III のフレーム長は MPEG-1 が 144 × bitrate ÷ samplerate + padding、MPEG-2 / 2.5 が 72 × …（1 フレームのサンプル数 ÷ 8）
-   */
+  // Layer III のフレーム長は MPEG-1 が 144 × bitrate ÷ samplerate + padding、MPEG-2 / 2.5 が 72 × …（1 フレームのサンプル数 ÷ 8）
   const coefficient = isMpeg1 ? 144 : 72
   return {
     frameBytes: Math.floor((coefficient * bitrateKbps * 1000) / sampleRate) + padding,
@@ -87,9 +83,7 @@ const readFrameHeader = (audio: Buffer, offset: number): FrameHeader | null => {
 const isVbrHeaderFrame = (audio: Buffer, offset: number, header: FrameHeader): boolean => {
   const hasCrc = ((audio[offset + 1] ?? 0) & 0b1) === 0
   const sideInfoBytes = header.isMpeg1 ? (header.isMono ? 17 : 32) : header.isMono ? 9 : 17
-  /**
-   * Xing / Info はサイド情報の直後にある
-   */
+  // Xing / Info はサイド情報の直後にある
   const xingOffset = offset + FRAME_HEADER_BYTES + (hasCrc ? 2 : 0) + sideInfoBytes
   /**
    * tagOffset から 4 バイトを、タグの文字列として読む

@@ -56,38 +56,34 @@ export type LearningProgress = {
   xpWeeks: WeeklyXp[]
 }
 
-type LearningProgressRepo = {
-  grammarContentRepository: GrammarContentRepository
-  grammarProgressRepository: GrammarProgressRepository
-  learningRecordRepository: LearningRecordRepository
-  userGoalRepository: UserGoalRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-  vocabularyRepository: VocabularyRepository
-}
-
 /**
  * ユーザーを引いて返す。無ければ 401
  */
 const findUser = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
-  /**
-   * 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
-   */
+  // 「今日」を求めるのにタイムゾーンが要るため、削除済みユーザーの access token は 401 にする
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
 
 /**
- * 進捗の頁の、直近 12 週の週ごとの XP・4 機能の到達度（読解・単語・文法・学習パス）・学習パスの見通しを返す。ユーザーが無ければ 401。
- * 「今日」と週はリクエスト時点の users.timezone で決める。学習パスの鍵と見通しの止まる所は、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めた今のプランで決める
+ * 進捗の頁の、直近 12 週の週ごとの XP・4 機能の到達度（読解・単語・文法・学習パス）・学習パスの見通しを、リクエストの時点のユーザーのタイムゾーンで決めた今日と週で返す。
+ * ユーザーが無ければ 401 で、学習パスの鍵と見通しの止まる所は、今のプランで決める
  */
 export const getLearningProgress = async (
   userId: number,
-  repo: LearningProgressRepo,
+  repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
+    learningRecordRepository: LearningRecordRepository
+    userGoalRepository: UserGoalRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    vocabularyRepository: VocabularyRepository
+  },
   deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<LearningProgress>> => {
-  const userResult = await findUser(userId, repo)
+  const userResult = await findUser(userId, { userRepository: repo.userRepository })
   if (!userResult.ok) return userResult
   const user = userResult.value
 
@@ -101,19 +97,15 @@ export const getLearningProgress = async (
     repo.learningRecordRepository.findPathCompletions(userId),
     repo.grammarContentRepository.getCatalog(),
     repo.userGoalRepository.findByUserId(userId),
-    findCurrentPlan(userId, repo, deps),
+    findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const pathProgress = resolveLearningPathProgress({
     completions: pathCompletions,
-    /**
-     * ユニットのキーは文法の章のキー
-     */
+    // ユニットのキーは文法の章のキー
     lockedUnitKeys: listLockedGrammarChapterKeys(catalog, plan),
     units: buildLearningPathUnits(catalog),
   })
-  /**
-   * ユニットを終えた日は、最後のマスが埋まった時刻の users.timezone での日付（stats の今週の XP と同じ）
-   */
+  // ユニットを終えた日は、最後のマスが埋まった時刻の users.timezone での日付（stats の今週の XP と同じ）
   const unitCompletionDates = listCompletedUnits({ progress: pathProgress })
     .flatMap((unit) => (unit.completedAt === null ? [] : [formatDateInTimeZone(unit.completedAt, user.timezone)]))
 

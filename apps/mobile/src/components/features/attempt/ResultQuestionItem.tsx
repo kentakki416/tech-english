@@ -121,9 +121,7 @@ export function ResultQuestionItem({
               translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : null}
             />
           ))}
-          {/**
-            * 正解はいまの値、正誤は提出時の値なので、提出後に正解が直された設問（is_answer_key_changed）は選択肢の下に注記する
-            */}
+          {/* 正解はいまの値、正誤は提出時の値なので、提出後に正解が直された設問（is_answer_key_changed）は選択肢の下に注記する */}
           {question.is_answer_key_changed && <Text style={[appStyles.caption, styles.answerKeyNote]}>{ANSWER_KEY_CHANGED_NOTE}</Text>}
           <Text style={styles.explanation}>{question.explanation_ja}</Text>
           {question.evidence !== null && (

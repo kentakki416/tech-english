@@ -15,7 +15,7 @@ const STATES: { key: VocabularySessionMockState, label: string }[] = [
 ]
 
 /**
- * 単語帳の 1 回分のモックの頁。?state= のモックの状態で 1 回分を表示し、状態を切り替える札を出す
+ * 単語帳の 1 回分の画面のモック。?state= のモックの状態で 1 回分を表示し、状態を切り替える札を出す
  */
 export default async function MockVocabularySessionPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
