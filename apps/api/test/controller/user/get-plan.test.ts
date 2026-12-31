@@ -321,7 +321,7 @@ describe("GET /api/user/plan", () => {
     /**
      * userId のユーザーに、2026-12-08T00:00Z に体験が終わる年額の決済の購読の行を足す。解約の予約は cancelAtPeriodEnd
      */
-    const insertTrialingSubscription = async (userId: number, cancelAtPeriodEnd: boolean) => {
+    const insertTrialingSubscription = async (userId: number, { cancelAtPeriodEnd }: { cancelAtPeriodEnd: boolean }) => {
       await testDb.insert(userSubscriptions).values({
         billingInterval: "year",
         cancelAtPeriodEnd,
@@ -339,7 +339,7 @@ describe("GET /api/user/plan", () => {
     it("体験の終わる 3 日前ちょうどから、無料体験の終わりの知らせを出す", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-05T00:00:00.000Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
-      await insertTrialingSubscription(user.id, false)
+      await insertTrialingSubscription(user.id, { cancelAtPeriodEnd: false })
 
       const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
 
@@ -350,7 +350,7 @@ describe("GET /api/user/plan", () => {
     it("体験の終わる 3 日前の 1 ミリ秒前は、知らせを出さない", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-04T23:59:59.999Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
-      await insertTrialingSubscription(user.id, false)
+      await insertTrialingSubscription(user.id, { cancelAtPeriodEnd: false })
 
       const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
 
@@ -361,7 +361,7 @@ describe("GET /api/user/plan", () => {
     it("体験の途中で解約を予約した人には、体験の終わる 3 日前からでも知らせを出さない", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-05T00:00:00.000Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
-      await insertTrialingSubscription(user.id, true)
+      await insertTrialingSubscription(user.id, { cancelAtPeriodEnd: true })
 
       const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
 
