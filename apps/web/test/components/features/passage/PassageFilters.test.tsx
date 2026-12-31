@@ -52,7 +52,7 @@ describe("PassageFilters", () => {
       expect(push).toHaveBeenCalledWith(path, { scroll: false })
     })
 
-    it("技術タグの札が枠より広いときは、「技術タグ」の区画にして Tab で移れるようにする（矢印キーで横に送れる）", () => {
+    it("技術タグの札が枠より広いときは、「技術タグ」の区画にして Tab で移れるようにする", () => {
       stubScrollAreaWidths({ clientWidth: 296, scrollWidth: 730 })
       renderFilters()
 

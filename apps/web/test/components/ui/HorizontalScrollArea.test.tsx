@@ -41,6 +41,21 @@ describe("HorizontalScrollArea", () => {
 
       expect(setScrollLeft).toHaveBeenCalledWith(480)
     })
+
+    it("ground が backdrop なら、端に地の色を重ねず、右に隠れた中身のある端の中身を透かす", () => {
+      stubScrollAreaWidths({ clientWidth: 296, scrollWidth: 730 })
+
+      const { container } = render(
+        <HorizontalScrollArea ground="backdrop" label="技術タグ">
+          <div>札の列</div>
+        </HorizontalScrollArea>,
+      )
+
+      const region = screen.getByRole("region", { name: "技術タグ" })
+      expect(region.classList).toContain("mask-r-from-[calc(100%-24px)]")
+      expect(region.classList).not.toContain("mask-l-from-[calc(100%-24px)]")
+      expect(container.querySelector("[aria-hidden]")).toBeNull()
+    })
   })
 
   describe("異常系", () => {

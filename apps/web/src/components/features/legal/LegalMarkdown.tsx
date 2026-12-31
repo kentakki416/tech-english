@@ -20,8 +20,8 @@ const COMPONENTS: Components = {
   a: ({ children, href = "" }) => href.startsWith("/")
     ? <Link className={LINK_CLASS} href={href}>{children}</Link>
     : <a className={LINK_CLASS} href={href}>{children}</a>,
-  h1: ({ children }) => <h1 className="text-2xl leading-[1.5] font-semibold [word-break:auto-phrase]">{children}</h1>,
-  h2: ({ children }) => <h2 className="mt-10 text-lg leading-[1.6] font-semibold [word-break:auto-phrase]">{children}</h2>,
+  h1: ({ children }) => <h1 className="text-2xl leading-[1.5] font-semibold">{children}</h1>,
+  h2: ({ children }) => <h2 className="mt-10 text-lg leading-[1.6] font-semibold">{children}</h2>,
   hr: () => <hr className="my-10 border-line" />,
   li: ({ children }) => <li className="pl-1">{children}</li>,
   mark: ({ children }) => <UnresolvedMark>{children}</UnresolvedMark>,

@@ -105,7 +105,7 @@ export function PassageFilters({
           /**
            * 横にスクロールする枠は縦にはみ出した分も切るので、札の押せる範囲の分だけ内側に余白を取り、同じだけ外へ戻す
            */
-          <HorizontalScrollArea className="-mx-1 -my-2" ground="canvas" label="技術タグ">
+          <HorizontalScrollArea className="-mx-1 -my-2" ground="backdrop" label="技術タグ">
             <div aria-label="技術タグ" className={`flex gap-2 px-1 py-2 ${HORIZONTAL_SCROLL_CONTENT_CLASS}`} role="group">
               {tagOptions.map(tag => (
                 <Chip key={tag} isSelected={optimisticCondition.tag.includes(tag)} onClick={() => toggleTag(tag)}>
