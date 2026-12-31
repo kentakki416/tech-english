@@ -6,11 +6,7 @@ import { xpHudHold } from "@/components/features/xp/xp-hud-hold"
 const LEVEL_BEFORE = { current: 1, progress_xp: 17, remaining_xp: 3 }
 const LEVEL_AFTER = { current: 2, progress_xp: 6, remaining_xp: 24 }
 
-/**
- * 札のふくらみは jsdom に無い Element.animate を使うので、ふくらませたことだけを調べる
- */
-const bumpXpChip = vi.hoisted(() => vi.fn())
-vi.mock("@/components/features/xp/fly-xp-particles", () => ({ bumpXpChip }))
+const onShownValueChange = vi.fn()
 
 /**
  * 前の累計（17 XP・レベル 1）で札を描き、画面に描かれた札として飛ぶ先に覚えさせる。描いた札の要素と rerender を返す
@@ -23,12 +19,15 @@ const renderShownChip = () => {
 }
 
 beforeEach(() => {
-  bumpXpChip.mockClear()
+  onShownValueChange.mockClear()
 })
 
+// 止めて解き、テストで覚えさせた着いたことも忘れさせる
 afterEach(() => {
-  act(() => xpHudHold.release())
-  xpHudHold.consumeLanding()
+  act(() => {
+    xpHudHold.hold()
+    xpHudHold.release()
+  })
 })
 
 describe("HudXpChip", () => {
@@ -63,40 +62,40 @@ describe("HudXpChip", () => {
       expect(xpHudHold.findShownChip()).toBeNull()
     })
 
-    it("着いた印を立てて解いたときに新しい値が届いていれば、解いたときに新しい値にして札をふくらませる", () => {
+    it("着いたことを覚えさせて解いたときに新しい値が届いていれば、解いたときに新しい値にして、描かれた札で知らせる", () => {
       const { chip, rerender } = renderShownChip()
       act(() => xpHudHold.hold())
       rerender(<HudXpChip level={LEVEL_AFTER} total={26} />)
 
       act(() => {
-        xpHudHold.markLanded()
+        xpHudHold.markLanded(onShownValueChange)
         xpHudHold.release()
       })
 
       expect(screen.getByText("累計 26 XP、レベル 2、次のレベルまで 24 XP")).toBeTruthy()
-      expect(bumpXpChip).toHaveBeenCalledTimes(1)
-      expect(bumpXpChip).toHaveBeenCalledWith(chip)
+      expect(onShownValueChange).toHaveBeenCalledTimes(1)
+      expect(onShownValueChange).toHaveBeenCalledWith(chip)
     })
 
-    it("着いた印を立てて解いた後に新しい値が届いたら、届いたときに新しい値にして札をふくらませる", () => {
+    it("着いたことを覚えさせて解いた後に新しい値が届いたら、届いたときに新しい値にして、描かれた札で知らせる", () => {
       const { chip, rerender } = renderShownChip()
       act(() => xpHudHold.hold())
 
       act(() => {
-        xpHudHold.markLanded()
+        xpHudHold.markLanded(onShownValueChange)
         xpHudHold.release()
       })
       expect(screen.getByText("累計 17 XP、レベル 1、次のレベルまで 3 XP")).toBeTruthy()
-      expect(bumpXpChip).not.toHaveBeenCalled()
+      expect(onShownValueChange).not.toHaveBeenCalled()
 
       rerender(<HudXpChip level={LEVEL_AFTER} total={26} />)
       expect(screen.getByText("累計 26 XP、レベル 2、次のレベルまで 24 XP")).toBeTruthy()
-      expect(bumpXpChip).toHaveBeenCalledWith(chip)
+      expect(onShownValueChange).toHaveBeenCalledWith(chip)
     })
   })
 
   describe("異常系", () => {
-    it("着いた印が無ければ、解いて新しい値に替わってもふくらませない", () => {
+    it("着いたことを覚えさせていなければ、解いて新しい値に替わっても知らせない", () => {
       const { rerender } = renderShownChip()
       act(() => xpHudHold.hold())
       rerender(<HudXpChip level={LEVEL_AFTER} total={26} />)
@@ -104,17 +103,17 @@ describe("HudXpChip", () => {
       act(() => xpHudHold.release())
 
       expect(screen.getByText("累計 26 XP、レベル 2、次のレベルまで 24 XP")).toBeTruthy()
-      expect(bumpXpChip).not.toHaveBeenCalled()
+      expect(onShownValueChange).not.toHaveBeenCalled()
     })
 
-    it("着いた印でふくらませるのは、値が替わった 1 回だけ", () => {
+    it("着いたことを知らせるのは、値が替わった 1 回だけ", () => {
       const { rerender } = renderShownChip()
-      act(() => xpHudHold.markLanded())
+      act(() => xpHudHold.markLanded(onShownValueChange))
 
       rerender(<HudXpChip level={LEVEL_AFTER} total={26} />)
       rerender(<HudXpChip level={LEVEL_AFTER} total={30} />)
 
-      expect(bumpXpChip).toHaveBeenCalledTimes(1)
+      expect(onShownValueChange).toHaveBeenCalledTimes(1)
     })
   })
 })

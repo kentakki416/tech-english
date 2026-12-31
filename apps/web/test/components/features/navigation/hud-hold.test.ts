@@ -37,14 +37,20 @@ describe("createHudHold", () => {
       expect(hudHold.isHeld()).toBe(false)
     })
 
-    it("着いた印は、立ててから 5 秒以内に 1 回だけ受け取れる", () => {
+    it("着いてから 5 秒のうちに札に出す値が替わったら、画面に描かれた札を渡して 1 回だけ知らせる", () => {
       const hudHold = createHudHold()
+      hudHold.registerChip(buildChipElement(false))
+      const shownChip = buildChipElement(true)
+      hudHold.registerChip(shownChip)
+      const onShownValueChange = vi.fn()
 
-      hudHold.markLanded()
+      hudHold.markLanded(onShownValueChange)
       vi.advanceTimersByTime(5000)
+      hudHold.notifyShownValueChange()
+      hudHold.notifyShownValueChange()
 
-      expect(hudHold.consumeLanding()).toBe(true)
-      expect(hudHold.consumeLanding()).toBe(false)
+      expect(onShownValueChange).toHaveBeenCalledTimes(1)
+      expect(onShownValueChange).toHaveBeenCalledWith(shownChip)
     })
   })
 
@@ -68,26 +74,39 @@ describe("createHudHold", () => {
       expect(hudHold.findShownChip()).toBeNull()
     })
 
-    it("着いた印は、立ててから 5 秒を過ぎると受け取れない", () => {
+    it("着いてから 5 秒を過ぎて札に出す値が替わっても知らせない", () => {
       const hudHold = createHudHold()
+      hudHold.registerChip(buildChipElement(true))
+      const onShownValueChange = vi.fn()
 
-      hudHold.markLanded()
+      hudHold.markLanded(onShownValueChange)
       vi.advanceTimersByTime(5001)
+      hudHold.notifyShownValueChange()
 
-      expect(hudHold.consumeLanding()).toBe(false)
+      expect(onShownValueChange).not.toHaveBeenCalled()
     })
 
-    it("着いた印は、次に止めたときに消える", () => {
+    it("着いた後にもう一度止めたら、その後に値が替わっても前の着いたことは知らせない", () => {
       const hudHold = createHudHold()
+      hudHold.registerChip(buildChipElement(true))
+      const onShownValueChange = vi.fn()
 
-      hudHold.markLanded()
+      hudHold.markLanded(onShownValueChange)
       hudHold.hold()
+      hudHold.notifyShownValueChange()
 
-      expect(hudHold.consumeLanding()).toBe(false)
+      expect(onShownValueChange).not.toHaveBeenCalled()
     })
 
-    it("印を立てていなければ受け取れない", () => {
-      expect(createHudHold().consumeLanding()).toBe(false)
+    it("画面に描かれた札が無ければ、値が替わっても知らせない", () => {
+      const hudHold = createHudHold()
+      hudHold.registerChip(buildChipElement(false))
+      const onShownValueChange = vi.fn()
+
+      hudHold.markLanded(onShownValueChange)
+      hudHold.notifyShownValueChange()
+
+      expect(onShownValueChange).not.toHaveBeenCalled()
     })
   })
 })

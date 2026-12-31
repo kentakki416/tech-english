@@ -138,8 +138,10 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => xpHudHold.release())
-  xpHudHold.consumeLanding()
+  act(() => {
+    xpHudHold.hold()
+    xpHudHold.release()
+  })
   for (const unregister of unregisterHudChips.splice(0)) unregister()
   Reflect.deleteProperty(document, "elementFromPoint")
   vi.useRealTimers()
@@ -328,7 +330,7 @@ describe("CompletionHero", () => {
       expect(screen.getByText("累計 26 XP")).toBeTruthy()
     })
 
-    it("ナビの札へ飛ばすときは、出した直後からナビの札を前の値で止め、粒が着いたら着いた印を立てて解く", () => {
+    it("ナビの札へ飛ばすときは、出した直後からナビの札を前の値で止め、粒が着いたら解き、ナビの札の累計が替わったときにふくらませる", () => {
       const chip = registerShownHudChip()
       renderHeroWithXp({ earned: 9, target: "hud" })
       expect(xpHudHold.isHeld()).toBe(true)
@@ -339,8 +341,10 @@ describe("CompletionHero", () => {
 
       landXpParticles()
       expect(xpHudHold.isHeld()).toBe(false)
-      expect(xpHudHold.consumeLanding()).toBe(true)
       expect(xpParticles.bumpXpChip).not.toHaveBeenCalled()
+
+      xpHudHold.notifyShownValueChange()
+      expect(xpParticles.bumpXpChip).toHaveBeenCalledWith(chip)
     })
 
     it("得た XP が区画を出して 300ms 後に分かったときも、区画を出した時刻から数えて 820ms に粒を飛ばす", () => {
@@ -417,7 +421,7 @@ describe("CompletionHero", () => {
       expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
     })
 
-    it("粒が飛んでいる間に押すと、粒を消して札を新しい累計にし、ナビの札の止めも解く", () => {
+    it("粒が飛んでいる間に押すと、粒を消してナビの札の止めを解き、ナビの札の累計が替わってもふくらませない", () => {
       registerShownHudChip()
       renderHeroWithXp({ earned: 9, target: "hud" })
       act(() => vi.advanceTimersByTime(900))
@@ -427,9 +431,9 @@ describe("CompletionHero", () => {
       })
 
       expect(xpParticles.cancelFlight).toHaveBeenCalledTimes(1)
-      expect(xpParticles.bumpXpChip).not.toHaveBeenCalled()
       expect(xpHudHold.isHeld()).toBe(false)
-      expect(xpHudHold.consumeLanding()).toBe(false)
+      xpHudHold.notifyShownValueChange()
+      expect(xpParticles.bumpXpChip).not.toHaveBeenCalled()
     })
 
     it("区画の右上の札は、飛ばす前に押すと粒を飛ばさずに新しい累計にする", () => {
@@ -476,16 +480,17 @@ describe("CompletionHero", () => {
       expect(xpParticles.bumpXpChip).toHaveBeenCalledWith(screen.getByText("累計 26 XP").parentElement)
     })
 
-    it("ナビの札へ飛ばすときに得た XP の数が覆われていれば、粒を飛ばさずに着いた印を立てて止めを解く", () => {
+    it("ナビの札へ飛ばすときに得た XP の数が覆われていれば、粒を飛ばさずに止めを解き、ナビの札の累計が替わったときにふくらませる", () => {
       stubElementAtPoint(false)
-      registerShownHudChip()
+      const chip = registerShownHudChip()
       renderHeroWithXp({ earned: 9, target: "hud" })
 
       act(() => vi.advanceTimersByTime(820))
 
       expect(xpParticles.flyXpParticles).not.toHaveBeenCalled()
       expect(xpHudHold.isHeld()).toBe(false)
-      expect(xpHudHold.consumeLanding()).toBe(true)
+      xpHudHold.notifyShownValueChange()
+      expect(xpParticles.bumpXpChip).toHaveBeenCalledWith(chip)
     })
 
     it("得た XP が飛ばし始める時刻（820ms）を過ぎてから分かったら、粒を飛ばさずに新しい累計にする", () => {

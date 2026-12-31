@@ -12,11 +12,11 @@ export type HudHold = ReturnType<typeof createHudHold>
 
 /**
  * HUD の札 1 種類（XP など）に出す値を、前の値のまま止めておく入れ物を作る。hold で止め、release で解く。
- * 札の要素も覚え、画面に出ている札を探せる。markLanded で立てた印は、次に札の値が替わったときに consumeLanding で 1 回だけ受け取れる
+ * 札の要素も覚え、画面に出ている札を探せる。markLanded で演出が着いたことを覚え、その後に札に出す値が替わったら、画面に出ている札で知らせる
  */
 export const createHudHold = () => {
   let isHeld = false
-  let landingDeadline: number | null = null
+  let landing: { deadline: number, onShownValueChange: (chip: HTMLElement) => void } | null = null
   const listeners = new Set<() => void>()
   const chipElements = new Set<HTMLElement>()
 
@@ -27,24 +27,18 @@ export const createHudHold = () => {
     for (const listener of listeners) listener()
   }
 
+  /**
+   * 覚えている札の要素のうち、画面に描かれているもの（display: none の中に無いもの）を返す。無ければ null
+   */
+  const findShownChip = (): HTMLElement | null => [...chipElements].find(element => element.getClientRects().length > 0) ?? null
+
   return {
+    findShownChip,
     /**
-     * 着いた印が立っていて、立ててから LANDING_WAIT_MS 以内なら true を返す。印は返したときに消す
-     */
-    consumeLanding: (): boolean => {
-      const isLanding = landingDeadline !== null && performance.now() <= landingDeadline
-      landingDeadline = null
-      return isLanding
-    },
-    /**
-     * 覚えている札の要素のうち、画面に描かれているもの（display: none の中に無いもの）を返す。無ければ null
-     */
-    findShownChip: (): HTMLElement | null => [...chipElements].find(element => element.getClientRects().length > 0) ?? null,
-    /**
-     * 止めて、購読している札に知らせる。前の着いた印は消す。止めていれば知らせない
+     * 止めて、購読している札に知らせる。前に覚えた着いたことは忘れる。止めていれば知らせない
      */
     hold: () => {
-      landingDeadline = null
+      landing = null
       if (isHeld) return
       isHeld = true
       notifyListeners()
@@ -54,10 +48,20 @@ export const createHudHold = () => {
      */
     isHeld: () => isHeld,
     /**
-     * 演出が札に着いたことを、次に札の値が替わったときに受け取れるように印を立てる
+     * 演出が札に着いたことを覚え、LANDING_WAIT_MS のうちに札に出す値が替わったら、画面に出ている札を渡して onShownValueChange を 1 回だけ呼ぶようにする
      */
-    markLanded: () => {
-      landingDeadline = performance.now() + LANDING_WAIT_MS
+    markLanded: (onShownValueChange: (chip: HTMLElement) => void) => {
+      landing = { deadline: performance.now() + LANDING_WAIT_MS, onShownValueChange }
+    },
+    /**
+     * 札に出す値が替わったことを受け取る。markLanded で覚えた着いたことがあれば忘れ、LANDING_WAIT_MS のうちで画面に出ている札があれば、その札を渡して onShownValueChange を呼ぶ
+     */
+    notifyShownValueChange: () => {
+      const pendingLanding = landing
+      landing = null
+      const shownChip = findShownChip()
+      if (pendingLanding === null || performance.now() > pendingLanding.deadline || shownChip === null) return
+      pendingLanding.onShownValueChange(shownChip)
     },
     /**
      * 札の要素を覚える ref のコールバック。外すときの関数を返す
