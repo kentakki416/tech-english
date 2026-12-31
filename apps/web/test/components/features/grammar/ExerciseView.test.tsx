@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { createRef } from "react"
 
 import type { GrammarPublicExercise } from "@repo/api-schema"
 
@@ -140,24 +141,30 @@ const stubRects = ({
 const passNextLock = () => vi.advanceTimersByTime(400)
 
 /**
- * ExerciseView を、4 択の問題（表示の順は ORDER）・採点の前・送っていない状態で描き、props で上書きする。onNext・onResend・onSubmit のモックを返す
+ * ExerciseView を、4 択の問題（表示の順は ORDER）・採点の前・送っていない状態で、カードの前に置いた送り先の要素と一緒に描き、props で上書きする。
+ * onNext・onResend・onSubmit のモックと、送り先の要素の ref（advanceScrollTarget）を返す
  */
 const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => {
   const handlers = { onNext: vi.fn(), onResend: vi.fn(), onSubmit: vi.fn() }
+  const advanceScrollTarget = createRef<HTMLDivElement>()
   render(
-    <ExerciseView
-      choiceOrder={ORDER}
-      exercise={CHOICE}
-      feedback={null}
-      isRetry={false}
-      nextLabel="次の問題へ"
-      sendStatus="idle"
-      shouldFocusPrompt
-      {...handlers}
-      {...props}
-    />,
+    <>
+      <div ref={advanceScrollTarget} />
+      <ExerciseView
+        advanceScrollTargetRef={advanceScrollTarget}
+        choiceOrder={ORDER}
+        exercise={CHOICE}
+        feedback={null}
+        isRetry={false}
+        nextLabel="次の問題へ"
+        sendStatus="idle"
+        shouldFocusPrompt
+        {...handlers}
+        {...props}
+      />
+    </>,
   )
-  return handlers
+  return { ...handlers, advanceScrollTarget }
 }
 
 describe("ExerciseView", () => {
@@ -300,17 +307,16 @@ describe("ExerciseView", () => {
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 66 })
     })
 
-    it("640px 未満で次の問題に進んだら、見出しにスクロールせずにフォーカスを移してから、カードの上端（問いの頭）を上のバーと目次の帯の下へ送る", () => {
+    it("640px 未満で次の問題に進んだら、見出しにスクロールせずにフォーカスを移してから、送り先の要素を上端に合わせて送る", () => {
       stubMatchMedia({ isNarrow: true })
       const focus = vi.spyOn(HTMLElement.prototype, "focus")
 
-      renderView()
+      const { advanceScrollTarget } = renderView()
 
       const heading = screen.getByRole("heading", { name: CHOICE.prompt_ja })
       const scrollIntoViewMock = vi.mocked(Element.prototype.scrollIntoView).mock
       expect(scrollIntoViewMock.calls).toEqual([[{ behavior: "smooth", block: "start" }]])
-      const [scrolledElement] = scrollIntoViewMock.contexts as Element[]
-      expect(scrolledElement?.contains(heading)).toBe(true)
+      expect(scrollIntoViewMock.contexts).toEqual([advanceScrollTarget.current])
       const headingFocusIndex = focus.mock.contexts.indexOf(heading)
       expect(focus.mock.calls[headingFocusIndex]).toEqual([{ preventScroll: true }])
       expect(focus.mock.invocationCallOrder[headingFocusIndex]).toBeLessThan(scrollIntoViewMock.invocationCallOrder[0] ?? 0)
@@ -363,7 +369,7 @@ describe("ExerciseView", () => {
       const { rerender } = render(<></>)
       const handlers = { onNext: vi.fn(), onResend: vi.fn(), onSubmit: vi.fn() }
       const view = (feedback: ExerciseFeedback | null) => (
-        <ExerciseView choiceOrder={ORDER} exercise={CHOICE} feedback={feedback} isRetry={false} nextLabel="次の問題へ" sendStatus="idle" shouldFocusPrompt={false} {...handlers} />
+        <ExerciseView advanceScrollTargetRef={createRef()} choiceOrder={ORDER} exercise={CHOICE} feedback={feedback} isRetry={false} nextLabel="次の問題へ" sendStatus="idle" shouldFocusPrompt={false} {...handlers} />
       )
       rerender(view(null))
       const answerBar = screen.getByRole("button", { name: /答える/ }).closest("div")?.parentElement

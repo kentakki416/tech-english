@@ -80,6 +80,7 @@ export function GrammarExerciseArea({
   const [xpTotalAtOpen] = useState(xpTotal)
   const { flow } = session
   const completeButtonRef = useRef<HTMLButtonElement>(null)
+  const exerciseHeaderRef = useRef<HTMLDivElement>(null)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
   const reloadButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
@@ -153,7 +154,7 @@ export function GrammarExerciseArea({
   return (
     <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <Panel as="div">
-        <div className="flex items-center justify-between gap-3">
+        <div ref={exerciseHeaderRef} className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>
           <div className="flex items-center gap-1">
             {(flow.kind === "answering" || flow.kind === "feedback") && (
@@ -171,6 +172,8 @@ export function GrammarExerciseArea({
         {shownExercise && shownPhase && (
           <ExerciseView
             key={`${shownExercise.key}-${shownPhase}`}
+            // 次の問題へ進んだら、何問目か（n / N）と進みの棒が見えるよう、確認問題の見出しの行を上へ送る
+            advanceScrollTargetRef={exerciseHeaderRef}
             choiceOrder={choiceOrders.get(shownExercise.key) ?? []}
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}

@@ -152,6 +152,23 @@ describe("GrammarExerciseArea", () => {
       expect(screen.getByText("間違えた 1 問をもう一度解くと完了できます")).toBeTruthy()
     })
 
+    it("640px 未満で解き直しへ進むと、何問目か（n / N）が見えるよう、確認問題の見出しの行を上へ送る", async () => {
+      // 幅の問い合わせだけを 640px 未満にする
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: query.includes("40rem"), removeEventListener: vi.fn() }))
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
+      const user = userEvent.setup()
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      await answerOnlyExercise(user)
+      vi.mocked(Element.prototype.scrollIntoView).mockClear()
+      await user.click(screen.getByRole("button", { name: /^間違えた問題を解き直す/ }))
+
+      const scrolledElements = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[]
+      expect(scrolledElements).toHaveLength(1)
+      expect(scrolledElements[0]?.contains(screen.getByRole("heading", { name: "確認問題" }))).toBe(true)
+      expect(scrolledElements[0]?.textContent).toMatch(/1 \/ 1/)
+    })
+
     it("完了済みの節をもう一度解くときは、最後の問題の「次へ」の区画のボタンは「解き終える」のままで、完了を送らない", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
       const user = userEvent.setup()

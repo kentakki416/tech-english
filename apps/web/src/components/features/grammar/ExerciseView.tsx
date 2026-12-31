@@ -1,6 +1,6 @@
 "use client"
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
+import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from "react"
 
 import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
 
@@ -65,9 +65,10 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
  * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
  * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
  * 送れなかったら「もう一度送る」（onResend）を出す。「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。
- * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、640px 未満では問いの頭を上に張り付いたバーのすぐ下へ送る。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
+ * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、640px 未満では advanceScrollTargetRef の要素を上に張り付いたバーのすぐ下へ送る。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
  */
 export function ExerciseView({
+  advanceScrollTargetRef,
   choiceOrder,
   exercise,
   feedback,
@@ -79,6 +80,7 @@ export function ExerciseView({
   onResend,
   onSubmit,
 }: {
+  advanceScrollTargetRef: RefObject<HTMLElement | null>
   /**
    * 表示の位置ごとの元の番号（4 択だけ。ほかは空）
    */
@@ -96,7 +98,6 @@ export function ExerciseView({
   const sound = useSoundEffects()
   const [draft, setDraft] = useState<ExerciseDraft>(EMPTY_EXERCISE_DRAFT)
   const [isHintOpen, setIsHintOpen] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const answerAreaRef = useRef<HTMLDivElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
@@ -122,12 +123,12 @@ export function ExerciseView({
       headingRef.current?.focus()
       return
     }
-    // フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、問いの頭が上に来ない。
-    // カードの外枠を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。外枠は余白を持たず、問いの先頭の余白は外へ抜けるので、外枠の上端が出どころの札の行の上端になる。
-    // 見出しが下の区画の裏にあると、フォーカスで区画の上へ送る処理（BottomActionBar の focusin）が動き、外枠への送りを途中で止めるので、先にフォーカスを移してから最後に送る
+    // フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、決まった位置に来ないので、
+    // 送り先の要素を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。
+    // 見出しが下の区画の裏にあると、フォーカスで区画の上へ送る処理（BottomActionBar の focusin）が動き、送り先への送りを途中で止めるので、先にフォーカスを移してから最後に送る
     headingRef.current?.focus({ preventScroll: true })
-    rootRef.current?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
-  }, [isAnswered, shouldFocusPrompt])
+    advanceScrollTargetRef.current?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
+  }, [advanceScrollTargetRef, isAnswered, shouldFocusPrompt])
 
   useEffect(() => {
     if (!isAnswered) return
@@ -248,7 +249,7 @@ export function ExerciseView({
     /**
      * ショートカットはカードの中だけで受け、本文を読んでいるときのキーを奪わない
      */
-    <div ref={rootRef} onKeyDown={handleKeyDown}>
+    <div onKeyDown={handleKeyDown}>
       <ExercisePrompt
         exercise={exercise}
         headingRef={headingRef}
