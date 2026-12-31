@@ -11,8 +11,8 @@ export function Dialog({ children, labelledBy }: { children: React.ReactNode, la
   // children の autoFocus と effect は、この部品の effect より先にフォーカスを中へ移すので、effect ではなく最初に描くときに読む
   const [previouslyFocusedElement] = useState(() => (typeof document === "undefined" ? null : document.activeElement))
 
-  // 背面の inert は、閉じる描画で DOM を書き換えるときに外れる。useLayoutEffect の後片付けはそれより前に走り、
-  // inert の中の要素には focus() が効かないので、後に走る useEffect の後片付けで戻す
+  // 使う側が背面を inert にしていても戻せるよう、inert を外す DOM の書き換えの後に走る useEffect の後片付けで戻す
+  // （useLayoutEffect の後片付けは書き換えより前に走り、inert の中の要素には focus() が効かない）
   useEffect(() => () => {
     // フォーカスのあった中の要素ごと消えると body に落ちる。body でない（ほかの所へ移された・StrictMode の effect のやり直しで中に残っている）ときは奪わない
     if (document.activeElement !== document.body) return
