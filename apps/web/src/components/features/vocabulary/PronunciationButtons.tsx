@@ -1,6 +1,7 @@
 "use client"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 import type { PronunciationTarget } from "./use-pronunciation"
 
@@ -50,7 +51,8 @@ export function WordSoundButton({
     <button
       aria-label={isReady ? `${lemma} の発音を聞く` : `${lemma} の発音は準備中です`}
       aria-pressed={isPlaying}
-      className={`inline-grid shrink-0 place-items-center rounded-full align-middle transition-colors ${FOCUS_RING_CLASS} ${
+      // 準備中のボタンは押せないので押せる範囲を広げない。広げると、その範囲を押してもカードがめくれなくなる
+      className={`inline-grid shrink-0 place-items-center rounded-full align-middle transition-colors ${FOCUS_RING_CLASS} ${isReady ? TAP_TARGET_CLASS : ""} ${
         size === "lg" ? "size-9" : "size-7"
       } ${
         isPlaying
@@ -86,7 +88,7 @@ export function SentenceSoundButton({ align, controls }: { align: "center" | "st
     <div className={align === "center" ? "flex justify-center" : "-ml-2.5 flex"}>
       <button
         aria-pressed={isPlaying}
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] transition-colors ${FOCUS_RING_CLASS} ${
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] transition-colors ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS} ${
           isPlaying ? "bg-primary/20 text-ink-primary" : "text-ink-muted hover:bg-paper-edge/60 hover:text-ink"
         }`}
         onClick={(event) => {

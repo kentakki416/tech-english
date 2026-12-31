@@ -1,4 +1,4 @@
-import { XpChip } from "@/components/features/xp/XpChip"
+import { HudXpChip } from "@/components/features/xp/HudXpChip"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { getUser } from "@/features/user/get-user"
 import { defineClassNames } from "@/libs/class-names"
@@ -58,7 +58,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
             {/**
               * 幅 72px のアイコンだけのサイドバーで、5 桁（「10,808 XP」）を横に並べるとはみ出すので、XP の札の中を縦に積む
               */}
-            <XpChip isStacked level={stats.xp.level} total={stats.xp.total} />
+            <HudXpChip isStacked level={stats.xp.level} total={stats.xp.total} />
           </div>
         )}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="top" />
@@ -71,7 +71,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         {streakProps && <StreakIndicatorButton {...streakProps} layout="side-header" />}
-        {stats && <XpChip level={stats.xp.level} total={stats.xp.total} />}
+        {stats && <HudXpChip level={stats.xp.level} total={stats.xp.total} />}
       </div>
     )
   case "top":
@@ -81,7 +81,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
     return (
       <div className="flex items-center gap-1.5">
         {streakProps && <StreakIndicatorButton {...streakProps} layout="top" />}
-        {stats && <XpChip level={stats.xp.level} total={stats.xp.total} />}
+        {stats && <HudXpChip level={stats.xp.level} total={stats.xp.total} />}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
       </div>
     )

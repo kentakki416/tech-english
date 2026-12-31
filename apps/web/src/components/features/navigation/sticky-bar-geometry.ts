@@ -42,4 +42,20 @@ export const resolveCoverTop = ({
 export const calculateFocusScroll = ({ coverTop, targetBottom }: { coverTop: number, targetBottom: number }): number =>
   Math.max(0, Math.ceil(targetBottom + FOCUS_CLEARANCE - coverTop))
 
+/**
+ * 下に出てきた区画の下端（revealBottom）を、下を隠す線（coverTop）の上まで入れるために送る量（px）を返す。送らなくてよければ 0。
+ * ただし、残したい要素の上端（keepTop）が上を隠す線（topEdge）の裏に入るほどは送らない。小数は、区画を入れる量は切り上げ、残す側の量は切り捨てる
+ */
+export const calculateRevealScroll = ({
+  coverTop,
+  keepTop,
+  revealBottom,
+  topEdge,
+}: {
+  coverTop: number
+  keepTop: number
+  revealBottom: number
+  topEdge: number
+}): number => Math.max(0, Math.min(Math.ceil(revealBottom - coverTop), Math.floor(keepTop - topEdge)))
+
 export const forTesting = { FOCUS_CLEARANCE }

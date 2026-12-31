@@ -80,6 +80,7 @@ export function SectionCompletePanel({
         reaction={reaction}
         streak={summarizeStreakRewards([rewards])}
         wrongAnswers={null}
+        xpFlight={isFirstCompletion ? { earned: rewards.xp.earned, target: "hud" } : null}
       >
         <CompletionStats
           footnote={isFirstCompletion

@@ -60,6 +60,7 @@ const buildUserPlan = (shouldShowAds: boolean, dailyNewPassagesUsed = 1): GetUse
   plan: shouldShowAds ? "free" : "pro",
   plans: [],
   should_show_promo_ending_notice: false,
+  should_show_trial_ending_notice: false,
   subscription: null,
   usage: { daily_new_passages: { limit: 2, used: dailyNewPassagesUsed } },
 })

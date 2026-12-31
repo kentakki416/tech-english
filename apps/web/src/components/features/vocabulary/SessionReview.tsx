@@ -130,6 +130,8 @@ export function SessionReview({
   const limitedCount = answers.filter(item => item.saveStatus === "limited").length
   const isSaving = answers.some(item => item.saveStatus === "saving")
   const sessionXp = summarizeSessionXp(answers)
+  // 保存中は得た XP がまだ決まらないので 0 として扱い、粒を飛ばさない
+  const savedSessionXpEarned = isSaving ? 0 : sessionXp.earned
   const reaction = resolveSessionReaction({ answerCount: answers.length, rememberedCount })
   /**
    * 保存中はその日の最初かがまだ分からないので、連続日数は保存の後に出す
@@ -183,6 +185,7 @@ export function SessionReview({
           reaction={reaction}
           streak={sessionStreak}
           wrongAnswers={null}
+          xpFlight={initialXpTotal === null ? null : { earned: savedSessionXpEarned, target: "chip", totalAfter: initialXpTotal + savedSessionXpEarned }}
         >
           <CompletionStats
             footnote={isSaving ? null : describeXpBreakdownSummary({

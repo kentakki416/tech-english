@@ -99,6 +99,7 @@ export function GrammarTestResult({
           reaction={reaction}
           streak={summarizeStreakRewards([result.rewards])}
           wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: scrollToFirstWrongAnswer }}
+          xpFlight={xpTotal === null ? null : { earned: result.rewards.xp.earned, target: "chip", totalAfter: xpTotal + result.rewards.xp.earned }}
         >
           <CompletionStats
             footnote={describeXpBreakdownSummary({

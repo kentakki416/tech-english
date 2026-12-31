@@ -1,5 +1,6 @@
 import { BILLING_PRICES_YEN, type GetUserPlanResponse, type PlanResponse } from "@repo/api-schema"
 
+import { BILLING_PORTAL_BUTTON_LABEL } from "@/features/billing/billing-portal"
 import { BILLING_INTERVAL_NAMES } from "@/features/billing/checkout"
 import { formatDateTimeInTimeZone, formatYen } from "@/libs/format"
 
@@ -8,7 +9,7 @@ const PLAN_PAGE_PATH = "/settings/plan"
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate", "promo_ending_notice", "settings", "vocabulary_limit"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate", "promo_ending_notice", "settings", "trial_ending_notice", "vocabulary_limit"] as const
 
 export type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
@@ -142,7 +143,7 @@ const describeSubscription = (subscription: Subscription, timeZone: string): str
       ? `${intervalName}。解約を予約しています。${periodEndsAt} に Free に戻ります`
       : `${intervalName}。次の請求は ${periodEndsAt} です`
   }
-  if (subscription.status === "past_due") return `${intervalName}。お支払いに失敗しました。「支払いの管理を開く」からカードを確かめてください`
+  if (subscription.status === "past_due") return `${intervalName}。お支払いに失敗しました。「${BILLING_PORTAL_BUTTON_LABEL}」からカードを確かめてください`
   return null
 }
 
@@ -164,6 +165,29 @@ export const describePromoEndingNotice = (
 ): string | null => {
   if (!shouldShow || endsAt === null) return null
   return `公開記念で全員が Pro を使える期間は、${formatDateTimeInTimeZone(endsAt, timeZone)} までです。過ぎると自動で Free に戻ります`
+}
+
+/**
+ * プランの画面に出す無料体験の終わりの知らせの文を返す。api が知らせを出すとした（should_show_trial_ending_notice）ときだけ、
+ * 続けない場合の解約の手順の文を作り、出さないときは null
+ */
+export const describeTrialEndingNotice = (
+  { should_show_trial_ending_notice: shouldShow }: Pick<GetUserPlanResponse, "should_show_trial_ending_notice">,
+): string | null =>
+  (shouldShow ? `無料体験はまもなく終わります。続けない場合は、それまでに下の「${BILLING_PORTAL_BUTTON_LABEL}」から解約してください。無料体験中に解約すれば、料金はかかりません` : null)
+
+/**
+ * ホームの下に出す無料体験の終わりの知らせの文を返す。api が知らせを出すとした（should_show_trial_ending_notice）ときだけ、
+ * 体験の終わる日時（利用者のタイムゾーン timeZone）と、請求する支払いの期間の単位と金額を入れて作る。出さないときと、購読か体験の終わりが無いときは null
+ */
+export const describeTrialEndingHomeNotice = (
+  { should_show_trial_ending_notice: shouldShow, subscription }: Pick<GetUserPlanResponse, "should_show_trial_ending_notice" | "subscription">,
+  timeZone: string,
+): string | null => {
+  if (!shouldShow || subscription === null || subscription.trial_ends_at === null) return null
+  const trialEndsAt = formatDateTimeInTimeZone(subscription.trial_ends_at, timeZone)
+  const chargedPriceText = `${BILLING_INTERVAL_NAMES[subscription.interval]} ${formatYen(BILLING_PRICES_YEN[subscription.interval])}（税込）`
+  return `無料体験は ${trialEndsAt} に終わり、${chargedPriceText}を請求します。続けない場合は、それまでに解約してください`
 }
 
 /**

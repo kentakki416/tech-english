@@ -59,6 +59,7 @@ describe("getUserPlan", () => {
           plan: "free",
           plans: ALL_PLANS,
           shouldShowPromoEndingNotice: false,
+          shouldShowTrialEndingNotice: false,
           subscription: null,
           usage: { dailyNewPassages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
         },
@@ -106,6 +107,7 @@ describe("getUserPlan", () => {
           plan: "pro",
           plans: ALL_PLANS,
           shouldShowPromoEndingNotice: false,
+          shouldShowTrialEndingNotice: false,
           subscription: null,
           usage: { dailyNewPassages: { limit: null, used: 3 } },
         },
@@ -178,6 +180,40 @@ describe("getUserPlan", () => {
         subscription: { billingInterval: "year", cancelAtPeriodEnd: true, endsAt, status: "trialing", trialEndsAt: endsAt },
       })
       expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id)
+    })
+
+    it("決済の購読が体験中で、体験の終わりまで 3 日以内なら、無料体験の終わりの知らせを出す", async () => {
+      const repo = setup()
+      const trialEndsAt = new Date("2026-10-13T15:30:00.000Z")
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "year",
+        endsAt: trialEndsAt,
+        source: "stripe",
+        status: "trialing",
+        stripeSubscriptionId: "sub_1",
+        trialEndsAt,
+      }))
+
+      const result = await getUserPlan(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value).toMatchObject({ plan: "pro", shouldShowTrialEndingNotice: true })
+    })
+
+    it("体験中でも、体験の終わりまで 3 日より先なら、無料体験の終わりの知らせを出さない", async () => {
+      const repo = setup()
+      const trialEndsAt = new Date("2026-10-13T15:30:00.001Z")
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "year",
+        endsAt: trialEndsAt,
+        source: "stripe",
+        status: "trialing",
+        stripeSubscriptionId: "sub_1",
+        trialEndsAt,
+      }))
+
+      const result = await getUserPlan(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value).toMatchObject({ plan: "pro", shouldShowTrialEndingNotice: false })
     })
 
     it("全員 Pro の期間の中でも、決済の購読が支払い中なら、申し込めない理由は subscriptionOngoing（期間の終わりは返す）", async () => {

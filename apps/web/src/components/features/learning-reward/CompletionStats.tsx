@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 
+import { XP_FLIGHT_SOURCE_ATTRIBUTE } from "@/components/features/xp/use-xp-flight"
 import { type CompletionStatFormat, formatCompletionStatValue, shouldCountUpStat } from "@/features/learning-reward/completion-stats"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -76,7 +77,10 @@ export function CompletionStatCard({
       style={{ animationDelay: `${delayMs}ms` }}
     >
       <dt className={`text-[11px] font-bold [word-break:auto-phrase] ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>
-      <dd className={`mt-1 font-display text-[26px] leading-none font-extrabold whitespace-nowrap tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}>
+      <dd
+        className={`mt-1 font-display text-[26px] leading-none font-extrabold whitespace-nowrap tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}
+        {...(format === "xp" ? { [XP_FLIGHT_SOURCE_ATTRIBUTE]: "" } : {})}
+      >
         {isPending ? "…" : (
           <>
             {/**

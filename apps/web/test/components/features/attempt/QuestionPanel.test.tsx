@@ -5,6 +5,7 @@ import type { ComponentProps } from "react"
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { QuestionPanel } from "@/components/features/attempt/QuestionPanel"
+import { FADE_ABOVE_BAR_CLASS, FADE_ABOVE_BAR_CLEARANCE_CLASS } from "@/components/ui/fade-above-bar-class-name"
 
 const QUESTION: AttemptQuestion = {
   id: 11,
@@ -87,6 +88,29 @@ describe("QuestionPanel", () => {
 
       expect(screen.queryByRole("button", { name: "Q1" })).toBeNull()
       expect(screen.queryByRole("button", { name: "次の設問" })).toBeNull()
+    })
+
+    it.each([
+      { isNavigationVisible: true, placement: "2 列（前後のボタンの区画の上）" },
+      { isNavigationVisible: false, placement: "下のシート（提出の区画の上）" },
+    ])("$placement では、幅に依らず、下に重なる淡い地の分の下の余白とスクロールの余白を取る", ({ isNavigationVisible }) => {
+      renderPanel({ isNavigationVisible })
+
+      // jsdom はスタイルを計算しないので、余白のクラスで確かめる
+      const scroller = screen.getByRole("heading", { name: /What does the client do/ }).closest(".overflow-y-auto")
+      const classNames = scroller?.className.split(" ") ?? []
+      expect(classNames).toEqual(expect.arrayContaining(FADE_ABOVE_BAR_CLEARANCE_CLASS.split(" ")))
+      expect(classNames.filter(token => /:(pb|py|scroll-pb)-/.test(token))).toEqual([])
+    })
+
+    it("前後の設問へのボタンの区画の線の上に、裏へ続く選択肢の切れ目を淡くする設問の列の地の色の層を、読み上げと押す操作から外して重ねる", () => {
+      renderPanel()
+
+      const navigationArea = screen.getByRole("button", { name: /次の設問/ }).parentElement
+      const fade = navigationArea?.parentElement?.querySelector(":scope > span[aria-hidden]")
+      expect(navigationArea?.className).toContain("border-t")
+      expect(fade?.className).toContain(FADE_ABOVE_BAR_CLASS)
+      expect(fade?.className).toContain("to-surface")
     })
   })
 
