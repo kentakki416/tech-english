@@ -260,10 +260,6 @@ describe("calculateScrollTarget", () => {
     it("主要ボタンが上の帯と知らせの間にちょうど入るなら、主要ボタンの下端を知らせの上に出す位置へ送る", () => {
       expect(calculateScrollTarget({ ...LOW_WINDOW, action: { bottom: 997, top: 943 }, bottomInset: 210, cardBottom: 997, elementTop: 900 })).toBe(827)
     })
-
-    it("ユニットの帯を隠すと主要ボタンが縮めた帯の裏に入るときは、ユニットの帯を隠さない", () => {
-      expect(calculateScrollTarget({ ...LOW_WINDOW, action: { bottom: 997, top: 943 }, bottomInset: 186, cardBottom: 1013, elementTop: 960, stickyBand: { bottom: 112, top: 64 }, unitHeader: { bottom: 950, top: 750 } })).toBe(819)
-    })
   })
 
   describe("ユニットの帯", () => {

@@ -236,7 +236,7 @@ const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolea
  * ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの高さの順に優先する。
  * マスとカードがもう画面に入っていてもマスをその高さまで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。ルミの頭（長いページから戻ったとき）か主要ボタンが上に隠れているときだけは戻す。
  * 送った位置でユニットの帯（unitHeader）が上で途中から切れるなら、帯を丸ごと隠して縮めた帯（stickyBand）を出す位置まで送る。
- * 隠すとルミの頭か主要ボタンが隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
+ * 隠すとルミの頭が隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
  * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする
  */
 export const calculateScrollTarget = ({
@@ -281,7 +281,7 @@ export const calculateScrollTarget = ({
   // 低い画面で下の知らせが高いと、主要ボタンが上の帯と知らせの間に入りきらない。閉じられない帯の裏には入れず、閉じられる知らせを主要ボタンに重ねる
   const target = Math.min(Math.max(preferred, actionTarget), actionTopLimit)
   const snapped = stickyBand && unitHeader
-    ? snapToUnitHeader({ bottomLimit: Math.max(actionTarget, Math.min(cardTarget, target)), hideLimit: Math.min(lumiLimit, maxScrollY, actionTopLimit), scrollY, stickyBand, target, unitHeader })
+    ? snapToUnitHeader({ bottomLimit: Math.max(actionTarget, Math.min(cardTarget, target)), hideLimit: Math.min(lumiLimit, maxScrollY), scrollY, stickyBand, target, unitHeader })
     : target
   const rounded = Math.round(snapped)
   return rounded === Math.round(scrollY) ? null : rounded
