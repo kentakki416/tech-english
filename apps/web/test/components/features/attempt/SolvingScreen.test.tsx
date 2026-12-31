@@ -127,6 +127,25 @@ describe("SolvingScreen", () => {
       expect(screen.getByRole("main").className.split(" ")).toContain("lg:pb-5")
     })
 
+    it("1024px 未満は、張り付いた読み上げのバーと閉じた設問シートの間（16px）を `canvas` の地で埋め、本文の列の下の余白（pb-20）の中に収めて送れる量を変えない", () => {
+      renderScreen()
+
+      const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
+      expect(classNames).toEqual(expect.arrayContaining(["max-lg:after:absolute", "max-lg:after:top-full", "max-lg:after:h-4"]))
+      expect(screen.getByRole("main").className.split(" ")).toContain("pb-20")
+    })
+
+    it("段落ごとに読み上げられない人が段落の読み上げを押して Pro の案内を開いている間は、読み上げが止まっていても 1024px 未満の高さ 500px 以下で読み上げのバーを張り付かせ、案内を押した段落のそばに出す", async () => {
+      const user = userEvent.setup()
+      renderScreen()
+
+      await user.click(screen.getAllByRole("button", { name: "この段落を読み上げ" })[0])
+
+      const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
+      expect(classNames).toContain("sticky")
+      expect(classNames).not.toContain("max-lg:short-window:static")
+    })
+
     it("1024px 未満の本文の列は、閉じた設問シートの高さの分をスクロールの余白に取り、Tab で移った本文の押せる物をシートの裏に入れない", () => {
       renderScreen()
 

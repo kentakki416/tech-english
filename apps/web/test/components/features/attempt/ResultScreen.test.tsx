@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 
 import type { SubmittedAttempt } from "@repo/api-schema"
@@ -153,6 +154,17 @@ describe("ResultScreen", () => {
       const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
       expect(classNames).toEqual(expect.arrayContaining(["lg:after:absolute", "lg:after:top-full", "lg:after:h-5"]))
       expect(screen.getByRole("main").className.split(" ")).toContain("pb-5")
+    })
+
+    it("段落ごとに読み上げられない人が段落の読み上げを押して Pro の案内を開いている間は、読み上げが止まっていても 1024px 未満の高さ 500px 以下で読み上げのバーを張り付かせ、案内を押した段落のそばに出す", async () => {
+      const user = userEvent.setup()
+      renderScreen()
+
+      await user.click(screen.getAllByRole("button", { name: "この段落を読み上げ" })[0])
+
+      const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
+      expect(classNames).toContain("sticky")
+      expect(classNames).not.toContain("max-lg:short-window:static")
     })
   })
 })

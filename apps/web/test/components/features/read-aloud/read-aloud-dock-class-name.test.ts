@@ -5,28 +5,39 @@ import { buildReadAloudDockClassName } from "@/components/features/read-aloud/re
  */
 const GAP_FILL_LAYOUT_CLASSES = ["lg:after:absolute", "lg:after:inset-x-0", "lg:after:top-full", "lg:after:h-5"]
 
+/**
+ * 読み上げも Pro の案内も止まっている（閉じている）状態
+ */
+const IDLE_DOCK = { isActive: false, isUpsellOpen: false }
+
 describe("buildReadAloudDockClassName", () => {
   describe("正常系", () => {
-    it("読み上げが止まっている間は、1024px 未満の高さ 500px 以下だけ張り付かせず本文の後に置く", () => {
-      const classNames = buildReadAloudDockClassName(false).split(" ")
+    it("読み上げが止まっていて Pro の案内も閉じている間は、1024px 未満の高さ 500px 以下だけ張り付かせず本文の後に置く", () => {
+      const classNames = buildReadAloudDockClassName(IDLE_DOCK).split(" ")
 
       expect(classNames).toContain("max-lg:short-window:static")
       expect(classNames).not.toContain("short-window:static")
     })
 
     it("再生・一時停止の間（止めるまで）は、1024px 未満の高さ 500px 以下でも張り付かせる", () => {
-      const classNames = buildReadAloudDockClassName(true).split(" ")
+      const classNames = buildReadAloudDockClassName({ ...IDLE_DOCK, isActive: true }).split(" ")
+
+      expect(classNames.filter(className => className.endsWith(":static"))).toEqual([])
+    })
+
+    it("読み上げが止まっていても、Pro の案内を開いている間は 1024px 未満の高さ 500px 以下でも張り付かせる", () => {
+      const classNames = buildReadAloudDockClassName({ ...IDLE_DOCK, isUpsellOpen: true }).split(" ")
 
       expect(classNames.filter(className => className.endsWith(":static"))).toEqual([])
     })
 
     it("1024px 以上は、読み上げているかに依らず、バーの直下に本文の列の下の余白と同じ 20px の帯を重ねる", () => {
-      expect(buildReadAloudDockClassName(false).split(" ")).toEqual(expect.arrayContaining(GAP_FILL_LAYOUT_CLASSES))
-      expect(buildReadAloudDockClassName(true).split(" ")).toEqual(expect.arrayContaining(GAP_FILL_LAYOUT_CLASSES))
+      expect(buildReadAloudDockClassName(IDLE_DOCK).split(" ")).toEqual(expect.arrayContaining(GAP_FILL_LAYOUT_CLASSES))
+      expect(buildReadAloudDockClassName({ ...IDLE_DOCK, isActive: true }).split(" ")).toEqual(expect.arrayContaining(GAP_FILL_LAYOUT_CLASSES))
     })
 
-    it("帯は 1024px 以上だけに付け、1024px 未満のバーの下（区画の上の 12px・閉じた設問シートの上）には重ねない", () => {
-      const afterClasses = buildReadAloudDockClassName(false).split(" ").filter(className => className.includes("after:"))
+    it("帯は 1024px 以上だけに付け、1024px 未満のバーの下には重ねない", () => {
+      const afterClasses = buildReadAloudDockClassName(IDLE_DOCK).split(" ").filter(className => className.includes("after:"))
 
       expect(afterClasses.length).toBeGreaterThan(0)
       expect(afterClasses.every(className => className.startsWith("lg:after:"))).toBe(true)
