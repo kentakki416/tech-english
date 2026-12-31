@@ -13,10 +13,13 @@ describe("findChoicePositionReferences", () => {
       ["最初の選択肢は誤り。", "最初の選択肢"],
       ["最後の選択肢も誤り。", "最後の選択肢"],
       ["A の選択肢は誤り。", "A の選択肢"],
-      ["1 つ目は誤り。", "1 つ目は誤り"],
-      ["B が正解。", "B が正解"],
-      ["C も間違い。", "C も間違い"],
-    ])("順番・記号に「の選択肢」か正誤の語が続けば当たる：%s", (explanationJa, reference) => {
+      ["1 つ目は誤り。", "1 つ目"],
+      ["2 つ目は誤っている。", "2 つ目"],
+      ["B が正解。", "B"],
+      ["A は正しくない。", "A"],
+      ["C も間違っている。", "C"],
+      ["D は不適切。", "D"],
+    ])("順番・記号に「の選択肢」か正誤の語が続けば当たる（正誤の語は返さない）：%s", (explanationJa, reference) => {
       expect(findChoicePositionReferences(explanationJa)).toEqual([reference])
     })
 
