@@ -17,6 +17,7 @@ import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
 import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
+import { buildReadAloudDockClassName } from "@/components/features/read-aloud/read-aloud-dock-class-name"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -622,11 +623,7 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            {/*
-              * 1024px 未満の高さ 500px 以下は、上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、
-              * 張り付かせず本文の後に置く
-              */}
-            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 max-lg:short-window:static">
+            <div className={`pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 ${buildReadAloudDockClassName(readAloud.playback !== null)}`}>
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar
