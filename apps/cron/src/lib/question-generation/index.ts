@@ -1,6 +1,7 @@
 export * from "./build-draft-content"
 export * from "./choice-letter"
 export * from "./describe-run-failure"
+export * from "./find-choice-position-references"
 export * from "./find-longest-shared-word-run"
 export * from "./find-untranslated-english"
 export * from "./find-verification-mismatches"
