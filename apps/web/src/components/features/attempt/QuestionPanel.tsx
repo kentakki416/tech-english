@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
+import { FADE_ABOVE_BAR_CLASS, FADE_ABOVE_BAR_CLEARANCE_CLASS } from "@/components/ui/fade-above-bar-class-name"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
@@ -23,7 +24,8 @@ const ENTER_CLASS: Record<AdvanceDirection, string> = defineClassNames({
 const MOVE_BUTTON_CLASS = defineClassNames(`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} disabled:pointer-events-none disabled:opacity-40 ${TAP_TARGET_CLASS}`)
 
 /**
- * 解答中の設問の区画。今の設問の問いと選択肢 A〜D を表示し、isNavigationVisible のときは設問の番号のボタン（回答済みには印）と前後の設問へのボタンも表示する。
+ * 解答中の設問の区画。今の設問の問いと選択肢 A〜D を表示し、isNavigationVisible のときは設問の番号のボタン（回答済みには印）と前後の設問へのボタンも表示して、
+ * 前後のボタンの区画の上に重ねた淡い地で、区画の裏へ続く選択肢の切れ目を淡くする。
  * 番号と前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation を呼び、和訳を出している設問は問いと選択肢の和訳も表示する。
  * enterDirection を渡すと、設問が替わったときに中身をその向きからずらして出し、問いにフォーカスを移す
  */
@@ -76,10 +78,9 @@ export function QuestionPanel({
 
       {/*
         * 設問を移ったら先頭から読めるよう、設問ごとにスクロールの位置を作り直す。
-        * 1024px 未満（下のシート）は上の余白を詰め、375×667 でも設問と選択肢をなるべく多く見せる。下は、シートが提出の区画の上に
-        * 重ねる淡い地（24px）の分を余白とスクロールの余白に取り、最後の選択肢と Tab で移った選択肢が淡い地の裏に入らないようにする
+        * 1024px 未満（下のシート）は上の余白を詰め、375×667 でも設問と選択肢をなるべく多く見せる
         */}
-      <div key={question.id} className={`flex-1 overflow-y-auto px-5 pt-4 pb-6 max-lg:scroll-pb-6 lg:py-6 ${enterDirection === null ? "" : ENTER_CLASS[enterDirection]}`}>
+      <div key={question.id} className={`flex-1 overflow-y-auto px-5 pt-4 lg:pt-6 ${FADE_ABOVE_BAR_CLEARANCE_CLASS} ${enterDirection === null ? "" : ENTER_CLASS[enterDirection]}`}>
         <div className="flex items-start gap-3">
           {/**
             * 送った先でフォーカスを受けたときに、何問目に移ったかも読み上げる
@@ -111,20 +112,23 @@ export function QuestionPanel({
       </div>
 
       {isNavigationVisible && (
-        <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
-          <button className={MOVE_BUTTON_CLASS} disabled={currentIndex === 0} onClick={() => onMove(currentIndex - 1)} type="button">
-            <span className="hidden lg:inline"><Keycap>K</Keycap></span>
-            前の設問
-          </button>
-          <button
-            className={MOVE_BUTTON_CLASS}
-            disabled={currentIndex === questions.length - 1}
-            onClick={() => onMove(currentIndex + 1)}
-            type="button"
-          >
-            次の設問
-            <span className="hidden lg:inline"><Keycap>J</Keycap></span>
-          </button>
+        <div className="relative">
+          <span aria-hidden className={`${FADE_ABOVE_BAR_CLASS} from-surface/0 to-surface`} />
+          <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
+            <button className={MOVE_BUTTON_CLASS} disabled={currentIndex === 0} onClick={() => onMove(currentIndex - 1)} type="button">
+              <span className="hidden lg:inline"><Keycap>K</Keycap></span>
+              前の設問
+            </button>
+            <button
+              className={MOVE_BUTTON_CLASS}
+              disabled={currentIndex === questions.length - 1}
+              onClick={() => onMove(currentIndex + 1)}
+              type="button"
+            >
+              次の設問
+              <span className="hidden lg:inline"><Keycap>J</Keycap></span>
+            </button>
+          </div>
         </div>
       )}
     </div>

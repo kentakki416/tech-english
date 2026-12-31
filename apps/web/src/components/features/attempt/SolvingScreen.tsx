@@ -598,9 +598,7 @@ function SolvingSession({
         <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)]">
           {/*
             * ミニプレーヤーは本文の列の下端に sticky で固定する。止まる位置はスクロール領域の padding の内側なので、
-            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。1024px 未満の高さ 500px 以下（スマホの横向き）は、
-            * 上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、固定せず本文の後に置く。
-            * 一時停止中は main が inert なので押せない。
+            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。一時停止中は main が inert なので押せない。
             * 1024px 未満で設問シートを開いている間は、シートの裏に隠れた本文に Tab と読み上げで移らないよう見えなくする。
             * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする。
             * 閉じたシートの分（pb-20）はスクロールの余白にも取り、Tab で移った本文の「訳」などがシートの裏に入らないようにする
@@ -624,6 +622,10 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
+            {/*
+              * 1024px 未満の高さ 500px 以下は、上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、
+              * 張り付かせず本文の後に置く
+              */}
             <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 max-lg:short-window:static">
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}

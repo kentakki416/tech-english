@@ -66,7 +66,6 @@ export function QuestionSheet({
       {isOpen && (
         <div className="flex min-h-0 flex-1 flex-col border-t border-line" id="question-sheet-body">
           <div className="min-h-0 flex-1">{children}</div>
-          {/* 淡い地を区画の線の上で止めて線を残すため、線は内側の要素に引く */}
           <div className="relative">
             <span aria-hidden className={`${FADE_ABOVE_BAR_CLASS} from-surface/0 to-surface`} />
             <div className="border-t border-line p-3">
