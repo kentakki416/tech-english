@@ -10,7 +10,7 @@ import { GrammarTable } from "@/components/features/grammar/GrammarTable"
 const buildRuns = (text: string): GrammarRun[] => [{ bold: false, code: false, text }]
 
 /**
- * 要素のクラスを 1 つずつに分けて返す（`md:whitespace-nowrap` を `whitespace-nowrap` と見分けるため）
+ * 要素のクラスを、空白で分けた 1 つずつの配列にして返す
  */
 const listClassTokens = (element: HTMLElement): string[] => element.className.split(/\s+/)
 
@@ -27,7 +27,7 @@ describe("GrammarTable", () => {
       const columnHeader = screen.getByRole("columnheader", { name: "意味" })
       const bodyCell = screen.getByRole("cell", { name: "推量" })
 
-      // jsdom はスタイルを計算しないので、幅と折り返しを決めるクラスを見る
+      // jsdom はスタイルを計算しないので、幅と折り返しを決めるクラスを見る。文字列のままでは `whitespace-nowrap` が `md:whitespace-nowrap` にも当たるので、1 つずつに分ける
       expect(listClassTokens(columnHeader)).toEqual(expect.arrayContaining(["px-2", "md:px-3", "md:whitespace-nowrap"]))
       expect(listClassTokens(columnHeader)).not.toContain("whitespace-nowrap")
       expect(listClassTokens(bodyCell)).toEqual(expect.arrayContaining(["min-w-20", "px-2", "md:min-w-28", "md:px-3"]))
