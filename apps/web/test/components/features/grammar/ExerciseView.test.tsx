@@ -300,18 +300,20 @@ describe("ExerciseView", () => {
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 66 })
     })
 
-    it("640px 未満で次の問題に進んだら、カードの上端（問いの頭）を上のバーと目次の帯の下へ送り、見出しにはスクロールせずにフォーカスを移す", () => {
+    it("640px 未満で次の問題に進んだら、見出しにスクロールせずにフォーカスを移してから、カードの上端（問いの頭）を上のバーと目次の帯の下へ送る", () => {
       stubMatchMedia({ isNarrow: true })
       const focus = vi.spyOn(HTMLElement.prototype, "focus")
 
       renderView()
 
       const heading = screen.getByRole("heading", { name: CHOICE.prompt_ja })
-      expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls).toEqual([[{ behavior: "smooth", block: "start" }]])
-      const [scrolledElement] = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[]
+      const scrollIntoViewMock = vi.mocked(Element.prototype.scrollIntoView).mock
+      expect(scrollIntoViewMock.calls).toEqual([[{ behavior: "smooth", block: "start" }]])
+      const [scrolledElement] = scrollIntoViewMock.contexts as Element[]
       expect(scrolledElement?.contains(heading)).toBe(true)
-      expect(focus.mock.contexts).toContain(heading)
-      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+      const headingFocusIndex = focus.mock.contexts.indexOf(heading)
+      expect(focus.mock.calls[headingFocusIndex]).toEqual([{ preventScroll: true }])
+      expect(focus.mock.invocationCallOrder[headingFocusIndex]).toBeLessThan(scrollIntoViewMock.invocationCallOrder[0] ?? 0)
       expect(document.activeElement).toBe(heading)
     })
 

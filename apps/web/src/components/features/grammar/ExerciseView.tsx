@@ -123,9 +123,10 @@ export function ExerciseView({
       return
     }
     // フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、問いの頭が上に来ない。
-    // カードの外枠を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。外枠は余白を持たず、問いの先頭の余白は外へ抜けるので、外枠の上端が出どころの札の行の上端になる
-    rootRef.current?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
+    // カードの外枠を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。外枠は余白を持たず、問いの先頭の余白は外へ抜けるので、外枠の上端が出どころの札の行の上端になる。
+    // 見出しが下の区画の裏にあると、フォーカスで区画の上へ送る処理（BottomActionBar の focusin）が動き、外枠への送りを途中で止めるので、先にフォーカスを移してから最後に送る
     headingRef.current?.focus({ preventScroll: true })
+    rootRef.current?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
   }, [isAnswered, shouldFocusPrompt])
 
   useEffect(() => {
