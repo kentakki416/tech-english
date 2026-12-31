@@ -82,7 +82,7 @@ const renderArea = (progress: GetGrammarSectionProgressResponse) => render(
 )
 
 /**
- * 4 択の「is thrown」を選んで答え、正誤の帯（解説）が出て、帯のボタンを受け付けるようになる（400ms）まで進める
+ * 4 択の「is thrown」を選んで答え、正誤の帯（解説）が出て、「次へ」を受け付けるようになる（400ms）まで進める
  */
 const answerOnlyExercise = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole("button", { name: /is thrown$/ }))
@@ -95,14 +95,10 @@ describe("GrammarExerciseArea", () => {
   beforeEach(() => {
     answerAction.mockReset()
     completeAction.mockReset()
-    /**
-     * jsdom は scrollIntoView と matchMedia を持たない。640px 以上として置く
-     */
+    // jsdom は scrollIntoView と matchMedia を持たない。640px 以上として置く
     Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal("matchMedia", () => ({ addEventListener: vi.fn(), matches: false, removeEventListener: vi.fn() }))
-    /**
-     * 帯のボタンを受け付けるまでの時間は Date で測るので、Date だけを止めて進める時刻を決める
-     */
+    // 「次へ」を受け付けるまでの時間は Date で測るので、Date だけを止めて進める時刻を決める
     vi.useFakeTimers({ toFake: ["Date"] })
   })
 

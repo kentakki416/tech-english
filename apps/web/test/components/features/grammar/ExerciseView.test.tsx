@@ -138,15 +138,11 @@ const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => 
 
 describe("ExerciseView", () => {
   beforeEach(() => {
-    /**
-     * jsdom は scrollIntoView・scrollBy を持たない
-     */
+    // jsdom は scrollIntoView・scrollBy を持たない
     Element.prototype.scrollIntoView = vi.fn()
     window.scrollBy = vi.fn()
     stubMatchMedia()
-    /**
-     * 帯が出てからの時間は Date で測るので、Date だけを止めて進める時刻を決める
-     */
+    // 帯が出てからの時間は Date で測るので、Date だけを止めて進める時刻を決める
     vi.useFakeTimers({ toFake: ["Date"] })
   })
 
@@ -233,9 +229,7 @@ describe("ExerciseView", () => {
 
       renderView({ feedback: FEEDBACK })
 
-      /**
-       * jsdom の画面の高さは 768px。帯の下端 700 を、768 − 134 = 634 まで上げる
-       */
+      // jsdom の画面の高さは 768px。帯の下端 700 を、768 − 134 = 634 まで上げる
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 66 })
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
     })
@@ -257,9 +251,7 @@ describe("ExerciseView", () => {
 
       renderView({ exercise: FILL_BLANK, feedback: FILL_BLANK_FEEDBACK })
 
-      /**
-       * 帯を全部入れる量は 1000 − 634 = 366。答えの欄の上端 260 を 104 より上へは送らないので 156 で止める
-       */
+      // 帯を全部入れる量は 1000 − 634 = 366。答えの欄の上端 260 を 104 より上へは送らないので 156 で止める
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 156 })
     })
 

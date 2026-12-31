@@ -28,7 +28,7 @@ import { ReorderExercise, type ReorderExerciseHandle } from "./ReorderExercise"
 import type { SendStatus } from "./use-exercise-session"
 
 /**
- * Tailwind の max-sm と同じ幅。この幅では「答える」「次へ」の区画が下のタブの上に張り付く
+ * Tailwind の max-sm と同じ幅
  */
 const STICKY_BAR_MEDIA_QUERY = "(width < 40rem)"
 
@@ -50,9 +50,7 @@ const readScrollMargins = (element: Element) => {
  */
 const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, band: HTMLElement }) => {
   const userAnswer = answerArea.querySelector("[data-user-choice]") ?? answerArea
-  /**
-   * 上下に張り付いたバー・区画の高さは、本文の要素の scroll-margin に入っている（Tab で移ったときに裏に隠さないため）
-   */
+  // 上下に張り付いたバー・区画の高さは、AppShell が本文の要素に付ける scroll-margin から読む
   const distance = calculateRevealScroll({
     coverTop: window.innerHeight - readScrollMargins(band).bottom,
     keepTop: userAnswer.getBoundingClientRect().top,
@@ -64,8 +62,8 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
 
 /**
  * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
- * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。送れなかったら「もう一度送る」（onResend）を出す。
- * 「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。帯が出たら帯を画面に入れ、帯が出てから 400ms は「次へ」を受け付けない。
+ * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
+ * 送れなかったら「もう一度送る」（onResend）を出す。「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。
  * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、640px 未満では問いの頭を上に張り付いたバーのすぐ下へ送る。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
  */
 export function ExerciseView({
@@ -123,10 +121,8 @@ export function ExerciseView({
       headingRef.current?.focus()
       return
     }
-    /**
-     * フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、問いの頭が上に来ない。問いの頭（出どころの札）を
-     * scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。この要素は余白を持たず、問いの先頭の余白（mt-5）は外へ抜けるので、要素の上端が札の行の上端になる
-     */
+    // フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、問いの頭が上に来ない。
+    // カードの外枠を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。外枠は余白を持たず、問いの先頭の余白は外へ抜けるので、外枠の上端が出どころの札の行の上端になる
     rootRef.current?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
     headingRef.current?.focus({ preventScroll: true })
   }, [isAnswered, shouldFocusPrompt])
@@ -136,16 +132,12 @@ export function ExerciseView({
     feedbackShownAtRef.current = Date.now()
     nextButtonRef.current?.focus({ preventScroll: true })
     if (window.matchMedia(STICKY_BAR_MEDIA_QUERY).matches) {
-      /**
-       * 「次へ」は張り付いて見えているので、解説を読めるよう帯の方を入れる
-       */
+      // 「次へ」は張り付いて見えているので、解説を読めるよう帯の方を入れる
       if (answerAreaRef.current && bandRef.current) revealFeedbackBand({ answerArea: answerAreaRef.current, band: bandRef.current })
       return
     }
-    /**
-     * 640px 以上は区画が張り付かないので、帯の下端（「次へ」と下の余白）まで見せる。帯の外枠を送らないのは、解説が長く帯が画面より高いと、
-     * 外枠の上端に合わせて送られ「次へ」が画面の外に出るため
-     */
+    // 640px 以上は区画が張り付かないので、帯に続く「次へ」と下の余白まで見せる。帯を送らないのは、解説が長く帯が画面より高いと、
+    // 帯の上端に合わせて送られ「次へ」が画面の外に出るため
     nextAreaRef.current?.scrollIntoView({ block: "nearest" })
   }, [isAnswered])
 
@@ -180,7 +172,7 @@ export function ExerciseView({
   }
 
   /**
-   * 帯の「次へ」で onNext を呼ぶ。帯が出てから NEXT_LOCK_MS の間は何もしない
+   * onNext を呼んで次の問題へ進む。正誤の帯が出てから NEXT_LOCK_MS の間は何もしない
    */
   const goNext = () => {
     const shownAt = feedbackShownAtRef.current
@@ -292,9 +284,9 @@ export function ExerciseView({
         {feedback && describeAnswerResultAnnouncement({ choiceOrder, exercise, result: feedback.result })}
       </p>
       {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} />}
-      {/**
+      {/*
         * 640px 未満は「答える」「次へ」を同じ区画に入れて下のタブの上に張り付かせ、指を画面の下から動かさずに選ぶ・答える・次へを続けられるようにする。
-        * カードの左右の余白（px-5）の分だけ広げて端まで地を敷く
+        * カードの左右の余白の分だけ広げて端まで地を敷く
         */}
       <BottomActionBar className={`max-sm:-mx-5 max-sm:px-5 ${feedback ? `max-sm:mt-5 ${resolveFeedbackFootClassName(feedback.result.is_correct)}` : "mt-5"}`}>
         {feedback ? (
@@ -310,9 +302,7 @@ export function ExerciseView({
             <Button ref={resendButtonRef} size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
           </div>
         ) : (
-          /**
-           * 640px 未満は「答える」が幅いっぱいで答えられない理由が次の行に折れるので、理由を上の行に回す。選ぶと理由が消えても、「答える」が「次へ」と同じ高さから動かない
-           */
+          // 640px 未満は「答える」が幅いっぱいで答えられない理由が次の行に折れるので、理由を上の行に回す。選ぶと理由が消えても、「答える」が「次へ」と同じ高さから動かない
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-wrap-reverse">
             <Button
               ref={submitButtonRef}
