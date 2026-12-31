@@ -44,6 +44,23 @@ describe("extractSentence", () => {
       expect(extractSentenceAround(text, "linter").text).toBe(`Use a tool, ${abbreviation} a linter, to check it.`)
     })
 
+    it.each([
+      ["\"", "The client shows a message saying \"Please retry.\" The server accepts it."],
+      ["”", "The client shows a message saying “Please retry.” The server accepts it."],
+      ["’", "The client shows a message saying ‘Please retry.’ The server accepts it."],
+      [")", "The client shows a message (Please retry.) The server accepts it."],
+    ])("文の終わりの記号の後に閉じる記号（%s）が続いても、その後の空白で区切り、閉じる記号は前の文に入れる", (_closingMark, text) => {
+      const firstSentence = text.slice(0, text.indexOf(" The server"))
+
+      expect(extractSentenceAround(text, "Please").text).toBe(firstSentence)
+      expect(extractSentenceAround(text, "server").text).toBe("The server accepts it.")
+    })
+
+    it("略語の後に閉じる記号が続いても区切らない", () => {
+      const text = "Use a linter (or a formatter, etc.) to check it. Next sentence."
+      expect(extractSentenceAround(text, "check").text).toBe("Use a linter (or a formatter, etc.) to check it.")
+    })
+
     it("文の前後の空白（改行を含む）を除く。ブロック上の位置も除いた後の文を指す", () => {
       const block = "First line.\n  Second line is here.  \n"
       const result = extractSentenceAround(block, "Second")
@@ -132,6 +149,11 @@ describe("calculateAverageSentenceLength", () => {
 
     it("インラインコードは中身によらず 1 語と数える", () => {
       expect(calculateAverageSentenceLength([{ text: "Call `client.retry({ attempts: 3 })` now. Then stop.", type: "paragraph" }])).toBe(2.5)
+    })
+
+    it("閉じ引用符の後の文末でも文を区切る（8 語の文が 2 つなら 8）", () => {
+      const text = "The client shows a message saying \"Please retry.\" The server will accept another request very soon."
+      expect(calculateAverageSentenceLength([{ text, type: "paragraph" }])).toBe(8)
     })
 
     it("小数第 1 位に丸める", () => {
