@@ -77,6 +77,7 @@ export function SectionCompletePanel({
         )}
         hasChime={reaction.motion === "celebrate"}
         isAnimated
+        levelUp={rewards.level_up}
         reaction={reaction}
         streak={summarizeStreakRewards([rewards])}
         wrongAnswers={null}

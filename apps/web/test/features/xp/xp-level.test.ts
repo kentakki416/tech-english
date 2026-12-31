@@ -1,4 +1,4 @@
-import { calculateLevelProgress, describeXpHud } from "@/features/xp/xp-level"
+import { calculateLevelProgress, describeLevelUp, describeXpHud } from "@/features/xp/xp-level"
 
 describe("calculateLevelProgress", () => {
   describe("正常系", () => {
@@ -32,6 +32,14 @@ describe("describeXpHud", () => {
   describe("異常系", () => {
     it("レベルが無い（古い api の返事）ときは累計だけ", () => {
       expect(describeXpHud(17, null)).toBe("累計 17 XP")
+    })
+  })
+})
+
+describe("describeLevelUp", () => {
+  describe("正常系", () => {
+    it("上がった先のレベルを 1 文にする", () => {
+      expect(describeLevelUp(5)).toBe("レベル 5 に上がりました")
     })
   })
 })

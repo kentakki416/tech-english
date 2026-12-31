@@ -6,7 +6,13 @@ import { formatXpAmount } from "@/features/xp/xp-labels"
 import { calculateLevelProgress, describeXpHud, type XpLevel } from "@/features/xp/xp-level"
 
 /**
- * 今のレベルの数を「Lv」を添えて輪の中に出し、輪を次のレベルまでに貯めた割合だけ藤色で満たす（読み上げない）
+ * レベルの輪に重ねた、満ちた輪に付ける印
+ */
+export const LEVEL_RING_FILL_ATTRIBUTE = "data-level-ring-fill"
+
+/**
+ * 今のレベルの数を「Lv」を添えて輪の中に出し、輪を次のレベルまでに貯めた割合だけ藤色で満たす（読み上げない）。
+ * 輪の上に、満ちた輪を見えない形（LEVEL_RING_FILL_ATTRIBUTE の印）で重ねる
  */
 function LevelRing({ level }: { level: XpLevel }) {
   return (
@@ -15,9 +21,14 @@ function LevelRing({ level }: { level: XpLevel }) {
         * 幅 360px 未満では「Lv」を出さず、輪と数だけにして札を詰める
         */}
       <span className="text-[11px] font-bold text-fg-muted max-[360px]:hidden">Lv</span>
-      <ProgressRing ratio={calculateLevelProgress(level)} size="sm" tone="select">
-        <span className="text-[11px] leading-none font-bold text-fg tabular-nums">{level.current}</span>
-      </ProgressRing>
+      <span className="relative grid">
+        <ProgressRing ratio={calculateLevelProgress(level)} size="sm" tone="select">
+          <span className="text-[11px] leading-none font-bold text-fg tabular-nums">{level.current}</span>
+        </ProgressRing>
+        <span className="absolute inset-0 opacity-0" {...{ [LEVEL_RING_FILL_ATTRIBUTE]: "" }}>
+          <ProgressRing ratio={1} size="sm" tone="select" />
+        </span>
+      </span>
     </span>
   )
 }

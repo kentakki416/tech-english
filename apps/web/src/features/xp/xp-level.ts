@@ -16,3 +16,8 @@ export const describeXpHud = (total: number, level: XpLevel | null): string => {
   const totalText = `累計 ${formatXpAmount(total)} XP`
   return level === null ? totalText : `${totalText}、レベル ${level.current}、次のレベルまで ${formatXpAmount(level.remaining_xp)} XP`
 }
+
+/**
+ * レベルが上がったことを読み上げる 1 文（「レベル 5 に上がりました」）を返す
+ */
+export const describeLevelUp = (level: number): string => `レベル ${level} に上がりました`
