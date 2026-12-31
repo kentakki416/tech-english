@@ -164,9 +164,7 @@ export function FlashCard({
               ref={cardRef}
               aria-roledescription="単語カード"
               className={`cursor-pointer rounded-xl ${FOCUS_RING_CLASS}`}
-              /**
-               * カードへは画面を動かさずにフォーカスを移す（preventScroll）ので、張り付いた答えの段にもカードを段の上へ送らせない
-               */
+              // カードへは画面を動かさずにフォーカスを移す（preventScroll）ので、張り付いた答えの段にもカードを段の上へ送らせない
               data-focus-without-scroll
               onClick={flip}
               role="group"
@@ -176,9 +174,7 @@ export function FlashCard({
                 * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
                 */}
               <div key={flipCount} className={flipCount > 0 ? "motion-safe:animate-card-flip" : ""}>
-                {/**
-                  * 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と裏の意味を、画面の下に張り付く答えの段より上に出す（例文が 2 行のカードでは、意味の下端が段の上の淡い地に少し掛かる）
-                  */}
+                {/* 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と裏の意味を、画面の下に張り付く答えの段より上に出す（例文が 2 行のカードでは、意味の下端が段の上の淡い地に少し掛かる） */}
                 <PaperSheet className="relative h-[440px] sm:h-[380px] short-window:h-auto" tone={isBackShown ? "back" : "front"}>
                   {isBackShown
                     ? <PaperCardBack card={card} pronunciation={pronunciationControls} />
@@ -200,18 +196,16 @@ export function FlashCard({
         </div>
       </div>
 
-      {/**
+      {/*
         * 高さ 500px 以下（横向きのスマートフォンなど）は、カードの下に置くと答えの段が最初の画面に入らないので、画面の下端に張り付ける。
-        * 張り付いた段の地は、頁の左右の余白（px-4）の分だけ広げて画面の端まで敷き、後ろの束の端を覆う
+        * 張り付いた段の地は、ページの左右の余白（px-4）の分だけ広げて画面の端まで敷き、後ろの束の端を覆う
         */}
       <BottomActionBar className="mt-14 short-window:-mx-4 short-window:mt-8 short-window:px-4" placement="page-bottom" stickyBelow="short-window">
         <div className="flex h-24 items-start justify-center gap-3 short-window:h-auto">
           {isFlipped ? (
             <div className="text-center">
               <div className="flex justify-center gap-3">
-                {/**
-                  * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
-                  */}
+                {/* 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする */}
                 <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
                   <Keycap isInButton>←</Keycap>まだ
                 </Button>
@@ -219,9 +213,7 @@ export function FlashCard({
                   覚えた<Keycap isInButton>→</Keycap>
                 </Button>
               </div>
-              {/**
-                * 読み上げでははじけず、上のボタンで答えるので隠す
-                */}
+              {/* 読み上げでははじけず、上のボタンで答えるので隠す */}
               <p aria-hidden className="mt-3 text-xs text-fg-faint short-window:mt-1.5">カードを左右にはじいても答えられます。</p>
             </div>
           ) : (

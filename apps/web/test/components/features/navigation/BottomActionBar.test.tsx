@@ -66,9 +66,7 @@ describe("BottomActionBar", () => {
         </BottomActionBar>,
       )
 
-      /**
-       * jsdom はスタイルを計算しないので、張り付く高さと止まる位置を決めるクラスで確かめる
-       */
+      // jsdom はスタイルを計算しないので、張り付く高さと止まる位置を決めるクラスで確かめる
       const bar = screen.getByRole("button", { name: "覚えた" }).parentElement
       expect(bar?.className).toContain("short-window:sticky")
       expect(bar?.className).toContain("short-window:bottom-0")
@@ -90,9 +88,7 @@ describe("BottomActionBar", () => {
           </BottomActionBar>
         </div>,
       )
-      /**
-       * jsdom は位置を計算しないので、667×375 の横向きで、画面の下端に張り付いた区画（279〜375px）の裏に下端がある 2 つの要素を作る
-       */
+      // jsdom は位置を計算しないので、667×375 の横向きで、画面の下端に張り付いた区画（279〜375px）の裏に下端がある 2 つの要素を作る
       const bar = screen.getByRole("button", { name: "覚えた" }).parentElement as HTMLElement
       bar.style.position = "sticky"
       bar.style.bottom = "0px"

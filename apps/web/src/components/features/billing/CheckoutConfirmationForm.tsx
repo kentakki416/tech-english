@@ -117,9 +117,7 @@ export function CheckoutConfirmationForm({
             <LegalDocumentLink slug="terms" />と<LegalDocumentLink slug="privacy" />に同意します
           </span>
         </label>
-        {/**
-          * 文の中に無い 1 つだけのリンクなので、押せる範囲を 44px に広げる。広げた分が上の同意の行に重ならないよう 16px 離す
-          */}
+        {/* 文の中に無い 1 つだけのリンクなので、押せる範囲を 44px に広げる。広げた分が上の同意の行に重ならないよう 16px 離す */}
         <p className="mt-4 text-sm">
           <LegalDocumentLink className={TAP_TARGET_CLASS} slug="commerce-disclosure" />
         </p>

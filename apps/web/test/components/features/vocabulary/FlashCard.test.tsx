@@ -157,9 +157,7 @@ describe("FlashCard", () => {
     it("高さ 500px 以下では答えの段を画面の下端に張り付けてカードを中身の高さに詰め、カードへのフォーカスでは段に頁を送らせない", () => {
       renderFlashCard()
 
-      /**
-       * jsdom はスタイルを計算しないので、張り付く高さとカードの高さを決めるクラスで確かめる
-       */
+      // jsdom はスタイルを計算しないので、張り付く高さとカードの高さを決めるクラスで確かめる
       const answerBar = screen.getByRole("button", { name: /めくる/ }).closest("[data-ready]")
       const card = screen.getByRole("group")
       expect(answerBar?.className).toContain("short-window:sticky")
