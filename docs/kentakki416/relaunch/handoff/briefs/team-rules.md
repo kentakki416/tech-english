@@ -16,8 +16,8 @@
   docker exec tech-english-postgres sh -c 'pg_dump -U postgres -d tech-english_dev | psql -q -U postgres -d "tech-english_dev_<名前>"'
   DB_NAME=tech-english_dev_<名前> pnpm --filter api db:migrate   # 自分の branch の migration があるときだけ
   ```
-- 起動：`DB_NAME=<自分の DB> PORT_API=<api> pnpm --filter api dev`、`API_URL=http://localhost:<api> PORT_WEB=<web> pnpm --filter web dev`。cron の task は `DB_NAME` を見ないので `DATABASE_URL` を自分の DB に向ける。web・admin が全部の route で 404・EMFILE になるときは `WATCHPACK_POLLING=true`
-- **api を作業ツリーから起動するときは、必ず `DB_NAME=<自分の DB>` を付ける**。`apps/api/.env.local` の `DB_NAME=tech-english_dev` が `DATABASE_URL` の DB 名を上書きするので、付け忘れるとオーナーの DB に書く（2026-12-20 に 1 行書いた事故）。起動のログの DB 名を確かめてから操作する
+- 起動：`DATABASE_URL=postgresql://postgres:password@localhost:5433/<自分の DB> PORT_API=<api> pnpm --filter api dev`、`API_URL=http://localhost:<api> PORT_WEB=<web> pnpm --filter web dev`。cron の task は `DB_NAME` を見ないので `DATABASE_URL` を自分の DB に向ける。web・admin が全部の route で 404・EMFILE になるときは `WATCHPACK_POLLING=true`
+- **api を作業ツリーから起動するときは、必ず `DATABASE_URL` で自分の DB を指す**。12-31 のリファクタリングで api は `DB_NAME` を読まなくなり、`DB_NAME=` だけ付けると `apps/api/.env.local` の `DATABASE_URL`（オーナーの `tech-english_dev`）につながる（12-31 に 4 人がつなぎ、単語のふりかえり 29 件と文法の解答 1 件をオーナーの DB に書いた。統括が退避から戻した）。起動したら `ps eww <api の pid> | tr " " "\n" | grep ^DATABASE_URL` で DB 名を確かめてから操作する。migrate（`pnpm --filter api db:migrate`）は今も `DB_NAME` を読む
 - web・admin の dev サーバがどのページも 404 を返し、ログに EMFILE（開けるファイルの数の上限）が出たら、`WATCHPACK_POLLING=true` を付けて起動し直す。dev サーバが多く動いているときに起きる。EMFILE が無いのに、head を替えた後にどのページも 404 になり、`apps/web/.next/dev/cache/fetch-cache` を消しても直らないときは、dev サーバを止めて、自分の作業ツリーの `apps/web/.next` を丸ごと消してから起動し直す（#405 の判定で起きた）。fonts.gstatic.com への接続が一時的に切れて全ページが 500 になったときも、同じく `.next` を消して起動し直すと直る
 - `tech-english_dev` に migration・seed・取り込みを流さない
 - **`git stash` を使わない**（stash は作業ツリーの間で共有され、ほかのエージェントの stash を取り出してしまう）。退避が要るときは作業中のコミットにする。件名は `wip` にせず、ふつうの件名（`feat(web): …（途中）` など）にする（D191。マージコミットで入るので件名がそのまま main に残る）

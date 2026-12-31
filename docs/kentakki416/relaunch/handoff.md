@@ -56,7 +56,7 @@
 - オーナーの main は `25946f67`（3000・3030・8080 で起動中。#332 の後に api と web を起動し直した。migration なし）。オーナーの DB の退避は `~/Library/Application Support/tech-english/backups/`（M0-5 と M9-R0 の前）。**オーナーの DB の単語帳は #394 の 8 語の直しを取り込んでいない**（取り込みを流さない決まり。本番はデプロイの後の `import:starter-vocabulary` で入る）
 - **教材の PR の進め方（12-26 から）**：作者は下書きができたら、全文（`exercises <章> --answers`）と、正解・キー・解説を除いた問題（`exercises <章>`）を scratchpad に書き出して統括に返す。統括が Agent の `model: sonnet` で「全文の見直し」と「正解を見ずに解く G2」を立てる（G2 のファイルは渡す前に読み取り専用にしてハッシュを取り、答えも読み取り専用にしてから `--answers` と照らす）。結果を作者に渡し、作者が直して `published` で PR を出す → 相互レビュー → ディレクタ A3 が判定
 - **Q35 の調べ**：web で買った Pro をアプリ内課金なしで mobile で解放するのは、Apple 3.1.1・3.1.3(b) と Google Play の Payments ポリシーの 2 に反する見込み（O25 (3)）。ストアに出す前に「アプリ内課金をつなぐ」か「mobile では Pro を効かせない」かをオーナーが決める
-- **作業ツリーから api を起動するときは `DB_NAME=<自分の DB>` を必ず付ける**（`apps/api/.env.local` の `DB_NAME` がオーナーの DB を指す）
+- **作業ツリーから api を起動するときは `DATABASE_URL=postgresql://postgres:password@localhost:5433/<自分の DB>` を必ず付ける**（12-31 から api は `DB_NAME` を読まない。team-rules）
 - web は文法の中身を 1 時間キャッシュする。教材の PR を取り込んだら `apps/web/.next/dev/cache/fetch-cache` を消して web を、`@repo/grammar-content` を build して api を起動し直す（api は自動では読み直さない）
 - web・admin の dev サーバがどのページも 404 で、ログに EMFILE が出たら `WATCHPACK_POLLING=true` で起動し直す（`team-rules.md`）
 - **M8-1（#319）と M8-2（#334）は、Stripe のテスト環境の鍵を入れて M8-1 の D5 と M8-2a を終えるまで完了にしない**。オーナーの設定は D175 (5)
