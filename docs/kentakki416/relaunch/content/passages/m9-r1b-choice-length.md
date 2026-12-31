@@ -20,7 +20,7 @@
 - 先に正解の余分な語（条件・言い換えの重ね・二つ目の要素）を削り、正解がいちばん長い誤りより短くなるようにした（**81 問**）。削っても正解が 1 つに決まり、本文と合うことを 1 問ずつ本文で確かめた
 - 削ると正解がほかの 3 つよりずっと短くなる設問は、正解を少し削ったうえで、誤りを 1 つだけ伸ばした（**15 問**。M0-5 10・M9-R1 5）。足したのは本文の中の事実か、本文が触れない飾り（「on a page」「side by side」など）で、誤りの核（本文と食い違う点）は変えていないので、正解は 2 つにならない
 - 直した選択肢は 1 文で、どれも 16 語以下（生成のプロンプトの目安の約 15 語）
-- `choices_ja` カラムは、直した選択肢をすべて訳し直した。Q596 は、誤りの和訳に英語が残っていた（「サーバーサイドのtechnology」）ので、あわせて訳した
+- `choices_ja` カラムは、直した選択肢をすべて訳し直した。英語の前後の空白は、同じ設問の直さなかった和訳の書き方に揃えた。Q596 は、誤りの和訳に英語が残っていた（「サーバーサイドのtechnology」）ので、あわせて訳した
 - `explanation_ja` カラム（解説）は直していない。97 問の解説で「」の引用と英語を探し、直した選択肢の文を引いている解説が無いことと、解説が言う正解の中身が削った後の正解と食い違わないことを確かめた
 - 詳細の設問で、直す前の正解が本文の 5 語以上の並びを写していた 8 問（Q322〈9 語〉・Q315・Q318・Q414〈6 語〉・Q343・Q351・Q352・Q377〈5 語〉）は、直した後はどれも 4 語以下になった（M4-8 の写しの検査〈`findLongestSharedWordRun`〉で測った）
 - 直した後の 97 問の選択肢の和訳に、英語の地の文の残り（`findUntranslatedEnglish`）は無い。公開中の 323 問で (a) に当たるものは 0（`isCorrectChoiceConspicuouslyLong` で測った）
@@ -54,11 +54,11 @@
    | Q4（目的） | 4（誤り） | `Components cannot change what is shown on the screen after an interaction.` | `コンポーネントは、やり取りの後に画面に表示される内容を変えられない。` |
 
 3. 保存して公開する
-4. admin で公開し直すと `published_at` カラムが今の時刻になる。M9-R1a のときの元の値は `2026-10-15 04:55:15.545`
+4. admin で公開し直すと `published_at` カラムが今の時刻になる。公開し直す前の値（12-31 13:00 の写しと同じ）は `2026-10-15 04:55:15.545`
 
 ## 直した設問の一覧
 
-相互レビューは、直した 97 問をすべて読み、直した選択肢が本文と合うか（正解が正しいままか、伸ばした誤りが本文から退けられるか、正解が 2 つにならないか）を見る。本文は admin か、自分の DB の写しで読む。「比」は正解の文字数 ÷ いちばん長い誤りの文字数（1.20 以上が (a)、1.00 以上が「正解がいちばん長い」）。
+相互レビューは、直した 97 問をすべて読み、直した選択肢が本文と合うか（正解が正しいままか、伸ばした誤りが本文から退けられるか、正解が 2 つにならないか）を見る。設問ごとの根拠の引用で足りないときは、自分の DB の写しで本文を読む。「比」は正解の文字数 ÷ いちばん長い誤りの文字数（1.20 以上が (a)、1.00 以上が「正解がいちばん長い」）。
 
 ### M0-5（43 問・31 件）
 
@@ -67,6 +67,7 @@
 **Q272**（1 問目・要旨・(a)）比 1.22 → 0.87。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：Configure your server or a proxy so that all requests under `/some-app/` are handled by your React app.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -80,6 +81,7 @@
 **Q273**（2 問目・詳細・(a)）比 1.22 → 0.85。正解を削った
 
 - 設問：According to the passage, why does the author recommend using a React-based framework for this setup?
+- 根拠の引用（直していない）：This ensures the React part of your app can benefit from the best practices baked into those frameworks.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -95,6 +97,7 @@
 **Q596**（4 問目・推論・(a)）比 1.27 → 0.85。正解を削った。誤りの 1 つの和訳に残っていた英語（technology）を訳した
 
 - 設問：What can be inferred about how React was used at Meta for many years?
+- 根拠の引用（直していない）：it's how most React usage looked at Meta for many years!
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -103,13 +106,14 @@
 | 誤り | Its engineers avoided using React together with server technologies like Rails. | 79 |  |
 | 正解 | React was mostly added to parts of existing pages, not whole pages. | 67 | Many of its pages added React to parts of existing pages instead of being built entirely with React.（100） |
 
-- 和訳（直したもの）：誤り「エンジニアは、Rails のようなサーバーの技術と React を組み合わせて使うことを避けていた。」、正解「React は主に、ページ全体ではなく既存ページの一部に追加されていた。」
+- 和訳（直したもの）：誤り「エンジニアは、Railsのようなサーバーの技術とReactを組み合わせて使うことを避けていた。」、正解「Reactは主に、ページ全体ではなく既存ページの一部に追加されていた。」
 
 #### #119 Responding to events
 
 **Q239**（1 問目・要旨・(a)）比 1.48 → 0.91。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：In this chapter, you'll learn how to write components that handle interactions, update their state, and display different output over time.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -123,6 +127,7 @@
 **Q242**（4 問目・目的・(a)）比 1.83 → 0.82。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：Why does the author give examples like the input value, the current image, and the shopping cart in paragraph 11?
+- 根拠の引用（直していない）：Components need to "remember" things: the current input value, the current image, the shopping cart.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -138,6 +143,7 @@
 **Q407**（1 問目・要旨・(a)）比 1.24 → 0.96。正解を削った
 
 - 設問：What is the main idea of this passage?
+- 根拠の引用（直していない）：Incremental adoption gives you control over the rollout process, letting you test the compiler on small parts of your app before expanding to the rest.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -153,6 +159,7 @@
 **Q597**（1 問目・要旨・(a)）比 1.34 → 0.94。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：There are two reasons for a component to render:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -166,6 +173,7 @@
 **Q598**（2 問目・詳細・(a)）比 1.51 → 0.90。正解を削った
 
 - 設問：According to the passage, besides the initial render, when does a component render?
+- 根拠の引用（直していない）：The component's (or one of its ancestors') state has been updated.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -181,6 +189,7 @@
 **Q330**（4 問目・目的・(a)）比 1.47 → 0.93。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：Why does the author ask the reader to imagine files on a desktop without names?
+- 根拠の引用（直していない）：Imagine that files on your desktop didn't have names.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -196,6 +205,7 @@
 **Q413**（1 問目・要旨・(a)）比 1.30 → 0.91。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：When it is time to deploy your app for production, simply run the `vite build` command.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -209,6 +219,7 @@
 **Q414**（2 問目・詳細・(a)）比 1.47 → 0.96。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：According to the passage, what happens if a target lower than the default is set with `build.target`?
+- 根拠の引用（直していない）：If a lower target is set, Vite will still require these minimum browser support ranges as it relies on native ESM dynamic import, and `import.meta`:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -224,6 +235,7 @@
 **Q603**（1 問目・要旨・(a)）比 1.31 → 0.88。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：Some configuration fields under `compilerOptions` in `tsconfig.json` require special attention.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -239,6 +251,7 @@
 **Q314**（1 問目・要旨・(a)）比 1.31 → 0.91。正解を削った
 
 - 設問：What is the main purpose of the Overview section?
+- 根拠の引用（直していない）：is a build tool that aims to provide a faster and leaner development experience for modern web projects
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -252,6 +265,7 @@
 **Q315**（2 問目・詳細・(a)）比 1.28 → 0.88。正解を削った
 
 - 設問：According to the passage, which browsers does Vite target by default for production builds?
+- 根拠の引用（直していない）：For this major, that corresponds to browser versions released around mid-2023.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -260,13 +274,14 @@
 | 誤り | It targets `esnext` so that no syntax lowering is done. | 55 |  |
 | 誤り | It targets only the latest browser versions, using Baseline Newly Available. | 76 |  |
 
-- 和訳（直したもの）：正解「2023年半ば頃の、Baseline Widely Available のブラウザを対象とする。」
+- 和訳（直したもの）：正解「2023年半ば頃の、Baseline Widely Availableのブラウザを対象とする。」
 
 #### #983 Concurrency and Burgers
 
 **Q611**（5 問目・目的・(a)）比 1.25 → 0.92。正解を削った
 
 - 設問：Why does the author write "Imagine you are the computer / program" in paragraph 15?
+- 根拠の引用（直していない）：Imagine you are the computer / program
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -282,6 +297,7 @@
 **Q612**（1 問目・要旨・(a)）比 1.31 → 0.98。正解を削った
 
 - 設問：What is the main point of the "Parallel Burgers" story?
+- 根拠の引用（直していない）：But still, the final experience is not the best. 😞
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -295,6 +311,7 @@
 **Q615**（4 問目・推論・(a)）比 1.52 → 0.89。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：What can be inferred about the bank example?
+- 根拠の引用（直していない）：And you have to wait 🕙 in the line for a long time or you lose your turn.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -310,6 +327,7 @@
 **Q411**（2 問目・詳細・(a)）比 1.35 → 0.82。正解を削った
 
 - 設問：According to the passage, what is a coroutine?
+- 根拠の引用（直していない）：Coroutine is just the very fancy term for the thing returned by an `async def` function.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -325,6 +343,7 @@
 **Q318**（2 問目・詳細・(a)）比 1.22 → 0.90。正解を削った
 
 - 設問：According to the passage, what does the word "process" refer to most specifically?
+- 根拠の引用（直していない）：This doesn't refer to the file, nor to the code, it refers specifically to the thing that is being executed and managed by the operating system.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -340,6 +359,7 @@
 **Q338**（2 問目・要旨・(a)）比 1.26 → 0.97。正解を削った
 
 - 設問：What is the main point of this passage?
+- 根拠の引用（直していない）：you will probably want the server program (e.g. Uvicorn) to be started automatically on server startup
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -348,13 +368,14 @@
 | 正解 | Web APIs should start automatically whenever the server starts up. | 66 | Web APIs should be started automatically on server startup so they are always running.（86） |
 | 誤り | Developers should avoid using Uvicorn on remote servers. | 56 |  |
 
-- 和訳（直したもの）：正解「Web API は、サーバーが起動するたびに自動的に開始されるべきである。」
+- 和訳（直したもの）：正解「Web APIは、サーバーが起動するたびに自動的に開始されるべきである。」
 
 #### #998 Memory per Process
 
 **Q358**（4 問目・推論・(a)）比 1.23 → 0.97。正解を削った
 
 - 設問：What can be inferred about running 4 workers that each load a 1 GB model on a server with 3 GB of RAM?
+- 根拠の引用（直していない）：trying to load more than 4 GB of RAM will cause problems.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -363,13 +384,14 @@
 | 誤り | The API will run normally but more slowly than before. | 54 |  |
 | 誤り | The server will automatically reduce the model size to fit in the memory. | 73 |  |
 
-- 和訳（直したもの）：正解「4 GB はサーバーの RAM より多いため、API に問題が起きる可能性がある。」
+- 和訳（直したもの）：正解「4 GBはサーバーのRAMより多いため、APIに問題が起きる可能性がある。」
 
 #### #1013 About HTTPS
 
 **Q374**（1 問目・要旨・(a)）比 1.23 → 0.83。正解を削った
 
 - 設問：What is the main point of this passage?
+- 根拠の引用（直していない）：But it is way more complex than that.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -378,11 +400,12 @@
 | 誤り | HTTPS requires a specific proxy to be installed before a FastAPI application can run. | 85 |  |
 | 誤り | HTTPS is mainly a concern for consumers, so developers can leave it to the browser. | 83 |  |
 
-- 和訳（直したもの）：正解「HTTPS には、証明書や SNI など、開発者が理解しておくべき複数の要素がある。」
+- 和訳（直したもの）：正解「HTTPSには、証明書やSNIなど、開発者が理解しておくべき複数の要素がある。」
 
 **Q377**（4 問目・詳細・(a)）比 1.29 → 0.98。正解を削った
 
 - 設問：According to the passage, what does a TLS Termination Proxy do?
+- 根拠の引用（直していない）：receiving the encrypted HTTPS requests, sending the decrypted HTTP requests to the actual HTTP application running in the same server
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -398,6 +421,7 @@
 **Q343**（1 問目・詳細・(a)）比 1.41 → 0.86。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：According to the passage, how is Vue maintained today?
+- 根拠の引用（直していない）：Today, Vue is actively maintained by a team of both full-time and volunteer members from all around the world, where Evan serves as the project lead.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -411,6 +435,7 @@
 **Q344**（2 問目・推論・(a)）比 1.22 → 0.94。正解を削った
 
 - 設問：What can be inferred about when a team might choose Vue 2 for a new project?
+- 根拠の引用（直していない）：You need to support IE11. Vue 3 leverages modern JavaScript features and does not support IE11.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -426,6 +451,7 @@
 **Q390**（1 問目・要旨・(a)）比 1.21 → 0.81。正解を削った
 
 - 設問：What is the current support status of Vue 2 according to the passage?
+- 根拠の引用（直していない）：Vue 2 has entered maintenance mode: it will no longer ship new features, but will continue to receive critical bug fixes and security updates for 18 months starting from the 2.7 release date.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -439,6 +465,7 @@
 **Q391**（2 問目・詳細・(a)）比 1.22 → 0.82。正解を削り、誤りを 1 つ伸ばした（和訳は意味が変わらないのでそのまま）
 
 - 設問：According to paragraph 2, why might some teams need Vue 2 Extended LTS?
+- 根拠の引用（直していない）：However, we also understand that there could be teams or projects that cannot upgrade by this timeline while still needing to fulfill security and compliance requirements.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -454,6 +481,7 @@
 **Q404**（1 問目・要旨・(a)）比 1.21 → 0.95。正解を削った
 
 - 設問：What is the main point of this passage?
+- 根拠の引用（直していない）：The actual size of the application will depend on how many optional features you use from the framework.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -462,13 +490,14 @@
 | 誤り | Vue is not lightweight, so it should be replaced by petite-vue in every project. | 80 |  |
 | 誤り | Vue is always the smallest framework, regardless of how it is used. | 67 |  |
 
-- 和訳（直したもの）：正解「Vue のサイズは、使う機能とビルドツールを使うかどうかによって変わる。」
+- 和訳（直したもの）：正解「Vueのサイズは、使う機能とビルドツールを使うかどうかによって変わる。」
 
 #### #1065 Releases
 
 **Q416**（1 問目・要旨・(a)）比 1.30 → 0.95。正解を削った
 
 - 設問：What is the main idea of the "Release Cycle" section?
+- 根拠の引用（直していない）：Vue does not have a fixed release cycle.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -482,6 +511,7 @@
 **Q418**（3 問目・推論・(a)）比 1.37 → 0.87。正解を削った
 
 - 設問：Why is the compiled code compatibility issue described as a concern only for library authors?
+- 根拠の引用（直していない）：This is only a concern for library authors, because in applications, the compiler version and the runtime version is always the same.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -497,6 +527,7 @@
 **Q381**（1 問目・要旨・(a)）比 1.73 → 0.93。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：Therefore, the first step of ensuring optimal performance is picking the right architecture for the type of application you are building:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -505,13 +536,14 @@
 | 誤り | It describes in detail how to measure Largest Contentful Paint on a page. | 73 | It describes how to measure Largest Contentful Paint in detail.（63） |
 | 誤り | It explains how to manually optimize every Vue application. | 59 |  |
 
-- 和訳（直したもの）：正解「パフォーマンスの2つの側面と、最初に取るべきステップを紹介している。」、誤り「ページの Largest Contentful Paint の測定方法を詳しく説明している。」
+- 和訳（直したもの）：正解「パフォーマンスの2つの側面と、最初に取るべきステップを紹介している。」、誤り「ページのLargest Contentful Paintの測定方法を詳しく説明している。」
 
 #### #1103 Production Deployment
 
 **Q623**（1 問目・要旨・(a)）比 1.54 → 0.93。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：When deploying to production, we should drop all the unused, development-only code branches for smaller payload size and better performance.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -527,6 +559,7 @@
 **Q620**（2 問目・詳細・(a)）比 1.31 → 0.89。正解を削った
 
 - 設問：According to paragraph 1, what does Composition API do?
+- 根拠の引用（直していない）：It solves all the drawbacks of mixins, the primary logic reuse mechanism for Options API.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -535,11 +568,12 @@
 | 正解 | It fixes the problems of mixins used for reuse in Options API. | 62 | It solves the drawbacks of mixins, which were the main logic reuse mechanism of Options API.（92） |
 | 誤り | It automatically splits large components into smaller files. | 60 |  |
 
-- 和訳（直したもの）：正解「Options API で再利用に使われていたミックスインの問題を解決する。」
+- 和訳（直したもの）：正解「Options APIで再利用に使われていたミックスインの問題を解決する。」
 
 **Q622**（4 問目・目的・(a)）比 1.36 → 0.96。正解を削った
 
 - 設問：Why does the author mention the folder explorer component from Vue CLI's GUI?
+- 根拠の引用（直していない）：Notice how code dealing with the same logical concern is forced to be split under different options, located in different parts of the file.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -548,13 +582,14 @@
 | 正解 | To show how Options API can split one concern's code across options | 67 | To show how Options API can force code for one concern to be scattered across different options（95） |
 | 誤り | To explain why folder navigation should not be part of a component | 66 |  |
 
-- 和訳（直したもの）：正解「Options API では、1つの関心事のコードが複数のオプションに分かれてしまうことを示すため」
+- 和訳（直したもの）：正解「Options APIでは、1つの関心事のコードが複数のオプションに分かれてしまうことを示すため」
 
 #### #1131 Comparison with React Hooks
 
 **Q292**（1 問目・要旨・(a)）比 1.29 → 0.91。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：However, the issues mentioned above do exist in its design and we noticed Vue's reactivity model happens to provide a way around them.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -563,13 +598,14 @@
 | 誤り | To introduce the performance benchmarks of Vue and React side by side | 69 | To introduce the performance benchmarks of Vue and React（56） |
 | 正解 | To explain how Composition API avoids the issues of React Hooks | 63 | To explain how Vue Composition API avoids problems that React Hooks have（72） |
 
-- 和訳（直したもの）：誤り「Vue と React のパフォーマンスのベンチマークを並べて紹介すること」、正解「Composition API が React Hooks の問題をどう避けているかを説明すること」
+- 和訳（直したもの）：誤り「VueとReactのパフォーマンスのベンチマークを並べて紹介すること」、正解「Composition APIがReact Hooksの問題をどう避けているかを説明すること」
 
 #### #1871 Secrets
 
 **Q384**（1 問目・要旨・(a)）比 1.39 → 0.83。正解を削った
 
 - 設問：What is the main point of this passage?
+- 根拠の引用（直していない）：Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store (etcd).
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -585,6 +621,7 @@
 **Q334**（1 問目・要旨・(a)）比 1.37 → 0.89。正解を削った
 
 - 設問：What is the main idea of this passage?
+- 根拠の引用（直していない）：The `kubectl` tool is the primary interface for creating, inspecting, updating, and deleting Kubernetes objects.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -600,6 +637,7 @@
 **Q310**（1 問目・要旨・(a)）比 1.39 → 0.88。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：This page explains how Kubernetes objects are represented in the Kubernetes API, and how you can express them in `.yaml` format.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -613,6 +651,7 @@
 **Q313**（4 問目・詳細・(a)）比 1.51 → 0.98。正解を削った
 
 - 設問：In the Deployment example, what does the Kubernetes system do when one of the three instances fails?
+- 根拠の引用（直していない）：the Kubernetes system responds to the difference between spec and status by making a correction--in this case, starting a replacement instance.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -628,6 +667,7 @@
 **Q322**（2 問目・詳細・(a)）比 1.36 → 0.93。正解を削った（本文の 9 語の並びを写していたので言い換えた）
 
 - 設問：According to paragraph 2, why might finding a bug by running the code not always work?
+- 根拠の引用（直していない）：We might not have tested the feature thoroughly enough, so we might never actually run into a potential error that would be thrown!
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -643,6 +683,7 @@
 **Q352**（1 問目・詳細・(a)）比 1.35 → 0.75。正解を削った
 
 - 設問：According to paragraph 1, what problem makes JavaScript development difficult to manage at scale?
+- 根拠の引用（直していない）：While the size, scope, and complexity of programs written in JavaScript has grown exponentially, the ability of the JavaScript language to express the relationships between different units of code has not.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -658,6 +699,7 @@
 **Q351**（3 問目・詳細・(a)）比 1.39 → 0.81。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：When multiple Compose files are merged, simple attributes such as a single value are ...
+- 根拠の引用（直していない）：Simple attributes and maps get overridden by the highest order Compose file, lists get merged by appending.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -673,6 +715,7 @@
 **Q369**（2 問目・詳細・(a)）比 1.20 → 0.96。正解を削った
 
 - 設問：Which of the following is listed as a use case for bind mounts?
+- 根拠の引用（直していない）：When you want to create or generate files in a container and persist the files onto the host's filesystem.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -690,6 +733,7 @@
 **Q539**（1 問目・要旨・(a)）比 1.39 → 0.95。正解を削った
 
 - 設問：What is the main idea of this passage?
+- 根拠の引用（直していない）：React assumes that every component you write is a pure function.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -703,6 +747,7 @@
 **Q540**（2 問目・詳細・(a)）比 1.21 → 0.92。正解を削った
 
 - 設問：According to the passage, which is a characteristic of a pure function?
+- 根拠の引用（直していない）：It does not change any objects or variables that existed before it was called.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -718,6 +763,7 @@
 **Q553**（2 問目・詳細・(a)）比 1.64 → 0.94。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：According to the passage, why is the filtered list of products not state?
+- 根拠の引用（直していない）：it can be computed by taking the original list of products and filtering it according to the search text and value of the checkbox
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -731,6 +777,7 @@
 **Q556**（5 問目・目的・(a)）比 1.30 → 0.89。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：Why does the author mention the shopping list in paragraph 2?
+- 根拠の引用（直していない）：If you want to also display the number of items in the list, don't store the number of items as another state value--instead, read the length of your array.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -746,6 +793,7 @@
 **Q577**（1 問目・要旨・(a)）比 1.44 → 0.94。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：Rather than incrementally improving existing approaches, it rethought how code should be served during development.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -761,6 +809,7 @@
 **Q463**（1 問目・目的・追加）比 1.19 → 0.79。正解を削った
 
 - 設問：Why does the author use a simple HTML document inside a long string in the example?
+- 根拠の引用（直していない）：But it's the simplest way to focus on the server-side of WebSockets and have a working example.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -774,6 +823,7 @@
 **Q465**（3 問目・詳細・(a)）比 1.41 → 0.94。正解を削った
 
 - 設問：According to the passage, what can a WebSocket route do with messages?
+- 根拠の引用（直していない）：You can receive and send binary, text, and JSON data.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -782,13 +832,14 @@
 | 誤り | Only text messages can be received, while JSON data can only be sent. | 69 |  |
 | 正解 | Raw bytes, plain text and JSON can all be both received and sent. | 65 | Several kinds of information, such as raw bytes, plain text, and JSON, can go in both directions.（97） |
 
-- 和訳（直したもの）：正解「生のバイト列、プレーンテキスト、JSON のどれも、受信も送信もできる。」
+- 和訳（直したもの）：正解「生のバイト列、プレーンテキスト、JSONのどれも、受信も送信もできる。」
 
 #### #990 Benchmarks
 
 **Q455**（1 問目・要旨・(a)）比 1.24 → 0.93。正解を削った
 
 - 設問：What is the main point of the section "Benchmarks and speed"?
+- 根拠の引用（直していない）：When you check the benchmarks, it is common to see several tools of different types compared as equivalent.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -802,6 +853,7 @@
 **Q458**（4 問目・推論・(a)）比 1.50 → 0.87。正解を削った
 
 - 設問：What can be inferred about writing an application directly on Uvicorn?
+- 根拠の引用（直していない）：That would mean that your code would have to include more or less, at least, all the code provided by Starlette (or FastAPI).
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -817,6 +869,7 @@
 **Q473**（2 問目・詳細・追加）比 1.17 → 0.94。正解を削った
 
 - 設問：What happens if `FASTAPI_ENV` is already set when you run `fastapi dev`?
+- 根拠の引用（直していない）：If `FASTAPI_ENV` is already set, its existing value is preserved.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -832,6 +885,7 @@
 **Q429**（2 問目・詳細・追加）比 1.18 → 0.97。正解を削った
 
 - 設問：According to the passage, how were the figures marked with an asterisk (*) obtained?
+- 根拠の引用（直していない）：* estimation based on tests conducted by an internal development team, building production applications.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -847,6 +901,7 @@
 **Q431**（1 問目・詳細・追加）比 1.17 → 0.95。正解を削った
 
 - 設問：According to the passage, what is a benefit of declaring types for variables?
+- 根拠の引用（直していない）：By declaring types for your variables, editors and tools can give you better support.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -860,6 +915,7 @@
 **Q432**（2 問目・要旨・(a)）比 1.23 → 0.95。正解を削った
 
 - 設問：What is the main purpose of this chapter?
+- 根拠の引用（直していない）：It covers only the minimum necessary to use them with FastAPI... which is actually very little.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -875,6 +931,7 @@
 **Q568**（1 問目・要旨・(a)）比 1.24 → 0.94。正解を削った
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：One of the most effective ways to improve page load performance is shipping smaller JavaScript bundles.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -883,11 +940,12 @@
 | 正解 | It explains how to speed up page loads by shipping less JavaScript. | 67 | It explains how to make web pages load faster by sending less JavaScript to the browser.（88） |
 | 誤り | It compares Vue with other frameworks in terms of runtime speed. | 64 |  |
 
-- 和訳（直したもの）：正解「送る JavaScript を減らして、ページの読み込みを速くする方法を説明している。」
+- 和訳（直したもの）：正解「送るJavaScriptを減らして、ページの読み込みを速くする方法を説明している。」
 
 **Q569**（2 問目・詳細・(a)）比 1.22 → 0.91。正解を削った
 
 - 設問：According to the passage, what is one benefit of using a build step with Vue templates?
+- 根拠の引用（直していない）：When using a build step, templates are pre-compiled so we don't need to ship the Vue compiler to the browser.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -896,13 +954,14 @@
 | 正解 | The Vue compiler no longer has to be shipped to the user's browser. | 67 | The compiler no longer has to be sent to the browser, which cuts the amount of JavaScript.（90） |
 | 誤り | The Vue APIs are automatically replaced with lighter versions. | 62 |  |
 
-- 和訳（直したもの）：正解「Vue のコンパイラを利用者のブラウザに送る必要がなくなる。」
+- 和訳（直したもの）：正解「Vueのコンパイラを利用者のブラウザに送る必要がなくなる。」
 
 #### #1137 Render Pipeline
 
 **Q561**（1 問目・詳細・(a)）比 1.42 → 0.94。正解を削った
 
 - 設問：According to the passage, what does the runtime renderer do during the patch step?
+- 根拠の引用（直していない）：The runtime renderer walks the new tree, compares it with the old one, and applies necessary updates to the actual DOM.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -916,6 +975,7 @@
 **Q563**（3 問目・詳細・(a)）比 1.31 → 0.95。正解を削った
 
 - 設問：Why does Vue recommend templates by default?
+- 根拠の引用（直していない）：Templates are easier to statically analyze due to their more deterministic syntax.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -931,6 +991,7 @@
 **Q567**（3 問目・要旨・(a)）比 1.47 → 0.85。正解を削った
 
 - 設問：What is the main purpose of the "Recommendation" section?
+- 根拠の引用（直していない）：Vitest is a unit testing framework designed specifically for this purpose, created and maintained by Vue / Vite team members.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -946,6 +1007,7 @@
 **Q557**（1 問目・要旨・追加）比 1.19 → 0.94。正解を削った
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：Visual Studio Code (VS Code) is strongly recommended for its great out-of-the-box support for TypeScript.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -959,6 +1021,7 @@
 **Q560**（4 問目・推論・(a)）比 1.26 → 0.92。正解を削った
 
 - 設問：Why does the passage recommend enabling `compilerOptions.strict` when using Options API?
+- 根拠の引用（直していない）：If you're using Options API, you need to set `compilerOptions.strict` to `true` (or at least enable `compilerOptions.noImplicitThis`, which is a part of the `strict` flag) to leverage type checking of `this` in component options.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -974,6 +1037,7 @@
 **Q434**（1 問目・要旨・追加）比 1.17 → 0.87。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：FastAPI has a very powerful but intuitive Dependency Injection system.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -982,13 +1046,14 @@
 | 誤り | To show how to protect database connections by using authentication roles | 73 |  |
 | 誤り | To describe how to migrate older FastAPI projects to a newer version | 68 |  |
 
-- 和訳（直したもの）：正解「FastAPI の Dependency Injection を説明し、簡単な依存関係を示すこと」
+- 和訳（直したもの）：正解「FastAPIのDependency Injectionを説明し、簡単な依存関係を示すこと」
 
 #### #1704 Response Status Code
 
 **Q451**（1 問目・要旨・(a)）比 1.24 → 0.97。正解を削った
 
 - 設問：What is the main purpose of the first section of the passage, before "About HTTP status codes"?
+- 根拠の引用（直していない）：The same way you can specify a response model, you can also declare the HTTP status code used for the response with the parameter `status_code` in any of the path operations:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -997,13 +1062,14 @@
 | 誤り | To explain how to define the response model for each path operation | 67 |  |
 | 誤り | To describe how to write the body of a response in OpenAPI docs | 63 |  |
 
-- 和訳（直したもの）：正解「デコレータでレスポンスの HTTP ステータスコードを設定する方法を示すこと」
+- 和訳（直したもの）：正解「デコレータでレスポンスのHTTPステータスコードを設定する方法を示すこと」
 
 #### #1710 The `password` flow
 
 **Q444**（1 問目・要旨・追加）比 1.19 → 0.90。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：But in this case, the same FastAPI application will handle the API and the authentication.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1017,6 +1083,7 @@
 **Q445**（2 問目・詳細・(a)）比 1.21 → 0.88。正解を削った
 
 - 設問：According to the passage, why is it an advantage that a token is normally set to expire?
+- 根拠の引用（直していない）：And if the token is stolen, the risk is less.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1032,6 +1099,7 @@
 **Q447**（1 問目・詳細・(a)）比 1.47 → 0.99。正解を削った
 
 - 設問：According to paragraph 2, what does OpenID Connect do with respect to OAuth2?
+- 根拠の引用（直していない）：It just extends OAuth2 specifying some things that are relatively ambiguous in OAuth2, to try to make it more interoperable.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1045,6 +1113,7 @@
 **Q450**（4 問目・推論・(a)）比 1.44 → 0.94。正解を削った
 
 - 設問：What can be inferred about the `password` flow from paragraphs 23 to 28?
+- 根拠の引用（直していない）：that can be perfectly used for handling authentication in the same application directly
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1060,6 +1129,7 @@
 **Q469**（1 問目・詳細・(a)）比 1.20 → 0.96。正解を削った
 
 - 設問：According to the passage, why can you use `pytest` directly with `TestClient`?
+- 根拠の引用（直していない）：This allows you to use `pytest` directly without complications.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1073,6 +1143,7 @@
 **Q471**（3 問目・要旨・(a)）比 1.20 → 0.95。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：Thanks to Starlette, testing FastAPI applications is easy and enjoyable.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1088,6 +1159,7 @@
 **Q483**（3 問目・詳細・(a)）比 1.45 → 0.97。正解を削った
 
 - 設問：According to paragraph 8, why might you run more than one copy of the cloud-controller-manager?
+- 根拠の引用（直していない）：You can scale horizontally (run more than one copy) to improve performance or to help tolerate failures.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1103,6 +1175,7 @@
 **Q499**（3 問目・詳細・(a)）比 1.26 → 0.93。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：According to the passage, what is the recommended way to use cgroup v2?
+- 根拠の引用（直していない）：The recommended way to use cgroup v2 is to use a Linux distribution that enables and uses cgroup v2 by default.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1118,6 +1191,7 @@
 **Q484**（1 問目・要旨・(a)）比 1.33 → 0.92。正解を削った
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：Before choosing a guide, here are some considerations:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1133,6 +1207,7 @@
 **Q503**（1 問目・要旨・(a)）比 1.39 → 0.92。正解を削った
 
 - 設問：What is the main purpose of kubeconfig files according to the passage?
+- 根拠の引用（直していない）：Use kubeconfig files to organize information about clusters, users, namespaces, and authentication mechanisms.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1146,6 +1221,7 @@
 **Q504**（2 問目・詳細・(a)）比 1.27 → 0.88。正解を削った
 
 - 設問：According to paragraph 2, what does the term "kubeconfig file" mean?
+- 根拠の引用（直していない）：This is a generic way of referring to configuration files.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1161,6 +1237,7 @@
 **Q490**（1 問目・要旨・(a)）比 1.39 → 0.88。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：Here are some common use cases and suggested solutions.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1174,6 +1251,7 @@
 **Q492**（3 問目・詳細・(a)）比 1.24 → 0.85。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：For a cluster where only a few proprietary images need stricter access control, what does the passage suggest?
+- 根拠の引用（直していない）：Move sensitive data into a Secret resource, instead of packaging it in an image.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1182,13 +1260,14 @@
 | 正解 | Put sensitive data in a Secret instead of an image. | 51 | Keep sensitive data out of images by using a Secret.（52） |
 | 誤り | Give each Pod its own private registry. | 39 |  |
 
-- 和訳（直したもの）：誤り「どの Pod も簡単に取得できるように、すべてのイメージを公開する。」、正解「機密データをイメージではなく Secret に入れる。」
+- 和訳（直したもの）：誤り「どのPodも簡単に取得できるように、すべてのイメージを公開する。」、正解「機密データをイメージではなくSecretに入れる。」
 
 #### #1912 Should I add a custom resource to my Kubernetes cluster?
 
 **Q487**（1 問目・要旨・(a)）比 1.33 → 0.92。正解を削った
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：Signs that your API might not be declarative include:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1204,6 +1283,7 @@
 **Q475**（1 問目・要旨・(a)）比 1.25 → 0.95。正解を削った
 
 - 設問：What is the main purpose of this page?
+- 根拠の引用（直していない）：This page provides a high-level overview of the essential components that make up a Kubernetes cluster.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1217,6 +1297,7 @@
 **Q476**（2 問目・詳細・(a)）比 1.25 → 0.93。正解を削った
 
 - 設問：According to the passage, what does `kube-scheduler` do?
+- 根拠の引用（直していない）：kube-scheduler : Looks for Pods not yet bound to a node, and assigns each Pod to a suitable node.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1225,13 +1306,14 @@
 | 正解 | It picks a good node for each Pod that has none yet. | 52 | It finds Pods that have no node yet and gives each one a fitting node.（70） |
 | 誤り | It stores all API server data in a key value store. | 51 |  |
 
-- 和訳（直したもの）：正解「まだノードのない Pod それぞれに、適したノードを選ぶ。」
+- 和訳（直したもの）：正解「まだノードのないPodそれぞれに、適したノードを選ぶ。」
 
 #### #1942 Labels
 
 **Q501**（2 問目・詳細・(a)）比 1.23 → 0.99。正解を削った
 
 - 設問：According to the passage, why do the shared labels use a common prefix?
+- 根拠の引用（直していない）：The shared prefix ensures that shared labels do not interfere with custom user labels.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1247,6 +1329,7 @@
 **Q587**（1 問目・要旨・(a)）比 1.20 → 0.94。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：The handbook is split into two sections:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1262,6 +1345,7 @@
 **Q519**（1 問目・詳細・追加）比 1.18 → 0.93。正解を削った
 
 - 設問：According to the passage, what advantage does `watch` have over a bind mount?
+- 根拠の引用（直していない）：Watch rules let you ignore specific files or entire directories within the watched tree.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1277,6 +1361,7 @@
 **Q530**（1 問目・要旨・追加）比 1.18 → 0.83。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：Docker Engine keeps a run record for every execution, including the exit code, and evaluates each schedule itself.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1285,13 +1370,14 @@
 | 正解 | It explains what jobs are, what they add, and which tasks they are not suited for. | 82 | It explains what jobs are, what they add compared with manually run services, and which work they are not suited for.（117） |
 | 誤り | It describes how to write cron schedules for services that must keep running without stopping. | 94 |  |
 
-- 和訳（直したもの）：正解「job とは何か、何が加わるのか、どんな作業には向いていないのかを説明している。」
+- 和訳（直したもの）：正解「jobとは何か、何が加わるのか、どんな作業には向いていないのかを説明している。」
 
 #### #2001 Default network and service discovery
 
 **Q526**（1 問目・要旨・(a)）比 1.35 → 0.91。正解を削った
 
 - 設問：What is the main purpose of this section?
+- 根拠の引用（直していない）：Each service registers its name with an internal DNS server, so containers can reach each other using the service name directly.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1305,6 +1391,7 @@
 **Q527**（2 問目・詳細・追加）比 1.17 → 0.93。正解を削った
 
 - 設問：According to paragraph 11, why should you reference services by name instead of by IP address?
+- 根拠の引用（直していない）：When containers are recreated, for example after a configuration change, they receive a new IP address.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1318,6 +1405,7 @@
 **Q529**（4 問目・詳細・(a)）比 1.23 → 0.88。正解を削った
 
 - 設問：According to paragraph 13, which port should the `web` service use when it connects to `db` over the Compose network?
+- 根拠の引用（直していない）：Networked service-to-service communication uses the `CONTAINER_PORT`.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1333,6 +1421,7 @@
 **Q533**（1 問目・詳細・追加）比 1.19 → 0.89。正解を削った
 
 - 設問：According to the passage, what does a 10-second wait usually indicate?
+- 根拠の引用（直していない）：If you are waiting for this timeout, it means that your containers aren't shutting down when they receive the `SIGTERM` signal.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1346,6 +1435,7 @@
 **Q534**（2 問目・詳細・(a)）比 1.45 → 0.95。正解を削った
 
 - 設問：What happens when you use the string form of `CMD` in a Dockerfile?
+- 根拠の引用（直していない）：Using the string form causes Docker to run your process using `bash` which doesn't handle signals properly.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1361,6 +1451,7 @@
 **Q506**（1 問目・要旨・(a)）比 1.29 → 0.95。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：Several drivers exist by default, and provide core networking functionality:
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1374,6 +1465,7 @@
 **Q507**（2 問目・詳細・(a)）比 1.50 → 0.98。正解を削った
 
 - 設問：According to the passage, when is the `macvlan` driver sometimes the best choice?
+- 根拠の引用（直していない）：Using the `macvlan` driver is sometimes the best choice when dealing with legacy applications that expect to be directly connected to the physical network, rather than routed through the Docker host's network stack.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1389,6 +1481,7 @@
 **Q536**（1 問目・要旨・(a)）比 1.21 → 0.91。正解を削った
 
 - 設問：What is the main benefit of lazy pulling described in the passage?
+- 根拠の引用（直していない）：With lazy pulling, containers can start before their images are fully downloaded.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1402,6 +1495,7 @@
 **Q537**（2 問目・詳細・追加）比 1.17 → 0.94。正解を削った
 
 - 設問：According to the passage, what happens when you use `docker push` on an image with missing layer content?
+- 根拠の引用（直していない）：`docker push` cannot upload missing layers, but can reuse them if the target registry supports mounting them from the source repository.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1415,6 +1509,7 @@
 **Q538**（3 問目・推論・(a)）比 1.21 → 0.95。正解を削った
 
 - 設問：What can be inferred about running a lazily pulled image?
+- 根拠の引用（直していない）：For example, the stargz snapshotter keeps the data it fetches in its own cache.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1430,6 +1525,7 @@
 **Q515**（1 問目・要旨・(a)）比 1.32 → 0.88。正解を削った
 
 - 設問：What is the main purpose of this passage?
+- 根拠の引用（直していない）：A Docker image is built up from a series of layers.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
@@ -1443,6 +1539,7 @@
 **Q518**（4 問目・推論・追加）比 1.19 → 0.91。正解を削った
 
 - 設問：What can be inferred about deleting a file inside a running container?
+- 根拠の引用（直していない）：All changes made to the running container, such as writing new files, modifying existing files, and deleting files, are written to this thin writable container layer.
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
