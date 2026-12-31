@@ -3,13 +3,14 @@ import { render, screen } from "@testing-library/react"
 import type { InProgressAttempt } from "@repo/api-schema"
 
 import { SolvingScreen } from "@/components/features/attempt/SolvingScreen"
+import type { ReadAloudPlayback } from "@/components/features/read-aloud/use-read-aloud"
 
-// 音声を取りに行かず、準備ができて止まっている読み上げを、描くたびに同じ参照で返す
-vi.mock("@/components/features/read-aloud/use-read-aloud", () => {
-  const readAloud = {
+// 音声を取りに行かず、準備ができた読み上げを、描くたびに同じ参照で返す。playback はテストごとに替える（既定は止まっている）
+const { readAloud } = vi.hoisted(() => ({
+  readAloud: {
     availability: "ready",
     pause: vi.fn(),
-    playback: null,
+    playback: null as ReadAloudPlayback | null,
     playBlock: vi.fn(),
     progress: 0,
     rate: 1,
@@ -17,9 +18,9 @@ vi.mock("@/components/features/read-aloud/use-read-aloud", () => {
     setRate: vi.fn(),
     stop: vi.fn(),
     togglePlay: vi.fn(),
-  }
-  return { useReadAloud: () => readAloud }
-})
+  },
+}))
+vi.mock("@/components/features/read-aloud/use-read-aloud", () => ({ useReadAloud: () => readAloud }))
 
 const ATTEMPT: InProgressAttempt = {
   id: 160,
@@ -78,16 +79,49 @@ const renderScreen = () => render(
   />,
 )
 
+/**
+ * 名前が name のボタンを含む、読み上げのバーの外側（張り付かせる箱）を返す
+ */
+const findReadAloudDock = (name: string) => screen.getByRole("button", { name }).closest(".sticky")
+
 describe("SolvingScreen", () => {
+  beforeEach(() => {
+    readAloud.playback = null
+  })
+
   describe("正常系", () => {
-    it("読み上げのバーは、1024px 未満の高さ 500px 以下だけ本文の列の下端に張り付かせず、1024px 以上は低い窓でも張り付かせる", () => {
+    it("読み上げが止まっている間は、1024px 未満の高さ 500px 以下だけ読み上げのバーを本文の列の下端に張り付かせず、1024px 以上は低い窓でも張り付かせる", () => {
       renderScreen()
 
       // jsdom はスタイルを計算しないので、張り付かせるかを決めるクラスで確かめる
-      const readAloudDock = screen.getByRole("button", { name: "全文を読み上げ" }).closest(".sticky")
-      const classNames = readAloudDock?.className.split(" ") ?? []
+      const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
       expect(classNames).toContain("max-lg:short-window:static")
       expect(classNames).not.toContain("short-window:static")
+    })
+
+    it("全文を読み上げている間は、1024px 未満の高さ 500px 以下でも読み上げのバーを張り付かせ、どこを読んでいても止められる", () => {
+      readAloud.playback = { blockIndex: 0, isPlaying: true, mode: "all", partIndex: 0, wordIndex: -1 }
+      renderScreen()
+
+      const classNames = findReadAloudDock("読み上げを停止")?.className.split(" ") ?? []
+      expect(classNames).toContain("sticky")
+      expect(classNames).not.toContain("max-lg:short-window:static")
+    })
+
+    it("読み上げを一時停止している間も、止めるまでは 1024px 未満の高さ 500px 以下で読み上げのバーを張り付かせる", () => {
+      readAloud.playback = { blockIndex: 0, isPlaying: false, mode: "all", partIndex: 0, wordIndex: 3 }
+      renderScreen()
+
+      const classNames = findReadAloudDock("読み上げを停止")?.className.split(" ") ?? []
+      expect(classNames).not.toContain("max-lg:short-window:static")
+    })
+
+    it("1024px 以上は、読み上げのバーの下の本文の列の余白（20px）を本文の列の地で埋め、裏の本文の行をバーの下に見せない", () => {
+      renderScreen()
+
+      const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
+      expect(classNames).toEqual(expect.arrayContaining(["lg:after:absolute", "lg:after:top-full", "lg:after:h-5"]))
+      expect(screen.getByRole("main").className.split(" ")).toContain("lg:pb-5")
     })
 
     it("1024px 未満の本文の列は、閉じた設問シートの高さの分をスクロールの余白に取り、Tab で移った本文の押せる物をシートの裏に入れない", () => {
