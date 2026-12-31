@@ -17,6 +17,11 @@ describe("resolveFocusRevealScrollDelta", () => {
       expect(resolveFocusRevealScrollDelta({ edgeInset: 25, frameRect: { left: 16, right: 672 }, targetRect: { left: -54, right: 20 }, targetStyle: RING_STYLE })).toBe(-99)
     })
 
+    it("要素の位置が小数のときは、送った後に輪が端の幅に掛からないよう、送る量を送る向きに整数へ切り上げる", () => {
+      expect(resolveFocusRevealScrollDelta({ edgeInset: 25, frameRect: FRAME_RECT, targetRect: { left: 10.6, right: 70.6 }, targetStyle: RING_STYLE })).toBe(-19)
+      expect(resolveFocusRevealScrollDelta({ edgeInset: 25, frameRect: FRAME_RECT, targetRect: { left: 230.3, right: 290.3 }, targetStyle: RING_STYLE })).toBe(20)
+    })
+
     it("輪まで端の幅の内側に全部入っているときは、送らない", () => {
       expect(resolveFocusRevealScrollDelta({ edgeInset: 25, frameRect: FRAME_RECT, targetRect: { left: 29, right: 271 }, targetStyle: RING_STYLE })).toBe(0)
     })
