@@ -43,9 +43,7 @@ export function FillBlankExercise({
   return (
     <p className="mt-4 font-reading text-[18px] leading-[2.2] text-fg" lang="en">
       <GrammarInlineText text={sentenceAroundBlank ? sentenceAroundBlank.before : `${exercise.sentence} `} />
-      {/**
-        * 入力はならさずに渡す（ならしは api が採点のときに行う）
-        */}
+      {/* 入力はならさずに渡す（ならしは api が採点のときに行う） */}
       <input
         aria-describedby={describedById}
         aria-label="空所に入る語"

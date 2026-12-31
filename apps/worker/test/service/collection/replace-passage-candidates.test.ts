@@ -4,8 +4,6 @@ import { replacePassageCandidates } from "../../../src/service/collection"
 
 import { createFakeRepo, NOW } from "./helpers"
 
-vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
-
 /**
  * 見出しから本文と content_hash を決めた、切り分けた本文候補の塊を作る
  */

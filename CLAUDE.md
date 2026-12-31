@@ -29,7 +29,7 @@ Turborepo + pnpm モノレポ。このファイルは「ディレクトリ戦略
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
 | `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査、`starter-vocabulary`：単語帳の最初の束の教材とその検査、`passage-extractor`：英文の文書を本文候補に切り分ける）。使う app が 1 つでもここに置く |
-| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
+| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`otel`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。外部サービスにつなぐものは factory で作らせ（形は「packages/ の決まり」の 6）、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 | `infra/terraform` | AWS のインフラ（Terraform） |
 
@@ -52,6 +52,19 @@ package ごとの説明は各 package の README にある。package の名前�
 3. 用途の流れ（取得 → 切り分け → 保存）を package にしない。流れは app の service に書き、部品（I/O は `packages/` か app の client、判定は domain）を呼ぶ
 4. 特定の外部 API を呼ぶ client（GitHub・Google・サイトの取得など）は、ほかの app でも使いうるなら置き、その app の手順にしか関わらないなら、その app の `src/client/` に置く。今使っている app の数では決めない。DB・キャッシュ・Queue・ストレージ・分析の書き込み先のような基盤（実装を差し替えられるようにした抽象と factory）は、使う app の数に依らず `packages/` に置く
 5. 今使っている app が 1 つでも、関心ごとが既存の package に入るもの（errors・logger など）と、ほかの app でも使いうるものは `packages/` に置いてよい。同じ関心ごとのコードを 1 か所にまとめ、app ごとに散らばらないようにするため（エラーを文字列にする `describeError` は、cron だけが使っていてもエラーの関心ごとなので `packages/errors` に置く）
+6. 外部サービスにつなぐもの（client と、実装を差し替える前提の interface）は、factory で作らせる。理由と、例外にした理由は [`packages/README.md`](packages/README.md)
+   - factory は `create<作るもの>(config: <作るもの>Config)` の名前にし、作るものの interface の型を返す
+   - 実装を差し替える前提の interface（`DataWarehouse`・`Storage`・`EventTracker`・`JobQueue` など）を返す factory は、実装が 1 つでも config を `type` で分けた union にし、factory の中で実装を選ぶ。app は `type` と、その `type` に要る値だけを渡す
+   - package の `src/` は `process.env` を読まない。app は `src/env.ts` で検証した値を factory に渡し、package のコマンド（db・data-warehouse の migrate、db の seed など）はコマンドの `env.ts` で検証した値を使う
+   - 実装の class・関数は export しない。export するのは、factory・interface と config の型・interface が受け渡す型・その package が正本の定義（queue のジョブの定義・db のテーブル定義など）
+   - 例外: otel は factory ではなく、SDK を起動・終了する関数と、起動したかを返す関数を export し、`OTEL_*` の env を直接読む。redis・db はライブラリの client をそのまま返し、config に `type` が無く、ライブラリの型（db はクエリの演算子も）を export する。logger は factory が無く、package の中で作ったもの（`logger`・`logContext`）を import して使い、env を直接読む。errors・eslint-config・typescript-config は factory が無い。package のコマンドは env を読む（値を読むのはコマンドの `env.ts` だけで、drizzle-kit・clickhouse-migrations の CLI などの子プロセスには親の env を引き継ぐ）
+   - env を読まないことと実装を export しないことは、lint では止めていないので、レビューで確かめる
+7. `src/` の型と定数は、次のように置く。理由は [`packages/README.md`](packages/README.md)
+   - `types/` に置く型：interface と、package の外に export する型。package の中の 2 つ以上のファイルで使う型。`const/` の定数から作る型。interface の名前に `I` を付けない
+   - `const/` に置く定数（値だけを持つもの。リテラル・`as const` のオブジェクトと配列）：package の外に export する定数。package の中の 2 つ以上のファイルで使う定数。enum 的な定数（取りうる値を並べ、そこから型を作るもの。型を作らない値の並び〈logger の伏せるキーの一覧など〉は含めない）
+   - 上の 2 つに当たっても `types/`・`const/` に置かないもの：factory の config の型（`StorageConfig` など）は factory のファイルに、config に含める実装ごとの config（`ClickHouseConfig`）はその実装のファイルに置く。package が正本を持つ定義（queue のジョブの定義・db のテーブルの定義）は、定数・型・関数をまとめて専用のディレクトリに置く。redis・db がライブラリの client から作る型（`DrizzleClient` など）は client のファイルに置く。package の中で作るインスタンス（`logger`・`logContext` など）は、作るファイルに置く
+   - どれにも当たらないもの（1 つのファイルでしか使わず、package の外に export しない型・定数）は、使うファイルに書く
+   - `types/`・`const/` は 1 トピック 1 ファイルにし、ファイル名は interface かトピックの名前を kebab-case にする（`EventTracker` なら `types/event-tracker.ts`、logger の定数なら `const/logger.ts`）。`index.ts` は置かない（`domain/core` と同じ）。置くものが無い package には作らない
 
 迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
 
@@ -107,7 +120,7 @@ flowchart LR
 ### web・admin（Next.js）からの api の呼び方
 
 - ブラウザから api を直接呼ばない。Next.js のサーバー側から呼び、access token は cookie に置いて、Next.js のサーバーが api への `Authorization` に付ける
-- 取得は Server Component。Client Component から動的に取るとき（タブの切り替え・検索など）は Route Handler
+- 取得は Server Component。Client Component から動的に取るとき（一覧の続き・入力中の候補など、URL に出さない取得）は Route Handler
 - 変更は Server Action。web では Server Action を取得に使わない（admin は、画面を開いた後の続きの読み込みにも使う。`apps/admin/CLAUDE.md`）。ファイルのアップロードや外部に公開する API は Route Handler
 - Server Action と Route Handler には業務の処理を書かず、入力の検証 → api の呼び出し → revalidate / redirect だけにする（置き方は `apps/web/CLAUDE.md`・`apps/admin/CLAUDE.md`）
 
@@ -121,14 +134,25 @@ flowchart LR
   - 行動イベント：service が `EventTracker`（`@repo/events`）に渡すと Queue に積まれ、worker が ClickHouse にまとめて書く（送出を無効にした構成〈`EVENT_TRACKER_TYPE=none`〉では、どこにも送らない）。service は送出を `await` せず、送り先を知らない
   - 英文の収集（admin の今すぐ収集）：api は収集の記録を作って Queue に積み、202 を返す
 - Queue は at-least-once なので、worker のジョブは同じものが何度届いても壊れない作り（冪等）にする（`apps/worker/CLAUDE.md`）
-- 時刻で決まる処理（読み上げの音声の生成など）は cron のタスクにする。1 回実行して exit し、常駐しない
+- 時刻で決まる処理と、画面を通さずに運用する人が手で起動する処理（読み上げの音声の生成など。どのタスクがいつ動くかは `apps/cron/src/task/README.md`）は cron のタスクにする。1 回実行して exit し、常駐しない
 
 ### インフラ
 
 - AWS を Terraform（`infra/terraform`）で作る。`dev` / `prd` は VPC・ECS・RDS・ALB、`min` は固定費を抑えた本番構成（api は Lambda + API Gateway、DB・Redis は外部サービス、worker は `enable_worker` のときだけ Fargate Spot）
 - api は Lambda でも動かすので、1 リクエストを Lambda のタイムアウト（29 秒。API Gateway の HTTP API の上限 30 秒より短くしている）に収め、レスポンスを返した後に処理を続けない（Lambda は返した時点で実行環境を凍結する）。長い処理は worker に回す
 - 読み上げの音声は S3 + CloudFront で配信する（開発環境は api の `/media`）。bucket と配信は Terraform では作っておらず、cron・api の env で渡す。行動イベントの分析先は ClickHouse（AWS では ClickHouse Cloud）
+- ECS では OTel の Collector を、アプリのタスクのサイドカーとして置く（`ecs-workload` の `otel_collector`。今はどの環境も無効）
 - ClickHouse などの採用理由と挙動は [`docs/tech-stack/`](docs/tech-stack/README.md)
+
+### 観測（OpenTelemetry）
+
+- api・worker・cron は `@repo/otel` で OTel の SDK を起動し、トレース・warn と error のログ・メトリクスを OTLP で `OTEL_EXPORTER_OTLP_ENDPOINT` に送る。endpoint が無い環境（今の dev・prd・min）では SDK を起動しない
+- 送り先（ClickStack・Datadog・New Relic など）は、アプリの外の Collector の設定で決める。アプリに持たせるのは同じホストの Collector の URL（`http://localhost:4318`）までで、送り先の URL・API キーは持たせない
+- ライブラリの計装は `@repo/otel` にまとめる。使うライブラリ（DB・メッセージングなど）を足したら、計装も `@repo/otel` に足す。BullMQ のように、SDK に登録するのではなくライブラリの options で渡す計装は、そのライブラリを包む package（`@repo/queue`）で渡す
+- 運用を調べるためのもの（遅い・落ちている・エラー）は OTel、業務の分析に使うもの（誰が何をしたか）は行動イベント（`@repo/events`）に記録する。OTel のデータは捨ててよいが、行動イベントは捨てない
+- stdout のログは今までどおり全レベルを出す。OTLP で送るログは warn 以上だけ
+- トレースを間引くのは Collector（ECS のサイドカー）で、エラーを含むトレースと遅いトレースは残す。SDK では間引かない（理由は [`packages/otel/README.md`](packages/otel/README.md#設計思想)）。件数・エラー率・レイテンシは、トレースからではなくメトリクスで見る（トレースは間引くので数がずれる）
+- 採用理由と挙動は [`docs/tech-stack/opentelemetry.md`](docs/tech-stack/opentelemetry.md)
 
 ### 設定（env）
 
@@ -136,7 +160,7 @@ flowchart LR
 
 ## コーディング規約
 
-ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し、コミットの前に `coding-style` skill で lint が見ない規約（以下）を差分に対して見直す。** ルールの実体は `packages/eslint-config/`。セミコロン / クォート / インデント / import 順 / 命名（case）/ クラスメンバーの修飾子と `_` プレフィックス / `@repo/db`（Drizzle）と `@repo/*` の import 境界は**すべて lint が強制する**ので、ここには列挙しない。
+ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し、コミットの前に `coding-style` skill で lint が見ない規約（以下の決まりと、コメントの書き方）を差分に対して見直す。** ルールの実体は `packages/eslint-config/`。セミコロン / クォート / インデント / import 順 / 命名（case）/ クラスメンバーの修飾子と `_` プレフィックス / `@repo/db`（Drizzle）と `@repo/*` の import 境界は**すべて lint が強制する**ので、ここには列挙しない。
 
 ### 命名
 
@@ -158,11 +182,12 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
   - どの型を `@repo/domain` に置くかは「ディレクトリ戦略」の「型の置き場所」で決める。`@repo/domain` にある型を、ほかの app・package で定義し直さない
   - app・package で定義するのは、使う場面が決める形（domain の型に同じ項目があれば `Pick` で取る）、外部が決める形、repository の interface と DI の型（`repo: { xxxRepository }` など）、API の契約（`@repo/api-schema`）。web・admin・mobile は `@repo/domain` を import できないので、この決まりの外
 
-### 関数とコメント
+### 関数
 
 - **Function style**: api / cron / worker は `const` + アロー関数、web / admin / mobile のコンポーネントは `function`
-- **関数には、何のための関数か・何をするか（何を返すか）の説明コメントを付ける**。なぜその実装にしたかと変更の経緯は説明に書かない（理由は対象の行の直前、経緯はコミットか PR）。ほかのコメントに何を書くかは `coding-style` skill
-- **ブロックコメントは `/** */`**（`//` は使わない）。1 行の内容でも複数行形式で書く
+- **関数と class の constructor の引数は、3 つまでを目安にし、多くても 5 つまでにする**。4〜5 つになってもよいが、5 つを超えるときは、関係する引数を 1 つのオブジェクトにまとめて減らす
+- **repository を受け取る関数と class の constructor（api・cron・worker の service・controller など）は、repository（とトランザクションを張る `TransactionRunner`）は 1 つでも `repo: { xxxRepository }` に、それ以外の依存（client・`EventTracker` など）は `deps: { … }` にまとめて受け取る**。repository や依存が増えても、引数の形を変えずに済むため。`repo`・`deps` の中の項目は引数の数に数えないので、依存が多いことを理由に class や関数を分けない
+- **関数と constructor には、呼ぶ先が使う値だけを渡す**。受け取った `repo`・`deps` を丸ごと別の関数に渡さず、呼ぶ先の引数の型にある項目だけを取り出して渡す（`issueTokens(user.id, { refreshTokenRepository: repo.refreshTokenRepository }, { tokenGenerators: deps.tokenGenerators })`）。`repo`・`deps` の型にも、その関数と渡す先が使う項目だけを書く。TypeScript は、変数で渡したオブジェクトに引数の型に無い項目があってもエラーにしないので、型チェックでは気づけないため。渡す変数と呼ぶ先の引数の型の項目が同じなら、丸ごと渡してよい
 
 ### モジュール
 
@@ -174,7 +199,7 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 ### lint の設定を触るときの注意
 
 - `eslint-config-next` / `eslint-config-expo` を使う app では `@typescript-eslint` を再定義しない（"Cannot redefine plugin"）
-- `commonRules` を spread する config には `plugins: { ...commonPlugins }` も並べる（plugin 未登録の namespace を rules で参照すると ESLint が起動時に落ちる）
+- `commonRules` を spread する config には `plugins: { ...commonPlugins }` も並べる（rules で参照した namespace の plugin を、そのファイルに当たるどの config も登録していないと、ESLint はそのファイルを lint するときに `could not find plugin` で止まる）
 - import 境界の lint が防げるのは直接 import だけで、`interface` の戻り値経由の型伝播は防げない（`packages/eslint-config/README.md`）
 
 ## 補足
@@ -190,7 +215,7 @@ pnpm test         # テスト
 pnpm typecheck    # 型チェック（tsc --noEmit。web / admin は next typegen、mobile は expo customize tsconfig.json で route の型を作ってから）。vitest は型を見ないので、CI はこれを別に流す
 ```
 
-各アプリ固有のコマンドは対応サブディレクトリの `CLAUDE.md` を参照。前提は Node.js `^20.19.4 || ^22.13.0 || >=24.0.0`（依存の `engines` に合わせた範囲。20 系の下限 20.19.4 は mobile の React Native 0.81 / Metro 0.83 の、22 系の下限 22.13 と 21・23 系を外すのは jsdom 29 と Vitest 4 の `engines` による。jsdom 29 は web のテストのほか、api・worker が実行時に読む `@repo/passage-extractor` も使う）/ pnpm >=9（インフラ作業時は Terraform + AWS CLI）。
+各アプリ固有のコマンドは対応サブディレクトリの `CLAUDE.md` を参照。前提は Node.js `^22.15.0 || >=24.0.0`（依存の `engines` に合わせた範囲。下限 22.15 は OpenTelemetry の SDK の、23 系を外すのは jsdom 29 と Vitest 4 の `engines` による。jsdom 29 は web のテストのほか、api・worker が実行時に読む `@repo/passage-extractor` も使う）/ pnpm >=9（インフラ作業時は Terraform + AWS CLI）。
 
 ### 作業時に参照するドキュメント
 

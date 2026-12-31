@@ -12,10 +12,12 @@ import { convertVocabularySummaryToResponse } from "./vocabulary-mapper"
 
 export class VocabularySummaryController {
   constructor(
-    private _userRepository: UserRepository,
-    private _vocabularyRepository: VocabularyRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      vocabularyRepository: VocabularyRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -24,12 +26,8 @@ export class VocabularySummaryController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.vocabulary.getVocabularySummary(
       req.userId!,
-      {
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        vocabularyRepository: this._vocabularyRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

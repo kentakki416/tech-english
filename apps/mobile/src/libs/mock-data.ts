@@ -1,9 +1,4 @@
-/**
- * web のモックと同じ内容
- *
- * API を呼ばずに画面を表現するためのハードコード値。本実装では `@repo/api-schema` の
- * レスポンス型に置き換わる。本文の英文はモック用に書いたもので、実在の文書の引用ではない。
- */
+// API を呼ばずにモックの画面を描くための固定値。web のモックと同じ値にする。本文の英文はモック用に書いたもので、実在の文書の引用ではない
 
 export type MockBlockType = "code" | "heading" | "list_item" | "paragraph" | "quote"
 
@@ -30,7 +25,7 @@ export type MockQuestion = {
   id: number
   choices: string[]
   /**
-   * vocabulary は null（選択肢を訳さない）
+   * type が vocabulary の設問は null（選択肢を訳さない）
    */
   choicesJa: string[] | null
   correctChoiceIndex: number
@@ -576,9 +571,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
   const start = new Date(today)
   start.setUTCDate(today.getUTCDate() - mondayOffset - 52 * 7)
 
-  /**
-   * サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う
-   */
+  // サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う
   let seed = 20261010
   /**
    * 固定シードの LCG で、次の乱数（0 以上 1 未満）を返す。外側の seed を書き換える
@@ -595,9 +588,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
     const attemptsOnDate = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date)
     const randomValue = generateNextRandom()
 
-    /**
-     * 履歴にある日は履歴から集計する（カレンダーと一覧の数字を揃える）
-     */
+    // 履歴にある日は履歴から集計する（カレンダーと一覧の数字を揃える）
     if (attemptsOnDate.length > 0) {
       const vocabularyDay = MOCK_VOCABULARY_DAYS[date] ?? { cardCount: 0, minutes: 0, rememberedCount: 0 }
       const studyMinutes = Math.round(attemptsOnDate.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0) / 60) + vocabularyDay.minutes
@@ -612,9 +603,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
       continue
     }
 
-    /**
-     * 単語帳だけの日（挑戦は 0 で、単語帳の時間だけで色が付く）
-     */
+    // 単語帳だけの日（挑戦は 0 で、単語帳の時間だけで色が付く）
     const vocabularyOnly = MOCK_VOCABULARY_DAYS[date]
     if (vocabularyOnly) {
       days.push({

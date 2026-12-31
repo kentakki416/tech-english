@@ -2,11 +2,9 @@ import type { AttemptBlock, AttemptGlossaryEntry } from "@repo/api-schema"
 
 import type { DictionaryLookupResult } from "@/components/features/passage/use-dictionary-lookup"
 
-/**
- * API を呼ばずに描画するための固定値で、解答画面と同じ形（API のレスポンスの型）にしてある。
- * セグメントは api の分割（apps/api/src/lib/segment-passage.ts）が返すものと同じ。
- * 本文の英文はデモ用に書いたもので、実在の文書の引用ではない。
- */
+// API を呼ばずに描画するための固定値で、解答画面と同じ形（API のレスポンスの型）にしてある。
+// セグメントは api の分割（apps/api/src/lib/segment-passage.ts）が返すものと同じ。
+// 本文の英文はデモ用に書いたもので、実在の文書の引用ではない。
 
 export const DEMO_BLOCKS: AttemptBlock[] = [
   {
@@ -182,7 +180,7 @@ export const DEMO_GLOSSARY: AttemptGlossaryEntry[] = [
 ]
 
 /**
- * 英和辞書（EJDict-hand 相当）の抜粋。用語集に無い単語をクリックしたときに引く
+ * 英和辞書（EJDict-hand 相当）の抜粋
  */
 const DEMO_DICTIONARY: Record<string, string> = {
   api: "アプリケーション・プログラミング・インターフェース",
@@ -221,12 +219,8 @@ export const lookUpDemoDictionary = async (word: string): Promise<DictionaryLook
     normalizedWord.replace(/ing$/, "e"),
     normalizedWord.replace(/d$/, ""),
   ]
-  /**
-   * ログイン前は api を呼べないので、手元の抜粋で引く
-   */
+  // ログイン前は api を呼べないので、手元の抜粋で引く
   const headword = candidates.find(candidate => DEMO_DICTIONARY[candidate])
-  /**
-   * 抜粋は語義を 1〜2 個に絞ってあるので、短い意味は全文のままにする
-   */
+  // 抜粋は語義を 1〜2 個に絞ってあるので、短い意味は全文のままにする
   return headword ? { headword, meaningJa: DEMO_DICTIONARY[headword], shortMeaningJa: DEMO_DICTIONARY[headword] } : null
 }

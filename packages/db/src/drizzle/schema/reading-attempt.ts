@@ -23,8 +23,6 @@ import { users } from "./user"
 
 /**
  * 挑戦。提出時に採点結果と時間を入れる（in_progress / expired の間は NULL）
- *
- * users の削除で cascade する（アカウント削除で学習の記録をすべて消すため）。
  */
 export const readingAttempts = pgTable(
   "reading_attempts",
@@ -70,9 +68,7 @@ export const readingAttempts = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * 問題と一緒に気づかず消えないよう restrict（ソースの削除は挑戦記録を先に消す）
-     */
+    // 問題と一緒に気づかず消えないよう restrict（ソースの削除は挑戦記録を先に消す）
     foreignKey({
       columns: [table.passageId],
       foreignColumns: [passages.id],
@@ -81,36 +77,22 @@ export const readingAttempts = pgTable(
       .onDelete("restrict")
       .onUpdate("cascade"),
     check("reading_attempts_status_check", sql`${table.status} IN (${joinSqlValues(ATTEMPT_STATUSES)})`),
-    /**
-     * submitted なら採点結果と時間が必ずある
-     */
     check(
       "reading_attempts_submitted_columns_check",
       sql`${table.status} <> 'submitted' OR (${table.submittedAt} IS NOT NULL AND ${table.elapsedSeconds} IS NOT NULL AND ${table.isOvertime} IS NOT NULL AND ${table.questionCount} IS NOT NULL AND ${table.correctCount} IS NOT NULL AND ${table.studyDate} IS NOT NULL)`,
     ),
-    /**
-     * 1 ユーザー × 1 問題につき in_progress は最大 1 つ
-     */
     uniqueIndex("reading_attempts_user_id_passage_id_in_progress_key")
       .on(table.userId, table.passageId)
       .where(sql`${table.status} = 'in_progress'`),
-    /**
-     * カレンダーの集計
-     */
+    // カレンダーの集計
     index("reading_attempts_user_id_study_date_idx").on(table.userId, table.studyDate),
-    /**
-     * 問題一覧の挑戦状況
-     */
+    // 問題一覧の挑戦状況
     index("reading_attempts_user_id_passage_id_idx").on(table.userId, table.passageId),
-    /**
-     * admin のダッシュボード：期間内の提出（全体の利用状況）
-     */
+    // admin のダッシュボード：期間内の提出（全体の利用状況）
     index("reading_attempts_submitted_at_idx")
       .on(table.submittedAt)
       .where(sql`${table.status} = 'submitted'`),
-    /**
-     * admin のダッシュボード：問題ごとの成績・問題の分析
-     */
+    // admin のダッシュボード：問題ごとの成績・問題の分析
     index("reading_attempts_passage_id_submitted_at_idx")
       .on(table.passageId, table.submittedAt)
       .where(sql`${table.status} = 'submitted'`),

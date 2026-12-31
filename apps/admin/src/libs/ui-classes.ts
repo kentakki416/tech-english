@@ -1,8 +1,5 @@
-/**
- * 既存テンプレート（InputField / TextArea / Select / ComponentCard）と同じ見た目にそろえる
- *
- * デザインモック（`app/(dashboard)/mock/_components/ui.ts`）と同じ値。モックは本実装の後に消すので、本番の画面はこちらを使う
- */
+// 既存テンプレート（InputField / TextArea / Select / ComponentCard）と同じ見た目にそろえる。
+// デザインモック（`app/(dashboard)/mock/_components/ui.ts`）と同じ値だが、本番の画面はこちらを使う
 
 export const cardClass = "rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3"
 

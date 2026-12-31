@@ -1,8 +1,6 @@
 import type { PassageListItemResponse } from "@repo/api-schema"
 
-/**
- * Client Component の一覧からも使うので `server-only` を付けない
- */
+// Client Component の一覧からも使うので `server-only` を付けない
 
 export type PassageListStatus =
   | { bestCorrectCount: number, kind: "attempted" }

@@ -10,8 +10,6 @@ import { users } from "./user"
 /**
  * 文法の活動の 1 件（答え・節の完了を押した・章末テストの採点）。学習記録の日付と時間、冪等、節の完了の判定、章末テストの最高点、XP の元。
  * 節・設問の中身は @repo/grammar-content にあり、section_key・exercise_key は外部キーの無い文字列（キーを変えない約束で整合を保つ）
- *
- * users の削除で cascade する（アカウント削除で学習の記録も消すため）
  */
 export const grammarActivities = pgTable(
   "grammar_activities",
@@ -57,14 +55,9 @@ export const grammarActivities = pgTable(
     index("grammar_activities_user_id_study_date_idx").on(table.userId, table.studyDate),
     index("grammar_activities_user_id_section_key_idx").on(table.userId, table.sectionKey),
     index("grammar_activities_user_id_created_at_idx").on(table.userId, table.createdAt),
-    /**
-     * admin のダッシュボード：期間内に文法を学んだユーザー（user_id が先頭の索引では created_at の範囲を引けない）
-     */
+    // admin のダッシュボード：期間内に文法を学んだユーザー（user_id が先頭の索引では created_at の範囲を引けない）
     index("grammar_activities_created_at_idx").on(table.createdAt),
     check("grammar_activities_kind_check", sql`${table.kind} IN (${joinSqlValues(GRAMMAR_ACTIVITY_KINDS)})`),
-    /**
-     * kind ごとに持つ列を決める
-     */
     check(
       "grammar_activities_shape_check",
       sql`(${table.kind} = 'answer' AND ${table.exerciseKey} IS NOT NULL AND ${table.answer} IS NOT NULL AND ${table.isCorrect} IS NOT NULL AND ${table.correctCount} IS NULL AND ${table.exerciseCount} IS NULL)

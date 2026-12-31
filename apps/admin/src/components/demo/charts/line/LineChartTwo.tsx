@@ -28,9 +28,6 @@ export default function LineChartTwo() {
       },
     },
     stroke: {
-      /**
-       * Line Chart 1 との違い: 直線ではなく滑らかな曲線で描画する
-       */
       curve: "smooth",
       width: [2, 2],
     },

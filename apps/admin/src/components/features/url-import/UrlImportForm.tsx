@@ -149,9 +149,7 @@ function PreviewResult({ isPending, isSaving, preview, saveFailure, url, onSubmi
  * URL から追加の保存の結果。作った・却下した本文候補の件数と、優先して生成する本文候補へのリンクを出す
  */
 function ImportResult({ result }: { result: CreateUrlImportResponse }) {
-  /**
-   * 確認の後にページが変わった・本文候補の生成が始まったなどで、保存の時点で優先した本文候補が無いことがある
-   */
+  // 確認の後にページが変わった・本文候補の生成が始まったなどで、保存の時点で優先した本文候補が無いことがある
   const hasPrioritizedPassage = result.passages.length > 0
   return (
     <ComponentCard
@@ -193,9 +191,7 @@ export function UrlImportForm() {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     setSubmittedIntent(formData.get("intent") === "create" ? "create" : "preview")
-    /**
-     * `<form action>` に渡すと、React が送信後にフォームをリセットして入れた URL が消えるので、onSubmit から Server Action を呼ぶ
-     */
+    // `<form action>` に渡すと、React が送信後にフォームをリセットして入れた URL が消えるので、onSubmit から Server Action を呼ぶ
     startTransition(() => formAction(formData))
   }
 

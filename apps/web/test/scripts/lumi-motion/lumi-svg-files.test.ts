@@ -52,8 +52,7 @@ const listGroupClasses = (svg: string): string[] =>
 const KEYFRAMES_PATTERN = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g
 
 /**
- * CSS で transform を当てる規則（transform の宣言か、transform を含む keyframes の animation）の class を集め、名前順に重ならないように返す。
- * 規則の最後の単純セレクタの class を取る（CSS の transform は、keyframes の中を含めて要素の transform 属性を上書きし、静止の形を崩す）
+ * CSS で transform を当てる規則（transform の宣言か、transform を含む keyframes の animation）の、セレクタの最後の複合セレクタにある class を集め、名前順に重ならないように返す
  */
 const listCssTransformedClasses = (motionCss: string): string[] => {
   const cssWithoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "")
@@ -168,6 +167,7 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(listIds(still)).toContain(`lumi-${pose}-blur3`)
     })
 
+    // CSS の transform は、keyframes の中を含めて要素の transform 属性を上書きし、静止の形を崩す
     it("CSS が transform を当てる要素に transform 属性が無い（動く版）", () => {
       expect(listClassesWithTransformAttribute(motion).filter(part => cssTransformedClasses.includes(part))).toEqual([])
     })

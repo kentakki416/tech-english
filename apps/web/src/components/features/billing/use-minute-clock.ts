@@ -16,12 +16,13 @@ export const useMinuteClock = ({ initialTime, isPaused }: { initialTime: string,
     const isMinuteChanged = Math.floor(nowMs / MILLISECONDS_PER_MINUTE) !== Math.floor(Date.parse(currentTime) / MILLISECONDS_PER_MINUTE)
     const updateToNow = () => setCurrentTime(new Date().toISOString())
     /**
-     * 背景のタブではタイマーが遅れるので、見えるようになったときにも進める
+     * タブが見えていれば、今の時刻へ進める
      */
     const updateWhenVisible = () => {
       if (document.visibilityState === "visible") updateToNow()
     }
     const timeoutId = setTimeout(updateToNow, isMinuteChanged ? 0 : MILLISECONDS_PER_MINUTE - (nowMs % MILLISECONDS_PER_MINUTE))
+    // 背景のタブではタイマーが遅れるので、見えるようになったときにも進める
     document.addEventListener("visibilitychange", updateWhenVisible)
     return () => {
       clearTimeout(timeoutId)

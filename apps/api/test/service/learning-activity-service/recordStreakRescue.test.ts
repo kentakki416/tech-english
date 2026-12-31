@@ -8,7 +8,7 @@ import { createMockLearningRecordRepository, createMockUserRepository, USER } fr
 
 const TODAY = "2026-12-10"
 
-const DEPS = { today: TODAY, tx: TX, userId: USER.id }
+const INPUT = { today: TODAY, tx: TX, userId: USER.id }
 
 /**
  * テストのユーザーが rescuedDate の日に救済を使ったときに送る streak_rescue_used のイベントを作る
@@ -47,7 +47,7 @@ describe("recordStreakRescue", () => {
     it("最初に users の行をロックし、学習した日と救済の行をトランザクションの中で読む", async () => {
       const repo = setup({ studyDates: [TODAY] })
 
-      await recordStreakRescue(repo, DEPS)
+      await recordStreakRescue(INPUT, repo)
 
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.learningRecordRepository.findStudyDates).toHaveBeenCalledWith(USER.id, { tx: TX })
@@ -60,7 +60,7 @@ describe("recordStreakRescue", () => {
     it("昨日を休み、救済が 1 つあれば昨日に使う", async () => {
       const repo = setup({ rescues: [buildStreakRescue({ id: 3 })], studyDates: ["2026-12-07", "2026-12-08", TODAY] })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [buildUsedEvent("2026-12-09")], usedDates: ["2026-12-09"] })
       expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-12-09" }], TX)
@@ -70,7 +70,7 @@ describe("recordStreakRescue", () => {
     it("今日で連続 7 日・救済 0 なら、今日の日付で 1 つ増やす", async () => {
       const repo = setup({ studyDates: listDates("2026-12-04", TODAY) })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: true, events: [buildEarnedEvent(7)], usedDates: [] })
       expect(repo.streakRescueRepository.insertEarned).toHaveBeenCalledWith(USER.id, TODAY, "streak", TX)
@@ -83,7 +83,7 @@ describe("recordStreakRescue", () => {
         studyDates: [...listDates("2026-11-26", "2026-12-08"), TODAY],
       })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: true, events: [buildUsedEvent("2026-12-09"), buildEarnedEvent(14)], usedDates: ["2026-12-09"] })
       expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 1, usedOn: "2026-12-09" }], TX)
@@ -97,7 +97,7 @@ describe("recordStreakRescue", () => {
         studyDates: ["2026-12-07", TODAY],
       })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({
         earned: false,
@@ -115,7 +115,7 @@ describe("recordStreakRescue", () => {
     it("2 日休み・救済が 1 つなら使わず、連続は切れる（救済は減らない）", async () => {
       const repo = setup({ rescues: [buildStreakRescue()], studyDates: ["2026-12-07", TODAY] })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
       expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
@@ -127,7 +127,7 @@ describe("recordStreakRescue", () => {
         studyDates: listDates("2026-12-04", TODAY),
       })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
       expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
@@ -136,7 +136,7 @@ describe("recordStreakRescue", () => {
     it("今日より後の学習した日（タイムゾーンを西に変えた直後）は増やす条件に数えない", async () => {
       const repo = setup({ studyDates: [...listDates("2026-12-05", TODAY), "2026-12-11"] })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
       expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
@@ -146,8 +146,8 @@ describe("recordStreakRescue", () => {
       const six = setup({ studyDates: listDates("2026-12-05", TODAY) })
       const eight = setup({ studyDates: listDates("2026-12-03", TODAY) })
 
-      expect(await recordStreakRescue(six, DEPS)).toEqual({ earned: false, events: [], usedDates: [] })
-      expect(await recordStreakRescue(eight, DEPS)).toEqual({ earned: false, events: [], usedDates: [] })
+      expect(await recordStreakRescue(INPUT, six)).toEqual({ earned: false, events: [], usedDates: [] })
+      expect(await recordStreakRescue(INPUT, eight)).toEqual({ earned: false, events: [], usedDates: [] })
       expect(six.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
       expect(eight.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
     })
@@ -156,7 +156,7 @@ describe("recordStreakRescue", () => {
       const repo = setup({ studyDates: listDates("2026-12-04", TODAY) })
       repo.streakRescueRepository.insertEarned.mockResolvedValue(false)
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
     })
@@ -167,7 +167,7 @@ describe("recordStreakRescue", () => {
         studyDates: ["2026-12-07", "2026-12-08", TODAY],
       })
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
       expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
@@ -177,7 +177,7 @@ describe("recordStreakRescue", () => {
       const repo = setup({ rescues: [buildStreakRescue()], studyDates: ["2026-12-08", TODAY] })
       repo.learningRecordRepository.hasMultipleActivitiesOn.mockResolvedValue(true)
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
       expect(repo.learningRecordRepository.hasMultipleActivitiesOn).toHaveBeenCalledWith(USER.id, TODAY, TX)
@@ -190,7 +190,7 @@ describe("recordStreakRescue", () => {
       const repo = setup({ rescues: [buildStreakRescue()], studyDates: ["2026-12-08", TODAY] })
       repo.userRepository.lockUser.mockResolvedValue(false)
 
-      const result = await recordStreakRescue(repo, DEPS)
+      const result = await recordStreakRescue(INPUT, repo)
 
       expect(result).toEqual({ earned: false, events: [], usedDates: [] })
       expect(repo.learningRecordRepository.findStudyDates).not.toHaveBeenCalled()

@@ -18,8 +18,10 @@ describe("saveUserGoal", () => {
       const repo = setup()
 
       const result = await saveUserGoal(
-        USER.id,
-        { goalText: GOAL_INPUT.goalText, studySchedule: { dailyMinutes: 30, weekdays: ["fri", "mon", "wed"] }, targetDate: GOAL_INPUT.targetDate },
+        {
+          data: { goalText: GOAL_INPUT.goalText, studySchedule: { dailyMinutes: 30, weekdays: ["fri", "mon", "wed"] }, targetDate: GOAL_INPUT.targetDate },
+          userId: USER.id,
+        },
         repo,
       )
 
@@ -32,7 +34,7 @@ describe("saveUserGoal", () => {
       const repo = setup()
       const input = { goalText: null, studySchedule: null, targetDate: null }
 
-      const result = await saveUserGoal(USER.id, input, repo)
+      const result = await saveUserGoal({ data: input, userId: USER.id }, repo)
 
       expect(result).toEqual({ ok: true, value: buildUserGoal(input) })
       expect(repo.userGoalRepository.upsertByUserId).toHaveBeenCalledWith(USER.id, input)
@@ -44,7 +46,7 @@ describe("saveUserGoal", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await saveUserGoal(999, GOAL_INPUT, repo)
+      const result = await saveUserGoal({ data: GOAL_INPUT, userId: 999 }, repo)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -58,7 +60,7 @@ describe("saveUserGoal", () => {
       const repo = setup()
       repo.userGoalRepository.upsertByUserId.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(saveUserGoal(USER.id, GOAL_INPUT, repo)).rejects.toThrow()
+      await expect(saveUserGoal({ data: GOAL_INPUT, userId: USER.id }, repo)).rejects.toThrow()
     })
   })
 })

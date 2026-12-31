@@ -40,7 +40,7 @@ const loadPassage = cache(async (rawId: string): Promise<GetPassageResponse | nu
 })
 
 /**
- * 問題の開始確認の頁の題名（問題の題）を決める。問題が無ければ「問題が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ * 問題の開始確認の画面の題名（問題の題）を決める。問題が無ければ「問題が見つかりません」、読み込めなければ読み込めなかったことを題名にする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
@@ -52,8 +52,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 問題の開始確認の頁。本文はまだ見せず、出典・技術タグ・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
- * 開始（再開）のボタンを表示する。ボタンで startAttemptAction を呼ぶ。公開を終了した問題（can_start が false。api は自分の挑戦中があるときだけ返す）は、
+ * 問題の開始確認の画面。本文はまだ見せず、出典・技術タグ・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
+ * 開始（再開）のボタンを表示する。ボタンで startAttemptAction を呼ぶ。公開を終了した問題（can_start が false）は、
  * 「再開する」だけを出して開始のボタンは出さない。Free の 1 日の上限に当たっている（api の daily_new_passage_limit.is_reached）なら、説明とボタンの代わりに上限の案内を出す
  */
 export default async function PassageStartPage({ params }: Props) {
@@ -68,12 +68,10 @@ export default async function PassageStartPage({ params }: Props) {
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
-          {/**
-            * 読み込み中の骨組みの出典の行と同じ 24px の 1 行に収め（折り返さずに出典の名前を「…」で省く）、読み込んだ後に題名が動かないようにする
-            */}
+          {/* 読み込み中の骨組みの出典の行と同じ 24px の 1 行に収め（折り返さずに出典の名前を「…」で省く）、読み込んだ後に題名が動かないようにする */}
           <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-x-3">
             <SourceMeta name={attribution.source_name} />
-            {/**
+            {/*
               * タグが多い・長いときも札を縮めずにカードの中に収めるため、出典の名前に 3 割を残した幅で止め、残りは横にスクロールさせる。
               * スクロールバーが出ると行が 24px を超えるので出さない
               */}
@@ -101,9 +99,7 @@ export default async function PassageStartPage({ params }: Props) {
           </div>
         </dl>
 
-        {/**
-          * 挑戦中が無く新しく始められない問題は api が 404 にするので、ここでは開始か再開のどちらかが必ずできる
-          */}
+        {/* 挑戦中が無く新しく始められない問題は api が 404 にするので、ここでは開始か再開のどちらかが必ずできる */}
         <StartAttemptSection
           action={startAttemptAction.bind(null, passage.id)}
           barClassName="px-6 pb-6 sm:px-8"

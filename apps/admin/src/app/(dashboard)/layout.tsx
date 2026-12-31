@@ -11,16 +11,10 @@ import { notificationApi } from "@/features/notification/notification.api"
  * 通知が取れなければ空にして続ける
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  /**
-   * proxy は cookie の期限しか見ないので、ここで api の /api/admin/me を呼び、画面を直接開いたとき・再読み込みのとき
-   * （router.refresh を含む）は api が token を確かめる。クライアント側の遷移では layout は描き直されないので、
-   * 機密を出す画面は自分で api を呼ぶ
-   */
+  // proxy は cookie の期限しか見ないので、/api/admin/me を呼んで api に token を確かめさせる
   const [admin, notifications] = await Promise.all([
     adminApi.getMe(),
-    /**
-     * 通知が取れなくても画面は出す（通知の api だけの障害で、全画面をエラーにしない）
-     */
+    // 通知の api だけの障害で、全画面をエラーにしない
     notificationApi.getList().catch((error: unknown) => {
       unstable_rethrow(error)
       console.error("通知を取得できませんでした", error)

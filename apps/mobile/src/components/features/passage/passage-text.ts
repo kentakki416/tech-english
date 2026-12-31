@@ -16,10 +16,8 @@ const INLINE_CODE_PATTERN = /(`[^`\n]+`)/
  * インラインコードはバッククォートを除いて isCode: true にし、空の部品は除く
  */
 export const splitInlineCode = (text: string): TranslationPart[] =>
-  /**
-   * 和訳は単語を押せないので、api はセグメントに分けずに返す。そのためインラインコードはここで切り出す。
-   * 捕捉グループつきの split は、奇数番目に区切り（= インラインコード）が入る
-   */
+  // 和訳は単語を押せないので、api はセグメントに分けずに返す。そのためインラインコードはここで切り出す。
+  // 捕捉グループつきの split は、奇数番目に区切り（= インラインコード）が入る
   text
     .split(INLINE_CODE_PATTERN)
     .map((part, index) => (index % 2 === 1 ? { isCode: true, text: part.slice(1, -1) } : { isCode: false, text: part }))

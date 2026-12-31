@@ -18,9 +18,7 @@ export async function AdSlot({ placement, solvedPassageCount }: { placement: AdP
   const [userPlan, cookieStore] = await Promise.all([getUserPlan().catch(ignoreUnlessNavigation), cookies()])
   if (userPlan === null || !userPlan.entitlements.should_show_ads) return null
 
-  /**
-   * 閉じたカードと今日見せた回数が上限のカードを server で外し、描いた後に枠が消えたり差し替わったりしないようにする
-   */
+  // 閉じたカードと今日見せた回数が上限のカードを server で外し、描いた後に枠が消えたり差し替わったりしないようにする
   const fill = resolveAdSlotFill({
     dailyNewPassagesUsed: userPlan.usage.daily_new_passages.used,
     dismissedHouseAdIds: parseDismissedHouseAdIds(cookieStore.get(DISMISSED_HOUSE_AD_COOKIE)?.value),

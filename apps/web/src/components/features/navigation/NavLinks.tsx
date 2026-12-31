@@ -43,17 +43,13 @@ const LABEL_CLASS: Record<NavLinksLayout, string> = defineClassNames({
  * 学習の入口（isDesignGalleryShown ならデザインの見本も）のリンクを、アイコンと名前で並べる。今いる項目はキーキャップと太字で示し、押し直すと画面を上から見せる
  */
 export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGalleryShown?: boolean, layout: NavLinksLayout }) {
-  /**
-   * 今いる項目はクライアントで決める。レイアウトはページを移っても描き直されないので、サーバーで決めると古い印が残る
-   */
+  // 今いる項目はクライアントで決める。レイアウトはページを移っても描き直されないので、サーバーで決めると古い印が残る
   const pathname = usePathname()
   /**
    * 押した項目が今いる画面（href がパスと同じ）なら、すぐ画面の上へ送る
    */
   const scrollToTopOnReselect = (href: string) => {
-    /**
-     * パスが変わらない遷移では上へ送られない。絞り込みを付けた一覧で押すと絞り込みが外れるので、一覧の頭から見せる
-     */
+    // パスが変わらない遷移では上へ送られない。絞り込みを付けた一覧で押すと絞り込みが外れるので、一覧の頭から見せる
     if (href === pathname) window.scrollTo({ behavior: "instant", top: 0 })
   }
   const navItems = isDesignGalleryShown ? [...NAV_ITEMS, DESIGN_GALLERY_NAV_ITEM] : NAV_ITEMS

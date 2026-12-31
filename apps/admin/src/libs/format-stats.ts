@@ -1,9 +1,7 @@
-/**
- * Client Component からも使うので server-only にしない
- */
+// Client Component からも使うので server-only にしない
 
 /**
- * 値が無い（分母が 0・未設定）ときに出す文字。既存の admin の画面（問題一覧など）と同じ
+ * 値が無い（分母が 0・未設定）ときに出す文字
  */
 export const EMPTY_VALUE = "―"
 
@@ -67,7 +65,7 @@ export const formatStudyTime = (seconds: number): string => {
 }
 
 /**
- * 表の下の「1〜50 件目 / 1,284 件」。行が無い（0 件・範囲外のページ）ときは「0〜0 件目」。unit は「件」「人」
+ * 表の行の範囲と総数を「1〜50 件目 / 1,284 件」の形にする。行が無い（0 件・範囲外のページ）ときは「0〜0 件目」。unit は「件」「人」
  */
 export const formatRowRange = (range: { limit: number, page: number, rowCount: number, total: number }, unit: string): string => {
   const firstRowNumber = range.rowCount === 0 ? 0 : (range.page - 1) * range.limit + 1

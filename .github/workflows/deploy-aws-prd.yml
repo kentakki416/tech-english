@@ -145,6 +145,7 @@ jobs:
           docker buildx build \
             --platform linux/amd64 \
             -f apps/api/Dockerfile \
+            --build-arg SERVICE_VERSION=${{ steps.meta.outputs.image_tag }} \
             -t "${IMAGE}:${{ steps.meta.outputs.image_tag }}" \
             --push \
             .
@@ -155,6 +156,7 @@ jobs:
           docker buildx build \
             --platform linux/amd64 \
             -f apps/worker/Dockerfile \
+            --build-arg SERVICE_VERSION=${{ steps.meta.outputs.image_tag }} \
             -t "${IMAGE}:${{ steps.meta.outputs.image_tag }}" \
             --push \
             .
@@ -176,6 +178,7 @@ jobs:
           docker buildx build \
             --platform linux/amd64 \
             -f apps/cron/Dockerfile \
+            --build-arg SERVICE_VERSION=${{ steps.meta.outputs.image_tag }} \
             -t "${IMAGE}:${{ steps.meta.outputs.image_tag }}" \
             --push \
             .

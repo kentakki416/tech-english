@@ -36,9 +36,7 @@ describe("getDetailedAnalytics", () => {
   describe("正常系", () => {
     it("Pro なら、設問の多い順の先頭 8 個のタグの正答率・直近 12 週の読む速さ・間違えたままの設問を返し、依存を正しい引数で呼ぶ", async () => {
       const repo = setup("pro")
-      /**
-       * 設問の数が 9〜1 の 9 個のタグ。一番設問の少ない tag-9（正答 0）は 8 個に入らず、tag-8（2 問・正答 0）は設問が少なくて比べないので、一番低いのは tag-3
-       */
+      // 設問の数が 9〜1 の 9 個のタグ。一番設問の少ない tag-9（正答 0）は 8 個に入らず、tag-8（2 問・正答 0）は設問が少なくて比べないので、一番低いのは tag-3
       repo.learningRecordRepository.summarizeAccuracyByTag.mockResolvedValue(
         Array.from({ length: 9 }, (_, index) => ({
           correctCount: index >= 7 ? 0 : index === 2 ? 1 : 9 - index - 1,
@@ -46,9 +44,7 @@ describe("getDetailedAnalytics", () => {
           tag: { id: index + 1, name: `tag-${index + 1}` },
         })),
       )
-      /**
-       * 2 件目は設問に答えずに 5 秒で提出した挑戦（3120 WPM）で、週の速さに入らない
-       */
+      // 2 件目は設問に答えずに 5 秒で提出した挑戦（3120 WPM）で、週の速さに入らない
       repo.learningRecordRepository.findFirstReadingSpeedAttempts.mockResolvedValue([
         { elapsedSeconds: 180, studyDate: "2026-10-06", unansweredQuestionCount: 0, wordCount: 300 },
         { elapsedSeconds: 5, studyDate: "2026-10-07", unansweredQuestionCount: 3, wordCount: 260 },

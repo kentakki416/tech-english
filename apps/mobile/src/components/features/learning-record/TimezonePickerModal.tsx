@@ -65,13 +65,9 @@ export function TimezonePickerModal({
 
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" visible={isVisible} onRequestClose={close}>
-      {/**
-        * Modal は別のウィンドウに描かれるので、セーフエリアを測り直す
-        */}
+      {/* Modal は別のウィンドウに描かれるので、セーフエリアを測り直す */}
       <SafeAreaProvider>
-        {/**
-          * Modal は別のウィンドウに描かれ、ルートに敷いた背景が届かないので、ここにも敷く（下地の色は canvas）
-          */}
+        {/* Modal は別のウィンドウに描かれ、ルートに敷いた背景が届かないので、ここにも敷く（下地の色は canvas） */}
         <SafeAreaView edges={["top", "bottom"]} style={[appStyles.screen, styles.modalScreen]}>
           <AppBackdrop />
           <View style={styles.header}>

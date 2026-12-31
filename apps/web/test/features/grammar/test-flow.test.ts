@@ -36,7 +36,7 @@ const EXERCISES: GrammarPublicExercise[] = [
 ]
 
 /**
- * 4 択の答え（index 番目を選んだ）を作る
+ * 4 択で、choice_index が index の選択肢を選んだ答えを作る
  */
 const buildChoiceAnswer = (index: number) => ({ choice_index: index, type: "choice" as const })
 

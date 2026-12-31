@@ -13,7 +13,7 @@ export default function InputStates() {
   const [error, setError] = useState(false)
 
   /**
-   * value がメールアドレスの形かを確かめ、形でなければエラーの状態にする。形なら true を返す
+   * value がメールアドレスの形かを確かめ、形でなければエラーの状態にし、形ならエラーを消す。形なら true を返す
    */
   const validateEmail = (value: string) => {
     const isValidEmail =

@@ -15,7 +15,7 @@ const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" }, status })
 
 /**
- * fetch を、どの URL にも response を返すように差し替え、spy を返す（GitHub の API は外部 SaaS なのでモックする）
+ * fetch を、どの URL にも response を返すように差し替え、spy を返す
  */
 const stubFetch = (response: Response) => vi.spyOn(globalThis, "fetch").mockResolvedValue(response)
 

@@ -12,7 +12,7 @@ export type ProgressVisibility = {
 }
 
 /**
- * 進捗の頁で、初めての人の案内と読解の記録の区画を出すかを、統計の学習したことがあるかと読解の提出の数から決める
+ * 進捗の画面で、初めての人の案内と読解の記録の区画を出すかを、統計の学習したことがあるかと読解の提出の数から決める
  */
 export const resolveProgressVisibility = (stats: Pick<GetUserStatsResponse, "has_study_record" | "totals">): ProgressVisibility => ({
   hasReadingRecord: stats.totals.attempt_count > 0,

@@ -19,7 +19,7 @@ type Props = {
 }
 
 /**
- * プランの頁。今のプランとその期間（決済の購読があればその状態と、支払いの管理を開くボタン）、Free と Pro の比較の表、申し込みの区画を表示する。
+ * プランの画面。今のプランとその期間（決済の購読があればその状態と、支払いの管理を開くボタン）、Free と Pro の比較の表、申し込みの区画を表示する。
  * 開いたときに、どこから来たか（?from=）を付けて plan_page_viewed を送る
  */
 export default async function PlanPage({ searchParams }: Props) {

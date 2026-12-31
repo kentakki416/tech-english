@@ -6,8 +6,6 @@ import { users } from "./user"
 
 /**
  * ユーザー × 節（章末テストは {章のキー}.test）の進み。最初の答えで行を作り（途中）、完了で completed_* を埋める。一覧と目次の印、XP の元
- *
- * users の削除で cascade する（アカウント削除で学習の記録も消すため）
  */
 export const grammarSectionProgress = pgTable(
   "grammar_section_progress",

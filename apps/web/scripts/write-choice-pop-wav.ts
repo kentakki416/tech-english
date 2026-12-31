@@ -34,7 +34,5 @@ const encodeWav = (samples: Float32Array, sampleRate: number): Buffer => {
   return buffer
 }
 
-/**
- * web と同じ関数から、高さの揺らぎを付けずに書き出す
- */
+// web と同じ関数から、高さの揺らぎを付けずに書き出す
 writeFileSync(OUTPUT_PATH, encodeWav(buildChoicePopSamples(SAMPLE_RATE, 1), SAMPLE_RATE))

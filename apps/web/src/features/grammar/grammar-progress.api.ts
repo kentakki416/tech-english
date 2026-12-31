@@ -40,12 +40,12 @@ export const grammarProgressApi = {
   answer: async (sectionKey: string, input: AnswerGrammarExerciseRequest): Promise<AnswerGrammarExerciseResponse> =>
     answerGrammarExerciseResponseSchema.parse(await apiClient.post<unknown>(`${buildSectionPath(sectionKey)}/answers`, input)),
   /**
-   * 節を完了したことを api に記録し、初めての完了かと報酬（XP・連続日数）を返す
+   * 節を完了したことを api に記録し、初めての完了かと報酬（XP・連続日数など）を返す
    */
   complete: async (sectionKey: string, input: CompleteGrammarSectionRequest): Promise<CompleteGrammarSectionResponse> =>
     completeGrammarSectionResponseSchema.parse(await apiClient.post<unknown>(`${buildSectionPath(sectionKey)}/complete`, input)),
   /**
-   * 自分の文法の進み（始めた節と、章末テストを採点した章）を api から取得する
+   * 自分の文法の進み（始めた節・章末テストを採点した章・今のプランで問題に鍵のかかる章）を api から取得する
    */
   get: async (): Promise<GetGrammarProgressResponse> =>
     getGrammarProgressResponseSchema.parse(await apiClient.get<unknown>("/api/grammar-progress")),

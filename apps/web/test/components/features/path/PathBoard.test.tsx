@@ -334,9 +334,7 @@ describe("PathBoard", () => {
       renderBoard()
       scrollTo.mockClear()
 
-      /**
-       * マスを 40% より下に置き、送り直せば動く位置にする
-       */
+      // マスを 40% より下に置き、送り直せば動く位置にする
       mockRect(document.querySelector("[data-tile-key=\"passive-voice.by-and-phrases\"]") as Element, { bottom: 472, left: 150, right: 230, top: 400 })
       mockRect(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" }), { bottom: 460, left: 55, right: 355, top: 288 })
       const notice = document.createElement("div")
@@ -355,9 +353,7 @@ describe("PathBoard", () => {
     const scrollUnitHeaderAbove = () => {
       const header = screen.getByRole("heading", { level: 3, name: "受動態" }).closest("header")
       if (!header?.parentElement) throw new Error("ユニットの帯が無い")
-      /**
-       * jsdom は位置を計算しないので、帯とユニットの位置を与える
-       */
+      // jsdom は位置を計算しないので、帯とユニットの位置を与える
       vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom: -60, height: 200, left: 0, right: 360, top: -260, width: 360, x: 0, y: -260, toJSON: () => ({}) })
       vi.spyOn(header.parentElement, "getBoundingClientRect").mockReturnValue({ bottom: 600, height: 860, left: 0, right: 360, top: -260, width: 360, x: 0, y: -260, toJSON: () => ({}) })
       fireEvent.scroll(window)
@@ -423,9 +419,7 @@ describe("PathBoard", () => {
      */
     const readLumiSrc = () => document.querySelector("[data-lumi-part='idle'] img")?.getAttribute("src")
 
-    /**
-     * jsdom に Web Animations が無いので、すぐ終わる動きに差し替え、動きを減らす設定の流れ（ルミが消えて次に現れる）で進める
-     */
+    // jsdom に Web Animations が無いので、すぐ終わる動きに差し替え、動きを減らす設定の流れ（ルミが消えて次に現れる）で進める
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] })
       vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: query === "(prefers-reduced-motion: reduce)", media: query, removeEventListener: vi.fn() }))
@@ -442,9 +436,7 @@ describe("PathBoard", () => {
      * 全部の章を終え、章末テストのマスが演出待ちのボードを描く
      */
     const renderUnitCompletion = () => renderBoard({
-      /**
-       * 記録が saved だと、同じタブでは同じマスをもう演出しないので、ほかのテストのために failed を返す
-       */
+      // 記録が saved だと、同じタブでは同じマスをもう演出しないので、ほかのテストのために failed を返す
       acknowledgeAction: vi.fn().mockResolvedValue({ status: "failed" }),
       currentTileKey: null,
       isCompleted: true,

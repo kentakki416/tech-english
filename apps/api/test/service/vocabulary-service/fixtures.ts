@@ -41,7 +41,7 @@ export const createMockUserSubscriptionRepository = () => ({
 })
 
 /**
- * VocabularyRepository の mock を作る。既定は候補もカードも無い
+ * VocabularyRepository の mock を作る。既定はカードも新しい単語も無く、hasEncounter は true（見出し語が出題の候補にある）を返す
  */
 export const createMockVocabularyRepository = () => ({
   countCardsAndTodayReviews: vi.fn<VocabularyRepository["countCardsAndTodayReviews"]>().mockResolvedValue({ cardCount: 0, reviewedTodayCount: 0 }),
@@ -63,7 +63,7 @@ export const createMockVocabularyRepository = () => ({
 })
 
 /**
- * 辞書の意味だけを持つ出会った場所（本文の 1 文は「logic」で見つかる）
+ * 見出し語 lemma の、辞書の意味だけを持つ出会った場所を作る（本文の 1 文は「logic」で見つかる）
  */
 export const buildEncounter = (lemma: string, overrides: Partial<VocabularyEncounter> = {}): VocabularyEncounter => ({
   dictionaryMeaningJa: `${lemma} の意味`,

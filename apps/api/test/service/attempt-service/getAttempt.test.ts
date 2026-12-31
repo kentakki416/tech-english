@@ -95,10 +95,8 @@ describe("getAttempt", () => {
 
     it("提出後に正解が直された設問は、正誤を保存値のまま isAnswerKeyChanged を true にする", async () => {
       const content = buildAttemptContent()
-      /**
-       * 保存した回答は 201 が 1 を選んで正解、202 が 0 を選んで不正解、203 が未回答。
-       * 201 の正解を 2 に、202 の正解を 0 に、203 の正解を 0 に直す
-       */
+      // 保存した回答は 201 が 1 を選んで正解、202 が 0 を選んで不正解、203 が未回答。
+      // 201 の正解を 2 に、202 の正解を 0 に、203 の正解を 0 に直す
       const correctedChoiceIndexes = new Map([[201, 2], [202, 0], [203, 0]])
       passageRepository.findAttemptContentById.mockResolvedValue({
         ...content,

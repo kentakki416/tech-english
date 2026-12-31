@@ -46,9 +46,8 @@ const findGitHubUrlTarget = (kind: string | undefined, refAndPath: string[]): Gi
 }
 
 /**
- * ソースの URL を、GitHub のリポジトリ（リポジトリ・URL が指すもの・tree / blob より後ろのセグメント）か、サイト（サイトの URL・パス）に読み分ける。
- * github.com の URL だがリポジトリ（owner/repo）が無い・形が違うなら null。リポジトリは小文字にそろえる（登録と同じ）。
- * http は https にそろえ（サイトのソースは https だけ）、? と # 以降は見ない
+ * ソースの URL を、GitHub のリポジトリ（小文字にそろえたリポジトリ・URL が指すもの・tree / blob より後ろのセグメント）か、サイト（サイトの URL・パス）に読み分ける。
+ * github.com の URL だがリポジトリ（owner/repo）が無い・形が違うなら null を返し、サイトの http は https にそろえ（サイトのソースは https だけ）、? と # 以降は見ない
  */
 export const parseSourceUrl = (url: string): SourceUrl | null => {
   const parsedUrl = new URL(url)
@@ -71,10 +70,8 @@ export const parseSourceUrl = (url: string): SourceUrl | null => {
  */
 export const splitBranchAndPath = (refAndPath: string[], defaultBranch: string): { branch: string; path: string } => {
   if (refAndPath.length === 0) return { branch: defaultBranch, path: "" }
-  /**
-   * ブランチ名は / を含められるので URL だけでは区切りが決まらない。候補ごとに GitHub に問い合わせれば正確になるが、
-   * ドキュメントの URL はほとんど default branch で、外れたらライセンスを確認できず登録の画面で止まるため、default branch で始まるかだけを見る
-   */
+  // ブランチ名は / を含められるので URL だけでは区切りが決まらない。候補ごとに GitHub に問い合わせれば正確になるが、
+  // ドキュメントの URL はほとんど default branch で、外れたらライセンスを確認できず登録の画面で止まるため、default branch で始まるかだけを見る
   const defaultBranchSegments = defaultBranch.split("/")
   const isDefaultBranch = defaultBranchSegments.every((segment, index) => refAndPath[index] === segment)
   const branchLength = isDefaultBranch ? defaultBranchSegments.length : 1

@@ -113,7 +113,7 @@ const convertVocabularyCardRowToDomain = (row: VocabularyCardRow): VocabularyCar
 
 /**
  * 候補の集め方が DISTINCT ON と UNION ALL を重ねる形なので、クエリビルダではなく sql で書く。
- * 日付は ::text、件数は ::int で受け取る（execute の結果はドライバの既定の変換を通るため、date が Date に、count が文字列になるのを避ける）
+ * 件数は ::int で受け取る（count は bigint で、pg は文字列で返すため）
  */
 export class DrizzleVocabularyRepository implements VocabularyRepository {
   private _db: DrizzleClient
@@ -185,13 +185,9 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   public async findWords(userId: number, query: FindVocabularyWordsQuery): Promise<VocabularyWord[]> {
-    /**
-     * 並び順を DB の既定の照合順序（環境で違いうる）に依らずバイト順にする。並べ替えと cursor の比較は同じ照合順序でないと行を飛ばす
-     */
+    // 並び順を DB の既定の照合順序（環境で違いうる）に依らずバイト順にする。並べ替えと cursor の比較は同じ照合順序でないと行を飛ばす
     const afterCursorCondition = query.cursor === null ? sql`TRUE` : sql`e.lemma COLLATE "C" > ${query.cursor}`
-    /**
-     * LIKE にすると、利用者の入れた % と _ が文字でなく任意の文字として効くので、starts_with で比べる
-     */
+    // LIKE にすると、利用者の入れた % と _ が文字でなく任意の文字として効くので、starts_with で比べる
     const lemmaPrefixCondition = query.lemmaPrefix === null ? sql`TRUE` : sql`starts_with(e.lemma, ${query.lemmaPrefix})`
     if (query.status === "new") {
       const result = await this._db.execute<EncounterRow>(sql`
@@ -259,9 +255,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   public async summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts> {
-    /**
-     * findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、一覧・1 回分と食い違わないようにする
-     */
+    // findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、一覧・1 回分と食い違わないようにする
     const result = await resolveDrizzleClient(this._db, tx).execute<SummaryRow>(sql`
       ${this._buildEncountersCte(userId)},
       usable_cards AS (
@@ -289,16 +283,11 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   /**
-   * 見出し語ごとの、意味が用意できる最後に出会った場所（encounters）までの CTE。
-   *
-   * 1. candidates：調べた単語（origin_rank 0）と、提出した挑戦の公開中の問題の用語集（origin_rank 1）と、最初の束（origin_rank 2）を並べる。
-   *    最初の束は出会った時刻も本文の位置も無いので、出す順（position）を block_index に入れ、ほかと同じ並べ方で出す順になるようにする
-   * 2. resolved：用語集の行が使えるか（残っていて問題が公開中）と、辞書の意味を付け、どちらも無い行を捨てる。最初の束の行は自分の意味を持つので残す
-   * 3. encounters：見出し語ごとに、調べた単語 → 用語集 → 最初の束の順に優先し、その中で新しいもの（用語集は本文に出てくる順）を 1 つ選ぶ
-   *
-   * 意味の無い行を捨ててから選ぶので、最後に調べた場所に意味が無くても、別の場所に意味があればそちらを使う
+   * 見出し語ごとに、意味が用意できる最後に出会った場所を 1 つ選んだ encounters までの CTE を返す。候補は調べた単語・提出した挑戦の公開中の問題の用語集・最初の束で、
+   * 意味（使える用語集の行・辞書の項目・最初の束の意味）の無い候補を捨ててから、調べた単語 → 用語集 → 最初の束の順に、その中で新しいもの（用語集は本文に出てくる順）を選ぶ
    */
   private _buildEncountersCte(userId: number): SQL {
+    // 最初の束は出会った時刻も本文の位置も無いので、出す順（position）を block_index に入れ、ほかの候補と同じ並べ方で出す順に並ぶようにする
     return sql`
       WITH candidates AS (
         SELECT lower(btrim(l.lemma)) AS lemma, l.surface, l.passage_id, l.glossary_entry_id, NULL::int AS starter_entry_id,
@@ -334,7 +323,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   /**
-   * encounters の 1 行を新しい単語の中身の材料に変える、SELECT の列の SQL を返す。
+   * encounters の 1 行をカードの中身の材料（VocabularyEncounter）に変える、SELECT の列の SQL を返す。
    * 列は別名 e（encounters）・p（passages）・g（用語集）・s（最初の束）で書いているので、その別名で FROM・JOIN したクエリの中でだけ使える
    */
   private _selectEncounterColumns(): SQL {

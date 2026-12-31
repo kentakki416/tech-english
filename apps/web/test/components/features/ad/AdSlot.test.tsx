@@ -22,9 +22,7 @@ vi.mock("next/navigation", async importOriginal => ({ ...await importOriginal<ty
 vi.mock("@/features/plan/get-user-plan", () => ({ getUserPlan: vi.fn() }))
 vi.mock("@/libs/event-tracker", () => ({ trackEvent }))
 
-/**
- * Next.js の Link は App Router の中でしか移らないので、押しても移らない a に置き換える
- */
+// Next.js の Link は App Router の中でしか移らないので、押しても移らない a に置き換える
 vi.mock("next/link", () => ({
   default: ({ children, onClick, ...props }: React.ComponentProps<"a">) => (
     <a

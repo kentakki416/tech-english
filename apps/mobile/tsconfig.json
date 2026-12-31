@@ -4,7 +4,7 @@
   "compilerOptions": {
     // 厳格な型チェックを有効化
     "strict": true,
-    // パスエイリアス: @/でルートディレクトリを参照可能
+    // パスエイリアス: @/でsrcを参照可能
     "paths": {
       "@/*": [
         "./src/*"
@@ -17,5 +17,16 @@
     "**/*.tsx", // すべてのTSXファイル
     ".expo/types/**/*.ts", // Expoが生成する型定義
     "expo-env.d.ts" // Expoの環境型定義
+  ],
+  // exclude は継承元（expo/tsconfig.base）の値を置き換えるので、継承元の除外も書き戻す
+  "exclude": [
+    "node_modules",
+    "babel.config.js",
+    "metro.config.js",
+    "jest.config.js",
+    "android",
+    "ios",
+    // reset-project.js が元のコードを移す先。移したコードの @/ の import は src を指して解けないので、型検査から外す
+    "app-example"
   ]
 }

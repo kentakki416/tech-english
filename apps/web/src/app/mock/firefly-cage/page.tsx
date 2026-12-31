@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * 蛍籠の見本の頁
+ * 蛍籠の見本の画面。見出しの下に、蛍籠の形と動きの見本を表示する
  */
 export default function FireflyCagePage() {
   return (

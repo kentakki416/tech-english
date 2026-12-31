@@ -15,9 +15,7 @@ type UpdateCharacterMotionAction = (isStopped: boolean) => Promise<UpdateCharact
 export function CharacterMotionSwitch({ action }: { action: UpdateCharacterMotionAction }) {
   const isCharacterMotionStopped = useIsCharacterMotionStopped()
   const noteId = useId()
-  /**
-   * 保存して全部の画面が描き直されるまでの間も、押した後の位置に見せる
-   */
+  // 保存して全部の画面が描き直されるまでの間も、押した後の位置に見せる
   const [optimisticIsStopped, setOptimisticIsStopped] = useOptimistic(isCharacterMotionStopped)
   const [saveResult, setSaveResult] = useState<UpdateCharacterMotionResult | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -29,9 +27,7 @@ export function CharacterMotionSwitch({ action }: { action: UpdateCharacterMotio
     setSaveResult(null)
     startTransition(async () => {
       setOptimisticIsStopped(isStopped)
-      /**
-       * 通信に失敗したときも設定の画面を残し、失敗の文を出してもう一度押せるようにする
-       */
+      // 通信に失敗したときも設定の画面を残し、失敗の文を出してもう一度押せるようにする
       const updateResult = await action(isStopped).catch((): UpdateCharacterMotionResult => ({ status: "error" }))
       startTransition(() => setSaveResult(updateResult))
     })

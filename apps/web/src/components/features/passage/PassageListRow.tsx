@@ -45,9 +45,7 @@ const ROW_CLASS = defineClassNames(
  * 読解の一覧の上に、1024px 以上でだけ列の名前の行を出す（読み上げには出さない）
  */
 export function PassageListColumnHeader() {
-  /**
-   * 行の文は「398 語」「最高 3/4」のように単位まで含めて読めるので、列の名前は読ませない
-   */
+  // 行の文は「398 語」「最高 3/4」のように単位まで含めて読めるので、列の名前は読ませない
   return (
     <div aria-hidden className={`hidden border-b border-line px-5 py-2.5 text-[11px] tracking-[0.08em] text-fg-faint lg:grid ${PASSAGE_TABLE_COLUMNS_CLASS}`}>
       <span>問題</span>
@@ -71,9 +69,7 @@ function PassageStatus({ passage }: { passage: PassageListItemResponse }) {
   }
   return (
     <span className="inline-flex items-center gap-2">
-      {/**
-        * マスは何問目が正解だったかではなく数だけを表すので、1 マスずつの「Q1 正解」は読み上げない
-        */}
+      {/* マスは何問目が正解だったかではなく数だけを表すので、1 マスずつの「Q1 正解」は読み上げない */}
       <span aria-hidden className="inline-flex">
         <ScoreSquares results={Array.from({ length: passage.question_count }, (_, index) => index < status.bestCorrectCount)} size="sm" />
       </span>
@@ -95,9 +91,7 @@ export function PassageListRow({ passage }: { passage: PassageListItemResponse }
           <SourceKindIcon kind={passage.source.kind} />
           <SourceMeta name={passage.source.name} />
         </span>
-        {/**
-          * 語数と時間は 1 つのまとまりとして、間で行を割らない
-          */}
+        {/* 語数と時間は 1 つのまとまりとして、間で行を割らない */}
         <span className="inline-flex gap-3 whitespace-nowrap tabular-nums lg:hidden">
           <span>{passage.word_count} 語</span>
           <span>{estimatedTimeText}</span>

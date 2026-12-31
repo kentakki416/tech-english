@@ -38,7 +38,7 @@ type Props = {
 const NO_SECTION_STATES: ReadonlyMap<string, GrammarSectionState> = new Map()
 
 /**
- * 章のトップの頁に要る、文法の目次と、その中の章とその部の難易度を取得する。形の合わないキー・目次に無い章（下書きで隠れた章を含む）は null。
+ * 章のトップの画面に要る、文法の目次と、その中の章とその部の難易度を取得する。形の合わないキー・目次に無い章（下書きで隠れた章を含む）は null。
  * cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadChapterPage = cache(async (chapterKey: string) => {
@@ -49,7 +49,7 @@ const loadChapterPage = cache(async (chapterKey: string) => {
 })
 
 /**
- * 章のトップの頁の題名（「第 N 章 {題} | 文法」）と、章の説明・正規の URL・SNS で共有したときの表示を決める。
+ * 章のトップの画面の題名（「第 N 章 {題} | 文法」）と、章の説明・正規の URL・SNS で共有したときの表示を決める。
  * 章が無ければ題名だけを「章が見つかりません」に、読み込めなければ読み込めなかったことにする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -105,32 +105,26 @@ async function ChapterSectionsWithProgress({ chapter }: { chapter: GrammarChapte
   return (
     <>
       <GrammarChapterSections chapter={chapter} sectionStates={buildGrammarSectionStateMap(progress)} />
-      {/**
-        * 鍵の章では上の主要ボタンの場所の鍵の案内が upsell_impression を送るので、章末テストのカードの「Pro プランを見る」は押したことだけを送る
-        */}
+      {/* 鍵の章では上の主要ボタンの場所の鍵の案内が upsell_impression を送るので、章末テストのカードの「Pro プランを見る」は押したことだけを送る */}
       <GrammarTestCard chapter={chapter} isLocked={progress.locked_chapter_keys.includes(chapter.key)} test={findGrammarTestProgress(progress, chapter.key)} />
     </>
   )
 }
 
 /**
- * 文法の章のトップの頁。パンくずと難易度、章の扉、主要ボタン、この章で身に付くこと、節の目次と章末テストのカード、次の章へのリンクを表示する。
+ * 文法の章のトップの画面。パンくずと難易度、章の扉、主要ボタン、この章で身に付くこと、節の目次と章末テストのカード、次の章へのリンクを表示する。
  * 目次に無い章は 404 にする
  */
 export default async function GrammarChapterPage({ params }: Props) {
   const { chapterKey } = await params
   const chapterPage = await loadChapterPage(chapterKey)
-  /**
-   * 無い章の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする（骨組みを先に流すと、HTTP の status が 200 のまま送られるため）
-   */
+  // 無い章の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする（骨組みを先に流すと、HTTP の status が 200 のまま送られるため）
   if (chapterPage === null) notFound()
 
   const { catalog, chapter, level } = chapterPage
-  /**
-   * 扉・身に付くこと・節の目次は目次から描き、自分の記録で変わる主要ボタン・節の状態・章末テストの記録だけを Suspense の中で読む
-   */
   const nextChapter = findNextGrammarChapter(catalog, chapter.key)
 
+  // 扉・身に付くこと・節の目次は目次から描き、自分の記録で変わる主要ボタン・節の状態・章末テストの記録だけを Suspense の中で読む
   return (
     <main className="mx-auto max-w-[720px] px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between gap-3">
@@ -144,9 +138,7 @@ export default async function GrammarChapterPage({ params }: Props) {
       <div className="mt-3">
         <GrammarChapterCover chapter={chapter} />
       </div>
-      {/**
-        * flex の子にして、インラインのボタンの下に行の余白が付かないようにする（骨組みの箱と高さをそろえる）
-        */}
+      {/* flex の子にして、インラインのボタンの下に行の余白が付かないようにする（骨組みの箱と高さをそろえる） */}
       <div className="mt-6 flex flex-col">
         <Suspense fallback={<ChapterPrimaryActionSkeleton />}>
           <ChapterPrimaryAction chapter={chapter} />

@@ -2,15 +2,10 @@ import { z } from "zod"
 
 import { CLIENT_REPORTABLE_EVENT_NAMES } from "@repo/domain"
 
-// ===========================
 // POST /api/events - 行動イベントの受信
-// ===========================
 
 /**
- * フロントから送られる 1 件のイベント。
- *
- * `userId` と `source` は **クライアントから受け取らない**。
- * 他人の ID を詐称させないため server 側で解決する。
+ * `userId` と `source` はクライアントから受け取らずに server が決める。`userId` は、他人の ID を名乗って記録させないため
  */
 const eventSchema = z.object({
   name: z.enum(CLIENT_REPORTABLE_EVENT_NAMES),

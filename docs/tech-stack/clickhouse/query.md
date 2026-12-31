@@ -13,7 +13,7 @@ ClickHouse のテーブルは、重複や更新・削除を「行の追記」で
 
 `events`（`packages/data-warehouse/clickhouse/migrations/1_create_events.sql`）は `ReplacingMergeTree` で、
 `ORDER BY` の末尾に `event_id` を置いている。同じ `event_id` の行はマージ時に 1 件に畳まれる。
-BullMQ の配送は at-least-once で同じイベントが 2 回届くことがあり（[`apps/worker/CLAUDE.md`](../../../apps/worker/CLAUDE.md#冪等性は必須)）、
+BullMQ の配送は at-least-once で同じイベントが 2 回届くことがあり（[`apps/worker/README.md`](../../../apps/worker/README.md#同じジョブが何度届いても壊れない)）、
 `event_id` は enqueue 時に振っているので再配信でも同じ値になる（[`packages/events`](../../../packages/events/README.md#重複排除は-eventid-の採番場所で決まる)）。
 月ごとにパーティションを切り、2 年で TTL により消える。
 

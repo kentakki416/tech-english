@@ -85,13 +85,8 @@ const buildMeaningLabel = (card: VocabularyCard, isAllMeaningsShown: boolean): s
   ].filter((item): item is string => item !== null).join("。")
 
 /**
- * 単語帳のカード 1 枚と、答えるボタンを表示する。
- *
- * タップでめくり（横に回って真横で面を差し替える）、めくった後はボタンか左右のスワイプ（右が覚えた、左がまだ）で答える。
- * 答えると軽く振動し、カードが横に飛んでから onAnswer を呼ぶ。視差効果を減らす設定では動きを省いて切り替えだけにする。
- * 2 枚目からは、出たときに読み上げのフォーカスをカードへ移し、何枚目かを読み上げる。
- *
- * 発音（pronunciation）は 1 回分の画面で 1 つだけ持つものを受け取り、めくる・答えると止める。読み上げでは、発音はカスタムアクション「発音を聞く」「この文を聞く」で鳴らす
+ * 単語帳のカード 1 枚と、答えるボタンを表示する。タップでめくり、めくった後はボタンか左右のスワイプ（右が覚えた、左がまだ）で答えると、
+ * カードを横に飛ばしてから onAnswer を呼ぶ
  */
 export function FlashCard({
   card,
@@ -142,9 +137,7 @@ export function FlashCard({
    * 単語か 1 文の発音を鳴らす・止める。音声が無いときと、答えて飛んでいく間は何もしない
    */
   const togglePronunciation = (target: PronunciationTarget) => {
-    /**
-     * 次のカードに前のカードの再生が続かないように
-     */
+    // 次のカードに前のカードの再生が続かないように
     if (isLeaving) return
     if (target === "word" && wordUrl) pronunciation.toggle("word", { url: wordUrl })
     if (target === "sentence" && sentenceAudio) {
@@ -157,9 +150,7 @@ export function FlashCard({
    * 裏の意味（isAllShown なら辞書の全部の語義）を iOS の読み上げで読む
    */
   const announceMeaning = (isAllShown: boolean) => {
-    /**
-     * Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
-     */
+    // Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(buildMeaningLabel(card, isAllShown), { queue: true })
   }
 
@@ -171,10 +162,8 @@ export function FlashCard({
     announceMeaning(!isAllMeaningsShown)
   }
   const allMeaningsAction = isAllMeaningsShown ? SHOW_SHORT_MEANING_ACTION : SHOW_ALL_MEANINGS_ACTION
-  /**
-   * 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音と「全部の意味」のボタンは読み上げの要素にならないので、これで操作する。
-   * 音声が無いもの（単語が準備中・1 文の音声が無い）と、めくる前・短くしていない単語の「全部の意味」は出さない
-   */
+  // 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音と「全部の意味」のボタンは読み上げの要素にならないので、これで操作する。
+  // 音声が無いもの（単語が準備中・1 文の音声が無い）と、めくる前・短くしていない単語の「全部の意味」は出さない
   const accessibilityActions = [
     ...(wordUrl ? [{ label: PLAY_WORD_ACTION, name: PLAY_WORD_ACTION }] : []),
     ...(card.sentence && sentenceAudio ? [{ label: PLAY_SENTENCE_ACTION, name: PLAY_SENTENCE_ACTION }] : []),
@@ -204,8 +193,8 @@ export function FlashCard({
   }
 
   /**
-   * カードをめくる・表に戻す。発音を止めて onFlip を呼び、真横（進み具合 0.5）まで回し切ってから面を差し替え、反対側から戻す。
-   * 途中でもう一度めくったら、前の動きの差し替えは取り消す。飛んでいく間は何もしない
+   * カードをめくる・表に戻す。発音を止めて onFlip を呼び、真横（進み具合 0.5）まで回し切ってから面を差し替えて反対側から戻す
+   * （視差効果を減らす設定では回さずに差し替える）。途中でもう一度めくったら前の動きの差し替えは取り消し、飛んでいく間は何もしない
    */
   const flip = () => {
     if (isLeaving) return
@@ -227,9 +216,7 @@ export function FlashCard({
     })
   }
 
-  /**
-   * PanResponder は 1 回だけ作るので、今の状態と答えの関数は ref で最新を参照する
-   */
+  // PanResponder は 1 回だけ作るので、今の状態と答えの関数は ref で最新を参照する
   const latestRef = useRef({ answer, isFlipped, isLeaving, swipeThreshold: width * SWIPE_THRESHOLD_RATIO })
   useEffect(() => {
     latestRef.current = { answer, isFlipped, isLeaving, swipeThreshold: width * SWIPE_THRESHOLD_RATIO }
@@ -237,9 +224,7 @@ export function FlashCard({
 
   const panResponder = useRef(
     PanResponder.create({
-      /**
-       * めくる前は引き受けない（意味を見ずに答えられないように）
-       */
+      // めくる前は引き受けない（意味を見ずに答えられないように）
       onMoveShouldSetPanResponder: (_, gesture) =>
         latestRef.current.isFlipped
         && !latestRef.current.isLeaving
@@ -262,9 +247,7 @@ export function FlashCard({
     Animated.timing(riseProgress, { duration: RISE_DURATION_MS, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: USE_NATIVE_DRIVER }).start()
   }, [isReducedMotion, riseProgress])
 
-  /**
-   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
-   */
+  // 2 枚目からは、出たカードへ読み上げのフォーカスを移す。react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (isFirst || Platform.OS === "web") return
     const timer = setTimeout(() => {
@@ -273,9 +256,7 @@ export function FlashCard({
     return () => clearTimeout(timer)
   }, [isFirst])
 
-  /**
-   * 見ていた秒数で毎秒描き直されるので、補間の node は作り直さない
-   */
+  // 見ていた秒数で毎秒描き直されるので、補間の node は作り直さない
   const rotateY = useMemo(
     () => flipProgress.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: ["0deg", "90deg", "-90deg", "0deg"] }),
     [flipProgress],
@@ -296,9 +277,7 @@ export function FlashCard({
             {...panResponder.panHandlers}
             style={{ transform: [{ translateY: riseY }, { scale: riseScale }, { translateX: dragX }, { rotate: tilt }] }}
           >
-            {/**
-              * web 表示では react-native-web が button の役割を <button> にし、中の発音のボタンと入れ子になるので役割を付けない
-              */}
+            {/* web 表示では react-native-web が button の役割を <button> にし、中の発音のボタンと入れ子になるので役割を付けない */}
             <Pressable
               ref={cardRef}
               accessibilityActions={accessibilityActions}

@@ -52,9 +52,7 @@ export class DrizzleStarterVocabularyRepository implements StarterVocabularyRepo
         .values(entries.map((entry) => ({ ...entry, updatedAt: now })))
         .onConflictDoUpdate({
           set: { ...EXCLUDED_CONTENT, updatedAt: now },
-          /**
-           * 中身が同じ行は書き換えない（updated_at を進めず、直した数にも数えない）
-           */
+          // 中身が同じ行は書き換えない（updated_at を進めず、直した数にも数えない）
           setWhere: sql`(${sql.join(CONTENT_COLUMNS, sql`, `)}) IS DISTINCT FROM (${sql.join(CONTENT_COLUMNS.map(buildExcludedColumn), sql`, `)})`,
           target: starterVocabularyEntries.lemma,
         })

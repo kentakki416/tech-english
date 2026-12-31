@@ -7,8 +7,7 @@ import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
 
 /**
- * 単語帳の最初の束（問題を解く前から出す単語）。1 見出し語 1 行。
- * 正本は `@repo/starter-vocabulary` の教材で、cron の import:starter-vocabulary が教材に合わせて足し・直し・消す。
+ * 単語帳の最初の束（問題を解く前から出す単語。1 見出し語 1 行）。正本は `@repo/starter-vocabulary` の教材で、cron の import:starter-vocabulary が教材に合わせて足し・直し・消す。
  * ユーザーに紐づかないので、アカウント削除の cascade の対象外
  */
 export const starterVocabularyEntries = pgTable(
@@ -52,9 +51,7 @@ export const starterVocabularyEntries = pgTable(
   },
   (table) => [
     uniqueIndex("starter_vocabulary_entries_lemma_key").on(table.lemma),
-    /**
-     * word_audios.lemma と同じ正規化（前後の空白なし・小文字・1〜200 文字）。発音の音声をこの見出し語のまま作るため
-     */
+    // 発音の音声をこの見出し語のまま作るため、word_audios.lemma と同じ形だけを許す
     check(
       "starter_vocabulary_entries_lemma_check",
       sql`${table.lemma} = lower(btrim(${table.lemma})) AND char_length(${table.lemma}) BETWEEN 1 AND 200`,

@@ -37,9 +37,7 @@ const LIST_TITLE_TOOLTIPS = {
  * 「ソースを登録」でその取得方法の登録の画面に移る
  */
 export default async function SourcesPage({ searchParams }: Props) {
-  /**
-   * リクエストごとに API から取る（build 時に静的生成させない）
-   */
+  // リクエストごとに API から取る（build 時に静的生成させない）
   await connection()
   const [{ fetch_type: rawFetchType }, { sources }] = await Promise.all([searchParams, sourceApi.getList()])
   const fetchType = parseSourceListFetchType(rawFetchType)

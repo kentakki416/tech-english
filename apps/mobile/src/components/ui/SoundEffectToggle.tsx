@@ -20,9 +20,7 @@ export function SoundEffectToggle({
 }) {
   return (
     <Pressable
-      /**
-       * アイコンだけなので、読み上げには押すと何が起きるかを伝える
-       */
+      // アイコンだけなので、読み上げには押すと何が起きるかを伝える
       accessibilityLabel={isEnabled ? "効果音をオフにする" : "効果音をオンにする"}
       accessibilityRole="button"
       style={[styles.touchArea, style]}

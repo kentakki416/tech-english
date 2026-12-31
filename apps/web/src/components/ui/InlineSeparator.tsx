@@ -19,9 +19,6 @@ const SPACING_CLASS: Record<"sm" | "xs", string> = defineClassNames({
 export function InlineSeparator({ size }: { size: "sm" | "xs" }) {
   return (
     <>
-      {/**
-        * 前の語との間で折り返さないよう、WORD_JOINER でつなぐ
-        */}
       <span aria-hidden className={`${SPACING_CLASS[size]} text-fg-faint`}>{`${WORD_JOINER}·`}</span>
       <wbr />
     </>

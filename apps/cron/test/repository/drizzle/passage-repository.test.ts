@@ -55,7 +55,7 @@ const buildDraftContent = (overrides: Partial<DraftContent> = {}): DraftContent 
 })
 
 /**
- * 記録した条件を SQL の文字列にする。接続しない（Pool は最初のクエリまで接続しない）実物の client の toSQL を使う
+ * 記録した条件を SQL の文字列に組み立て直す、接続しない実物の client（Pool は最初のクエリまで接続しない）
  */
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
@@ -69,9 +69,7 @@ const normalizeParams = (text: string): string => text.replace(/\$\d+/g, "$?")
  */
 const buildAwaitableQuery = <T>(result: T, methods: Record<string, unknown>) => ({
   ...methods,
-  /**
-   * Promise にすると lint が async を付けて形が崩れるので thenable にする
-   */
+  // Promise にすると lint が async を付けて形が崩れるので thenable にする
   then: async (onFulfilled: (value: T) => unknown, onRejected?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(onFulfilled, onRejected),
 })
@@ -330,9 +328,7 @@ describe("DrizzlePassageRepository", () => {
     describe("正常系", () => {
       it("トランザクションで passages を draft に更新し、設問・用語集を消してから入れ直す", async () => {
         const fake = createFakeTransactionDb({
-          /**
-           * RETURNING の順序に頼らないことを確かめるため、insert と逆の順で返す
-           */
+          // RETURNING の順序に頼らないことを確かめるため、insert と逆の順で返す
           glossaryRows: [
             { id: 502, blockIndex: 0, endOffset: 19, startOffset: 8 },
             { id: 501, blockIndex: 0, endOffset: 7, startOffset: 0 },

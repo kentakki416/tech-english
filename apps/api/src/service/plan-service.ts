@@ -73,26 +73,21 @@ export const convertToBillingSubscriptionView = (subscription: UserSubscription 
     }
     : null
 
-type PlanRepo = {
-  readingAttemptRepository: ReadingAttemptRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-}
-
 /**
- * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限、すべてのプラン（PLANS の順）のできることを返す。
- * あわせて、決済（Stripe）の購読（無ければ null）と、申し込みを始められない理由（決済をつないでいない環境〈isBillingEnabled が false〉も含む。始められれば null）・
- * 年額の無料体験を使えるか・全員 Pro の期間の終わり・全員 Pro の期間だけで Pro か・全員 Pro の期間の終わりの知らせを出すかを返す。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。ユーザーが居なければ 401
+ * ユーザーの今のプランと終わる日時・できること・今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限・すべてのプラン（PLANS の順）のできること・決済の購読・申し込みの可否と全員 Pro の期間を返す。
+ * プランは契約と全員 Pro の期間の終わり（promoProUntil）から決め、申し込みを始められない理由には決済をつないでいない（isBillingEnabled が false）ことも含み、ユーザーが居なければ 401
  */
 export const getUserPlan = async (
   userId: number,
-  repo: PlanRepo & { stripeCustomerRepository: StripeCustomerRepository },
+  repo: {
+    readingAttemptRepository: ReadingAttemptRepository
+    stripeCustomerRepository: StripeCustomerRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
   deps: { isBillingEnabled: boolean, now: Date, promoProUntil: Date | null },
 ): Promise<Result<UserPlanView>> => {
-  /**
-   * 「今日」を決めるのにタイムゾーンが要るので、先にユーザーを読む
-   */
+  // 「今日」を決めるのにタイムゾーンが要るので、先にユーザーを読む
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
 
@@ -123,16 +118,20 @@ export const getUserPlan = async (
 
 /**
  * ユーザー（user）が問題（passageId）を今日（user.timezone）新しく始めるときの、プランの 1 日の新しい問題の上限・今日始めた新しい問題の数・その問題に前の挑戦があるかを読む。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。挑戦は options のとおりに読む
+ * options は挑戦の読み取りにだけ使う
  */
 export const findDailyNewPassageUsage = async (
   input: { now: Date; passageId: number; user: Pick<User, "id" | "timezone"> },
-  repo: Omit<PlanRepo, "userRepository">,
+  repo: { readingAttemptRepository: ReadingAttemptRepository; userSubscriptionRepository: UserSubscriptionRepository },
   deps: { promoProUntil: Date | null },
   options?: ReadOptions,
 ): Promise<DailyNewPassageUsage> => {
   const [plan, hasAttemptedPassage, usedCount] = await Promise.all([
-    findCurrentPlan(input.user.id, repo, { now: input.now, promoProUntil: deps.promoProUntil }),
+    findCurrentPlan(
+      { userId: input.user.id },
+      { userSubscriptionRepository: repo.userSubscriptionRepository },
+      { now: input.now, promoProUntil: deps.promoProUntil },
+    ),
     repo.readingAttemptRepository.hasAttempted(input.user.id, input.passageId, options),
     repo.readingAttemptRepository.countNewPassagesStartedOn(input.user.id, { now: input.now, timeZone: input.user.timezone }, options),
   ])
@@ -144,13 +143,13 @@ export const findDailyNewPassageUsage = async (
  * ユーザーの今のプランを、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めて返す。tx を渡すと契約をそのトランザクションで読む
  */
 export const findCurrentPlan = async (
-  userId: number,
+  input: { tx?: TransactionContext; userId: number },
   repo: { userSubscriptionRepository: UserSubscriptionRepository },
-  deps: { now: Date; promoProUntil: Date | null; tx?: TransactionContext },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Plan> => {
-  const subscription = deps.tx
-    ? await repo.userSubscriptionRepository.findByUserId(userId, { tx: deps.tx })
-    : await repo.userSubscriptionRepository.findByUserId(userId)
+  const subscription = input.tx
+    ? await repo.userSubscriptionRepository.findByUserId(input.userId, { tx: input.tx })
+    : await repo.userSubscriptionRepository.findByUserId(input.userId)
   return resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }).plan
 }
 
@@ -158,11 +157,14 @@ export const findCurrentPlan = async (
  * ユーザーの今のプランでは確認問題と章末テストに鍵がかかる章のキーを、文法の目次の順に返す。プランは findCurrentPlan と同じに決める
  */
 export const findLockedGrammarChapterKeys = async (
-  userId: number,
+  input: { tx?: TransactionContext; userId: number },
   repo: { grammarContentRepository: GrammarContentRepository; userSubscriptionRepository: UserSubscriptionRepository },
-  deps: { now: Date; promoProUntil: Date | null; tx?: TransactionContext },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Set<string>> => {
-  const [catalog, plan] = await Promise.all([repo.grammarContentRepository.getCatalog(), findCurrentPlan(userId, repo, deps)])
+  const [catalog, plan] = await Promise.all([
+    repo.grammarContentRepository.getCatalog(),
+    findCurrentPlan(input, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
+  ])
   return listLockedGrammarChapterKeys(catalog, plan)
 }
 

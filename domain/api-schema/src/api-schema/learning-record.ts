@@ -2,12 +2,10 @@ import { z } from "zod"
 
 import { GOAL_METRICS, MAX_SERIAL_ID, QUESTION_TYPES, WEEKLY_MISSION_KINDS } from "@repo/domain"
 
-// ========================================================
 // 共通: 学習記録の部品
-// ========================================================
 
 /**
- * 正答率。設問が 0 問なら accuracy_percent は null（四捨五入した整数 %）
+ * accuracy_percent は四捨五入した整数の %。設問が 0 問なら null
  */
 const accuracySchema = z.object({
   accuracy_percent: z.number().int().nullable(),
@@ -15,9 +13,6 @@ const accuracySchema = z.object({
   question_count: z.number().int(),
 })
 
-/**
- * 提出した挑戦の一覧の 1 行（stats の recent_attempts と attempts で共通）
- */
 const learningRecordAttemptSchema = z.object({
   id: z.number().int(),
   correct_count: z.number().int(),
@@ -26,7 +21,7 @@ const learningRecordAttemptSchema = z.object({
   passage_id: z.number().int(),
   question_count: z.number().int(),
   /**
-   * 学習した日（提出時のユーザーのタイムゾーンでの日付。YYYY-MM-DD）
+   * 提出時のユーザーのタイムゾーンでの日付（YYYY-MM-DD）
    */
   study_date: z.string(),
   submitted_at: z.string(),
@@ -43,12 +38,10 @@ const learningRecordAttemptSchema = z.object({
 
 export type LearningRecordAttemptResponse = z.infer<typeof learningRecordAttemptSchema>
 
-// ========================================================
 // GET /api/user/stats - マイページの統計
-// ========================================================
 
 /**
- * マイページの統計のレスポンススキーマ。数えるのは提出した挑戦だけ。today はユーザーのタイムゾーンでの今日
+ * 数えるのは提出した挑戦だけ。today はユーザーのタイムゾーンでの今日
  */
 export const getUserStatsResponseSchema = z.object({
   /**
@@ -221,12 +214,10 @@ export const getUserStatsResponseSchema = z.object({
 
 export type GetUserStatsResponse = z.infer<typeof getUserStatsResponseSchema>
 
-// ========================================================
 // GET /api/user/calendar - 学習カレンダー
-// ========================================================
 
 /**
- * 学習カレンダーのクエリ文字列スキーマ。from / to は両方指定するか両方省略する（省略すると年表示の範囲）。
+ * from / to は両方指定するか両方省略する（省略すると年表示の範囲）。
  * 期間は最大 366 日。両方の指定・from <= to・日数の上限は service で検証する
  */
 export const getUserCalendarQueryStringSchema = z.object({
@@ -236,9 +227,6 @@ export const getUserCalendarQueryStringSchema = z.object({
 
 export type GetUserCalendarQueryString = z.infer<typeof getUserCalendarQueryStringSchema>
 
-/**
- * 学習カレンダーのレスポンススキーマ
- */
 export const getUserCalendarResponseSchema = z.object({
   /**
    * from〜to の全日（日付の昇順。学習していない日も level 0 で含める）
@@ -286,12 +274,10 @@ export const getUserCalendarResponseSchema = z.object({
 
 export type GetUserCalendarResponse = z.infer<typeof getUserCalendarResponseSchema>
 
-// ========================================================
 // GET /api/user/attempts - 提出した挑戦の一覧
-// ========================================================
 
 /**
- * 提出した挑戦の一覧のクエリ文字列スキーマ。並び順は提出日時の新しい順（同時刻は id の降順）
+ * 並び順は提出日時の新しい順（同時刻は id の降順）
  */
 export const getUserAttemptsQueryStringSchema = z.object({
   /**
@@ -308,7 +294,7 @@ export const getUserAttemptsQueryStringSchema = z.object({
 export type GetUserAttemptsQueryString = z.infer<typeof getUserAttemptsQueryStringSchema>
 
 /**
- * 提出した挑戦の一覧のレスポンススキーマ。続きが無ければ next_cursor は null
+ * 続きが無ければ next_cursor は null
  */
 export const getUserAttemptsResponseSchema = z.object({
   attempts: z.array(learningRecordAttemptSchema),
@@ -317,12 +303,10 @@ export const getUserAttemptsResponseSchema = z.object({
 
 export type GetUserAttemptsResponse = z.infer<typeof getUserAttemptsResponseSchema>
 
-// ========================================================
 // GET /api/user/history - 学習履歴（読解・文法・単語帳）
-// ========================================================
 
 /**
- * 学習履歴のクエリ文字列スキーマ。学習した日を新しい順に limit 日ずつ返す。before と date は同時に指定できない
+ * 学習した日を新しい順に limit 日ずつ返す
  */
 export const getUserHistoryQueryStringSchema = z
   .object({
@@ -341,7 +325,7 @@ export const getUserHistoryQueryStringSchema = z
 export type GetUserHistoryQueryString = z.infer<typeof getUserHistoryQueryStringSchema>
 
 /**
- * 学習履歴の 1 行。読解は提出ごと、文法の節は日と節ごと、章末テストは採点ごと、単語帳はその日の答えをまとめて 1 行。
+ * 読解は提出ごと、文法の節は日と節ごと、章末テストは採点ごと、単語帳はその日の答えをまとめて 1 行。
  * 文法・単語帳の time はその行の最後の活動の時刻 `HH:mm`（リクエスト時点の users.timezone。読解は submitted_time）
  */
 export const studyHistoryEntrySchema = z.discriminatedUnion("kind", [
@@ -403,11 +387,11 @@ export const studyHistoryEntrySchema = z.discriminatedUnion("kind", [
 export type StudyHistoryEntryResponse = z.infer<typeof studyHistoryEntrySchema>
 
 /**
- * 学習履歴のレスポンススキーマ。続きが無ければ next_cursor は null
+ * 続きが無ければ next_cursor は null
  */
 export const getUserHistoryResponseSchema = z.object({
   /**
-   * 学習した日（日付の新しい順）
+   * 日付の新しい順
    */
   days: z.array(
     z.object({

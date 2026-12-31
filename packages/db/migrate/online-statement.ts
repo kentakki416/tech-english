@@ -22,7 +22,7 @@ export type OnlineStatement = {
 }
 
 /**
- * 識別子を Postgres が保存する名前にする。引用符つきは引用符を外して "" を " に戻し、引用符の無い識別子は小文字にする（Postgres が小文字にたたむ）
+ * 識別子を Postgres が保存する名前にする。引用符つきは引用符を外して "" を " に戻し、引用符の無い識別子は小文字にする
  */
 const normalizeIdentifier = (identifier: string): string =>
   identifier.startsWith("\"") ? identifier.slice(1, -1).replace(/""/g, "\"") : identifier.toLowerCase()
@@ -39,10 +39,8 @@ export const splitSqlStatements = (sql: string): string[] => {
   const statements: string[] = []
   let currentStatement = ""
   let position = 0
-  /**
-   * 部分 index の WHERE に書いた文字列リテラル（引用符・dollar quote）の中の `;` や `--` を、
-   * 文の区切りやコメントと取り違えないよう、文字列の中かどうかを追いながら読む。
-   */
+  // 文字列リテラル（引用符・dollar quote）の中の `;` や `--` を、文の区切りやコメントと取り違えないよう、
+  // 文字列の中かどうかを追いながら読む
   while (position < sql.length) {
     const char = sql[position]
     const dollarQuoteEnd = char === "$" ? findDollarQuoteEnd(sql, position) : undefined
@@ -59,9 +57,7 @@ export const splitSqlStatements = (sql: string): string[] => {
     } else if (sql.startsWith("/*", position)) {
       const commentEnd = sql.indexOf("*/", position + 2)
       position = commentEnd === -1 ? sql.length : commentEnd + 2
-      /**
-       * Postgres はコメントを空白として扱う。詰めると前後の語がつながる（`enabled/*理由*\/IS TRUE`）
-       */
+      // Postgres はコメントを空白として扱う。詰めると前後の語がつながる（`enabled/*理由*/IS TRUE`）
       currentStatement += " "
     } else if (char === ";") {
       statements.push(currentStatement)
@@ -79,10 +75,10 @@ export const splitSqlStatements = (sql: string): string[] => {
 const DOLLAR_QUOTE_TAG = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/
 
 /**
- * position が dollar quote（`$$...$$` / `$tag$...$tag$`）の開始なら、閉じた直後の位置を返す。
- * 識別子の途中の `$`（`a$b$c`）は、dollar quote の開始ではない。
+ * position が dollar quote（`$$...$$` / `$tag$...$tag$`）の開始なら、閉じた直後の位置（閉じていなければ SQL の長さ）を返す。開始でなければ undefined
  */
 const findDollarQuoteEnd = (sql: string, position: number): number | undefined => {
+  // 識別子の途中の `$`（`a$b$c`）は、dollar quote の開始ではない
   if (position > 0 && /[A-Za-z0-9_$]/.test(sql[position - 1])) return undefined
   const tag = DOLLAR_QUOTE_TAG.exec(sql.slice(position))?.[0]
   if (!tag) return undefined
@@ -96,9 +92,7 @@ const findDollarQuoteEnd = (sql: string, position: number): number | undefined =
 const findClosingQuote = (sql: string, openingPosition: number): number => {
   const quote = sql[openingPosition]
   let position = openingPosition + 1
-  /**
-   * 引用符の中では、同じ引用符を 2 つ続けたものが 1 文字の引用符を表すので、2 つ続いたら飛ばして先を見る
-   */
+  // 引用符の中では、同じ引用符を 2 つ続けたものが 1 文字の引用符を表すので、2 つ続いたら飛ばして先を見る
   while (position < sql.length) {
     if (sql[position] !== quote) {
       position += 1
@@ -112,7 +106,7 @@ const findClosingQuote = (sql: string, openingPosition: number): number => {
 }
 
 /**
- * online.sql の 1 文を、CREATE INDEX CONCURRENTLY IF NOT EXISTS か DROP INDEX CONCURRENTLY IF EXISTS として読み、index の名前・スキーマと返す。どちらでもなければ undefined
+ * online.sql の 1 文を、CREATE INDEX CONCURRENTLY IF NOT EXISTS か DROP INDEX CONCURRENTLY IF EXISTS として読み、文の種類と index の名前・スキーマを返す。どちらでもなければ undefined
  */
 const parseStatement = (sql: string): OnlineStatement | undefined => {
   const createIndexMatch = CREATE_INDEX_PATTERN.exec(sql)
@@ -144,9 +138,7 @@ const parseStatement = (sql: string): OnlineStatement | undefined => {
 export const parseOnlineSql = (onlineSql: string): OnlineStatement[] => {
   const invalidStatements: string[] = []
   const onlineStatements: OnlineStatement[] = []
-  /**
-   * 途中で失敗したフォルダを先頭から流し直せるよう、書ける文を何度流しても同じ結果になるものに限る
-   */
+  // 途中で失敗したフォルダを先頭から流し直せるよう、書ける文を何度流しても同じ結果になるものに限る
   for (const statement of splitSqlStatements(onlineSql)) {
     const onlineStatement = parseStatement(statement)
     if (onlineStatement) {

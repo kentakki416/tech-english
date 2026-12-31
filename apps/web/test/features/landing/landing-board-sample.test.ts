@@ -55,9 +55,7 @@ describe("calculateLandingBoardLayout", () => {
       const layout = calculateLandingBoardLayout(LANDING_BOARD_SAMPLE_TILES)
       const lastPoint = layout.points[layout.points.length - 1]
 
-      /**
-       * マスの下半分（33px）と厚み（9px）
-       */
+      // マスの下半分（33px）と厚み（9px）
       expect(lastPoint.y + 33 + 9).toBeLessThanOrEqual(layout.height)
     })
 

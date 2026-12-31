@@ -110,9 +110,7 @@ export default function UserDropdown({ admin }: UserDropdownProps) {
             </DropdownItem>
           </li>
         </ul>
-        {/**
-         * DropdownItem の tag="button" はクリックで preventDefault するので、submit には素の button を使う
-         */}
+        {/* DropdownItem の tag="button" はクリックで preventDefault するので、submit には素の button を使う */}
         <form action={logoutAction}>
           <button
             className={`w-full mt-3 ${MENU_ITEM_CLASS_NAME}`}

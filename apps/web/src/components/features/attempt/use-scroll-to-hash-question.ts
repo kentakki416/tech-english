@@ -9,9 +9,7 @@ import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
  */
 export function useScrollToHashQuestion() {
   useEffect(() => {
-    /**
-     * 結果の頁は読み込み中の画面を先に出すので、Next の hash のスクロールは設問を描く前に終わり、設問まで届かない
-     */
+    // 結果の画面は読み込み中の画面を先に出すので、Next の hash のスクロールは設問を描く前に終わり、設問まで届かない
     const { hash } = window.location
     if (!hash.startsWith("#question-")) return
     document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })

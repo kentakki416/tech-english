@@ -38,10 +38,12 @@ const convertDetailedAnalyticsToResponse = (analytics: DetailedAnalyticsView): G
 
 export class UserAnalyticsController {
   constructor(
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      learningRecordRepository: LearningRecordRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { promoProUntil: Date | null },
   ) {}
 
   /**
@@ -50,12 +52,8 @@ export class UserAnalyticsController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.learningAnalytics.getDetailedAnalytics(
       req.userId!,
-      {
-        learningRecordRepository: this._learningRecordRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-      },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
 
     if (!result.ok) {

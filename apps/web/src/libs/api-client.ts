@@ -15,7 +15,7 @@ const DEV_API_DELAY_MS = resolveDevApiDelayMs(env.NODE_ENV, env.DEV_API_DELAY_MS
 const API_TIMEOUT_MS = 15_000
 
 /**
- * status とボディを保持するので、呼び出し側が元の status をそのまま返せる
+ * api が失敗の応答を返したときに投げるエラー。status と本文を持つ
  */
 export class ApiClientError extends Error {
   constructor(
@@ -62,14 +62,10 @@ const readJson = async <T>(res: Response): Promise<T> =>
 export const fetchApiJsonWithTimeout = async <T>(path: string, init: RequestInit): Promise<T> => {
   await waitForDevApiDelay(DEV_API_DELAY_MS)
   const controller = new AbortController()
-  /**
-   * AbortSignal.timeout はテストの偽のタイマー（vi.useFakeTimers）で進まないので、setTimeout で中断する
-   */
+  // AbortSignal.timeout はテストの偽のタイマー（vi.useFakeTimers）で進まないので、setTimeout で中断する
   const timeoutTimer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${init.method} ${path.split("?")[0]} (${API_TIMEOUT_MS}ms)`, "TimeoutError")), API_TIMEOUT_MS)
   try {
-    /**
-     * signal を渡すと Next.js の fetch の重複の除去（同じ描画の中の同じ GET を 1 回にまとめる）が効かないので、同じ描画の中で何度も呼ぶ取得は React の cache で包む
-     */
+    // signal を渡すと Next.js の fetch の重複の除去（同じ描画の中の同じ GET を 1 回にまとめる）が効かないので、同じ描画の中で何度も呼ぶ取得は React の cache で包む
     const res = await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal })
     if (!res.ok) await throwApiError(res)
     return await readJson<T>(res)
@@ -85,10 +81,7 @@ const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
   fetchApiJsonWithTimeout<T>(path, { ...init, headers: await buildHeaders(init.headers) })
 
 /**
- * 「ブラウザから Express を直接叩かない」原則の実体。cookies() に依存するため
- * Server Component / Server Action / Route Handler からのみ使う。
- *
- * 戻り値はランタイム検証をしないので、検証が必要なら呼び出し側で zod を使う。
+ * cookie の access token を付けて api を呼び、応答の JSON を検証せずに返す client。cookies() を読むので、Server Component・Server Action・Route Handler でだけ使える
  */
 export const apiClient = {
   /**

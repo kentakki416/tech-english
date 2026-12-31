@@ -19,7 +19,7 @@ type PropsType = {
 }
 
 /**
- * 日付の入力欄。id の input に flatpickr を付け（mode・defaultDate・onChange を渡す）、外すときに片付ける。label があれば上に出す
+ * 日付の入力欄。id の input に flatpickr のカレンダーを付け、label があれば上に出す
  */
 export default function DatePicker({
   id,

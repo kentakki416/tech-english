@@ -27,10 +27,12 @@ const buildCheckoutApp = (promoProUntil: Date | null, client: IStripeBillingClie
   const app = createTestApp()
   app.use("/api/billing", billingRouter({
     checkoutSession: new BillingCheckoutSessionController(
-      new DrizzleStripeCustomerRepository(testDb),
-      new DrizzleTransactionRunner(testDb),
-      new DrizzleUserRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
+      {
+        stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb),
+        transactionRunner: new DrizzleTransactionRunner(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
       { frontendUrl: FRONTEND_URL, promoProUntil, stripeBillingClient: client },
     ),
   }))
@@ -170,9 +172,7 @@ describe("POST /api/billing/checkout-session", () => {
     it("同じ人の申し込みが同時に届いても 1 つずつ進み、後の方は先の方の Checkout を作り終えてから閉じる", async () => {
       const { token, user } = await createTestUser()
       await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_twice", userId: user.id })
-      /**
-       * Stripe の開いている Checkout を真似る。作り終えた時点で開き、閉じる処理で全部閉じる
-       */
+      // Stripe の開いている Checkout を真似る。作り終えた時点で開き、閉じる処理で全部閉じる
       const openSessionIds = new Set<string>()
       const stripeSteps: string[] = []
       stripeBillingClient.expireOpenCheckoutSessions.mockImplementation(async () => {

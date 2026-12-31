@@ -22,9 +22,7 @@ export default function TabLayout() {
       <Tabs
         screenOptions={{
           animation: TAB_ANIMATION,
-          /**
-           * 各画面が自分の上部を持つので共通のヘッダーは出さない
-           */
+          // 各画面が自分の上部を持つので共通のヘッダーは出さない
           headerShown: false,
           sceneStyle: { backgroundColor: "transparent" },
           tabBarActiveTintColor: THEME_COLORS.amber,

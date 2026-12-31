@@ -140,19 +140,13 @@ describe("segmentBlockText", () => {
       const text = "Use `useMemo` to cache a value in memory."
 
       const segments = segmentBlockText(text, [
-        /**
-         * インラインコード（[4, 13)）と重なる
-         */
+        // インラインコード（[4, 13)）と重なる
         { id: 1, blockIndex: 0, endOffset: 8, startOffset: 2, surface: "e `use" },
-        /**
-         * 本文の外まで続く / 開始が負 / 空の範囲
-         */
+        // 本文の外まで続く / 開始が負 / 空の範囲
         { id: 2, blockIndex: 0, endOffset: 100, startOffset: 35, surface: "memory." },
         { id: 3, blockIndex: 0, endOffset: 3, startOffset: -1, surface: "Use" },
         { id: 4, blockIndex: 0, endOffset: 14, startOffset: 14, surface: "" },
-        /**
-         * 後から始まって重なる / 同じ開始で短い
-         */
+        // 後から始まって重なる / 同じ開始で短い
         buildGlossarySpan(5, text, "a value in memory"),
         buildGlossarySpan(6, text, "cache"),
         buildGlossarySpan(7, text, "cache a value"),

@@ -5,7 +5,7 @@ import { DrizzleAudioSynthesisUsageRepository } from "../../../src/repository/dr
 const NOW = new Date("2026-10-13T03:00:00.000Z")
 
 /**
- * 記録したクエリを SQL の文字列にする。接続しない（Pool は最初のクエリまで接続しない）実物の client の toSQL を使う
+ * 記録したクエリを SQL の文字列に組み立て直す、接続しない実物の client（Pool は最初のクエリまで接続しない）
  */
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
@@ -31,13 +31,13 @@ const createRecordingQuery = (result: unknown, calls: RecordedCall[]): object =>
 }
 
 /**
- * db 直下（replica に流れる）と $primary の select / insert を分けて記録する偽物
+ * db 直下（select は replica に流れる）と $primary の select / insert を分けて記録する偽物
  */
 const createFakeDb = (result: unknown) => {
   const queries: { calls: RecordedCall[]; target: "primary" | "replica" }[] = []
   /**
- * db 直下か $primary の method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を target と一緒に queries に足して、記録するクエリの偽物を返す
- */
+   * db 直下か $primary の method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を target と一緒に queries に足して、記録するクエリの偽物を返す
+   */
   const startQuery = (target: "primary" | "replica", method: string) => (...args: unknown[]) => {
     const calls: RecordedCall[] = [{ args, method }]
     queries.push({ calls, target })

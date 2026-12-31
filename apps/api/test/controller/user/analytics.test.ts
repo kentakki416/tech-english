@@ -16,17 +16,17 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-/**
- * 全員 Pro の期間は無い
- */
+// 全員 Pro の期間は無い
 app.use(
   "/api/user",
   userRouter({
     analytics: new UserAnalyticsController(
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzleUserRepository(testDb),
-      new DrizzleUserSubscriptionRepository(testDb),
-      null,
+      {
+        learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
+      { promoProUntil: null },
     ),
   }),
 )

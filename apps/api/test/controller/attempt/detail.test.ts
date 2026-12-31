@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { eq, questions as questionsTable, readingAttempts } from "@repo/db"
 import { addDaysToDate } from "@repo/domain"
-import { NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
@@ -36,12 +36,13 @@ app.use(
   "/api/passage",
   passageRouter({
     start: new AttemptStartController(
-      passageRepository,
-      readingAttemptRepository,
-      userRepository,
-      new DrizzleUserSubscriptionRepository(testDb),
-      new NoopEventTracker(),
-      null,
+      {
+        passageRepository,
+        readingAttemptRepository,
+        userRepository,
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
+      { eventTracker: createEventTracker({ type: "none" }), promoProUntil: null },
     ),
   }),
 )
@@ -49,13 +50,15 @@ app.use(
   "/api/attempt",
   attemptRouter({
     detail: new AttemptDetailController(
-      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      streakRescueRepository,
-      userRepository,
-      new DrizzleWeeklyMissionRepository(testDb),
+      {
+        grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+        learningRecordRepository,
+        passageRepository,
+        readingAttemptRepository,
+        streakRescueRepository,
+        userRepository,
+        weeklyMissionRepository: new DrizzleWeeklyMissionRepository(testDb),
+      },
     ),
     submit: createAttemptSubmitController(),
   }),
@@ -126,9 +129,7 @@ describe("GET /api/attempt/:id", () => {
     })
 
     it("開始から 23:59:59 の挑戦中は挑戦中の形を返し、DB も変えない（境界値）", async () => {
-      /**
-       * 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
-       */
+      // 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
       vi.useFakeTimers({ toFake: ["Date"] })
       const { passage } = await insertPublishedGeneratedPassage()
       const { token, user } = await createTestUser()
@@ -195,9 +196,7 @@ describe("GET /api/attempt/:id", () => {
           translated_block_count: 0,
           word_lookups: [],
         })
-      /**
-       * 不正解だった 1 問目の正解を選んだ 0 に、正解だった 3 問目の正解を 2 に直す（2 問目は未回答のまま）
-       */
+      // 不正解だった 1 問目の正解を選んだ 0 に、正解だった 3 問目の正解を 2 に直す（2 問目は未回答のまま）
       await testDb.update(questionsTable).set({ correctChoiceIndex: 0 }).where(eq(questionsTable.id, questions[0].id))
       await testDb.update(questionsTable).set({ correctChoiceIndex: 2 }).where(eq(questionsTable.id, questions[2].id))
 

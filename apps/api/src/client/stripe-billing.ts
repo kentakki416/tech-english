@@ -171,10 +171,8 @@ export class StripeBillingClient implements IStripeBillingClient {
   private _webhookSecret: string
 
   constructor(config: { priceIds: Record<BillingInterval, string>, secretKey: string, webhookSecret: string }) {
-    /**
-     * api は Lambda で 1 リクエストを 29 秒に収める。1 つの API の中で Stripe を直列に 5 回ほど呼んでも収まるよう、
-     * Stripe の既定（80 秒）より短く打ち切り、再試行もしない
-     */
+    // api は Lambda で 1 リクエストを 29 秒に収める。1 つの API の中で Stripe を直列に 5 回ほど呼んでも収まるよう、
+    // Stripe の既定（80 秒）より短く打ち切り、再試行もしない
     this._stripe = new Stripe(config.secretKey, { maxNetworkRetries: 0, timeout: 4_000 })
     this._priceIds = config.priceIds
     this._webhookSecret = config.webhookSecret
@@ -205,9 +203,7 @@ export class StripeBillingClient implements IStripeBillingClient {
       mode: "subscription",
       subscription_data: {
         metadata,
-        /**
-         * trial_period_days でなく終わりの時刻で渡し、ボタンの上の文に書いた体験の終わりと Stripe の体験の終わりを一致させる
-         */
+        // trial_period_days でなく終わりの時刻で渡し、ボタンの上の文に書いた体験の終わりと Stripe の体験の終わりを一致させる
         ...(input.trialEndsAt === null ? {} : { trial_end: Math.floor(input.trialEndsAt.getTime() / 1000) }),
       },
       success_url: input.successUrl,
@@ -219,10 +215,8 @@ export class StripeBillingClient implements IStripeBillingClient {
   public async createCustomer(user: { createdAt: Date, id: number }): Promise<string> {
     const customer = await this._stripe.customers.create(
       { metadata: { user_id: String(user.id) } },
-      /**
-       * 申し込みのボタンを続けて押されても顧客を 2 つ作らない。ユーザー ID だけだと、同じ Stripe のアカウントを使うほかの環境
-       * （ほかの DB）の同じ ID のユーザーと鍵が重なり、その人の顧客を返してしまうので、ユーザーを作った時刻も入れる
-       */
+      // 申し込みのボタンを続けて押されても顧客を 2 つ作らない。ユーザー ID だけだと、同じ Stripe のアカウントを使うほかの環境
+      // （ほかの DB）の同じ ID のユーザーと鍵が重なり、その人の顧客を返してしまうので、ユーザーを作った時刻も入れる
       { idempotencyKey: `create-customer-user-${user.id}-${user.createdAt.getTime()}` },
     )
     return customer.id
@@ -238,10 +232,8 @@ export class StripeBillingClient implements IStripeBillingClient {
       try {
         await this._stripe.checkout.sessions.expire(session.id)
       } catch (error) {
-        /**
-         * 一覧を取った後に完了・期限切れになった Session は閉じられずエラーになる。Stripe はこのエラーのコードを公開していないので、
-         * 読み直して open でなくなっていれば閉じる必要が無いとして先へ進み、まだ open ならエラーのまま返す
-         */
+        // 一覧を取った後に完了・期限切れになった Session は閉じられずエラーになる。Stripe はこのエラーのコードを公開していないので、
+        // 読み直して open でなくなっていれば閉じる必要が無いとして先へ進み、まだ open ならエラーのまま返す
         if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error
         const latestSession = await this._stripe.checkout.sessions.retrieve(session.id)
         if (latestSession.status === "open") throw error

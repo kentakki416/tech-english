@@ -25,8 +25,8 @@ export class ApiClientError extends Error {
 
 type RequestOptions = {
   /**
-   * `"throw"` は、ブラウザの fetch から呼ばれる Route Handler のためにある。redirect すると fetch が
-   * サインイン画面の HTML を受け取るので、401 を ApiClientError で投げ、Route Handler が 401 を返せるようにする
+   * 401 のとき、既定（"signOut"）は /api/auth/signout に redirect し、"throw" は ApiClientError を投げる。
+   * ブラウザの fetch から呼ばれる Route Handler は、redirect すると fetch がサインイン画面の HTML を受け取るので "throw" にする
    */
   onUnauthorized?: "signOut" | "throw"
 }
@@ -53,39 +53,31 @@ const throwApiError = async (res: Response): Promise<never> => {
 
 /**
  * api の path に method でリクエストを送り、2xx の応答を返す。body があれば JSON にして送り、cookie の access token を付ける。
- * 401 は既定では /api/auth/signout に redirect し（`onUnauthorized: "throw"` なら ApiClientError を投げる）、ほかの 2xx 以外は ApiClientError を投げる
+ * 401 は既定では /api/auth/signout に redirect し（NEXT_REDIRECT の例外を投げる。`onUnauthorized: "throw"` なら ApiClientError を投げる）、ほかの 2xx 以外は ApiClientError を投げる
  */
 const requestApi = async (path: string, method: string, body?: unknown, options: RequestOptions = {}): Promise<Response> => {
   const hasBody = body !== undefined
-  /**
-   * access token の更新（refresh）はここではしない。Server Component の中では cookie を書けないので、proxy が画面の描画の前に済ませている
-   */
+  // access token の更新は、proxy が画面の描画の前に済ませている
   const res = await fetch(`${API_BASE_URL}${path}`, {
     body: hasBody ? JSON.stringify(body) : undefined,
     headers: await buildHeaders(hasBody),
     method,
   })
-  /**
-   * 401（JWT の鍵を作り直した後に、期限内の古い access token で呼んだときなど）は、cookie を消す /api/auth/signout に redirect する。
-   * cookie を消さずにサインイン画面へ送ると、サインイン画面が「有効な access の cookie がある」と見て元の画面に戻し、
-   * 往復が止まらなくなる。
-   *
-   * redirect は例外（NEXT_REDIRECT）で実現しているので、呼び出し側の try/catch が握りつぶすと遷移しない。
-   * api の呼び出しを try/catch で囲むときは、catch の先頭で unstable_rethrow する
-   */
+  // 401（JWT の鍵を作り直した後に、期限内の古い access token で呼んだときなど）で cookie を消さずにサインイン画面へ送ると、
+  // サインイン画面が access token の cookie を見て元の画面に戻し、往復が止まらなくなるので、cookie を消す /api/auth/signout に送る
   if (res.status === 401 && options.onUnauthorized !== "throw") redirect(SIGN_OUT_PATH)
   if (!res.ok) await throwApiError(res)
   return res
 }
 
 /**
- * 応答のボディを JSON として読んで返す。ボディの無い 204（削除の API が返す）は読まずに undefined を返す
+ * 応答のボディを JSON として読んで返す。ボディの無い 204 は読まずに undefined を返す
  */
 const readJson = async <T>(res: Response): Promise<T> =>
   (res.status === 204 ? undefined : await res.json()) as T
 
 /**
- * admin の api（env.API_URL）を呼ぶ client。戻り値は型を付けるだけでランタイム検証をしないので、検証が必要なら呼び出し側で @repo/api-schema の zod スキーマを使う
+ * cookie の access token を付けて admin の api（env.API_URL）を呼ぶ client。戻り値は型を付けるだけで、中身は検証しない
  */
 export const apiClient = {
   /**

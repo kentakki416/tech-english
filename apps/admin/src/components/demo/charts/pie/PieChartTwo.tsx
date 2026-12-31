@@ -34,10 +34,6 @@ export default function PieChartTwo() {
           size: "70%",
           labels: {
             show: true,
-            /**
-             * name / value を表示し total.showAlways を false にすることで、
-             * ホバー時はそのセグメントの名前・値、非ホバー時は total を中央に表示する（demo と同じ挙動）
-             */
             name: {
               show: true,
               fontFamily: "Outfit, sans-serif",
@@ -54,6 +50,7 @@ export default function PieChartTwo() {
             },
             total: {
               show: true,
+              // ホバーしている間はその部分の名前と値を、していないときは total を真ん中に出す
               showAlways: false,
               label: "Total 135 GB",
               fontFamily: "Outfit, sans-serif",

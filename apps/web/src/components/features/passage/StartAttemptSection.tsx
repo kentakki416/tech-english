@@ -32,21 +32,15 @@ export function StartAttemptSection({
 }) {
   const [state, formAction] = useActionState(action, {})
 
-  /**
-   * 開いた時点で出すときは、題名から読めるようにフォーカスと画面の位置を動かさない
-   */
+  // 開いた時点で出すときは、題名から読めるようにフォーカスと画面の位置を動かさない
   if (reachedDailyLimit !== null) return <DailyLimitGuidance limit={reachedDailyLimit} shouldMoveFocus={false} />
-  /**
-   * 押した「開始する」は案内に替わって消えるので、フォーカスを案内の見出しへ移す
-   */
+  // 押した「開始する」は案内に替わって消えるので、フォーカスを案内の見出しへ移す
   if (state.limitDetail) return <DailyLimitGuidance shouldMoveFocus limit={state.limitDetail.meta.limit} />
 
   return (
     <>
       {notice}
-      {/**
-        * 題名が長いと説明が画面の下の方から始まるので、区画を説明の中に入れずに並べ、張り付く範囲を親の要素（カード）全体にする
-        */}
+      {/* 題名が長いと説明が画面の下の方から始まるので、区画を説明の中に入れずに並べ、張り付く範囲を親の要素（カード）全体にする */}
       <BottomActionBar className={barClassName}>
         <form action={formAction}>
           <SubmitButton isBlock pendingLabel={isResume ? "再開しています…" : "開始しています…"} size="lg">

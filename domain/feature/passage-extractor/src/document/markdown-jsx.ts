@@ -70,9 +70,7 @@ const isInRanges = (offset: number, ranges: SourceRange[]): boolean =>
  */
 export const removeMdxComments = (source: string, root: Root): string => {
   const protectedRanges = collectProtectedRanges(root)
-  /**
-   * `.md` は素の Markdown として読むのでコメントが文字として残り、見出しのアンカーがタイトルや本文に入ってしまう
-   */
+  // `.md` は素の Markdown として読むのでコメントが文字として残り、見出しのアンカーがタイトルや本文に入ってしまう
   return source.replace(MDX_COMMENT_PATTERN, (comment: string, offset: number) => (
     isInRanges(offset, protectedRanges) || isInRanges(offset + comment.length - 1, protectedRanges) ? comment : ""
   ))
@@ -96,9 +94,7 @@ const tokenizeHtml = (html: string): HtmlToken[] | null => {
   for (const match of matches) {
     const [tag, closingSlash, name, selfClosingSlash] = match
     pushMarkdown(html.slice(lastIndex, match.index))
-    /**
-     * 捨てる内容があったことを、convertMdastToBlocks の「:」で終わる段落の判定に使うため、自己終了タグも組で残す
-     */
+    // 捨てる内容があったことを、convertMdastToBlocks の「:」で終わる段落の判定に使うため、自己終了タグも組で残す
     if (selfClosingSlash) tokens.push({ kind: "open", name }, { kind: "close", name })
     else tokens.push({ kind: closingSlash ? "close" : "open", name })
     lastIndex = match.index + tag.length
@@ -162,9 +158,7 @@ const groupHtmlComponents = (children: RootContent[], parseFragment: ParseFragme
       else closeComponent(token.name)
     }
   }
-  /**
-   * 壊れた `.md` で残りを全部捨てないよう、閉じられていない開始タグは外して中身を残す
-   */
+  // 壊れた `.md` で残りを全部捨てないよう、閉じられていない開始タグは外して中身を残す
   while (stack.length > 1) unwrapInnermost()
   return stack[0].children
 }
@@ -193,8 +187,6 @@ const convertComponentsInContainer = (node: RootContent, parseFragment: ParseFra
  * `.md` の HTML ブロックで書かれたコンポーネント（`<Note>` … `</Note>`）を、引用・箇条書きの項目の中も含めて mdxJsxFlowElement にする
  */
 export const convertHtmlComponentsToJsx = (children: RootContent[], parseFragment: ParseFragment): RootContent[] =>
-  /**
-   * remark-parse はタグの行と中身を別の兄弟のノードにする（空行を挟まなければ中身ごと 1 つの HTML ブロックにする）ので、
-   * 開始タグから終了タグまでをまとめ直す
-   */
+  // remark-parse はタグの行と中身を別の兄弟のノードにする（空行を挟まなければ中身ごと 1 つの HTML ブロックにする）ので、
+  // 開始タグから終了タグまでをまとめ直す
   groupHtmlComponents(children.map((child) => convertComponentsInContainer(child, parseFragment)), parseFragment)

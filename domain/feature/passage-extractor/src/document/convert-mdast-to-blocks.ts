@@ -104,9 +104,7 @@ const GITHUB_ALERT_MARKER_PATTERN = /^\[![A-Za-z]+\]\s*/
  * コード以外のテキストを本文の形に整える。glossary_tooltip は語に置き換え、それ以外のショートコードは消し、空白の連続を 1 つにして前後の空白を除く
  */
 const normalizeProseText = (text: string): string =>
-  /**
-   * ショートコードが改行をまたぐこともあるので、空白をまとめてからショートコードを処理する
-   */
+  // ショートコードが改行をまたぐこともあるので、空白をまとめてからショートコードを処理する
   replaceGlossaryTooltips(text.replace(/\s+/g, " ")).replace(HUGO_SHORTCODE_PATTERN, "").replace(/\s+/g, " ").trim()
 
 /**
@@ -126,10 +124,8 @@ const convertInlineToText = (node: PhrasingContent): string => {
   case "imageReference":
     return ""
   default:
-    /**
-     * emphasis / strong / delete / link / linkReference / mdxJsxTextElement は子を再帰する（link の URL は捨てる）。
-     * mdxTextExpression のように子を持たないものは空にする
-     */
+    // emphasis / strong / delete / link / linkReference / mdxJsxTextElement は子を再帰する（link の URL は捨てる）。
+    // mdxTextExpression のように子を持たないものは空にする
     return "children" in node ? node.children.map(convertInlineToText).join("") : ""
   }
 }
@@ -186,13 +182,9 @@ const isLinkOnly = (nodes: PhrasingContent[]): boolean => {
   const textWithoutLinks = normalizeProseText(nodes.map(convertInlineToTextWithoutLinks).join(""))
   if (LINK_LABEL_PATTERN.test(textWithoutLinks)) return true
   if (WORD_CHARACTER_PATTERN.test(textWithoutLinks)) return false
-  /**
-   * 文字がインラインコードのリンク（設定・API の名前）は、移動のためのリンクでなく、名前の一覧の中身なので残す
-   */
+  // 文字がインラインコードのリンク（設定・API の名前）は、移動のためのリンクでなく、名前の一覧の中身なので残す
   if (nodes.some(hasCodeLink)) return false
-  /**
-   * 文をまるごとリンクにした項目（「[Consider using external Secret store providers](…).」）は、移動のためのリンクの一覧でなく本文の一部なので残す
-   */
+  // 文をまるごとリンクにした項目（「[Consider using external Secret store providers](…).」）は、移動のためのリンクの一覧でなく本文の一部なので残す
   return !SENTENCE_END_MARK_PATTERN.test(normalizeProseText(nodes.map(convertInlineToText).join("")))
 }
 
@@ -215,9 +207,7 @@ const HTML_MEDIA_TAG_PATTERN = /<(?:iframe|img|picture|svg|table|video)\b/i
  */
 const hasHtmlContent = (html: string): boolean => {
   const withoutComments = html.replace(HTML_COMMENT_PATTERN, "")
-  /**
-   * 囲みのタグだけの HTML（`<div class="tabs">`）は、間の Markdown が兄弟のノードに残るので内容に数えない
-   */
+  // 囲みのタグだけの HTML（`<div class="tabs">`）は、間の Markdown が兄弟のノードに残るので内容に数えない
   return HTML_MEDIA_TAG_PATTERN.test(withoutComments) || withoutComments.replace(HTML_TAG_PATTERN, "").trim() !== ""
 }
 
@@ -256,9 +246,7 @@ const isLinkOnlyParagraph = (node: Paragraph): boolean => !hasImageContent(node)
  * 段落を本文に残さないか（リンクだけの段落を落とすときのリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する
  */
 const isDiscardedParagraph = (node: Paragraph, shouldDropLinkOnly: boolean): boolean =>
-  /**
-   * ショートコードの値は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
-   */
+  // ショートコードの値は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
   (shouldDropLinkOnly && isLinkOnlyParagraph(node)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
 
 /**
@@ -350,9 +338,7 @@ const convertListItem = (node: ListItem, shouldDropLinkOnly: boolean): Converted
   const label = findListItemLabel(node.children, shouldDropLinkOnly)
   if (label === null) return convertContainerChildren(node.children, "list_item", shouldDropLinkOnly)
   const labelContentBlocks = convertContainerChildren(node.children.slice(1), "list_item", shouldDropLinkOnly)
-  /**
-   * 中身の無い見出しを残すと、一覧の外の段落がその見出しの中身とみなされるため
-   */
+  // 中身の無い見出しを残すと、一覧の外の段落がその見出しの中身とみなされるため
   if (labelContentBlocks.every((block) => block.type === "omitted")) return labelContentBlocks
   return [{ isListItemLabel: true, text: label, type: "heading" }, ...labelContentBlocks]
 }
@@ -370,15 +356,13 @@ const isLinkOnlyListItem = (node: ListItem): boolean => {
  * 箇条書きを list_item のブロックにする。リンクだけの項目は、すべての項目がリンクだけの一覧のときだけ落とす
  */
 const convertList = (node: List): ConvertedBlock[] => {
-  /**
-   * 一覧の中にリンクでない項目があれば、リンクの付いた項目も一覧の中身の 1 つなので残す
-   */
+  // 一覧の中にリンクでない項目があれば、リンクの付いた項目も一覧の中身の 1 つなので残す
   const isLinkList = node.children.every(isLinkOnlyListItem)
   return node.children.flatMap((item) => convertListItem(item, isLinkList))
 }
 
 /**
- * 引用を quote のブロックにする
+ * 引用を quote のブロックにする。リンクだけの段落は落とす
  */
 const convertBlockquote = (node: Blockquote): ConvertedBlock[] => convertContainerChildren(node.children, "quote", true)
 

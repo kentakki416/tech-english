@@ -21,8 +21,6 @@ export const openBillingPortalAction = async (): Promise<OpenBillingPortalState>
     const failure = classifyBillingApiFailure(error)
     return { failure: failure === "billing_unavailable" || failure === "not_found" ? failure : "error" }
   }
-  /**
-   * redirect は例外で移るので try の外に置く
-   */
+  // redirect は例外で移るので try の外に置く
   redirect(portalUrl)
 }

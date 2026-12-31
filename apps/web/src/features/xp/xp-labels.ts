@@ -43,9 +43,7 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse, isFirstGrammarTe
  * XP の内訳を、表示する行（名前と XP）にする。0 XP の項目（正解 0 問）は除き、並びは api の順のまま
  */
 const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] => {
-  /**
-   * 章末テストの正解の XP は最高点の伸びの分で、初めての採点（完了の項目がある）は 0 からの伸びなので、正解の数として名前を付ける
-   */
+  // 章末テストの正解の XP は最高点の伸びの分で、初めての採点（完了の項目がある）は 0 からの伸びなので、正解の数として名前を付ける
   const isFirstGrammarTest = breakdown.some(item => item.kind === "grammar_test_completed")
   return breakdown
     .filter(item => item.amount > 0)
@@ -65,9 +63,7 @@ export const describeXpBreakdownSummary = ({
 }): string => {
   const breakdownTexts = buildXpBreakdownLines(breakdown).map(line => `${line.label} +${formatXpAmount(line.amount)}`)
   const earnedText = breakdownTexts.length > 0 ? breakdownTexts.join("、") : "この回で得た XP はありません"
-  /**
-   * 括弧の中（「累計」・数・「XP」）は改行しない空白でつなぎ、「XP）」だけや「30 XP）」だけが次の行に落ちないようにする
-   */
+  // 括弧の中（「累計」・数・「XP」）は改行しない空白でつなぎ、「XP）」だけや「30 XP）」だけが次の行に落ちないようにする
   return total === null ? earnedText : `${earnedText}（累計\u00a0${formatXpAmount(total)}\u00a0XP）`
 }
 

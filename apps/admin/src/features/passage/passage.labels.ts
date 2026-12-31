@@ -2,10 +2,8 @@ import type { AdminPassageStatus, GetAdminPassageResponse } from "@repo/api-sche
 
 import type { BadgeColor } from "@/components/ui/badge/Badge"
 
-/**
- * Client Component からも使うので `server-only` を付けない。
- * 値の集合は `@repo/api-schema` の型で網羅を検査する（Zod のスキーマは bundle に入れないため import しない）
- */
+// Client Component からも使うので `server-only` を付けない。
+// 値の集合は `@repo/api-schema` の型で網羅を検査する（Zod のスキーマは bundle に入れないため import しない）
 
 export type AdminPassageDifficulty = NonNullable<GetAdminPassageResponse["difficulty"]>
 
@@ -37,7 +35,7 @@ export const PASSAGE_STATUS_BADGE_COLORS: Record<AdminPassageStatus, BadgeColor>
 }
 
 /**
- * 件数のカードの並び（下書き・公開・収集済み・生成中・却下・失敗）
+ * 件数のカードに並べる問題の状態の順
  */
 export const PASSAGE_STATUS_ORDER = [
   "draft",
@@ -75,7 +73,7 @@ export const QUESTION_TYPE_LABELS: Record<AdminQuestionType, string> = {
 }
 
 /**
- * 設問の種類の選択肢の並び（要旨・詳細・文脈での語義・推論・筆者の意図）
+ * 設問の種類の選択肢に並べる順
  */
 export const QUESTION_TYPE_ORDER = [
   "main_idea",
@@ -86,6 +84,6 @@ export const QUESTION_TYPE_ORDER = [
 ] as const satisfies readonly AdminQuestionType[]
 
 /**
- * 選択肢の記号（選択肢は 4 つ。生成と保存で 4 つと検査している）
+ * 選択肢に並びの順で付ける記号。保存の API が選択肢を 4 つに限っているので 4 つ
  */
 export const CHOICE_LETTERS = ["A", "B", "C", "D"] as const

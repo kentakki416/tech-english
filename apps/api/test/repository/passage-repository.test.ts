@@ -109,9 +109,7 @@ const readAllPages = async (
   let cursor: AdminPassageListQuery["cursor"] = null
   for (;;) {
     const rows = await passageRepository.findAdminList({ ...query, cursor })
-    /**
-     * 各ページは limit + 1 件まで返るので、limit 件だけ使って次の cursor を作る
-     */
+    // 各ページは limit + 1 件まで返るので、limit 件だけ使って次の cursor を作る
     const page = rows.slice(0, query.limit)
     pages.push(page.map((row) => row.passage.id))
     const lastItem = page[page.length - 1]
@@ -693,9 +691,7 @@ describe("PassageRepository", () => {
         expect(page2.map((row) => row.passage.id)).toEqual([first.id, oldest.id])
       })
 
-      /**
-       * 並べ替えのキーでない方の列を逆の大小にして、そちらで並べていないことも確かめる
-       */
+      // 並べ替えのキーでない方の列を逆の大小にして、そちらで並べていないことも確かめる
       const SORT_KEY_VALUES = {
         easiest: { large: { difficulty: 2, wordCount: 100 }, small: { difficulty: 1, wordCount: 200 } },
         shortest: { large: { difficulty: 1, wordCount: 200 }, small: { difficulty: 2, wordCount: 100 } },
@@ -856,9 +852,7 @@ describe("PassageRepository", () => {
     describe("正常系", () => {
       it("状態を問わず（下書きでも）問題・公開中でないこと・出典に使うソースの列・用語集（block_index, start_offset の順）・設問（order_index の順）を返す", async () => {
         const { glossary, passage, questions: questionRows, source } = await insertGeneratedPassage()
-        /**
-         * id は大きいが位置は前にある用語集と、order_index を最後にした設問で、並びが id の順でないことを確かめる
-         */
+        // id は大きいが位置は前にある用語集と、order_index を最後にした設問で、並びが id の順でないことを確かめる
         const [earlierEntry] = await testDb
           .insert(passageGlossaryEntries)
           .values({

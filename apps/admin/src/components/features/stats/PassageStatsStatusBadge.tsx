@@ -4,7 +4,7 @@ import Badge from "@/components/ui/badge/Badge"
 import { PASSAGE_STATUS_LABELS } from "@/features/passage/passage.labels"
 
 /**
- * 公開していない問題（非公開に戻した・下書きなど）をまとめて出す文字。ダッシュボードでは公開中かどうかだけを見分ける
+ * 公開中でない問題（非公開に戻した・下書きなど）にまとめて出す文字
  */
 const UNPUBLISHED_LABEL = "非公開"
 

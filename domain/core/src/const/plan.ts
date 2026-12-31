@@ -68,11 +68,11 @@ export const YEARLY_TRIAL_DAYS = 7
 export const CHECKOUT_SESSION_LIFETIME_MINUTES = 60
 
 /**
- * 申し込み（Checkout）を始められないときの理由の code（409 のエラーの details の code と、プランの API の checkout.block_reason）
+ * 申し込み（Checkout）を始められないときの理由の code。値は API の応答に出るので変えない
  */
 export const CHECKOUT_BLOCK_ERROR_CODES = {
   /**
-   * 決済をつないでいない（Stripe の env が無い）環境。申し込みの API は 409 でなく 503 を返す
+   * 決済をつないでいない（Stripe の env が無い）環境
    */
   billingUnavailable: "billing_unavailable",
   /**
@@ -109,7 +109,7 @@ export const PLAN_LIMITS = {
 } as const
 
 /**
- * Free の上限・鍵で 403 にしたときの理由（エラーの details の code）。キーは当たった上限の PLAN_LIMITS のキーか、鍵のかかった機能
+ * Free の上限・鍵に当たったときの理由の code。キーは当たった上限の PLAN_LIMITS のキーか、鍵のかかった機能。値は API の応答に出るので変えない
  */
 export const PLAN_LIMIT_ERROR_CODES = {
   dailyNewPassages: "daily_new_passage_limit",

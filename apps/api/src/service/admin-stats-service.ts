@@ -12,8 +12,6 @@ import { resolveStatsPeriod } from "../lib/resolve-stats-period"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type { AdminStatsRepository, AttemptTotals, PassageStatsRow, SeriesPoint } from "../repository"
 
-type AdminStatsRepo = { adminStatsRepository: AdminStatsRepository }
-
 /**
  * 解いた挑戦の合計から求める比率（0〜1）と平均。分母が 0 なら null
  */
@@ -105,21 +103,17 @@ const convertPassageStatsRowToStats = (row: PassageStatsRow): AdminPassageStats 
  */
 export const getAdminStatsOverview = async (
   period: AdminStatsPeriod,
-  repo: AdminStatsRepo,
+  repo: { adminStatsRepository: AdminStatsRepository },
   deps: { now: Date },
 ): Promise<Result<AdminStatsOverview>> => {
   const range = resolveStatsPeriod(period, deps.now)
   const firstUserCreatedAt = range.fromDate === null ? await repo.adminStatsRepository.findFirstUserCreatedAt() : null
   const fromDate = range.fromDate ?? (firstUserCreatedAt === null ? range.toDate : formatDateInTimeZone(firstUserCreatedAt, ADMIN_STATS_TIME_ZONE))
-  /**
-   * 数字と推移は重い集計なので、並べて流す（推移の始まりは最初の登録日が分かってから決まる）
-   */
+  // 数字と推移は重い集計なので、並べて流す（推移の始まりは最初の登録日が分かってから決まる）
   const [totals, points] = await Promise.all([
     repo.adminStatsRepository.summarizeOverview({ from: range.from, to: range.to }),
     repo.adminStatsRepository.findOverviewSeries(
-      /**
-       * date_trunc('week') の月曜と系列の日付を合わせるため、週ごとは始まりと終わりを月曜にそろえる
-       */
+      // 系列の日付を、集計の date_trunc('week') が返す月曜と合わせる
       range.bucket === "week"
         ? { bucket: "week", fromDate: getWeekRange(fromDate).start, toDate: getWeekRange(range.toDate).start }
         : { bucket: "day", fromDate, toDate: range.toDate },
@@ -147,7 +141,7 @@ export const getAdminStatsOverview = async (
  */
 export const getAdminPassageStatsList = async (
   query: { limit: number; order: "asc" | "desc"; page: number; period: AdminStatsPeriod; q?: string; sort: AdminPassageStatsSort },
-  repo: AdminStatsRepo,
+  repo: { adminStatsRepository: AdminStatsRepository },
   deps: { now: Date },
 ): Promise<Result<AdminPassageStatsList>> => {
   const range = resolveStatsPeriod(query.period, deps.now)
@@ -169,7 +163,7 @@ export const getAdminPassageStatsList = async (
 export const getAdminPassageStats = async (
   passageId: number,
   period: AdminStatsPeriod,
-  repo: AdminStatsRepo,
+  repo: { adminStatsRepository: AdminStatsRepository },
   deps: { now: Date },
 ): Promise<Result<AdminPassageStatsDetail>> => {
   const range = resolveStatsPeriod(period, deps.now)

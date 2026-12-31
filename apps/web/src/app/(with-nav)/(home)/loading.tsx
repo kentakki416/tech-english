@@ -24,16 +24,14 @@ const WAIT_LUMI_INSET = (LOADING_WAIT_LUMI_SIZE - PATH_LUMI_SIZE) / 2
 const WAIT_LUMI_TOP = calculateTileTop(0) - LUMI_LIFT - PATH_LUMI_HEAD_HEIGHT - WAIT_LUMI_INSET
 
 /**
- * ホームを読み込む間に出す骨組み。今日の記録のパネルと、ユニットの見出し・5 つのマスの形を灰色で並べ、1 つめのマスの上に待ちのルミと文を出す
+ * ホームを読み込む間に出す骨組み。今日の記録のパネルと、ユニットの見出し・SKELETON_TILE_COUNT 個のマスの形を灰色で並べ、1 つめのマスの上に待ちのルミと文を出す
  * （1024px 未満は本文の上に札で重ねる）
  */
 export default function HomeLoading() {
   return (
     <main className="relative mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
       <LoadingStatus />
-      {/**
-        * 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる
-        */}
+      {/* 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる */}
       <LoadingWait className="lg:hidden" placement="card" position="upper" variant="lumi" />
       <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1" variant="slab">
         <Skeleton className="h-[26px] w-28" />
@@ -68,9 +66,7 @@ export default function HomeLoading() {
             </div>
           ))}
           <div className="absolute h-40 w-60 -translate-x-1/2" style={{ left: buildTileLeft(resolveTileOffset(0, 0)), top: WAIT_LUMI_TOP }}>
-            {/**
-              * ルミと文がこの場所に出るのは 1024px 以上だけなので、1024px 未満ではルミの丸と 1 つめのマスを退けない
-              */}
+            {/* ルミと文がこの場所に出るのは 1024px 以上だけなので、1024px 未満ではルミの丸と 1 つめのマスを退けない */}
             <div className="loading-wait-yield flex justify-center max-lg:animate-none" style={{ paddingTop: WAIT_LUMI_INSET }}>
               <div style={{ height: PATH_LUMI_SIZE, width: PATH_LUMI_SIZE }}>
                 <Skeleton className="size-full" radius="full" />

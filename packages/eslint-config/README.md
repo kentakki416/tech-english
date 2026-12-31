@@ -6,6 +6,7 @@
 
 - [役割](#役割)
 - [formatting ルールは @stylistic](#formatting-ルールは-stylistic)
+- [no-return-await は @typescript-eslint/return-await](#no-return-await-は-typescript-eslintreturn-await)
 - [@repo/db の import 境界](#repodb-の-import-境界)
   - [このルールの限界](#このルールの限界)
 - [フロントの @repo import 境界](#フロントの-repo-import-境界)
@@ -35,7 +36,6 @@ ESLint 本体の formatting ルールは v8.53.0 で deprecated、v11.0.0 で削
 | `padded-blocks` | `@stylistic/padded-blocks` |
 | `no-trailing-spaces` | `@stylistic/no-trailing-spaces` |
 | `no-multi-spaces` | `@stylistic/no-multi-spaces` |
-| `no-return-await` | `@typescript-eslint/return-await` |
 
 オプションは本体と同じ値を渡している。例外は `@stylistic/indent` の `SwitchCase: 0`
 （本体は 0 / @stylistic は 1 が既定）だけ。
@@ -49,6 +49,10 @@ ESLint 本体の formatting ルールは v8.53.0 で deprecated、v11.0.0 で削
 
 なお `react/jsx-indent` / `react/jsx-indent-props` / `react/jsx-tag-spacing` は
 eslint-plugin-react 7.37.5 で deprecated ではないため `react/*` のまま使う。
+
+## no-return-await は @typescript-eslint/return-await
+
+ESLint 本体の `no-return-await` は使わず、`@typescript-eslint/return-await` を使う（理由は `common-rules.js` のコメント）。
 
 ## @repo/db の import 境界
 
@@ -64,7 +68,7 @@ module.exports = [...baseConfig, ...dbBoundary]
 
 | 項目 | 内容 |
 | --- | --- |
-| 許可する export | client の factory / その options 型 / client 型のみ（`createDrizzleClient` / `CreateDrizzleClientOptions` / `DrizzleClient`） |
+| 許可する export | client の factory / その config 型 / client 型のみ（`createDrizzleClient` / `DrizzleClientConfig` / `DrizzleClient`） |
 | 制限する export | 上記以外すべて。Drizzle のテーブル定義（`users` / `passages` …）と演算子（`eq` / `and` …）が対象。`import type` と `import * as` も検出する。テーブルが増えても設定変更は不要 |
 | 許可する層 | `src/repository/**/*.ts` のみ。Repository 実装だけが「DB row → domain 型」の変換責務を持つ |
 | 業務ロジックが使う型 | `@repo/domain`（`domain/core`） |
@@ -74,7 +78,7 @@ module.exports = [...baseConfig, ...dbBoundary]
 **検出できるのは `@repo/db` からの直接 import だけ。** repository 層の `interface` が戻り値に Drizzle の型を使った場合、その型は推論で service / jobs へ伝播するが lint では検出できない（実際に `apps/worker` で起きた）。
 
 ```ts
-/** ✗ lint は通るが Drizzle の行の型が jobs へ伝播する */
+// ✗ lint は通るが Drizzle の行の型が jobs へ伝播する
 import { users } from "@repo/db"            // repository/ 配下なので許可される
 
 export interface UserRepository {

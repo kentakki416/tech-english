@@ -42,7 +42,7 @@ export const buildPublishedSummary = (
 })
 
 /**
- * 非公開に戻された（draft の）問題の内容（test/fixture/passage-content.ts の本文・用語集・設問 3 問）。開始確認の再開用の概要に使う
+ * 非公開に戻された（draft の）問題の内容（test/fixture/passage-content.ts の本文・用語集・設問 3 問）を作る。overrides の項目で問題を上書きする
  */
 export const buildUnpublishedAttemptContent = (overrides: Partial<Passage> = {}): AttemptContent => {
   const glossary = buildGlossaryEntries()

@@ -28,11 +28,23 @@ describe("SignInPage", () => {
 
       expect(column).toBe(document.getElementById("sign-in")?.parentElement)
       expect(column).toBe(screen.getByRole("link", { name: "ログインせずに 1 問試す" }).parentElement)
-      /**
-       * jsdom はスタイルを計算しないので、並びを決めるクラスを見る
-       */
+      // jsdom はスタイルを計算しないので、並びを決めるクラスを見る
       expect(column.className).toContain("short-window:flex-col")
       expect(features.className).toContain("short-window:order-1")
+    })
+
+    it("`?error=` が決めた失敗の理由なら、その文を出す", async () => {
+      render(await SignInPage({ searchParams: Promise.resolve({ error: "oauth_denied" }) }))
+
+      expect(screen.getByRole("alert").textContent).toBe("GitHub アカウントへのアクセスが拒否されました。")
+    })
+  })
+
+  describe("異常系", () => {
+    it.each(["__proto__", "constructor", "toString", "unknown"])("`?error=%s` のように決めた失敗の理由でなければ、落ちずに既定の文を出す", async (error) => {
+      render(await SignInPage({ searchParams: Promise.resolve({ error }) }))
+
+      expect(screen.getByRole("alert").textContent).toBe("エラーが発生しました。")
     })
   })
 })

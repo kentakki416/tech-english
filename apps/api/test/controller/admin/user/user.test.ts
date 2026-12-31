@@ -51,23 +51,25 @@ mountAdminApi(
   app,
   adminRouter({
     user: {
-      attempts: new AdminUserAttemptsController(learningRecordRepository, userRepository),
-      calendar: new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository),
+      attempts: new AdminUserAttemptsController({ learningRecordRepository, userRepository }),
+      calendar: new AdminUserCalendarController({ learningRecordRepository, userGoalRepository, userRepository }),
       detail: new AdminUserDetailController(
-        authAccountRepository,
-        grammarContentRepository,
-        grammarProgressRepository,
-        learningRecordRepository,
-        streakRescueRepository,
-        userGoalRepository,
-        userPlanChangeRepository,
-        userRepository,
-        vocabularyRepository,
-        userSubscriptionRepository,
-        weeklyMissionRepository,
-        null,
+        {
+          authAccountRepository,
+          grammarContentRepository,
+          grammarProgressRepository,
+          learningRecordRepository,
+          streakRescueRepository,
+          userGoalRepository,
+          userPlanChangeRepository,
+          userRepository,
+          userSubscriptionRepository,
+          vocabularyRepository,
+          weeklyMissionRepository,
+        },
+        { promoProUntil: null },
       ),
-      list: new AdminUserListController(userRepository),
+      list: new AdminUserListController({ userRepository }),
     },
   }),
 )
@@ -81,22 +83,26 @@ let adminToken: string
 const userApp = createTestApp()
 userApp.use("/api/user", userRouter({
   getPlan: new UserGetPlanController(
-    new DrizzleReadingAttemptRepository(testDb),
-    new DrizzleStripeCustomerRepository(testDb),
-    userRepository,
-    userSubscriptionRepository,
+    {
+      readingAttemptRepository: new DrizzleReadingAttemptRepository(testDb),
+      stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb),
+      userRepository,
+      userSubscriptionRepository,
+    },
     { isBillingEnabled: true, promoProUntil: null },
   ),
   stats: new UserStatsController(
-    grammarContentRepository,
-    grammarProgressRepository,
-    learningRecordRepository,
-    streakRescueRepository,
-    userGoalRepository,
-    userRepository,
-    userSubscriptionRepository,
-    weeklyMissionRepository,
-    null,
+    {
+      grammarContentRepository,
+      grammarProgressRepository,
+      learningRecordRepository,
+      streakRescueRepository,
+      userGoalRepository,
+      userRepository,
+      userSubscriptionRepository,
+      weeklyMissionRepository,
+    },
+    { promoProUntil: null },
   ),
 }))
 attachUnhandledExceptionHandler(userApp)
@@ -196,9 +202,7 @@ describe("GET /api/admin/user/:id", () => {
         created_at: expect.any(String),
       })
       expect(res.body.stats).toEqual(userStats.body)
-      /**
-       * 2026-10-12 に初めての問題を 3 問正解で提出しただけなので、累計は 10 + 5 × 3。今週の XP はテストを流す日によって変わる
-       */
+      // 2026-10-12 に初めての問題を 3 問正解で提出しただけなので、累計は 10 + 5 × 3。今週の XP はテストを流す日によって変わる
       expect(res.body.stats.xp).toEqual({ level: { current: 2, progress_xp: 5, remaining_xp: 25 }, this_week: expect.any(Number), total: 25 })
       expect(res.body.vocabulary).toEqual({
         blocking_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
@@ -286,9 +290,7 @@ describe("GET /api/admin/user/:id", () => {
         stripeSubscriptionId: "sub_admin",
         userId: user.id,
       })
-      /**
-       * 2026-11-20 から 1 日ずつの 11 行。新しい順の 10 件なので、最も古い 11-20 の行は返さない
-       */
+      // 2026-11-20 から 1 日ずつの 11 行。新しい順の 10 件なので、最も古い 11-20 の行は返さない
       await testDb.insert(userPlanChanges).values(Array.from({ length: 11 }, (_, index) => ({
         changedAt: new Date(Date.UTC(2026, 10, 20 + index)),
         endsAt: new Date("2027-01-01T00:00:00.000Z"),

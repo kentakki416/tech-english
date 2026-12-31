@@ -3,7 +3,7 @@ import React from "react"
 import { DocsIcon, FolderIcon, GridIcon, ListIcon, UserCircleIcon } from "@/icons"
 
 /**
- * path か subItems のどちらかを持つ
+ * サイドバーのメニューの項目。path か subItems のどちらかを持つ
  */
 export type NavItem = {
   icon: React.ReactNode

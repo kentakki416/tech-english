@@ -20,9 +20,11 @@ app.use(
   "/api/user",
   userRouter({
     history: new UserHistoryController(
-      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzleUserRepository(testDb),
+      {
+        grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+        learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+      },
     ),
   }),
 )

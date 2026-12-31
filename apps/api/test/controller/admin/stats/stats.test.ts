@@ -20,9 +20,9 @@ mountAdminApi(
   app,
   adminRouter({
     stats: {
-      overview: new AdminStatsOverviewController(adminStatsRepository),
-      passageDetail: new AdminPassageStatsDetailController(adminStatsRepository),
-      passageList: new AdminPassageStatsListController(adminStatsRepository),
+      overview: new AdminStatsOverviewController({ adminStatsRepository }),
+      passageDetail: new AdminPassageStatsDetailController({ adminStatsRepository }),
+      passageList: new AdminPassageStatsListController({ adminStatsRepository }),
     },
   }),
 )
@@ -35,9 +35,7 @@ let adminToken: string
  */
 const insertSolvedPassage = async () => {
   const generated = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published" })
-  /**
-   * DB の now() と API の new Date() の時計のずれで、登録が期間の終わりより後にならないよう、登録日時を明示する
-   */
+  // DB の now() と API の new Date() の時計のずれで、登録が期間の終わりより後にならないよう、登録日時を明示する
   const [user] = await testDb
     .insert(users)
     .values({ createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), email: "stats-learner@example.com", name: "Learner" })

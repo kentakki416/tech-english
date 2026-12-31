@@ -9,9 +9,7 @@ import { useIsClient } from "@/libs/use-is-client"
  */
 export const useRememberedPassageListPath = (): string => {
   const isClient = useIsClient()
-  /**
-   * sessionStorage はサーバーで読めないので、サーバーの HTML とずれないよう hydration の前は条件の無い一覧にする
-   */
+  // sessionStorage はサーバーで読めないので、サーバーの HTML とずれないよう hydration の前は条件の無い一覧にする
   return useMemo(
     () => (isClient ? readRememberedPassageListPath() : buildPassageListPath(DEFAULT_PASSAGE_LIST_CONDITION)),
     [isClient],

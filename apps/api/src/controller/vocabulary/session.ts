@@ -10,29 +10,24 @@ import * as service from "../../service"
 
 export class VocabularySessionController {
   constructor(
-    private _userRepository: UserRepository,
-    private _vocabularyRepository: VocabularyRepository,
-    private _passageAudioRepository: PassageAudioRepository,
-    private _wordAudioRepository: WordAudioRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _audioPublicUrlBase: string | null,
-    private _promoProUntil: Date | null,
+    private _repo: {
+      passageAudioRepository: PassageAudioRepository
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+      vocabularyRepository: VocabularyRepository
+      wordAudioRepository: WordAudioRepository
+    },
+    private _deps: { audioPublicUrlBase: string | null; promoProUntil: Date | null },
   ) {}
 
   /**
-   * 今日復習する単語のカード（意味・本文か最初の束の例文・発音の音声）を、今日の復習を先に、余った枠を新しい単語で埋めて、上限の残りまで返す。残りの枚数も返す。DB には書かない
+   * 今日復習する単語のカード（意味・本文か最初の束の例文・発音の音声）を、今日の復習を先に、余った枠を新しい単語で埋めて、上限の残りまで、残りの枚数と合わせて返す。DB には書かない
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.vocabulary.getVocabularySession(
       req.userId!,
-      {
-        passageAudioRepository: this._passageAudioRepository,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-        vocabularyRepository: this._vocabularyRepository,
-        wordAudioRepository: this._wordAudioRepository,
-      },
-      { audioPublicUrlBase: this._audioPublicUrlBase, now: new Date(), promoProUntil: this._promoProUntil },
+      this._repo,
+      { audioPublicUrlBase: this._deps.audioPublicUrlBase, now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

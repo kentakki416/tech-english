@@ -11,9 +11,7 @@ describe("estimateBilledCharacters", () => {
         { lang: "js", text: "useEffect(() => {})", type: "code" },
       ]
 
-      /**
-       * "Effects"（7）+ "Use useEffect here."（19）
-       */
+      // "Effects"（7）+ "Use useEffect here."（19）
       expect(estimateBilledCharacters(blocks)).toBe((7 + 19) * 2)
     })
 

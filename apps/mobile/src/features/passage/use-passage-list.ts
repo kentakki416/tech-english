@@ -50,26 +50,16 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
-  /**
-   * 1 ページ目を取りに行くたびに進める連番。前の絞り込みのレスポンスが後から届いたら（連番が古ければ）捨てる
-   */
+  // 1 ページ目を取りに行くたびに進める連番。前の絞り込みのレスポンスが後から届いたら（連番が古ければ）捨てる
   const requestSeqRef = useRef(0)
-  /**
-   * 次のページを取りに行っている間は重ねない（onEndReached は描画の前に続けて呼ばれることがある）
-   */
+  // 次のページを取りに行っている間は重ねない（onEndReached は描画の前に続けて呼ばれることがある）
   const isLoadingMoreRef = useRef(false)
-  /**
-   * 画面に戻ったときの取り直し（silent）の最中は次のページを取りに行かない
-   * （取り直しの前の cursor で取ったページと混ざって、間のページが抜けないように）
-   */
+  // 画面に戻ったときの取り直し（silent）の最中は次のページを取りに行かない
+  // （取り直しの前の cursor で取ったページと混ざって、間のページが抜けないように）
   const isSilentRefreshingRef = useRef(false)
-  /**
-   * 読み込み済みの一覧。silent の取り直しで、一覧が空なら置き換え、あれば差し替えにするため
-   */
+  // 読み込み済みの一覧。silent の取り直しで、一覧が空なら置き換え、あれば差し替えにするため
   const itemsRef = useRef(items)
-  /**
-   * 最新の絞り込み。refresh の参照を変えずに今の条件で取り直すため
-   */
+  // 最新の絞り込み。refresh の参照を変えずに今の条件で取り直すため
   const filterRef = useRef(filter)
 
   useEffect(() => {
@@ -91,10 +81,8 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
       const page = await passageApi.getList(filterRef.current)
       if (requestSeq !== requestSeqRef.current) return
       if (mode === "silent" && itemsRef.current.length > 0) {
-        /**
-         * 画面に戻ったときは読み込み済みのページを消さない（60 件読んでいた一覧が 20 件に縮んでスクロールが飛ばないように）。
-         * 1 ページ目にある問題だけを id で差し替え、続きの cursor はそのまま使う
-         */
+        // 画面に戻ったときは読み込み済みのページを消さない（60 件読んでいた一覧が 20 件に縮んでスクロールが飛ばないように）。
+        // 1 ページ目にある問題だけを id で差し替え、続きの cursor はそのまま使う
         const freshPassageById = new Map(page.passages.map(passage => [passage.id, passage]))
         setItems(current => current.map(passage => freshPassageById.get(passage.id) ?? passage))
       } else {
@@ -108,9 +96,7 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
       if (requestSeq !== requestSeqRef.current) return
       console.warn("Failed to fetch passages:", error)
       setHasError(true)
-      /**
-       * 絞り込みを変えたときは前の条件の一覧を残さない。取り直しの失敗は今の一覧を残す
-       */
+      // 絞り込みを変えたときは前の条件の一覧を残さない。取り直しの失敗は今の一覧を残す
       if (mode === "initial") {
         setItems([])
         setNextCursor(null)
@@ -154,9 +140,7 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
       try {
         const page = await passageApi.getList({ ...filterRef.current, cursor: nextCursor })
         if (requestSeq !== requestSeqRef.current) return
-        /**
-         * ページの間に公開された問題で行が重なっても、同じ問題を 2 回出さない
-         */
+        // ページの間に公開された問題で行が重なっても、同じ問題を 2 回出さない
         setItems(current => {
           const loadedPassageIds = new Set(current.map(passage => passage.id))
           return [...current, ...page.passages.filter(passage => !loadedPassageIds.has(passage.id))]
@@ -164,9 +148,7 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
         setNextCursor(page.next_cursor)
         setTotalCount(page.total_count)
       } catch (error) {
-        /**
-         * 失敗しても一覧はそのまま。もう一度下端までスクロールすると onEndReached から再び取りに行く
-         */
+        // 失敗しても一覧はそのまま。もう一度下端までスクロールすると onEndReached から再び取りに行く
         if (requestSeq === requestSeqRef.current) console.warn("Failed to fetch more passages:", error)
       } finally {
         if (requestSeq === requestSeqRef.current) {

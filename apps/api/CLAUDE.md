@@ -29,19 +29,18 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 | Repository | interface は `src/repository/`、実装は `src/repository/drizzle/` `src/repository/redis/`（package の中身をメモリに持つものは `src/repository/content/`） | **service / controller は `src/repository` バレルから interface だけ import する**（実装ディレクトリから import しない）。**DB の repository を足すときは `test/repository/` に実 DB で検証するテストを加える** |
 | Domain 型 | `@repo/domain` | 業務が決める形の型と、業務の判定・計算。`@repo/api-schema` にも Drizzle にも依存しない |
 
-- **Service の Repository 引数は単一でも `repo: { xxxRepository }` のオブジェクトにまとめる**。将来 Repository が増えてもシグネチャを変えずに済むため
 - **DI は `src/index.ts`** で Repository → Controller → Router の順に組み立てる。実装クラスを import してよいのはここと Controller インテグレーションテストだけ
 - **トランザクション**: 抽象は `src/repository/transaction.ts`、実装は `src/repository/drizzle/transaction-runner.ts`。`TransactionContext` は不透明トークンなので、service から `tx` で直接クエリを書くことはできない（型エラーになる）
 - **read replica**: `DATABASE_REPLICA_URL` があると、tx の外の読み取りは read replica に流れる。書き込みの直後・同時操作で書き込めなかった後の読み直しなど、replica の遅れが許されない読み取りは `ReadOptions`（`{ fromPrimary: true }`）を受ける Repository メソッドで primary から読む（`this._db.$primary` を使う。例: `ReadingAttemptRepository`）
 
 ## 行動イベントの送出
 
-`@repo/events` の `EventTracker` を service の第 3 引数（`deps`）で受け取り、**操作が成功したときだけ**記録する。失敗を記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
+service は `@repo/events` の `EventTracker` で、**操作が成功したときだけ**記録する。失敗を記録したい場合は別イベントにする（理由は [`packages/events/README.md`](../../packages/events/README.md#使い方)）。
 
 - **送出は `await` しない。** `EventTracker.track()` の戻り値は `void` で、失敗は実装側が catch する
 - **トランザクションを持つ service は、イベントをトランザクションの中で作って戻り値に入れ、`Result` が ok で戻った後（コミットの後）に送る。** トランザクションの中で送ると、後で巻き戻した活動のイベントが残るため。トランザクションの中で呼ぶ補助（`recordGrammarPathActivity`・`recordStreakRescue`）は、作ったイベントを戻り値の `events`（`PendingActivityEvents`）で返す
-- **`userId` は、controller の `execute` で `req` を `AuthRequest`（`src/middleware/auth.ts`）として受け取り、`req.userId` を読む。** `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**匿名ユーザーは追跡しない方針**なので、その場合は送出をスキップする
-- **auth middleware は公開パスでも optional 認証を行う。** トークンがあれば `req.userId` を埋め、無くても 401 にしない。早期 return すると公開パスで有効なトークンを渡しても userId が入らず、イベントが永久に記録されない
+- **`userId` は、controller の `execute` で `req` を `AuthRequest`（`src/middleware/auth.ts`）として受け取り、`req.userId` を読む。** `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**`undefined`（匿名ユーザー）のときは送出しない**
+- **auth middleware は公開パスでも optional 認証を行う。** トークンがあれば `req.userId` を埋め、無くても 401 にしない
 - `POST /api/events` は `PUBLIC_PATHS` に含めない（認証必須）。`userId` はボディから受け取らず server 側で解決する
 
 ## エラーハンドリング（Result 型）
@@ -65,15 +64,14 @@ try/catch を許容するのは次の 3 つだけ。
 
 参考にする実装: `test/service/goal-service/`（ユニット）/ `test/controller/user/`（インテグレーション）。
 
-- **Service はユニットテスト**（`vi.fn()` で Repository をモック、DB 不要）、**Controller はインテグレーションテスト**（`supertest` で HTTP レイヤーから検証）
+- **Service はユニットテスト**（`vi.fn()` で Repository をモック、DB 不要）、**Controller はインテグレーションテスト**（`supertest` で HTTP レイヤーから検証）。Controller のテストは Postgres・Redis に本物を使う（理由は [README](./README.md#テストの方針)）
 - **`describe` を「正常系」「異常系」で必ず分類する**。トップレベルはテスト対象（関数名 / エンドポイント）にし、その直下に分類の `describe` を置く。異常系の抜け漏れに気付きやすくするため
-- **テストは接続先の DB と Redis を空にする**（`test/controller/setup.ts` の `cleanupTestData` が `public` スキーマの全テーブルを TRUNCATE し、`cleanupTestRedis` が FLUSHDB する）。開発用のデータを消さないよう、`test/vitest.setup.ts` は `DB_NAME` を `tech-english_test` に、`REDIS_URL` を DB 1 に、設定されていても置き換え、`cleanupTestData` は接続先の DB 名が `_test` で終わらなければ止まる。この置き換えと確認を外さない
-- **自前インフラ（Postgres / Redis）はモックしない**。キー名・TTL・型変換・SQL の誤りは mock では検出できない。**実 Redis を `vi.fn()` で差し替えるのは禁止**。モックしてよいのは外部 SaaS（Google OAuth / S3 / 課金 API）だけ
+- **テストは接続先の DB と Redis を空にする**（`test/controller/setup.ts` の `cleanupTestData` が `public` スキーマの全テーブルを TRUNCATE し、`cleanupTestRedis` が FLUSHDB する）。`test/vitest.setup.ts` は `DATABASE_URL` の DB 名を `tech-english_test` に、`REDIS_URL` を DB 1 に、設定されていても置き換え、`cleanupTestData` は接続先の DB 名が `_test` で終わらなければ止まる。この置き換えと確認を外さない
 - **エラーメッセージ等の文字列は assertion しない**。文言変更・i18n・ログ改善のたびに無関係なテストが落ちるため。Service は `Result` の構造（`ok` / `statusCode` / `type`）、Controller は HTTP ステータスとボディの存在のみ検証する
-- **アサーションは最終状態まで含める**。呼び出し回数だけでなく DB / Redis の結果まで確認する
+- **Controller のテストのアサーションは最終状態まで含める**。呼び出し回数だけでなく DB / Redis の結果まで確認する
 - **オブジェクトは一括 assertion にする**。API レスポンス（外部契約）は `toEqual` + `expect.any(...)`（フィールド増減で落ちる方が望ましい）、DB 行（内部状態）は `toMatchObject`
 - **境界値テストは必須**（日付フィルタの境界、条件分岐の境界）
-- **Service のテストで自作の Fake（`InMemoryXxxRepository` など）を使うのは、1 つのテストの中で状態の読み書きが何度も絡むときだけ**。`vi.mock()` はテストをモジュールのパスに結びつけるので使わない
+- **Service のテストで自作の Fake（`InMemoryXxxRepository` など）を使うのは、1 つのテストの中で状態の読み書きが何度も絡むときだけ**。`vi.mock()` は使わない（理由は [README](./README.md#テストの方針)）
 - **Service のテストは、正常系・業務エラー（`Result` の err）・想定外の throw がそのまま伝わること（`rejects.toThrow`）・依存を正しい引数で呼んだことを確かめる**
 - **Controller のテストは、ルートを登録した後に `attachUnhandledExceptionHandler(app)` を呼ぶ**。本番と同じく、リクエストのスキーマ違反を 400、レスポンスのスキーマ違反と想定外の throw を 500 に変えた状態で確かめるため
 - **足したテストは、実装を壊すと落ちることを確かめる**。実装と同じ思い込みで書いたテストは、実装が間違っていても通るため
@@ -92,10 +90,10 @@ admin（`apps/admin`）のサーバー側だけが呼ぶ API。一般ユーザ�
 - すべて `/api/admin/` 配下に置き、`src/routes/admin-router.ts` にマッピングする。コントローラーはリソースごとに `controllers.source` / `controllers.passage` のようにネストして渡し、既存の router と同じく渡されたものだけを登録する
 - **`/api/admin` の下のルートは必ず admin-router に足す**（別の router に足すと admin の認証を通らない）
 - **認証は Bearer の admin の JWT**。admin は `admins` テーブル（`users` とは別。事前登録制）で、トークンは admin 専用の鍵（`JWT_ADMIN_ACCESS_SECRET` / `JWT_ADMIN_REFRESH_SECRET`）で署名し、payload は `{ adminId }`（発行・検証は `src/lib/admin-jwt.ts`）。refresh の jti は Redis の `admin_refresh_token:{jti}`（猶予は `admin_refresh_token_rotated:{jti}`）
-- **`adminAuthMiddleware`（`src/middleware/admin-auth.ts`）は全体ではなく `/api/admin` の mount の中に置く**。`src/index.ts` とテストは `mountAdminApi`（`src/routes/admin-router.ts`）で mount する。Express 5 の mount と Router は大文字小文字を区別しないので、全体に適用して文字列で比べると `/API/Admin/...` が判定をすり抜ける。一般ユーザーの `authMiddleware` は `/api/admin` を見ない
+- **`adminAuthMiddleware`（`src/middleware/admin-auth.ts`）は全体ではなく `/api/admin` の mount の中に置く**。`src/index.ts` とテストは `mountAdminApi`（`src/routes/admin-router.ts`）で mount する。一般ユーザーの `authMiddleware` は `/api/admin` を見ない
 - admin の access token を求めないパスは `ADMIN_PUBLIC_PATHS`（`src/const/index.ts`。mount からの相対で、完全一致で比べる。google / refresh / logout と、production 以外の dev-login）
 - Controller は `src/controller/admin/{resource}/{action}.ts`。Service は `src/service/{source,admin-passage,admin-stats,admin-user,url-import}-service.ts` と、認証の `admin-auth-service.ts`（Google・dev ログイン）・`admin-service.ts`（`GET /api/admin/me`）。ユーザー向けと同じ Repository を使う（ダッシュボードの集計だけは admin 専用の `AdminStatsRepository`。生の SQL で Postgres をその場で集計する）
-- admin の refresh / logout は一般ユーザーの `service.auth.refreshTokens` / `service.auth.logout` に admin 用の Repository・検証関数・発行関数を渡す。`refreshTokens` は持ち主を `tokenOwnerRepository` で確かめるので、admin は `adminRepository` を渡す（`admins` から消された admin の refresh token は 401）
+- admin の refresh / logout は一般ユーザーの `service.auth.refreshTokens` / `service.auth.logout` に admin 用の Repository・検証関数・発行関数を渡す。`refreshTokens` は持ち主を `tokenOwnerRepository` で確かめるので、admin は `adminRepository` を渡す（`admins` テーブルから消された admin の refresh token は 401）
 - ユーザー管理（`/api/admin/user/*`）はマイページの Service を使い回す。マイページの Service はユーザーが居ないと 401 を返すので、admin の Service（`admin-user-service.ts`）が先に存在を確かめて 404 にする
 - **ソースの登録・更新**：登録の GitHub の `license_url` はそのリポジトリのファイルの URL でなければ 400（api-schema の `validateCreateSourceInput`）。サイトのソースはローカルでだけ受け付け（`SourceWritePolicy` を `src/index.ts` が `NODE_ENV` から作って Controller に渡す）、常に無効で保存する。更新（`PUT /api/admin/source/:id`）は編集で変えられる項目だけを受け（`SourceUpdateInput`）、取得元・種別・GitHub のライセンスは送られても捨てる。公開ページの URL 規則は登録でも更新でも受けない（DB に値があるソースの出典のリンクにだけ使う）。種別は登録で送られなければ `docs` にする（admin の画面に欄は無く、Server Action が既定値を入れて送る）
 - **URL からの登録の初期値**：`GET /api/admin/source/suggestion?fetch_type=&url=` は登録の画面（GitHub / サイト）の取得方法で、URL を `src/lib/source-url.ts` で解釈する。GitHub は `GitHubRepositoryClient`（`src/client/github-repository.ts`）で default branch とライセンスを取って、登録のフォームの初期値を返す。登録の検証はしない（`POST /api/admin/source` が行う）。読めない理由は 400 の `details[0].code`（`SOURCE_SUGGESTION_ERROR_CODES`。サイトの画面の GitHub の URL は `github_url`）。トップの URL は `findDocumentsDirectory`（`src/lib/source-document-path.ts`）でドキュメントのディレクトリを推定し、ディレクトリの URL にも既定の除外パス（`buildDefaultExcludeGlobs`）を付ける。対象パスとその親にトップと blob SHA の違う `LICENSE` があれば `conflict_url` を返す（admin が登録を止める）。GitHub の判定が使えないリポジトリは `src/const/document-repository.ts` の確認済みの一覧で決める（足すときはライセンスの原文を読む）
@@ -117,6 +115,8 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 
 `GITHUB_LICENSE_TOKEN`（任意）は admin のソース登録で GitHub（リポジトリの default branch・ライセンスの検出）を呼ぶときに使う。未設定でも動くが、GitHub の rate limit（60 回 / 時）が低くなる。名前は各環境の secret の登録（`scripts/deploy/seed-secrets.sh`）に合わせて変えない。
 
+OpenTelemetry の env（`OTEL_EXPORTER_OTLP_ENDPOINT`・`OTEL_SDK_DISABLED`・`TELEMETRY_LOG_LEVEL`・`SERVICE_VERSION`。どれも任意で、endpoint が無ければ SDK を起動しない）は [`packages/otel/README.md`](../../packages/otel/README.md#設定env)。
+
 `COLLECT_WEB_CONTACT_URL`（任意）は admin の URL の取り込みでサイトに送る User-Agent に入れるサービスのトップの URL（`TechEnglishBot/1.0 (+{url})`）。未設定なら `FRONTEND_URL`（web のトップ）を使うので、ふつうは設定しなくてよい。
 
 決済（Stripe）の env：`STRIPE_SECRET_KEY`・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE_ID_MONTHLY`・`STRIPE_PRICE_ID_YEARLY` は 4 つとも入れるか、4 つとも入れない（一部だけなら `src/env.ts` が起動を止める）。入れない環境（CI など）では決済の API（`/api/billing/*`）だけが 503 を返し、ほかは動く。production 以外ではテスト環境の鍵（`sk_test_` / `rk_test_`）だけを受ける。`.env.local` には Stripe の sandbox の値が入っていて、`STRIPE_WEBHOOK_SECRET` は Stripe CLI の署名の鍵なので、手元で webhook を受けるときは `stripe listen --api-key <STRIPE_SECRET_KEY> --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed --forward-to localhost:<api のポート>/api/billing/webhook` を動かしておく。`stripe listen` は 1 つだけ動かす（ユーザーの ID が同じ DB の写しが 2 つの api で同じイベントを受けると、両方に購読が書かれる）。署名の鍵が変わったら（api が webhook に 400 を返す）、`stripe listen --print-secret` で取り直して `dotenvx set` で入れ直し、api を起動し直す（起動中の api は起動したときの鍵のまま）。Stripe の API はテストでモックする（webhook の署名の検証だけは本物で、`test/fixture/stripe-billing.ts` が署名を作る）。
@@ -135,9 +135,9 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は **ローカルだけ**（`src/index.ts` は production で Controller を作らないので、ルートが登録されず 404）。`src/client/page-fetcher.ts` が、`src/client/web-page/` でページを取得し、`@repo/passage-extractor` で本文候補に切り分ける（切り分けの規則は worker の収集と同じ。worker はサイトを収集しない）。
 
 - サイトの取得（`WebPageClient`）は api だけが使うので、package にせず api の client に置く（ルートの `CLAUDE.md` の「packages/ の決まり」）。robots.txt・取得先の制限（SSRF 対策。`safe-lookup.ts` が名前解決したアドレスを接続のときに検査する）・リクエストの間隔・HTML の大きさの上限は `web-page-client.ts` と `const.ts`。User-Agent と robots.txt で照らす名前は `@repo/domain`
-- fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は Node 20 で動く v7 に固定している（v8 は Node 22.19 以上が必要）
+- fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は `engines` の下限（Node 22.15）で動く v7 に固定している（v8 は Node 22.19 以上が必要）
 - `@repo/passage-extractor`（jsdom）と `web-page/`（undici）は、`page-fetcher.ts` の中で使うときに `import()` で読む。重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
-- `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
+- `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:26-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンか `@repo/otel` の計装を変えるときは、ビルドした dist で読めることを、OTel の SDK を起動した状態（`--require ./dist/instrumentation.js` と `OTEL_EXPORTER_OTLP_ENDPOINT`。計装が `require` を差し替える）でも確かめる
 - 取得は始めてから 15 秒で打ち切る（Lambda のタイムアウトの 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
 - 取得・抽出したページは Redis（`url_import_page:*`、10 分）に置き、確認と保存で使い回す（`IoRedisUrlImportPageCacheRepository`）。キャッシュの読み書きに失敗しても取得して進める
 - テストは実在のサイトにリクエストを送らない（`fetch`・`sleep`・`now` を差し替える。`localhost` を名前解決で弾くテストだけは実物の undici を使い、外部には接続しない）

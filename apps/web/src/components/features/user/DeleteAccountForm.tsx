@@ -33,10 +33,8 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
   const isConfirmationMatched = confirmation.trim() === DELETE_ACCOUNT_CONFIRMATION_TEXT
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
 
-  /**
-   * 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので戻す。送信中にほかへ移ったフォーカスは奪わない。
-   * 送信中も前の失敗の state が残るので、failure の文字列ではなく action が毎回返す新しい state に依存させ、同じ失敗が続いたときも戻す
-   */
+  // 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので戻す。送信中にほかへ移ったフォーカスは奪わない。
+  // 送信中も前の失敗の state が残るので、failure の文字列ではなく action が毎回返す新しい state に依存させ、同じ失敗が続いたときも戻す
   useEffect(() => {
     if (deleteAccountState.failure === null || document.activeElement !== document.body) return
     deleteButtonRef.current?.focus()
@@ -70,17 +68,13 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
           spellCheck={false}
           value={confirmation}
         />
-        {/**
-          * 成功すると action が完了画面へ redirect するので、ここは失敗だけを表示する
-          */}
+        {/* 成功すると action が完了画面へ redirect するので、ここは失敗だけを表示する */}
         {deleteAccountState.failure && (
           <p className="mt-4 text-sm text-wrong" id={FAILURE_MESSAGE_ID} role="alert">{FAILURE_MESSAGES[deleteAccountState.failure]}</p>
         )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <ButtonLink href="/settings" variant="ghost">キャンセル</ButtonLink>
-          {/**
-            * フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
-            */}
+          {/* フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする */}
           <Button
             ref={deleteButtonRef}
             aria-describedby={deleteAccountState.failure ? FAILURE_MESSAGE_ID : undefined}

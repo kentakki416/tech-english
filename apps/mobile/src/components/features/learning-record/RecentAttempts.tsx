@@ -7,9 +7,6 @@ import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { formatSeconds } from "@/libs/format"
 
-/**
- * 「すべて見る」の文字の行の高さ
- */
 const SHOW_ALL_LINE_HEIGHT = 18
 
 /**

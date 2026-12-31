@@ -10,12 +10,6 @@ import {
 
 import { apiClient } from "@/libs/api-client"
 
-/**
- * ログアウトの打ち切り（study-reminder の取得・保存と同じ 15 秒）。axios の既定（0）と Android の通信の既定は無制限で、
- * 応答が無いとログアウト（signOut は失効を待ってからリマインダーの予約を取り消す）がいつまでも終わらないため
- */
-const LOGOUT_TIMEOUT_MS = 15_000
-
 export const authApi = {
   /**
    * seed 済みの dev ユーザー（alice / bob）のトークンを発行する。api が production では無効にしている
@@ -26,11 +20,11 @@ export const authApi = {
   },
 
   /**
-   * この端末の refresh token を api 側で失効させる（access token が必要）。応答が 15 秒無ければ打ち切る
+   * この端末の refresh token を api 側で失効させる（access token が必要）
    */
   logout: async (refreshToken: string): Promise<void> => {
     const body: AuthLogoutRequest = { refresh_token: refreshToken }
-    await apiClient.post("/api/auth/logout", body, { timeout: LOGOUT_TIMEOUT_MS })
+    await apiClient.post("/api/auth/logout", body)
   },
 
   /**

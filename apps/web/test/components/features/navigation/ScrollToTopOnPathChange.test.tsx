@@ -22,7 +22,7 @@ function FakeBoard() {
 }
 
 /**
- * ルートのレイアウトと同じく、頁（ボード）より前に置く
+ * ScrollToTopOnPathChange を、ルートのレイアウトと同じく画面（ボード）より前に置いて描く
  */
 function LayoutWithBoard() {
   return (
@@ -34,7 +34,7 @@ function LayoutWithBoard() {
 }
 
 /**
- * usePathname を差し替えているので、Next.js が移った先の URL を描くのと同じく、パスを変えて描き直す
+ * 差し替えた usePathname が返すパスを path にして描き直し、Next.js が移った先の URL で描き直すのをまねる
  */
 const moveTo = (rerender: (ui: React.ReactElement) => void, path: string) => {
   pathname.current = path

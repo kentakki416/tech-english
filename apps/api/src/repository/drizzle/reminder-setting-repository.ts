@@ -22,10 +22,7 @@ export class DrizzleReminderSettingRepository implements ReminderSettingReposito
     const [row] = await this._db
       .insert(reminderSettings)
       .values({ ...values, userId })
-      /**
-       * user_id の unique index を ON CONFLICT の対象にして 1 文で upsert する。
-       * updated_at は列の $onUpdate が ON CONFLICT DO UPDATE SET にも入るので明示しない
-       */
+      // updated_at は列の $onUpdate が ON CONFLICT DO UPDATE SET にも入るので明示しない
       .onConflictDoUpdate({ set: values, target: reminderSettings.userId })
       .returning()
     return this._convertReminderSettingRowToDomain(row)
@@ -38,9 +35,7 @@ export class DrizzleReminderSettingRepository implements ReminderSettingReposito
     return {
       id: row.id,
       isEnabled: row.isEnabled,
-      /**
-       * Postgres は "21:00:00" で返すので、秒を落とす
-       */
+      // Postgres は "21:00:00" で返すので、秒を落とす
       time: row.time.slice(0, 5),
       userId: row.userId,
       weekdays: row.weekdays,

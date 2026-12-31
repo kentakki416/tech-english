@@ -74,9 +74,7 @@ export function ReorderExercise({
   const isLocked = !onPlacedChange
   const slotTone = feedback ? (feedback.result.is_correct ? "correct" : "wrong") : "open"
 
-  /**
-   * 置いた・戻したら、Tab を押し直さずに続けられるよう、フォーカスを近くのチップへ移す
-   */
+  // 置いた・戻したら、Tab を押し直さずに続けられるよう、フォーカスを近くのチップへ移す
   useEffect(() => {
     const target = focusTargetRef.current
     if (!target) return

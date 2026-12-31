@@ -16,7 +16,7 @@ import {
 } from "@/libs/ui-classes"
 
 /**
- * フォームの入力エラーの最初の文言。キーはリクエストのフィールド名（snake_case）
+ * key の欄の最初の入力エラーの文言を返す関数。key はリクエストのフィールド名（snake_case）
  */
 export type GetFieldError = (key: string) => string | undefined
 

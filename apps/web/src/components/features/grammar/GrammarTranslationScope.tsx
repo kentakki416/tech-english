@@ -12,9 +12,7 @@ const TranslationContext = createContext<TranslationState | null>(null)
  * 和訳を隠すかを cookie（/grammar の下だけ）に保存する。隠すなら 1 年残る値を書き、出すなら cookie を消す
  */
 const saveTranslationHidden = (isHidden: boolean): void => {
-  /**
-   * localStorage でなく cookie に置く。読み込み後に隠すと本文がずれるので、サーバーが cookie を読んで最初から隠した状態で描く
-   */
+  // localStorage でなく cookie に置く。読み込み後に隠すと本文がずれるので、サーバーが cookie を読んで最初から隠した状態で描く
   document.cookie = isHidden
     ? `${GRAMMAR_TRANSLATION_COOKIE}=hidden; path=/grammar; max-age=31536000; samesite=lax`
     : `${GRAMMAR_TRANSLATION_COOKIE}=; path=/grammar; max-age=0; samesite=lax`
@@ -42,10 +40,8 @@ const readTranslationHidden = (): boolean => isTranslationHiddenCookie(findTrans
  * 隠すときは和訳を `group-data-[translation-hidden=true]/translation:hidden` の CSS で隠し、例文は描き直さない
  */
 export function GrammarTranslationScope({ children, isInitiallyHidden }: { children: React.ReactNode, isInitiallyHidden: boolean }) {
-  /**
-   * hydration ではサーバーが描いた値（isInitiallyHidden）を使い、その後は cookie を読む。
-   * 戻る・進むでは Next が前に描いた結果（そのときの isInitiallyHidden）で部品を作り直すので、props だけだと古い値になる
-   */
+  // hydration ではサーバーが描いた値（isInitiallyHidden）を使い、その後は cookie を読む。
+  // 戻る・進むでは Next が前に描いた結果（そのときの isInitiallyHidden）で部品を作り直すので、props だけだと古い値になる
   const isHidden = useSyncExternalStore(subscribeTranslation, readTranslationHidden, () => isInitiallyHidden)
   /**
    * 和訳を隠す・出すを今と逆にして cookie に保存し、登録された listener を呼んで設定を読み直させる

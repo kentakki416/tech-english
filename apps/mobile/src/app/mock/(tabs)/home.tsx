@@ -56,9 +56,7 @@ export default function MockHomeScreen() {
           </View>
         )}
 
-        {/**
-          * 続ける動機になる連続日数と目標を、カレンダーと統計より先に置く
-          */}
+        {/* 続ける動機になる連続日数と目標を、カレンダーと統計より先に置く */}
         <View style={[mockStyles.card, { marginTop: 20 }]}>
           <View style={styles.panelSection}>
             <Text style={mockStyles.caption}>連続学習日数</Text>

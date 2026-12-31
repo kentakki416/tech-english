@@ -194,9 +194,6 @@ export const convertAttemptAudioToResponse = (view: AttemptAudioView): GetAttemp
     ? {
       blocks: view.blocks.map((block) => ({
         block_index: block.blockIndex,
-        /**
-         * 単語の時刻のタプルはそのまま返す
-         */
         parts: block.parts.map((part) => ({ duration_ms: part.durationMs, url: part.url, words: part.words })),
       })),
       status: view.status,

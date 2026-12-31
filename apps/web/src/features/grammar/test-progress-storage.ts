@@ -1,10 +1,8 @@
 import { type GrammarAnswerResponse, grammarAnswerSchema } from "@repo/api-schema"
 
-/**
- * 端末（localStorage）に保存する章末テストの答えている途中の答え。
- * ブラウザでだけ動かすので `server-only` を付けない。
- * localStorage はプライベートブラウズや容量超過で例外になるため、読み書きはすべて try / catch で包み、失敗しても画面は動かす（保存できなくても受けられる）
- */
+// 端末（localStorage）に保存する章末テストの答えている途中の答え。
+// ブラウザでだけ動かすので `server-only` を付けない。
+// localStorage はサイトのデータを保存しない設定や容量超過で例外になるため、読み書きはすべて try / catch で包み、失敗しても画面は動かす（保存できなくても受けられる）
 
 const GRAMMAR_TEST_PROGRESS_KEY_PREFIX = "grammar-test-progress:"
 
@@ -58,7 +56,7 @@ const isSavedGrammarTestProgress = (value: unknown): value is SavedGrammarTestPr
   && typeof value.savedAt === "number"
 
 /**
- * localStorage から章末テストの答えている途中を読む。保存が無い・版が違う・JSON が壊れている・答えの形が違う・localStorage が使えないときは null
+ * localStorage から章末テストの答えている途中を読む。保存が無い・JSON が壊れている・版や形（答えの形も含む）が違う・localStorage が使えないときは null
  */
 export const readGrammarTestProgress = (key: string): SavedGrammarTestProgress | null => {
   try {

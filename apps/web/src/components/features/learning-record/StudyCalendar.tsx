@@ -6,7 +6,10 @@ import type { GetUserCalendarResponse, GetUserHistoryResponse, StudyHistoryEntry
 
 import { StudyHistoryEntryRow } from "@/components/features/learning-record/StudyHistoryEntryRow"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { buildMonthHeadings } from "@/features/learning-record/study-calendar"
 import { getStudyHistoryEntryKey } from "@/features/learning-record/study-history"
 import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel, formatStudyDaySummary } from "@/libs/format"
@@ -14,6 +17,8 @@ import { formatDayLabel, formatStudyDaySummary } from "@/libs/format"
 type CalendarDay = GetUserCalendarResponse["days"][number]
 
 type FetchedMonth = CalendarDay[] | "error"
+
+type CalendarView = "month" | "year"
 
 /**
  * 選んだ日の学習履歴の行（取得に失敗したら entries は null）
@@ -26,6 +31,11 @@ type DayEntries = { date: string, entries: StudyHistoryEntryResponse[] | null }
 const LEVEL_CLASSES = defineClassNames(["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"])
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
+
+const VIEW_OPTIONS: readonly { label: string, value: CalendarView }[] = [
+  { label: "今月", value: "month" },
+  { label: "1 年", value: "year" },
+]
 
 const LOAD_FAILED_MESSAGE = "読み込めませんでした。時間をおいて再度お試しください。"
 
@@ -62,9 +72,17 @@ const buildMonthDate = (month: string, day: number): string => `${month}-${Strin
 const getLevelClass = (level: number): string => LEVEL_CLASSES[level] ?? LEVEL_CLASSES[0]
 
 /**
- * 年表示の 1 列（7 日）に、月の 1 日が入っているかを返す
+ * `YYYY-MM` の月の名前を返す。currentMonth と同じ年なら `8月`、違う年なら `2025年12月`
  */
-const hasFirstOfMonth = (week: (CalendarDay | null)[]): boolean => week.some(day => day?.date.endsWith("-01"))
+const formatMonthLabel = (month: string, currentMonth: string): string => month.slice(0, 4) === currentMonth.slice(0, 4)
+  ? `${Number(month.slice(5, 7))}月`
+  : `${month.slice(0, 4)}年${Number(month.slice(5, 7))}月`
+
+/**
+ * 年表示の表を読み上げる要約（`過去 1 年で 48 日学習`）。読解・単語・文法のどれかをした日を数える
+ */
+const buildYearSummaryLabel = (days: CalendarDay[]): string =>
+  `過去 1 年で ${days.filter(day => formatStudyDaySummary(day) !== "").length} 日学習`
 
 /**
  * マスのツールチップ・読み上げのラベル（`10月10日（土）、予定した日：読解 1 問、単語 12 枚、文法 2 節、7 分`）。学習していない日は日付（と予定した日か）だけ
@@ -76,24 +94,22 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined, separator
 }
 
 /**
- * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。予定した日のマスは枠で囲む。
- * マスを押すとその日の読解・文法・単語帳の学習を下に出し、今月の表示では前後の月へ送れる。hasStudyPlan なら凡例に予定した日の枠を足す。
- * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の学習は `/api/user/history` から取得する
+ * 学習カレンダーを、今月（日付のマスの月の表。最初の表示）と 1 年（日のマスを月曜始まりの週の列で並べる）の表示で切り替えて出し、予定した日のマスは枠で囲む。
+ * 今月の表示のマスを押すとその日の読解・文法・単語帳の学習を `/api/user/history` から取得して下に出し、1 年の表示の月の見出しを押すとその月を今月の表示で開く
  */
 export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasStudyPlan?: boolean, initialCalendar: GetUserCalendarResponse }) {
   const { today } = initialCalendar
   const currentMonth = today.slice(0, 7)
-  const [view, setView] = useState<"month" | "year">("year")
+  const [view, setView] = useState<CalendarView>("month")
   const [month, setMonth] = useState(currentMonth)
   const [fetchedMonths, setFetchedMonths] = useState<Record<string, FetchedMonth>>({})
   const [selectedDate, setSelectedDate] = useState(today)
   const [dayEntries, setDayEntries] = useState<DayEntries | null>(null)
-  const yearScrollAreaRef = useRef<HTMLDivElement>(null)
+  const monthGridRef = useRef<HTMLDivElement>(null)
+  const shouldFocusMonthGridRef = useRef(false)
   const pendingMonthsRef = useRef(new Set<string>())
 
-  /**
-   * from の曜日の数だけ空のマスで前を埋め、7 日ずつの列（月曜始まり）にする
-   */
+  // from の曜日の数だけ空のマスで前を埋め、7 日ずつの列（月曜始まり）にする
   const weeks = useMemo(() => {
     const cells: (CalendarDay | null)[] = [
       ...Array.from({ length: getMondayBasedWeekday(initialCalendar.from) }, () => null),
@@ -104,14 +120,7 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
     return result
   }, [initialCalendar])
 
-  /**
-   * 月のラベルは 1 日を含む列に付ける。先頭の列は、すぐ後に 1 日の列が無いときだけ付ける（ラベルの重なりを防ぐ）
-   */
-  const monthLabels = weeks.map((week, index) => {
-    const firstOfMonth = week.find(day => day?.date.endsWith("-01"))
-    const labelDay = firstOfMonth ?? (index === 0 && !weeks.slice(1, 3).some(hasFirstOfMonth) ? week.find(day => day !== null) : undefined)
-    return labelDay ? `${Number(labelDay.date.slice(5, 7))}月` : ""
-  })
+  const monthHeadings = buildMonthHeadings(weeks)
 
   const dayByDate = useMemo(() => {
     const result = new Map<string, CalendarDay>()
@@ -160,10 +169,17 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
     }
   }
 
-  const selectedDay = dayByDate.get(selectedDate)
   /**
-   * カレンダーで学習していないと分かっている日は取得しない
+   * 1 年の表示の月の見出しから、target の月を今月の表示で開き、開いた月の最初の押せるマスへフォーカスを移す
    */
+  const openMonthFromYear = (target: string) => {
+    shouldFocusMonthGridRef.current = true
+    setView("month")
+    showMonth(target)
+  }
+
+  const selectedDay = dayByDate.get(selectedDate)
+  // カレンダーで学習していないと分かっている日は取得しない
   const isKnownNoStudyDay = selectedDay?.level === 0
 
   useEffect(() => {
@@ -182,13 +198,14 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
   }, [isKnownNoStudyDay, selectedDate])
 
   useEffect(() => {
-    if (yearScrollAreaRef.current) yearScrollAreaRef.current.scrollLeft = yearScrollAreaRef.current.scrollWidth
+    if (!shouldFocusMonthGridRef.current) return
+    shouldFocusMonthGridRef.current = false
+    // 押した月の見出しは表示の切り替えで消え、フォーカスが画面の先頭に戻るので、キーボードで続けて日を選べるよう開いた月のマスへ移す
+    monthGridRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus()
   }, [view])
 
   const monthLeadingBlanks = getMondayBasedWeekday(buildMonthDate(month, 1))
-  const monthLabel = month.slice(0, 4) === currentMonth.slice(0, 4)
-    ? `${Number(month.slice(5, 7))}月`
-    : `${month.slice(0, 4)}年${Number(month.slice(5, 7))}月`
+  const monthLabel = formatMonthLabel(month, currentMonth)
   const selectedEntries = isKnownNoStudyDay ? [] : dayEntries?.date === selectedDate ? dayEntries.entries : undefined
   const selectedSummary = selectedDay ? formatStudyDaySummary(selectedDay) : ""
 
@@ -196,66 +213,70 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
     <div>
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-base font-semibold text-fg">学習カレンダー</h2>
-        <div aria-label="表示の切り替え" className="flex rounded-md border border-line p-0.5 text-xs" role="group">
-          {(["year", "month"] as const).map(option => (
-            <button
-              key={option}
-              aria-pressed={view === option}
-              className={`min-w-11 rounded px-2.5 py-1 ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS} ${
-                view === option ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
-              }`}
-              onClick={() => {
-                setView(option)
-                if (option === "month") showMonth(currentMonth)
-              }}
-              type="button"
-            >
-              {option === "year" ? "1 年" : "今月"}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="表示の切り替え"
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={(option) => {
+            setView(option)
+            if (option === "month") showMonth(currentMonth)
+          }}
+        />
       </div>
 
       {view === "year" ? (
-        <div className="mt-4 overflow-x-auto pb-2" ref={yearScrollAreaRef}>
-          {/**
-            * 右端の列のフォーカスの輪が、横のスクロールの端で切れないように右を空ける
+        <>
+          {/* 11px のマスは指で押せないので押す部品にせず、表は見出しより前でこの 1 文だけ読み上げる。日の内訳は、月の見出しから開く今月の表示で見る */}
+          <p className="sr-only">{buildYearSummaryLabel(initialCalendar.days)}</p>
+          {/*
+            * 枠は画面の背景が透けないよう canvas で塗り、端のフェードをその地に溶かす。外の mt-3 は、塗った枠を切り替えのボタンから離す間。
+            * 月の見出しの押せる範囲（上下に 14.5px 広がる）が横に動く枠の上端で切れないよう、上の間は枠の内側（pt-4）に持たせる
             */}
-          <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2 pr-1">
-            <span />
-            <div className="flex gap-[3px] text-[10px] text-fg-faint">
-              {monthLabels.map((label, index) => (
-                <span key={index} className="w-[11px] overflow-visible whitespace-nowrap">{label}</span>
-              ))}
+          <HorizontalScrollArea startAtEnd className="mt-3" frameClassName="rounded-control bg-canvas px-2 pt-4 pb-2" ground="canvas" label="1 年の学習カレンダー">
+            {/* 右端の列の見出しのフォーカスの輪が、横のスクロールの端で切れないように右を空ける */}
+            <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2 pr-1">
+              <span />
+              <div className="flex gap-[3px] text-[10px] text-fg-faint">
+                {monthHeadings.map((heading, index) => (
+                  <span key={index} className="w-[11px] shrink-0 overflow-visible whitespace-nowrap">
+                    {heading !== null && (
+                      <button
+                        aria-label={`${formatMonthLabel(heading, currentMonth)}を開く`}
+                        className={`w-max rounded-sm hover:text-fg ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
+                        onClick={() => openMonthFromYear(heading)}
+                        type="button"
+                      >
+                        {Number(heading.slice(5, 7))}月
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <div aria-hidden className="mt-1 grid grid-rows-7 gap-[3px] text-[10px] leading-[11px] text-fg-faint">
+                {WEEKDAY_LABELS.map((label, index) => <span key={label}>{index % 2 === 0 ? label : ""}</span>)}
+              </div>
+              <div aria-hidden className="mt-1 flex gap-[3px]">
+                {weeks.map((week, weekIndex) => (
+                  <div key={weekIndex} className="grid grid-rows-7 gap-[3px]">
+                    {week.map((day, dayIndex) => day === null ? (
+                      <span key={`blank-${dayIndex}`} className="size-[11px]" />
+                    ) : (
+                      <span
+                        key={day.date}
+                        className={`size-[11px] rounded-[2px] ${getLevelClass(day.level)} ${
+                          day.is_planned ? "ring-1 ring-line-control" : ""
+                        } ${
+                          day.date === selectedDate ? "outline-1 outline-offset-1 outline-fg" : ""
+                        } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
+                        title={buildDayCellLabel(day.date, day, "：")}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="mt-1 grid grid-rows-7 gap-[3px] text-[10px] leading-[11px] text-fg-faint">
-              {WEEKDAY_LABELS.map((label, index) => <span key={label}>{index % 2 === 0 ? label : ""}</span>)}
-            </div>
-            <div className="mt-1 flex gap-[3px]">
-              {weeks.map((week, weekIndex) => (
-                <div key={weekIndex} className="grid grid-rows-7 gap-[3px]">
-                  {week.map((day, dayIndex) => day === null ? (
-                    <span key={`blank-${dayIndex}`} className="size-[11px]" />
-                  ) : (
-                    <button
-                      key={day.date}
-                      aria-label={buildDayCellLabel(day.date, day, " ")}
-                      aria-pressed={day.date === selectedDate}
-                      className={`size-[11px] rounded-[2px] transition-shadow ${FOCUS_RING_CLASS} ${getLevelClass(day.level)} ${
-                        day.is_planned ? "ring-1 ring-line-control" : ""
-                      } ${
-                        day.date === selectedDate ? "outline-1 outline-offset-1 outline-fg" : ""
-                      } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
-                      onClick={() => setSelectedDate(day.date)}
-                      title={buildDayCellLabel(day.date, day, "：")}
-                      type="button"
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+          </HorizontalScrollArea>
+        </>
       ) : (
         <div className="mt-4">
           <div className="flex items-center gap-1">
@@ -285,13 +306,14 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
               </span>
             )}
           </div>
-          {/**
-            * 1 年の表示の 11px のマスは押しにくいので、この表示のマスを横幅 360px でも 44px 四方以上にする（640px 未満は間を詰める）
+          {/*
+            * 日のマスは横幅 360px でも 44px 四方以上にする（640px 未満は間を詰める）。幅が足りない 320px などでも高さは 44px にし（min-h-11）、
+            * そのとき縦横の比で幅が列からはみ出さないよう、幅は列に合わせる（w-full）
             */}
           <div className="mt-2 grid grid-cols-7 gap-0.5 text-center text-[11px] text-fg-faint sm:gap-1.5">
             {WEEKDAY_LABELS.map(label => <span key={label}>{label}</span>)}
           </div>
-          <div className="mt-1.5 grid grid-cols-7 gap-0.5 sm:gap-1.5">
+          <div ref={monthGridRef} className="mt-1.5 grid grid-cols-7 gap-0.5 sm:gap-1.5">
             {Array.from({ length: monthLeadingBlanks }, (_, index) => <span key={`blank-${index}`} />)}
             {Array.from({ length: countDaysInMonth(month) }, (_, index) => {
               const date = buildMonthDate(month, index + 1)
@@ -302,7 +324,7 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
                   key={date}
                   aria-label={buildDayCellLabel(date, day, " ")}
                   aria-pressed={date === selectedDate}
-                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left sm:aspect-[4/3] ${FOCUS_RING_CLASS} ${
+                  className={`flex aspect-square min-h-11 w-full flex-col items-start justify-between rounded-md border p-1.5 text-left sm:aspect-[4/3] ${FOCUS_RING_CLASS} ${
                     date === selectedDate ? "border-fg/60" : "border-line"
                   } ${day?.is_planned ? "inset-ring-2 inset-ring-line-control" : ""} ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
                   disabled={isFuture}

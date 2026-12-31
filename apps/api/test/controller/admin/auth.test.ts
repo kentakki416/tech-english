@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken"
 import request from "supertest"
 
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { UserGetController } from "../../../src/controller/user/get"
 import { generateAdminRefreshToken } from "../../../src/lib/admin-jwt"
@@ -15,11 +15,9 @@ const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
 
-/**
- * コントローラーを渡さないのでルートは無く、admin の認証を通れば Express の 404 になる
- */
+// コントローラーを渡さないのでルートは無く、admin の認証を通れば Express の 404 になる
 mountAdminApi(app, adminRouter({}))
-app.use("/api/user", userRouter({ get: new UserGetController(userRepository) }))
+app.use("/api/user", userRouter({ get: new UserGetController({ userRepository }) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {
@@ -113,7 +111,7 @@ describe("/api/admin/*（mountAdminApi の adminAuthMiddleware）", () => {
     )
 
     it("拒否したときは method と path を warn に残し、送られたトークンはログに出さない", async () => {
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
       const wrongToken = "wrong-admin-token-that-must-not-be-logged"
 
       const res = await request(app)

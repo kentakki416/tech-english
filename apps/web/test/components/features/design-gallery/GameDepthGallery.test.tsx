@@ -4,9 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { GAME_DEPTH_SAMPLES } from "@/components/features/design-gallery/game-depth-samples"
 import { GameDepthGallery } from "@/components/features/design-gallery/GameDepthGallery"
 
-/**
- * jsdom は matchMedia と Element.animate を持たない。動きを減らさない設定として置き、光の粒（Element.animate）は何もしない形にする
- */
+// jsdom は matchMedia と Element.animate を持たない。動きを減らさない設定として置き、光の粒（Element.animate）は何もしない形にする
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,

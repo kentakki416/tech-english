@@ -1,13 +1,9 @@
 /* eslint-disable no-console */
-/**
- * ユーザーのプランか期限を切り替え、user_plan_changes に履歴を 1 行足す（1 つのトランザクション）。何をするかは decideUserPlanChange が決める
- *
- * 成功しても失敗しても、出力に email を出さない
- */
 import { eq, sql } from "drizzle-orm"
 
 import type { Plan, ResolvedPlan } from "@repo/domain"
 
+import { env } from "../migrate/env"
 import { createDrizzleClient } from "../src/drizzle/client"
 import { userPlanChanges, users, userSubscriptions } from "../src/drizzle/schema"
 
@@ -30,7 +26,8 @@ const formatPlanPeriod = (plan: ResolvedPlan): string =>
   plan.endsAt === null ? plan.plan : `${plan.plan} until ${plan.endsAt.toISOString()}`
 
 /**
- * 引数のユーザーのプランを切り替え、結果を出力する。引数が不正・ユーザーが見つからない・email が 2 人に合うときは終了コード 1 で終わる
+ * 引数のユーザーのプランか期限を 1 つのトランザクションで切り替え、プランか期限が変わったときは user_plan_changes に履歴を 1 行足して、email を出さずに結果を出力する。
+ * 引数が不正・ユーザーが見つからない・email が 2 人に合うときは終了コード 1 で終わる
  */
 const setUserPlan = async () => {
   const now = new Date()
@@ -40,15 +37,13 @@ const setUserPlan = async () => {
     process.exit(1)
   }
 
-  const db = createDrizzleClient()
+  const db = createDrizzleClient({ url: env.DATABASE_URL })
   try {
     const outcome = await db.transaction(async (tx): Promise<SetUserPlanOutcome> => {
-      /**
-       * users.email は Google・GitHub が返した値のまま（大文字を含みうる）なので、小文字にそろえて比べる。
-       * 大文字小文字だけが違うユーザーが 2 人いれば、どちらか決められないので止める。
-       * users の行をロックするのは、行の無いユーザーに同時に流したとき、後の方が前の方の書いた行を読んでから from_plan を決めるため
-       * （user_subscriptions の FOR UPDATE は、まだ無い行をロックできない）
-       */
+      // users.email は Google・GitHub が返した値のまま（大文字を含みうる）なので、小文字にそろえて比べる。
+      // 大文字小文字だけが違うユーザーが 2 人いれば、どちらか決められないので止める。
+      // users の行をロックするのは、行の無いユーザーに同時に流したとき、後の方が前の方の書いた行を読んでから from_plan を決めるため
+      // （user_subscriptions の FOR UPDATE は、まだ無い行をロックできない）
       const matchedUsers = await tx
         .select({ id: users.id })
         .from(users)
@@ -65,9 +60,7 @@ const setUserPlan = async () => {
       if (decision.subscription === "delete") {
         await tx.delete(userSubscriptions).where(eq(userSubscriptions.userId, user.id))
       } else if (decision.subscription === "upsert") {
-        /**
-         * Stripe の購読の行を手の Pro で上書きするときは、Stripe の状態を残さない（残すと、終わった購読の状態で Free になる）
-         */
+        // Stripe の購読の行を手の Pro で上書きするときは、Stripe の状態を残さない（残すと、終わった購読の状態で Free になる）
         const subscription = {
           billingInterval: null,
           cancelAtPeriodEnd: false,

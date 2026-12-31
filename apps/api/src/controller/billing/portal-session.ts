@@ -11,8 +11,8 @@ import * as service from "../../service"
 
 export class BillingPortalSessionController {
   constructor(
-    private _stripeCustomerRepository: StripeCustomerRepository,
-    private _deps: { frontendUrl: string, stripeBillingClient: IStripeBillingClient | null },
+    private _repo: { stripeCustomerRepository: StripeCustomerRepository },
+    private _deps: { frontendUrl: string; stripeBillingClient: IStripeBillingClient | null },
   ) {}
 
   /**
@@ -21,7 +21,7 @@ export class BillingPortalSessionController {
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.billing.createPortalSession(
       req.userId!,
-      { stripeCustomerRepository: this._stripeCustomerRepository },
+      this._repo,
       this._deps,
     )
 

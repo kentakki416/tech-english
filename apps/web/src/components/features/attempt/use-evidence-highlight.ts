@@ -20,9 +20,7 @@ export function useEvidenceHighlight(questions: EvidenceQuestion[]) {
     setChosenQuestionId(question.id)
     const blockIndex = question.evidence.block_index
     window.requestAnimationFrame(() => {
-      /**
-       * 本文の列だけがスクロールする画面でも、ページ全体がスクロールする画面でも、同じ呼び出しで根拠の段落を中央に合わせられる
-       */
+      // 本文の列だけがスクロールする画面でも、ページ全体がスクロールする画面でも、同じ呼び出しで根拠の段落を中央に合わせられる
       document.getElementById(`block-${blockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
     })
   }, [])

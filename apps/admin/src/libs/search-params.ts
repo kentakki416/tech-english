@@ -22,8 +22,6 @@ export const convertSearchParamBySchema = <T>(schema: ZodType<T, ZodTypeDef, unk
  */
 export const convertSearchParamToKeyword = (value: SearchParamValue, maxLength: number | null): string | undefined => {
   const keyword = pickFirstSearchParam(value)?.trim()
-  /**
-   * API は上限を超えると 400 を返すので、切り詰めてから渡す
-   */
+  // API は上限を超えると 400 を返すので、切り詰めてから渡す
   return keyword ? keyword.slice(0, maxLength ?? undefined) : undefined
 }

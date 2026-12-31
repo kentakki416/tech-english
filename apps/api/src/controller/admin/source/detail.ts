@@ -11,21 +11,16 @@ import { convertSourceCollectionRunToResponse, convertSourceToResponse } from ".
 
 export class AdminSourceDetailController {
   constructor(
-    private _sourceRepository: SourceRepository,
-    private _sourceCollectionRunRepository: SourceCollectionRunRepository,
+    private _repo: { sourceCollectionRunRepository: SourceCollectionRunRepository; sourceRepository: SourceRepository },
   ) {}
 
   /**
-   * ソースの詳細を、状態ごとの問題の数と最新の収集の実行の記録と合わせて返す。ソースが無ければ 404 を返す。時間切れの収集の記録は先に failed にする
+   * 時間切れの収集の記録を failed にしてから、ソースの詳細を、状態ごとの問題の数と最新の収集の実行の記録と合わせて返す。ソースが無ければ 404 を返す
    */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getSourcePathParamSchema, req.params)
 
-    const result = await service.source.getSourceById(
-      id,
-      { sourceCollectionRunRepository: this._sourceCollectionRunRepository, sourceRepository: this._sourceRepository },
-      { now: new Date() },
-    )
+    const result = await service.source.getSourceById(id, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

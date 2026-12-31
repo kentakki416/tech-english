@@ -16,9 +16,7 @@ export const metadata: Metadata = {
  * タグ一覧を表示する。タグの追加・編集・削除は表（TagTable）のボタンから行う
  */
 export default async function TagsPage() {
-  /**
-   * リクエストごとに API から取る（build 時に静的生成させない）
-   */
+  // リクエストごとに API から取る（build 時に静的生成させない）
   await connection()
   const { tags } = await tagApi.getList()
 
@@ -26,9 +24,7 @@ export default async function TagsPage() {
     <>
       <PageBreadcrumb pageTitle="タグ" />
       <ComponentCard desc="ソースに付ける技術タグ。ソースの登録・編集では、ここで登録したタグから選びます。" title="タグ一覧">
-        {/**
-          * パレットの選択肢は Server Component から渡す（Client Component で Zod のスキーマを import すると bundle に入るため）
-          */}
+        {/* パレットの選択肢は Server Component から渡す（Client Component で Zod のスキーマを import すると bundle に入るため） */}
         <TagTable colors={tagColorSchema.options} tags={tags} />
       </ComponentCard>
     </>

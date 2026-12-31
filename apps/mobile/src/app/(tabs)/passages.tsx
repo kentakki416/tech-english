@@ -32,20 +32,14 @@ function ItemSeparator() {
 export default function PassagesScreen() {
   const router = useRouter()
   const [filter, setFilter] = useState<PassageFilterQuery>(EMPTY_PASSAGE_FILTER)
-  /**
-   * 「ランダムに 1 問」で条件に合う問題が無かった。絞り込みを変えたら押せる状態に戻す
-   */
+  // 「ランダムに 1 問」で条件に合う問題が無かった。絞り込みを変えたら押せる状態に戻す
   const [isRandomUnavailable, setIsRandomUnavailable] = useState(false)
   const [isPickingRandom, setIsPickingRandom] = useState(false)
   const { hasError, isLoading, isLoadingMore, isRefreshing, items, loadMore, refresh, tags, totalCount } = usePassageList(filter)
-  /**
-   * 絞り込みが無いのに空なら、公開中の問題がまだ無い（解除のボタンは出さない）
-   */
+  // 絞り込みが無いのに空なら、公開中の問題がまだ無い（解除のボタンは出さない）
   const isFiltered = isPassageFilterActive(filter)
 
-  /**
-   * 解いて戻ったときに挑戦状況を更新する。最初のフォーカスは初回の取得と重なるので取り直さない
-   */
+  // 解いて戻ったときに挑戦状況を更新する。最初のフォーカスは初回の取得と重なるので取り直さない
   const isFirstFocusRef = useRef(true)
   useFocusEffect(
     useCallback(() => {
@@ -74,7 +68,7 @@ export default function PassagesScreen() {
   }
 
   /**
-   * 問題の開始確認を開く
+   * id の問題の開始確認の画面を開く
    */
   const openPassage = useCallback((id: number) => router.push(`/passages/${id}`), [router])
 

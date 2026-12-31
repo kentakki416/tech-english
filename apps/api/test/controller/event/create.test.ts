@@ -1,16 +1,15 @@
 import request from "supertest"
 
-import { FakeEventTracker } from "@repo/events"
-
 import { EventCreateController } from "../../../src/controller/event/create"
 import { eventRouter } from "../../../src/routes/event-router"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis } from "../setup"
 
 const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
-app.use("/api/events", eventRouter({ create: new EventCreateController(eventTracker) }))
+app.use("/api/events", eventRouter({ create: new EventCreateController({ eventTracker }) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {
@@ -25,11 +24,11 @@ afterAll(async () => {
 })
 
 /**
- * POST /api/events に送る行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
+ * POST /api/events に送る、今の時刻に起きた行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
  */
 const buildEvent = (overrides: Record<string, unknown> = {}) => ({
   name: "plan_page_viewed",
-  occurredAt: "2026-01-01T00:00:00.000Z",
+  occurredAt: new Date().toISOString(),
   properties: { from: "avatar_menu" },
   ...overrides,
 })
@@ -98,21 +97,42 @@ describe("POST /api/events", () => {
       expect(eventTracker.inputs.map(({ name, properties: sent }) => ({ name, properties: sent }))).toEqual(events)
     })
 
-    it("受け取った配列を 1 回の trackAll でまとめて渡す", async () => {
-      const { token, user } = await createTestUser()
+    it("送られた occurredAt（30 秒前）を、その時刻の Date にして EventTracker に渡す", async () => {
+      const { token } = await createTestUser()
+      const occurredAt = new Date(Date.now() - 30 * 1000)
 
-      await request(app)
+      const res = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${token}`)
-        .send({ events: [buildEvent(), buildEvent(), buildEvent()] })
+        .send({ events: [buildEvent({ occurredAt: occurredAt.toISOString() })] })
 
-      expect(eventTracker.inputs).toHaveLength(3)
-      expect(eventTracker.inputs.every((i) => i.userId === user.id)).toBe(true)
+      expect(res.status).toBe(200)
+      expect(eventTracker.inputs[0]?.occurredAt).toEqual(occurredAt)
     })
 
-    /**
-     * クライアントが他人の ID を詐称できないことの確認。
-     */
+    it.each([
+      ["2 時間前", () => new Date(Date.now() - 2 * 60 * 60 * 1000)],
+      ["10 分後", () => new Date(Date.now() + 10 * 60 * 1000)],
+      ["1800 年", () => new Date("1800-01-01T00:00:00.000Z")],
+    ])("occurredAt が範囲の外（%s）でも 400 にせず、リクエストを受けた時刻に替えて、同じリクエストのほかのイベントとともに受理する", async (_label, buildOccurredAt) => {
+      const { token } = await createTestUser()
+
+      const requestedAt = new Date()
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ events: [buildEvent({ occurredAt: buildOccurredAt().toISOString() }), buildEvent()] })
+      const respondedAt = new Date()
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ accepted: 2 })
+      expect(eventTracker.inputs).toHaveLength(2)
+      const outOfRangeEventOccurredAtMs = eventTracker.inputs[0]?.occurredAt?.getTime()
+      expect(outOfRangeEventOccurredAtMs).toBeGreaterThanOrEqual(requestedAt.getTime())
+      expect(outOfRangeEventOccurredAtMs).toBeLessThanOrEqual(respondedAt.getTime())
+    })
+
+    // クライアントが他人の ID を名乗れないことを確かめる
     it("ボディに userId を混ぜても無視し、認証済みユーザーの ID を使う", async () => {
       const { token, user } = await createTestUser()
 
@@ -169,7 +189,7 @@ describe("POST /api/events", () => {
       expect(eventTracker.inputs).toHaveLength(0)
     })
 
-    it.each(["path_tile_completed", "streak_rescue_used"])("server が確かめてから記録するイベント名（%s）の場合 400 を返す", async (name) => {
+    it.each(["path_tile_completed", "streak_rescue_used", "user_logged_in"])("server が記録するイベント名（%s）の場合 400 を返す", async (name) => {
       const { token } = await createTestUser()
 
       const res = await request(app)

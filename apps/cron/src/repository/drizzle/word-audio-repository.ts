@@ -9,9 +9,9 @@ import type {
 } from "../word-audio-repository"
 
 /**
- * まだ行が無い見出し語の候補（単語帳の出題の候補のうち、意味が用意できる語句。ユーザーは区別しない）を limit 件まで選ぶ SQL を作る。
- * api の VocabularyRepository の encounters と同じ正規化（lower(btrim(lemma))）と英和辞書の一致（headword = 見出し語）にそろえる。
- * 調べた単語（priority 0）→ 用語集（priority 1）→ 最初の束（priority 2。出す順）の順に、調べた単語と用語集はそれぞれ新しい順に並べる
+ * まだ行が無い見出し語の候補（単語帳の出題の候補のうち、意味が用意できる語句。ユーザーは区別しない）を、調べた単語 → 用語集（それぞれ新しい順）
+ * → 最初の束（出す順）の順に limit 件まで選ぶ SQL を作る。
+ * 正規化（lower(btrim(lemma))）と英和辞書の一致（headword = 見出し語）は api の VocabularyRepository の encounters にそろえる
  */
 const buildNewLemmaQuery = (limit: number) => sql`
   WITH candidates AS (
@@ -45,10 +45,6 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
     this._db = db
   }
 
-  /**
-   * 短いトランザクションで、pending の行 → まだ行が無い見出し語 → voice が今と違う ready の行の順に limit 件まで確保し、確保した順に返す。
-   * pending と新しい見出し語は generating に、voice が違う ready の行は ready のまま `generation_started_at` カラムだけを入れる
-   */
   public async claimTargets(input: {
     limit: number
     maxAttempts: number
@@ -91,6 +87,7 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
 
       const newLemmaCandidates = await tx.execute<{ lemma: string }>(buildNewLemmaQuery(countRemaining()))
       if (newLemmaCandidates.rows.length > 0) {
+        // 実行が重なっても同じ見出し語を二重に確保しないよう、lemma がぶつかる行は insert しない
         const insertedRows = await tx
           .insert(wordAudios)
           .values(
@@ -104,9 +101,7 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
           )
           .onConflictDoNothing({ target: wordAudios.lemma })
           .returning({ id: wordAudios.id, lemma: wordAudios.lemma })
-        /**
-         * RETURNING の順は保証されないので、候補の順（調べた単語 → 用語集、それぞれ新しい順）に並べ直す（月の上限で途中で止めたときに、優先する語から作るため）
-         */
+        // RETURNING の順は保証されないので、候補の順に並べ直す（月の上限で途中で止めたときに、優先する語から作るため）
         const insertedIdByLemma = new Map(insertedRows.map((row) => [row.lemma, row.id]))
         claims.push(...newLemmaCandidates.rows.flatMap((row) => {
           const id = insertedIdByLemma.get(row.lemma)
@@ -115,6 +110,7 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
       }
       if (countRemaining() <= 0) return claims
 
+      // voice が違う ready の行は作り直す間も前の音声を出せるので最後にする（voice を変えた直後も、新しく出た見出し語を先に作る）
       const voiceChangedRows = await tx
         .select({ audioKey: wordAudios.audioKey, id: wordAudios.id, lemma: wordAudios.lemma })
         .from(wordAudios)
@@ -140,10 +136,6 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
     })
   }
 
-  /**
-   * 短いトランザクションで、確保した行を FOR UPDATE で読み（確保が古ければ lost_claim で何も書かない）、生成の結果を書く。
-   * ready は mp3 のキーなどを書いて ready に、失敗は失敗回数を増やし、上限に達したかで failed か retry_later を返す
-   */
   public async completeClaim(claim: ClaimedWordAudio, outcome: WordAudioClaimOutcome, now: Date): Promise<WordAudioClaimResult> {
     return this._db.transaction(async (tx) => {
       const [claimedRow] = await tx
@@ -174,10 +166,9 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
 
       const attemptCount = claimedRow.attemptCount + 1
       const isExhausted = attemptCount >= outcome.maxAttempts
-      /**
-       * ready のまま確保した行は ready のまま前の音声を出し続ける（上限に達したら voice の変更でも取らなくなる）
-       */
+      // ready のまま確保した行は ready のまま前の音声を出し続ける（上限に達したら voice の変更でも取らなくなる）
       const status = claim.claimedStatus === "ready" ? "ready" : isExhausted ? "failed" : "pending"
+      // audio_key・text_hash は前の成功のまま残す（作り直しが成功したときに前の mp3 を消すため）
       await tx
         .update(wordAudios)
         .set({ attemptCount, generationStartedAt: null, lastError: outcome.error, status, updatedAt: now })
@@ -186,10 +177,6 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
     })
   }
 
-  /**
-   * 確保を外す。generating で確保した行は pending に戻し、ready のまま確保した行は `generation_started_at` カラムだけを null にする。
-   * 確保が古ければ何もしない
-   */
   public async releaseClaim(claim: ClaimedWordAudio): Promise<void> {
     await this._db
       .update(wordAudios)
@@ -197,9 +184,6 @@ export class DrizzleWordAudioRepository implements WordAudioRepository {
       .where(this._buildClaimCondition(claim))
   }
 
-  /**
-   * generating のまま `generation_started_at` カラムが startedBefore より前の行を pending に戻し、件数を返す
-   */
   public async releaseStaleGenerating(startedBefore: Date): Promise<number> {
     const rows = await this._db
       .update(wordAudios)

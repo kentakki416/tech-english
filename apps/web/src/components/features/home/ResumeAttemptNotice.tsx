@@ -39,9 +39,7 @@ export function ResumeAttemptNotice({ notice, variant }: { notice: ResumeNoticeC
           {attemptProgress && (
             <span className="text-[11px] text-fg-muted tabular-nums">回答 {Object.keys(attemptProgress.answers).length} / {notice.questionCount}</span>
           )}
-          {/**
-            * 主要ボタン（ボードの次の文法のマス）を 1 つに保つため、ボタンは副にする
-            */}
+          {/* 主要ボタン（ボードの次の文法のマス）を 1 つに保つため、ボタンは副にする */}
           <ButtonLink className="ml-auto" href={notice.href} size="sm" variant="secondary">続きを解く</ButtonLink>
         </div>
       </div>

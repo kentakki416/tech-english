@@ -27,16 +27,14 @@ type LoadState =
  */
 const readInitialLoadState = (attemptId: number | null): LoadState => {
   if (attemptId === null) return { kind: "notFound" }
-  /**
-   * ストアの値は開いたときに 1 回だけ読む（提出でストアが結果に変わっても、この画面は描き直さない）
-   */
+  // ストアの値は開いたときに 1 回だけ読む（提出でストアが結果に変わっても、この画面は描き直さない）
   const attempt = useAttemptStore.getState().attemptsById[attemptId]
   return attempt ? { attempt, kind: "ready" } : { kind: "loading" }
 }
 
 /**
  * 挑戦の解答画面。挑戦中なら解答（SolvingScreen）を表示し、提出済みなら結果画面に置き換え、期限切れなら期限切れの知らせと読解の一覧へのボタンを出す。
- * 表示できない・読み込めないときはその知らせと、読解の一覧へ・再読み込みのボタンを出す
+ * 表示できない挑戦にはその知らせと読解の一覧へのボタンを、読み込めなかったときはその知らせと再読み込みのボタンを出す
  */
 export default function AttemptScreen() {
   const router = useRouter()
@@ -82,9 +80,7 @@ export default function AttemptScreen() {
     if (isSubmitted && attemptId !== null) router.replace(`/attempts/${attemptId}/result`)
   }, [attemptId, isSubmitted, router])
 
-  /**
-   * 期限切れの挑戦はもう提出できないので、端末の途中経過を消す
-   */
+  // 期限切れの挑戦はもう提出できないので、端末の途中経過を消す
   useEffect(() => {
     if (isExpired && attemptId !== null) void removeAttemptProgress(attemptId)
   }, [attemptId, isExpired])

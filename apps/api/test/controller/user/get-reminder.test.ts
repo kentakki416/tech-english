@@ -16,8 +16,8 @@ const reminderSettingRepository = new DrizzleReminderSettingRepository(testDb)
 app.use(
   "/api/user",
   userRouter({
-    getReminder: new UserGetReminderController(reminderSettingRepository),
-    putReminder: new UserPutReminderController(reminderSettingRepository, new DrizzleUserRepository(testDb)),
+    getReminder: new UserGetReminderController({ reminderSettingRepository }),
+    putReminder: new UserPutReminderController({ reminderSettingRepository, userRepository: new DrizzleUserRepository(testDb) }),
   }),
 )
 attachUnhandledExceptionHandler(app)

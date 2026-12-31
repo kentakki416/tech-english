@@ -87,9 +87,9 @@ done
 
 ### 前提ツール
 
-- Node.js `^20.19.4 || ^22.13.0 || >=24.0.0`
+- Node.js `^22.15.0 || >=24.0.0`
 - pnpm >= 9
-- Docker（Postgres / Redis / ClickHouse をローカルで起動するため）
+- Docker（Postgres / Redis / ClickHouse / ClickStack をローカルで起動するため）
 
 ### 手順
 
@@ -100,7 +100,7 @@ pnpm install
 # 2. 管理者から受け取った .env.keys をプロジェクトルートに置く
 #    （各 app の .env.keys はルートへの symlink として git 管理されている）
 
-# 3. Postgres / Redis / ClickHouse を起動する
+# 3. Postgres / Redis / ClickHouse / ClickStack（OpenTelemetry の送り先）を起動する
 docker compose up -d
 
 # 4. Drizzle の migration を適用する
@@ -126,8 +126,10 @@ app 単体で起動するときは `pnpm --filter <app> dev`（例: `pnpm --filt
 | Postgres | `localhost:5433` |
 | Redis | `localhost:6380` |
 | ClickHouse | `localhost:8124`（HTTP）/ `localhost:9003`（native） |
+| ClickStack（トレース・ログ・メトリクスの UI） | http://localhost:8090 |
+| ClickStack（OTLP の受け口） | `localhost:4318`（HTTP）/ `localhost:4317`（gRPC） |
 
-ミドルウェアのポートは、他プロジェクトとの衝突を避けるため既定値からずらしています。変えたい場合は `POSTGRES_PORT` などの環境変数で上書きできます（`docker-compose.yaml` を参照）。
+ミドルウェアのポートは、他プロジェクトとの衝突を避けるため既定値からずらしています（ClickStack の OTLP の受け口は、アプリが送る先の既定値に合わせて既定値のままです）。変えたい場合は `POSTGRES_PORT` などの環境変数で上書きできます（`docker-compose.yaml` を参照）。
 
 ### よく使うコマンド
 
@@ -155,6 +157,7 @@ graph TB
     subgraph DomainDir["domain/（業務を知り、外部サービスを呼ばない）"]
         Schema["api-schema<br/>Zod スキーマ"]
         Domain["core<br/>業務の型・判定"]
+        Feature["feature/*<br/>教材の検査・本文の切り分け"]
     end
 
     subgraph Packages["packages/（外部サービスにつなぐもの・業務に依らない道具）"]
@@ -184,29 +187,39 @@ graph TB
     API --> Schema
 
     Schema --> Domain
+    Feature --> Domain
     DB --> Domain
 
     API --> Domain
+    API --> Feature
     API --> DB
     API --> Errors
     API --> Events
     API --> Queue
+    API --> RedisPkg
+    Cron --> Domain
+    Cron --> Feature
     Cron --> DB
     Cron --> Errors
+    Cron --> Storage
     Worker --> Domain
+    Worker --> Feature
     Worker --> DB
+    Worker --> Errors
     Worker --> Queue
+    Worker --> RedisPkg
     Worker --> DWH
 
     Events --> Queue
     Events --> Domain
+    Queue --> Errors
     Queue --> RedisPkg
     DB --> PostgreSQL
     RedisPkg --> Redis
     DWH --> ClickHouse
 ```
 
-矢印は「左が右を使う」の向きです。`logger` はすべての server-side app と大半の package が使うため省略しています。`storage` は現時点ではどの app からも使われていません（必要になった app で DI して使います）。
+矢印は「左が右を使う」の向きです。`logger` はすべての server-side app と大半の package が、`otel` はすべての server-side app が使うため省略しています。
 
 | パッケージ | 役割 |
 |---|---|
@@ -214,19 +227,23 @@ graph TB
 | [domain/core](domain/core/README.md) | 業務が決める形の型と、業務の判定・計算（純粋関数） |
 | [domain/feature/grammar-content](domain/feature/grammar-content/README.md) | 文法の教材の正本と、build のときの検査・カタログの書き出し |
 | [domain/feature/passage-extractor](domain/feature/passage-extractor/README.md) | 英文の文書（Markdown / MDX / HTML）の本文の抽出と、本文候補への切り分け |
+| [domain/feature/starter-vocabulary](domain/feature/starter-vocabulary/README.md) | 単語帳の最初の束の教材と、その検査 |
 | [packages/db](packages/db/README.md) | DB スキーマ / migration / client factory（Drizzle） |
-| [packages/logger](packages/logger/README.md) | `ILogger` と pino / winston / console / silent 実装 |
+| [packages/logger](packages/logger/README.md) | `Logger` と pino / winston / console / silent 実装 |
 | [packages/errors](packages/errors/README.md) | `Result<T>` / `ApiError` / 業務エラー生成ヘルパ |
 | [packages/redis](packages/redis/README.md) | `createRedisClient` |
 | [packages/queue](packages/queue/README.md) | `JobQueue` / `JobConsumer` の抽象と BullMQ 実装 |
 | [packages/events](packages/events/README.md) | 行動イベントの型と `EventTracker`（fire-and-forget で送出） |
 | [packages/data-warehouse](packages/data-warehouse/README.md) | `DataWarehouse` 抽象と ClickHouse 実装。ClickHouse のテーブル・view の migration |
 | [packages/storage](packages/storage/README.md) | `createStorage` と local / S3 実装 |
+| [packages/otel](packages/otel/README.md) | OpenTelemetry の SDK の起動と終了。トレース・warn 以上のログ・メトリクスを OTLP で送る |
 | [packages/eslint-config](packages/eslint-config/README.md) / [packages/typescript-config](packages/typescript-config/README.md) | 共有 lint / tsconfig |
+
+`packages/` の作り方（factory で作らせる・実装を export しない）の理由は [packages/README.md](packages/README.md) にまとめています。
 
 ### 技術スタック
 
-採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は ClickHouse）。
+採用した理由と、使うときに知っておくべき挙動は [docs/tech-stack/](docs/tech-stack/README.md) にまとめています（今は Drizzle / ClickHouse / OpenTelemetry）。
 
 #### モノレポ・ビルド
 ![Turborepo](https://img.shields.io/badge/Turborepo-EF4444?style=for-the-badge&logo=turborepo&logoColor=white)
@@ -262,6 +279,7 @@ graph TB
 
 #### ロギング・環境変数
 ![Pino](https://img.shields.io/badge/Pino-687634?style=for-the-badge&logo=pino&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-000000?style=for-the-badge&logo=opentelemetry&logoColor=white)
 ![dotenvx](https://img.shields.io/badge/dotenvx-000000?style=for-the-badge&logo=dotenv&logoColor=white)
 
 #### インフラ・CI/CD
@@ -279,7 +297,9 @@ graph TB
 
 | ドキュメント | 内容 |
 |---|---|
+| [drizzle.md](docs/tech-stack/drizzle.md) | Postgres の ORM（Prisma から移った理由 / マイグレーション / 接続 / CHECK 制約 / リードレプリカ） |
 | [clickhouse/](docs/tech-stack/clickhouse/README.md) | 行動イベントの分析先（採用理由 / 方式の選択 / ホスティング / 集計クエリの注意 / CDC / migration） |
+| [opentelemetry.md](docs/tech-stack/opentelemetry.md) | 運用の観測（採用理由 / 行動イベントとの違い / 2 段の送り方 / 送れないとき・終わるときの挙動 / 負荷） |
 
 ### セットアップ・運用
 
@@ -337,4 +357,4 @@ npx dotenvx get -f apps/<app>/.env.local               # 復号した値を確�
 
 ### コーディング規約
 
-命名・コメント・関数の書き方など、lint で強制できない規約は [CLAUDE.md の「コーディング規約」](CLAUDE.md#コーディング規約) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。
+命名・関数の書き方など、lint で強制できない規約は [CLAUDE.md の「コーディング規約」](CLAUDE.md#コーディング規約) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。

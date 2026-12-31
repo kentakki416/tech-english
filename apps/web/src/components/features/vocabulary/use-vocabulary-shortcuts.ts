@@ -16,15 +16,12 @@ const isInteractiveTarget = (target: EventTarget | null): boolean =>
  */
 export function useVocabularyShortcuts({ onAnswer, onFlip }: { onAnswer: (grade: ReviewVocabularyCardRequest["grade"]) => void, onFlip: () => void }): void {
   /**
-   * 押されたキーに合わせて、めくる（onFlip）か答える（onAnswer）を呼ぶ。
-   * 見ていた秒数で毎秒描き直されても keydown の登録をやり直さないよう、最新の関数を読む Effect Event にする
+   * 押されたキーに合わせて、めくる（onFlip）か答える（onAnswer）を呼ぶ。最新の onFlip・onAnswer を読む Effect Event
    */
   const handleKeydown = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
     if (event.key === " " || event.key === "Enter") {
-      /**
-       * 入力欄・ボタン・リンクにフォーカスがあるときは、Space / Enter をその要素の操作に任せる
-       */
+      // 入力欄・ボタン・リンクにフォーカスがあるときは、Space / Enter をその要素の操作に任せる
       if (isInteractiveTarget(event.target)) return
       event.preventDefault()
       onFlip()
@@ -35,6 +32,7 @@ export function useVocabularyShortcuts({ onAnswer, onFlip }: { onAnswer: (grade:
     }
   })
 
+  // handleKeydown は Effect Event なので、見ていた秒数で毎秒描き直されても keydown の登録をやり直さない
   useEffect(() => {
     window.addEventListener("keydown", handleKeydown)
     return () => window.removeEventListener("keydown", handleKeydown)

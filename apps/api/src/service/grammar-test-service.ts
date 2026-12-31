@@ -54,22 +54,6 @@ export type GrammarTestDetailView = {
   submissionCount: number
 }
 
-type GrammarTestReadRepo = {
-  grammarContentRepository: GrammarContentRepository
-  grammarProgressRepository: GrammarProgressRepository
-}
-
-type GrammarTestSubmitRepo = GrammarTestReadRepo & {
-  learningPathRepository: LearningPathRepository
-  learningRecordRepository: LearningRecordRepository
-  streakRescueRepository: StreakRescueRepository
-  transactionRunner: TransactionRunner
-  userGoalRepository: UserGoalRepository
-  userRepository: UserRepository
-  userSubscriptionRepository: UserSubscriptionRepository
-  weeklyMissionRepository: WeeklyMissionRepository
-}
-
 /**
  * 採点した直後に web が章末テストの画面を描き直すので、replica の遅れで「未受験」に見えないようにする
  */
@@ -102,32 +86,45 @@ const buildSubmissionView = (
 }
 
 /**
- * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、正答数・最高点・合格したか・設問ごとの正誤を返す。学習パスのマスを埋め、連続学習日数の救済と週のミッションを処理して、コミットの後にイベントを送る。
- * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。正しい答え・解説は今の中身から出す。
- * 今のプランでは鍵のかかる章なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、学習パスのマス・連続学習日数の救済・週のミッションを処理して、正答数・最高点・合格したか・設問ごとの正誤を返す。
+ * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作り、正しい答え・解説は今の中身から出す。
+ * 再送でない採点が今のプランで鍵のかかる章なら、何も記録せず plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）を返す
  */
 export const submitGrammarTest = async (
-  userId: number,
   input: {
     activeSeconds: number
     answers: { answer: GrammarAnswer; exerciseKey: string }[]
     chapterKey: string
     clientActivityId: string
+    userId: number
   },
-  repo: GrammarTestSubmitRepo,
+  repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
+    learningPathRepository: LearningPathRepository
+    learningRecordRepository: LearningRecordRepository
+    streakRescueRepository: StreakRescueRepository
+    transactionRunner: TransactionRunner
+    userGoalRepository: UserGoalRepository
+    userRepository: UserRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+    weeklyMissionRepository: WeeklyMissionRepository
+  },
   deps: { eventTracker: EventTracker; now: Date; promoProUntil: Date | null },
 ): Promise<Result<GrammarTestSubmissionView>> => {
-  const user = await findUserForStudyDate(userId, repo)
+  const { userId } = input
+  const user = await findUserForStudyDate(userId, { userRepository: repo.userRepository })
   if (!user) return err(unauthorizedError("User not found"))
   const test = await repo.grammarContentRepository.findTest(input.chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))
-  const lockedChapterKeys = await findLockedGrammarChapterKeys(userId, repo, deps)
+  const lockedChapterKeys = await findLockedGrammarChapterKeys(
+    { userId },
+    { grammarContentRepository: repo.grammarContentRepository, userSubscriptionRepository: repo.userSubscriptionRepository },
+    { now: deps.now, promoProUntil: deps.promoProUntil },
+  )
 
   const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView } | "chapter_locked">> => {
-    /**
-     * users の行のロックで、同じユーザーの答え・完了・採点を直列にする
-     */
+    // users の行のロックで、同じユーザーの答え・完了・採点を直列にする
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
@@ -136,6 +133,7 @@ export const submitGrammarTest = async (
       repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx),
       repo.grammarProgressRepository.findLatestActivityCreatedAt(userId, tx),
     ])
+    // 再送は答えの検査より前に返し、中身が更新されて答えが無効になっていても 400 にしない
     if (existing) {
       if (!isSameTestActivity(existing, test.key)) return err(conflictError("Client activity id is already used"))
       return ok({
@@ -182,23 +180,51 @@ export const submitGrammarTest = async (
       },
       tx,
     )
-    const pathActivity = await recordGrammarPathActivity(activity, repo, { lockedUnitKeys: lockedChapterKeys, tx, userId })
-    const streakRescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
-    const weeklyMission = await recordWeeklyMission(repo, {
-      activity: { clientActivityId: input.clientActivityId, kind: "grammar_test_submission" },
-      now: occurredAt,
-      promoProUntil: deps.promoProUntil,
-      today: studyDate,
-      tx,
-      userId,
-    })
+    const pathActivity = await recordGrammarPathActivity(
+      { activity, lockedUnitKeys: lockedChapterKeys, tx, userId },
+      {
+        grammarContentRepository: repo.grammarContentRepository,
+        grammarProgressRepository: repo.grammarProgressRepository,
+        learningPathRepository: repo.learningPathRepository,
+      },
+    )
+    const streakRescue = await recordStreakRescue(
+      { today: studyDate, tx, userId },
+      {
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userRepository: repo.userRepository,
+      },
+    )
+    const weeklyMission = await recordWeeklyMission(
+      {
+        activity: { clientActivityId: input.clientActivityId, kind: "grammar_test_submission" },
+        now: occurredAt,
+        today: studyDate,
+        tx,
+        userId,
+      },
+      {
+        grammarContentRepository: repo.grammarContentRepository,
+        grammarProgressRepository: repo.grammarProgressRepository,
+        learningRecordRepository: repo.learningRecordRepository,
+        streakRescueRepository: repo.streakRescueRepository,
+        userGoalRepository: repo.userGoalRepository,
+        userRepository: repo.userRepository,
+        userSubscriptionRepository: repo.userSubscriptionRepository,
+        weeklyMissionRepository: repo.weeklyMissionRepository,
+      },
+      { promoProUntil: deps.promoProUntil },
+    )
     return ok({
       events: [...pathActivity.events, ...streakRescue.events, ...weeklyMission.events],
       view: buildSubmissionView(test, allSubmissions, insertedSubmission),
     })
   })
   if (!outcome.ok) return outcome
-  if (outcome.value === "chapter_locked") return rejectLockedGrammarChapter({ chapterKey: test.chapterKey, userId }, deps)
+  if (outcome.value === "chapter_locked") {
+    return rejectLockedGrammarChapter({ chapterKey: test.chapterKey, userId }, { eventTracker: deps.eventTracker })
+  }
   deps.eventTracker.trackAll(outcome.value.events)
   return ok(outcome.value.view)
 }
@@ -208,14 +234,14 @@ export const submitGrammarTest = async (
  * isPassed は最高点で決める。採点が無ければ bestCorrectCount は null、exerciseCount は今の章末テストの問題の数
  */
 export const getGrammarTestProgress = async (
-  userId: number,
-  chapterKey: string,
-  repo: GrammarTestReadRepo,
+  input: { chapterKey: string; userId: number },
+  repo: { grammarContentRepository: GrammarContentRepository; grammarProgressRepository: GrammarProgressRepository },
 ): Promise<Result<GrammarTestDetailView>> => {
+  const { chapterKey } = input
   const test = await repo.grammarContentRepository.findTest(chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))
 
-  const submissions = await repo.grammarProgressRepository.findTestSubmissions(userId, test.key, PRIMARY_READ)
+  const submissions = await repo.grammarProgressRepository.findTestSubmissions(input.userId, test.key, PRIMARY_READ)
   const lastSubmission = submissions[submissions.length - 1]
   const bestSubmission = findBestGrammarTestSubmission(submissions)
   if (!lastSubmission || !bestSubmission) {

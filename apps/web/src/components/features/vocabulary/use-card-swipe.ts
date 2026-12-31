@@ -108,14 +108,10 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
         gesture.isDragging = true
         hasDragged = true
         clearSwipe()
-        /**
-         * 押した時ではなく動かし始めてから捕まえる。押した時に捕まえると、click が押した子（発音のボタン）に届かなくなるため
-         */
+        // 押した時ではなく動かし始めてから捕まえる。押した時に捕まえると、click が押した子（発音のボタン）に届かなくなるため
         element.setPointerCapture(event.pointerId)
         element.dataset.swipe = "dragging"
-        /**
-         * マウスで 8px までに選び始めた文字を消す（以降は dragging の select-none で選ばない）
-         */
+        // マウスで 8px までに選び始めた文字を消す（以降は dragging の select-none で選ばない）
         window.getSelection()?.removeAllRanges()
       }
       const labelOpacity = calculateCardSwipeLabelOpacity(offsetX)
@@ -146,9 +142,7 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
         returnToCenter()
         return
       }
-      /**
-       * data-swipe だけを外して札の不透明度は残し、onSwipe で替わる要素のクラスの位置へ、離した位置から transition で移らせる
-       */
+      // data-swipe だけを外して札の不透明度は残し、onSwipe で替わる要素のクラスの位置へ、離した位置から transition で移らせる
       delete element.dataset.swipe
       answerBySwipe(grade)
     }
@@ -158,9 +152,7 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
      */
     const forgetUnstartedGesture = (event: PointerEvent) => {
       if (!gesture || event.pointerId !== gesture.pointerId || gesture.isDragging) return
-      /**
-       * 捕まえる前は、外で離した pointerup が要素に届かない。覚えたままだと、後で外から押したまま入ったときに、押した位置から動いたと数えてしまう
-       */
+      // 捕まえる前は、外で離した pointerup が要素に届かない。覚えたままだと、後で外から押したまま入ったときに、押した位置から動いたと数えてしまう
       gesture = null
     }
 
@@ -178,9 +170,7 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
      * 動かした後に指やマウスで起きた click を、要素の中（カードをめくる・発音のボタン）に届く前に止める
      */
     const stopClickAfterDrag = (event: MouseEvent) => {
-      /**
-       * キーボードや読み上げの操作で起きた click（detail が 0）は止めない。タッチで動かした後は click が来ず、hasDragged が次に押すまで残るため
-       */
+      // キーボードや読み上げの操作で起きた click（detail が 0）は止めない。タッチで動かした後は click が来ず、hasDragged が次に押すまで残るため
       if (!hasDragged || event.detail === 0) return
       hasDragged = false
       event.stopPropagation()
@@ -203,9 +193,7 @@ export function useCardSwipe<T extends HTMLElement>({ isEnabled, onSwipe }: { is
     }
   }, [])
 
-  /**
-   * 動かしている間・戻る間にキーやボタンで答えた・めくり直したときは、動かしている位置（data-swipe）を外して札を消し、要素のクラスの位置へ今の位置から移らせる
-   */
+  // 動かしている間・戻る間にキーやボタンで答えた・めくり直したときは、動かしている位置（data-swipe）を外して札を消し、要素のクラスの位置へ今の位置から移らせる
   useEffect(() => {
     const element = swipeElementRef.current
     if (isEnabled || !element?.dataset.swipe) return

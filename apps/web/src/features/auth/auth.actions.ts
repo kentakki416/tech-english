@@ -6,14 +6,14 @@ import { redirect } from "next/navigation"
 
 import { clearAuthCookies, getRefreshToken, saveOAuthSession } from "@/libs/auth"
 import { buildGitHubAuthorizeUrl, buildGitHubCallbackUrl, createPkcePair } from "@/libs/github-oauth"
-import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 import { authApi } from "./auth.api"
 
 const TIMEZONE_MAX_LENGTH = 64
 
 /**
- * ログアウトする。cookie の refresh token を api で使えなくし（api が失敗しても続ける）、access token と refresh token の cookie を消してログイン画面へ移す
+ * cookie の refresh token を api で使えなくしてから、access token と refresh token の cookie を消してログイン画面に送る。api が失敗しても cookie は消す
  */
 export const logoutAction = async () => {
   const refreshToken = await getRefreshToken()
@@ -21,9 +21,7 @@ export const logoutAction = async () => {
     try {
       await authApi.logout(refreshToken)
     } catch {
-      /**
-       * API 失敗時も Cookie はクリアする
-       */
+      // この端末のログインは必ず終えるので、api の失敗は無視して進む
     }
   }
   await clearAuthCookies()
@@ -31,7 +29,7 @@ export const logoutAction = async () => {
 }
 
 /**
- * GitHub のログインを始める。state と PKCE の組を作って、端末のタイムゾーン（フォームの値。64 文字まで）とログインの後に戻るパス（フォームの redirect。同じオリジンのパスだけ）と一緒に cookie に保存し、
+ * GitHub のログインを始める。state と PKCE の組を作って、端末のタイムゾーン（フォームの値。TIMEZONE_MAX_LENGTH 文字まで）とログインの後に戻るパス（フォームの redirect。同じオリジンのパスだけ）と一緒に cookie に保存し、
  * GitHub の認可画面へ移す
  */
 export const startGitHubOAuthAction = async (formData: FormData) => {
@@ -40,11 +38,9 @@ export const startGitHubOAuthAction = async (formData: FormData) => {
   const { codeChallenge, codeVerifier } = createPkcePair()
   await saveOAuthSession({
     codeVerifier,
-    redirectPath: resolveSafeRedirectPath(formData.get("redirect")),
+    redirectPath: resolveSafeRedirectPath(formData.get(REDIRECT_PARAM)),
     state,
-    /**
-     * タイムゾーンの妥当性は api が検証する（通らなければ既定値で作られる）
-     */
+    // タイムゾーンの妥当性は api が検証する（通らなければ既定値で作られる）
     timezone: typeof timezone === "string" && timezone.length > 0 && timezone.length <= TIMEZONE_MAX_LENGTH ? timezone : null,
   })
   redirect(buildGitHubAuthorizeUrl({ codeChallenge, redirectUri: buildGitHubCallbackUrl(), state }))

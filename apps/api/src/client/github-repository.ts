@@ -104,7 +104,7 @@ const buildRepositoryPath = (repository: string): string => {
 }
 
 /**
- * token は任意（未設定でも 60 req/h の範囲で動く）
+ * GitHub の API で、リポジトリの default branch・ライセンス・ファイルの一覧を読む。token は任意（未設定でも 60 req/h の範囲で動く）
  */
 export class GitHubRepositoryClient implements IGitHubRepositoryClient {
   private _token: string | undefined
@@ -139,9 +139,7 @@ export class GitHubRepositoryClient implements IGitHubRepositoryClient {
     if (!response.ok) throw new Error(`GitHub contents request failed: ${response.status}`)
 
     const contentsResponse: unknown = await response.json()
-    /**
-     * ファイルのパスにはオブジェクトが返る。配列の中の想定外の形は、別のライセンスを見落とさないよう throw する
-     */
+    // ファイルのパスにはオブジェクトが返る。配列の中の想定外の形は、別のライセンスを見落とさないよう throw する
     if (!Array.isArray(contentsResponse)) return []
     return githubDirectoryResponseSchema.parse(contentsResponse).flatMap((entry) =>
       entry.type === "file" && entry.html_url !== null ? [{ htmlUrl: entry.html_url, name: entry.name, sha: entry.sha }] : [],

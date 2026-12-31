@@ -1,3 +1,4 @@
+// API のクエリの Zod のスキーマを読むので、client component の bundle に入らないよう server-only にする
 import "server-only"
 
 import { type AdminStatsPeriod, type GetAdminPassageStatsListQueryString, getAdminPassageStatsListQueryStringSchema } from "@repo/api-schema"
@@ -5,20 +6,16 @@ import { type AdminStatsPeriod, type GetAdminPassageStatsListQueryString, getAdm
 import { convertSearchParamBySchema, convertSearchParamToKeyword, type SearchParams, type SearchParamValue } from "@/libs/search-params"
 
 /**
- * ダッシュボードの URL のクエリ（?period=&sort=&order=&page=&q=）。項目・既定値・検証は API のクエリのスキーマに従い、件数（limit）は API の既定値に任せる。
- * Zod のスキーマを使うので server-only（Client Component から import するとビルドで落ちる）
+ * ダッシュボードの URL のクエリ（?period=&sort=&order=&page=&q=）。項目・既定値・検証は API のクエリのスキーマに従い、件数（limit）は API の既定値に任せる
  */
 export type DashboardQuery = Omit<GetAdminPassageStatsListQueryString, "limit">
 
 const QUERY_FIELDS = getAdminPassageStatsListQueryStringSchema.shape
 
-/**
- * 既定値（直近 30 日・解いた人数の多い順・1 ページ目）
- */
 const DEFAULT_QUERY: DashboardQuery = getAdminPassageStatsListQueryStringSchema.omit({ limit: true }).parse({})
 
 /**
- * URL のクエリの `period` を集計の期間にする。不正・未指定は既定値（直近 30 日）
+ * URL のクエリの `period` を集計の期間にする。不正・未指定は既定値
  */
 export const convertSearchParamToPeriod = (value: SearchParamValue): AdminStatsPeriod =>
   convertSearchParamBySchema(QUERY_FIELDS.period, value, DEFAULT_QUERY.period)
@@ -63,7 +60,7 @@ export const buildDashboardSearchFormValues = (query: DashboardQuery): Record<st
   Object.fromEntries(buildDashboardSearchParams({ ...query, page: DEFAULT_QUERY.page, q: undefined }))
 
 /**
- * 問題の分析の画面の URL を返す。期間が既定値（直近 30 日）なら `?period=` を付けない
+ * 問題の分析の画面の URL を返す。期間が既定値なら `?period=` を付けない
  */
 export const buildPassageAnalyticsHref = (passageId: number, period: AdminStatsPeriod): string =>
   period === DEFAULT_QUERY.period ? `/analytics/passages/${passageId}` : `/analytics/passages/${passageId}?period=${period}`
