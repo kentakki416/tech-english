@@ -20,7 +20,7 @@ const renderWithWidths = (widths: { clientWidth: number, scrollWidth: number }) 
 /**
  * 技術タグの札を 1 つ入れた区画を描き、区画の枠と札の画面の左右の位置を決めた値にする（jsdom は位置を計算しない）。
  * フォーカスがキーボードで移ったか（:focus-visible）は focusVisible に、動きを減らす設定は reducedMotion にし、次の描画の前に呼ぶ関数はすぐに呼ぶ。
- * 枠を送った量は返す scrollBy で見る
+ * 枠を送った量は返す scrollBy で見る。返す moveChip で札の位置を替え、notifyContentResize で中身の大きさが変わったことを知らせる
  */
 const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = false }: {
   chip: { left: number, right: number }
@@ -29,6 +29,24 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
   reducedMotion?: boolean
 }) => {
   stubScrollAreaWidths({ clientWidth: frame.right - frame.left, scrollWidth: 730 })
+  const resizeCallbacks: Array<() => void> = []
+  vi.stubGlobal("ResizeObserver", class {
+    private readonly _callback: () => void
+
+    public constructor(callback: () => void) {
+      this._callback = callback
+    }
+
+    public disconnect = vi.fn()
+
+    /**
+     * 本物と同じく、見張りを始めた知らせとして callback を 1 回呼び、notifyContentResize で呼ぶ callback に足す
+     */
+    public observe() {
+      resizeCallbacks.push(this._callback)
+      this._callback()
+    }
+  })
   // jsdom の :focus-visible は、同じファイルの前のテストの操作で答えが変わる
   const matches = Element.prototype.matches
   vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selectors: string) {
@@ -49,8 +67,12 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
   )
   const toRect = ({ left, right }: { left: number, right: number }) => ({ bottom: 32, height: 32, left, right, toJSON: () => ({}), top: 0, width: right - left, x: left, y: 0 })
   vi.spyOn(screen.getByRole("region", { name: "技術タグ" }), "getBoundingClientRect").mockReturnValue(toRect(frame))
-  vi.spyOn(screen.getByRole("button", { name: "react" }), "getBoundingClientRect").mockReturnValue(toRect(chip))
-  return { scrollBy }
+  const chipRect = vi.spyOn(screen.getByRole("button", { name: "react" }), "getBoundingClientRect").mockReturnValue(toRect(chip))
+  return {
+    moveChip: (nextChip: { left: number, right: number }) => chipRect.mockReturnValue(toRect(nextChip)),
+    notifyContentResize: () => resizeCallbacks.forEach(callback => callback()),
+    scrollBy,
+  }
 }
 
 describe("HorizontalScrollArea", () => {
@@ -102,6 +124,19 @@ describe("HorizontalScrollArea", () => {
       await user.tab()
 
       expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", left: 65 })
+    })
+
+    it("フォーカスのある札が広がって右の透かしに掛かったときも、中身の大きさが変わった知らせで、透かしの外まで枠を送る", async () => {
+      const user = userEvent.setup()
+      const { moveChip, notifyContentResize, scrollBy } = renderTagChipArea({ chip: { left: 200, right: 260 }, frame: { left: 0, right: 300 } })
+
+      await user.tab()
+      await user.tab()
+      expect(scrollBy).not.toHaveBeenCalled()
+      moveChip({ left: 200, right: 290 })
+      notifyContentResize()
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", left: 15 })
     })
 
     it("中の札に Tab で移ったとき、札が左の透かしに掛かっていれば、左へ送る。動きを減らす設定ではすぐに送る", async () => {

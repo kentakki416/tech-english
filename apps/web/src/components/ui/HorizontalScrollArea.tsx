@@ -45,7 +45,8 @@ const EDGE_COVER_WIDTH_PX = 25
 /**
  * 中身（表・コード）を枠で包み、中身が枠より広いとき（375px など）は枠の中だけを横に動かす。左・右に隠れた中身がある間だけ、その側の端を ground の地に
  * 溶かして（backdrop なら中身を透かして）続きを示し、動かせる間は label を名前にした区画にして、Tab で移って矢印キーでも動かせるようにする。
- * 動かせる間は、中の要素に Tab で移ったら、その要素と輪が端の地・透かしに掛からないところまで枠を動かす。startAtEnd なら、最初は右端まで動かしておく
+ * 動かせる間は、中の要素に Tab で移ったとき（移った後に要素の幅が変わったときも）、その要素と輪が端の地・透かしに掛からないところまで枠を動かす。
+ * startAtEnd なら、最初は右端まで動かしておく
  */
 export function HorizontalScrollArea({ children, className = "", frameClassName = "", ground, label, startAtEnd = false }: {
   children: ReactNode
@@ -96,11 +97,12 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
     if (scrollArea === null || !canScroll) return
     let revealFrameId = 0
     /**
-     * 枠の中の要素にキーボードでフォーカスが移ったら、その要素と輪が端の地・透かしの外に全部入るまで枠を動かす。区画そのもののフォーカスでは動かさない
+     * 枠の中の要素にキーボードで移ったフォーカスがあれば、次の描画の前に、その要素と輪が端の地・透かしの外に全部入るまで枠を動かす。
+     * 区画そのもののフォーカスと、枠の外のフォーカスでは動かさない
      */
-    const revealFocusedChild = (event: FocusEvent) => {
-      const focusedElement = event.target
-      if (!(focusedElement instanceof HTMLElement) || focusedElement === scrollArea) return
+    const revealFocusedChild = () => {
+      const focusedElement = document.activeElement
+      if (!(focusedElement instanceof HTMLElement) || focusedElement === scrollArea || !scrollArea.contains(focusedElement)) return
       // マウス・指で押したフォーカスで動かすと、押している間に指の下の要素が替わり、click が押した要素に届かないので、キーボードで移ったときだけ動かす
       if (!focusedElement.matches(":focus-visible")) return
       cancelAnimationFrame(revealFrameId)
@@ -117,8 +119,12 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
       })
     }
     scrollArea.addEventListener("focusin", revealFocusedChild)
+    // フォーカスのある要素は押されて広がる（選んだ印が付くなど）と端の地・透かしに掛かることがあるので、中身の大きさが変わったときも測り直す
+    const contentResizeObserver = new ResizeObserver(revealFocusedChild)
+    if (scrollArea.firstElementChild !== null) contentResizeObserver.observe(scrollArea.firstElementChild)
     return () => {
       scrollArea.removeEventListener("focusin", revealFocusedChild)
+      contentResizeObserver.disconnect()
       cancelAnimationFrame(revealFrameId)
     }
   }, [canScroll])
