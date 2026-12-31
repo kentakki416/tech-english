@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 
 import type { StartCheckoutState } from "@/app/(with-nav)/settings/plan/checkout/actions"
 import { CheckoutConfirmationForm } from "@/components/features/billing/CheckoutConfirmationForm"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 const { assignLocation, reloadLocation, startCheckoutAction } = vi.hoisted(() => ({
   assignLocation: vi.fn(),
@@ -55,6 +56,13 @@ describe("CheckoutConfirmationForm", () => {
       expect(["プラン", "契約の期間", "料金", "支払いの時期と方法", "使い始め", "申し込みの期間", "解約"].every(label => terms.textContent?.includes(label))).toBe(true)
       expect(terms.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(terms.compareDocumentPosition(screen.getByRole("checkbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("文の中に無い特定商取引法に基づく表記のリンクは押せる範囲を 44px に広げ、同意の文の中のリンクは広げない", () => {
+      renderYearlyTrialForm()
+
+      expect(screen.getByRole("link", { name: /特定商取引法に基づく表記/ }).className).toContain(TAP_TARGET_CLASS)
+      expect(screen.getByRole("link", { name: /利用規約/ }).className).not.toContain(TAP_TARGET_CLASS)
     })
 
     it("申し込みが確定するボタンとして、Stripe の支払い画面のボタンの名前（体験ありでも「登録」）を出す", () => {
