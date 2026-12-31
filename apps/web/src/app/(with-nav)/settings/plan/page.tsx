@@ -40,7 +40,7 @@ export default async function PlanPage({ searchParams }: Props) {
           <p className={`mt-1 text-3xl font-bold ${userPlan.plan === "pro" ? "text-select" : "text-fg"}`}>{formatPlanName(userPlan.plan)}</p>
           <p className="mt-2 text-sm text-pretty text-fg-muted">{describeCurrentPlan(userPlan, user.timezone)}</p>
           {/* 体験の終わる日時と金額はすぐ上の文が出すので、知らせは続けない場合の手順だけにする */}
-          {trialEndingNotice !== null && <p className="mt-3 text-sm font-semibold text-pretty text-warning">{trialEndingNotice}</p>}
+          {trialEndingNotice !== null && <p className="mt-3 text-sm text-pretty text-warning [word-break:auto-phrase]">{trialEndingNotice}</p>}
           {userPlan.subscription !== null && <BillingPortalForm />}
         </Panel>
 
