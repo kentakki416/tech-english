@@ -1,0 +1,51 @@
+import { render, screen } from "@testing-library/react"
+
+import type { GrammarRun } from "@repo/api-schema"
+
+import { GrammarTable } from "@/components/features/grammar/GrammarTable"
+
+/**
+ * 文字を、飾りの無い 1 つの run にする
+ */
+const buildRuns = (text: string): GrammarRun[] => [{ bold: false, code: false, text }]
+
+/**
+ * 要素のクラスを 1 つずつに分けて返す（`md:whitespace-nowrap` を `whitespace-nowrap` と見分けるため）
+ */
+const listClassTokens = (element: HTMLElement): string[] => element.className.split(/\s+/)
+
+describe("GrammarTable", () => {
+  describe("正常系", () => {
+    it("375px の枠（317px）に 3 列が収まるよう、md 未満では本文のセルの最小幅を 80px・左右の余白を 8px にして列の見出しを折り返し、md 以上は最小幅 112px・余白 12px・折り返さない", () => {
+      render(
+        <GrammarTable
+          header={["意味", "例", "訳"].map(buildRuns)}
+          rows={[["推量", "It may fail.", "失敗するかもしれない"].map(buildRuns)]}
+          sectionHeading="may の意味"
+        />,
+      )
+      const columnHeader = screen.getByRole("columnheader", { name: "意味" })
+      const bodyCell = screen.getByRole("cell", { name: "推量" })
+
+      // jsdom はスタイルを計算しないので、幅と折り返しを決めるクラスを見る
+      expect(listClassTokens(columnHeader)).toEqual(expect.arrayContaining(["px-2", "md:px-3", "md:whitespace-nowrap"]))
+      expect(listClassTokens(columnHeader)).not.toContain("whitespace-nowrap")
+      expect(listClassTokens(bodyCell)).toEqual(expect.arrayContaining(["min-w-20", "px-2", "md:min-w-28", "md:px-3"]))
+      expect(listClassTokens(bodyCell)).not.toContain("min-w-28")
+    })
+
+    it("行の見出しは、md 未満では本文のセルと同じ最小幅 80px で折り返して 1 文字ずつに折れないようにし、md 以上は最小幅を持たず折り返さない", () => {
+      render(
+        <GrammarTable
+          header={["", "数えられる名詞", "数えない名詞"].map(buildRuns)}
+          rows={[["どちらにも使える", "a lot of files", "a lot of information"].map(buildRuns)]}
+          sectionHeading={undefined}
+        />,
+      )
+      const rowHeader = screen.getByRole("rowheader", { name: "どちらにも使える" })
+
+      expect(listClassTokens(rowHeader)).toEqual(expect.arrayContaining(["min-w-20", "px-2", "md:min-w-0", "md:px-3", "md:whitespace-nowrap"]))
+      expect(listClassTokens(rowHeader)).not.toContain("whitespace-nowrap")
+    })
+  })
+})
