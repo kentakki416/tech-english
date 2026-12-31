@@ -10,7 +10,7 @@ const pickRadiusClasses = (element: Element | null | undefined) => (element?.cla
 
 describe("進捗の骨組み", () => {
   describe("正常系", () => {
-    it("左の列の学習カレンダーより前に、予定を決めるカードと同じ角丸の箱を置く（読み込んだ後に学習カレンダーより下が下へずれない）", () => {
+    it("左の列の学習カレンダーより前に、予定を決めるカードと同じ角丸の箱を置く", () => {
       const skeleton = render(<ProgressLoading />)
       const prompt = render(<StudyPlanPrompt href="/welcome" />)
       const [planBlock, calendarBlock] = skeleton.container.querySelector("main .space-y-10")?.children ?? []

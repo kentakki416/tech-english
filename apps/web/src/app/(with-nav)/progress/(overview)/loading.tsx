@@ -2,7 +2,7 @@ import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 進捗を読み込む間に出す骨組み。見出し・学習カレンダー・設問の種類別の正答率・連続日数と節目のバッジの棚と目標のパネルの形を灰色で並べ、待ちのルミを出す
+ * 進捗を読み込む間に出す骨組み。見出し・予定を決めるカード・学習カレンダー・設問の種類別の正答率・連続日数と節目のバッジの棚と目標のパネルの形を灰色で並べ、待ちのルミを出す
  */
 export default function ProgressLoading() {
   return (
@@ -12,6 +12,13 @@ export default function ProgressLoading() {
       <Skeleton className="h-7 w-16" />
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
+          {/*
+            * 学習カレンダーの上には、今週の予定と実績か予定を決めるカードのどちらかが必ず出るので、一番多い形の予定を決めるカードの場所を取る。
+            * カードの文は列の幅で折れる行の数が変わるので、高さを列の幅に合わせる
+            */}
+          <div className="@container">
+            <Skeleton className="h-61 w-full @xs:h-56 @sm:h-45 @lg:h-40" radius="card" />
+          </div>
           {/*
             * 学習カレンダーは最初に出す今月の表示の形にする。日のマスは本物と同じ 7 列・縦横の比・高さの下限で並べ、幅が変わっても高さがそろうようにする。
             * 週の数は月で 4〜6 に変わるので、多くの月と同じ 5 週にする。凡例は列の幅で 1〜3 行に折れる
