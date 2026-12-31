@@ -100,8 +100,7 @@ const listGrammarDetailRows = (day: CalendarDay): GrammarDetailRow[] => [
 
 /**
  * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（年表示と月表示のマスの作り方は web と同じ）。
- * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する。
- * 挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
+ * 受け取った年表示の calendar より前の月と、選んだ日の挑戦はここで取得する。挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
  */
 export function StudyCalendar({
   calendar,
@@ -120,20 +119,14 @@ export function StudyCalendar({
   const [fetchedMonths, setFetchedMonths] = useState<Record<string, FetchedMonth>>({})
   const [selectedDate, setSelectedDate] = useState(today)
   const [dayAttempts, setDayAttempts] = useState<DayAttempts | null>(null)
-  /**
-   * 今選んでいる日付。取得が終わった時点で選択が変わっていたら（素早く切り替えた）結果を捨てるために使う
-   */
+  // 今選んでいる日付。取得が終わった時点で選択が変わっていたら（素早く切り替えた）結果を捨てるために使う
   const selectedDateRef = useRef(today)
   const pendingMonthsRef = useRef(new Set<string>())
-  /**
-   * 前回の描画のときの今日。タブの画面はアンマウントされず state が最初のマウントの値のまま残るので、日付をまたいだかを比べるのに使う
-   */
+  // 前回の描画のときの今日。タブの画面はアンマウントされず state が最初のマウントの値のまま残るので、日付をまたいだかを比べるのに使う
   const previousTodayRef = useRef(today)
 
-  /**
-   * 日付をまたいで取り直したとき（calendar.today が変わる）、前の今日を選んだままなら新しい今日を選び、
-   * 前の今月を表示したままなら今月を表示する。ユーザーが選び直した日・移動した月はそのままにする
-   */
+  // 日付をまたいで取り直したとき（calendar.today が変わる）、前の今日を選んだままなら新しい今日を選び、
+  // 前の今月を表示したままなら今月を表示する。ユーザーが選び直した日・移動した月はそのままにする
   useEffect(() => {
     const previousToday = previousTodayRef.current
     if (previousToday === today) return
@@ -145,9 +138,7 @@ export function StudyCalendar({
     setMonth(current => current === previousToday.slice(0, 7) ? today.slice(0, 7) : current)
   }, [today])
 
-  /**
-   * from の曜日の数だけ空のマスで前を埋め、7 日ずつの列（月曜始まり）にする
-   */
+  // from の曜日の数だけ空のマスで前を埋め、7 日ずつの列（月曜始まり）にする
   const weeks = useMemo(() => {
     const cells: (CalendarDay | null)[] = [
       ...Array.from({ length: getMondayBasedWeekday(calendar.from) }, () => null),
@@ -219,14 +210,10 @@ export function StudyCalendar({
   }
 
   const selectedDay = dayByDate.get(selectedDate)
-  /**
-   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
-   */
+  // カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
   const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
 
-  /**
-   * 選んだ日の挑戦を取得する。マイページが取り直したとき（calendar が変わる）も取り直す（解いて戻ったときの今日の分）
-   */
+  // calendar が変わった（取り直した）ときも、解いて戻ったときの今日の分を出すために取り直す
   useEffect(() => {
     if (isKnownNoAttemptDay) return
     const date = selectedDate
@@ -264,9 +251,7 @@ export function StudyCalendar({
 
       {view === "year" ? (
         <View style={styles.yearRow}>
-          {/**
-            * 曜日の列は横スクロールの外に置いて動かさない
-            */}
+          {/* 曜日の列は横スクロールの外に置いて動かさない */}
           <View style={styles.weekdayColumn}>
             {WEEKDAY_LABELS.map((label, index) => (
               <Text key={label} style={styles.weekdayLabel}>{index % 2 === 0 ? label : ""}</Text>
@@ -281,9 +266,7 @@ export function StudyCalendar({
             <View style={styles.weeks}>
               {weeks.map((week, weekIndex) => (
                 <View key={weekIndex} style={styles.week}>
-                  {/**
-                    * 1 年の日のマスは MIN_TOUCH_SIZE にしない。同じ日は「今月」の表示のマスと前の月・次の月で選べるため
-                    */}
+                  {/* 1 年の日のマスは MIN_TOUCH_SIZE にしない。同じ日は「今月」の表示のマスと前の月・次の月で選べるため */}
                   {week.map((day, dayIndex) => day === null ? (
                     <View key={`blank-${dayIndex}`} style={styles.cell} />
                   ) : (
@@ -396,9 +379,7 @@ export function StudyCalendar({
             </Pressable>
           ))
         )}
-        {/**
-          * 挑戦の取得に失敗しても、カレンダーのデータで分かっている単語帳の行は出す
-          */}
+        {/* 挑戦の取得に失敗しても、カレンダーのデータで分かっている単語帳の行は出す */}
         {selectedAttempts !== undefined && selectedDay !== undefined && selectedCardCount > 0 && (
           <Pressable
             accessibilityLabel={`単語帳 ${selectedCardCount} 枚（覚えた ${selectedDay.remembered_count}）`}
@@ -413,9 +394,7 @@ export function StudyCalendar({
             <Text style={appStyles.caption}>{selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）</Text>
           </Pressable>
         )}
-        {/**
-          * mobile に文法の画面は無いので、文法の行は押せない文字にする
-          */}
+        {/* mobile に文法の画面は無いので、文法の行は押せない文字にする */}
         {selectedAttempts !== undefined && selectedGrammarRows.map(row => (
           <View key={row.title} accessible accessibilityLabel={`${row.title} ${row.value}`} style={styles.attemptRow}>
             <View style={styles.leadColumn} />

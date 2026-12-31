@@ -3,7 +3,7 @@ import request from "supertest"
 
 import { eq, stripeCustomers, stripeWebhookEvents, userPlanChanges, users, userSubscriptions } from "@repo/db"
 import { SUBSCRIPTION_RENEWAL_GRACE_DAYS } from "@repo/domain"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
 import { STRIPE_WEBHOOK_PATH } from "../../../src/const"
@@ -37,7 +37,7 @@ const buildWebhookApp = (stripeBillingClient: IStripeBillingClient | null) => {
   app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }))
   app.use(express.json())
   app.use(authMiddleware)
-  mountStripeWebhook(app, new BillingWebhookController(repo, stripeBillingClient))
+  mountStripeWebhook(app, new BillingWebhookController(repo, { stripeBillingClient }))
   attachUnhandledExceptionHandler(app)
   return app
 }
@@ -135,10 +135,8 @@ describe("POST /api/billing/webhook", () => {
         status: "canceled",
         stripeSubscriptionId: "sub_test",
       })
-      /**
-       * 解約を予約すると更新の余裕が無くなり、Pro の終わりが請求の期間の終わりに縮む。期間の終わりの削除の知らせが届く時刻には
-       * 行の期限で Free になっているので、削除の知らせでは履歴を足さない
-       */
+      // 解約を予約すると更新の余裕が無くなり、Pro の終わりが請求の期間の終わりに縮む。期間の終わりの削除の知らせが届く時刻には
+      // 行の期限で Free になっているので、削除の知らせでは履歴を足さない
       expect(await listPlanChanges(user.id)).toEqual([
         expect.objectContaining({
           endsAt: addRenewalGrace(FIRST_PERIOD.currentPeriodEnd),
@@ -184,10 +182,8 @@ describe("POST /api/billing/webhook", () => {
       retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(FIRST_PERIOD))
       await postSubscriptionEvent("evt_created", "customer.subscription.created")
 
-      /**
-       * 更新の請求は一度失敗した後に支払われ、Stripe の今の状態は次の期間の active。知らせは支払い → 失敗の順に、
-       * 請求の期間の終わりの後（更新の余裕の中）に届く
-       */
+      // 更新の請求は一度失敗した後に支払われ、Stripe の今の状態は次の期間の active。知らせは支払い → 失敗の順に、
+      // 請求の期間の終わりの後（更新の余裕の中）に届く
       vi.setSystemTime(new Date("2027-01-01T12:00:00.000Z"))
       retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(SECOND_PERIOD))
       const paid = await postSubscriptionEvent("evt_paid", "invoice.paid")
@@ -223,7 +219,7 @@ describe("POST /api/billing/webhook", () => {
       const user = await createCustomerUser()
       await testDb.delete(users).where(eq(users.id, user.id))
       retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...FIRST_PERIOD, status: "canceled" }))
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const res = await postSubscriptionEvent("evt_after_delete", "customer.subscription.deleted")
 
@@ -235,7 +231,7 @@ describe("POST /api/billing/webhook", () => {
 
     it("顧客が無いのに支払いの続いている購読の知らせは、200 で何も書き換えず、warn を出す（請求だけが続くのに気づくため）", async () => {
       retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(FIRST_PERIOD))
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const res = await postSubscriptionEvent("evt_orphan", "invoice.paid")
 

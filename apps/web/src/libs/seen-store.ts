@@ -5,7 +5,7 @@ export type SeenStore = {
 }
 
 /**
- * 「もう見せた」値を localStorage の 1 つの鍵に覚える。useSyncExternalStore で読む。
+ * 「もう見せた」値を localStorage の 1 つの鍵（storageKey）に覚える store を作る。値を読む・書く関数と、書いたことを知らせる購読の関数を返す。
  * localStorage が使えない環境では、読みは null（まだ見せていない）、書きは何もしない
  */
 export const createSeenStore = (storageKey: string): SeenStore => {

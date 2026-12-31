@@ -25,7 +25,7 @@ export type ClaimedAudioTarget = AudioClaim & {
    */
   blocks: PassageBlock[]
   /**
-   * admin の作り直しの依頼があるか（regenerate_requested_at が null でない）。あれば本文の hash が同じでも作り直す
+   * admin の作り直しの依頼があるか（regenerate_requested_at が null でない）
    */
   isRegenerationRequested: boolean
   /**
@@ -60,7 +60,7 @@ export type AudioClaimOutcome =
 export type AudioClaimResult = "failed" | "lost_claim" | "ready" | "retry_later" | "text_changed" | "unchanged"
 
 /**
- * 本文から text_hash を求める関数。service が voice を閉じ込めて渡す（Repository は lib を知らない）
+ * 本文から、voice を含めた text_hash を求める関数（Repository は lib を知らないので、求め方を受け取る）
  */
 export type CalculateTextHash = (blocks: PassageBlock[]) => string
 
@@ -71,14 +71,9 @@ export type WithdrawnPassageAudio = Pick<PassageAudio, "manifest" | "passageId">
 
 export interface PassageAudioRepository {
   /**
-   * 公開済みの問題のうち、次の行を published_at の古い順に最大 limit 件取る（短いトランザクションで FOR UPDATE OF passages SKIP LOCKED）。
-   *
-   * - 行が無い・pending・音声を作った後に公開し直された（updated_at < published_at）ready：generating にして確保する。
-   *   行が無ければ作る（text_hash は calculateTextHash の値、voice_id は voiceId）
-   * - voice_id が voiceId（今の voice）と違う・作り直しの依頼がある ready（公開し直されていないもの。失敗が maxAttempts 未満のものだけ）：
-   *   ready のまま generation_started_at だけを入れて確保する（updated_at は進めない）
-   *
-   * どちらも、generation_started_at が staleBefore 以降の ready の行（別の実行が ready のまま確保中）は取らない。
+   * 公開中の問題のうち、音声の行が無い・pending・音声を作った後に公開し直された（updated_at < published_at）ready・voice_id が voiceId と違うか
+   * 作り直しの依頼がある ready（失敗が maxAttempts 未満）の行を、published_at の古い順に最大 limit 件、AudioClaimStatus の状態で確保して返す。
+   * 確保中（generation_started_at が staleBefore 以降）の ready は取らず、行が無ければ text_hash を calculateTextHash の値・voice_id を voiceId にして作り、
    * 既にある行の manifest・text_hash・voice_id は前の成功のまま残す
    */
   claimTargets(input: {
@@ -90,8 +85,8 @@ export interface PassageAudioRepository {
     voiceId: string
   }): Promise<ClaimedAudioTarget[]>
   /**
-   * 確保した行に結果を書く（短いトランザクション）。ready / unchanged のときは今の本文の hash を求め直し、outcome.textHash と違えば pending に戻す。
-   * ready / unchanged にするとき、確保の時刻までに出された作り直しの依頼は消す（確保の後に出された依頼は残し、次の実行で作り直す）
+   * 確保した行に生成の結果を書いて、その結果を返す。ready / unchanged は今の本文の hash を求め直して outcome.textHash と違えば pending に戻し（text_changed）、
+   * 失敗は失敗回数を増やして、上限に達したかで failed か retry_later を返す
    */
   completeClaim(
     claim: AudioClaim,
@@ -99,16 +94,16 @@ export interface PassageAudioRepository {
     options: { calculateTextHash: CalculateTextHash; now: Date },
   ): Promise<AudioClaimResult>
   /**
-   * 音声の行を消す（取り下げた問題の mp3 を消した後）
+   * 問題の音声の行を消す。保存先の mp3 は消さない
    */
   deleteByPassageId(passageId: number): Promise<void>
   /**
-   * 却下（rejected）された問題と、行が無くなった問題の音声の行。generation_started_at が staleBefore 以降の行（確保中）は除く
+   * 却下（rejected）された問題と、行が無くなった問題の音声の行を、確保中（generation_started_at が staleBefore 以降）の行を除いて passage_id の順に返す
    */
   findWithdrawn(staleBefore: Date): Promise<WithdrawnPassageAudio[]>
   /**
-   * 確保を外す（設定の誤り・月の上限でタスクを止めるとき）。失敗回数は増やさない。generating で確保した行は pending に戻し、
-   * ready のまま確保した行は generation_started_at だけを null にする（updated_at は進めない）。確保が古ければ何もしない
+   * 確保を、失敗回数を増やさずに外す（generating で確保した行は pending に戻し、ready のまま確保した行は generation_started_at だけを null にして
+   * updated_at は進めない）。確保が古ければ何もしない
    */
   releaseClaim(claim: AudioClaim): Promise<void>
   /**

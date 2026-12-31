@@ -82,9 +82,7 @@ const splitSegmentByInlineCode = (text: string, offset: number, codeRanges: Text
  * 例文の英文の区切り（学ぶ部分の印付き）を、インラインコードとそれ以外の部分に分ける。バッククォートは捨て、文字の無くなった区切りは除く
  */
 export const buildExampleTextSegments = (segments: ExampleSegments): ExampleTextSegment[] => {
-  /**
-   * バッククォートの対は `[[ ]]` の区切りをまたぐ（`` The `[[legacy]]` option ``）ので、区切りごとでなく英文全体でコードの範囲を探す
-   */
+  // バッククォートの対は `[[ ]]` の区切りをまたぐ（`` The `[[legacy]]` option ``）ので、区切りごとでなく英文全体でコードの範囲を探す
   const codeRanges = findInlineCodeRanges(joinExampleText(segments))
   const textSegments: ExampleTextSegment[] = []
   let offset = 0

@@ -1,27 +1,14 @@
 const stylistic = require("@stylistic/eslint-plugin")
 
 /**
- * formatting 系ルールを提供する plugin。
- *
- * ESLint 本体の formatting ルール (indent / quotes / semi 等) は v8.53.0 で
- * deprecated、v11.0.0 で削除されるため `@stylistic/eslint-plugin` の同名ルールを
- * 使う。本体が検査していなかった TS 構文 (`type` / `interface` / `enum` の中身)
- * も検査されるので、セミコロンなし・`{ foo }`・2 スペースが型宣言にも効く。
- *
- * commonRules を spread する config は、同じ config オブジェクトに
- * `plugins: { ...commonPlugins }` も並べる必要がある
- * (plugin 未登録の namespace を rules で参照すると ESLint が起動時に落ちる)。
- * eslint-config-next / eslint-config-expo は `@stylistic` を登録しないので
- * `@typescript-eslint` のような "Cannot redefine plugin" は起きない。
+ * commonRules の formatting のルールが使う plugin（`@stylistic`）
  */
 const commonPlugins = {
   "@stylistic": stylistic,
 }
 
 /**
- * naming-convention は配列全体で上書きされる仕様のため、selector を個別に
- * 上書きしたい config (mobile の variable に filter を足す等) が map で書き換えられるよう、
- * 配列を単独で export する。
+ * naming-convention の selector ごとの設定。ルールの options は後の config で配列ごと置き換わるので、selector を 1 つだけ変えたい config が map で書き換えられるよう、配列のまま export する
  */
 const commonNamingConvention = [
   {
@@ -45,9 +32,6 @@ const commonNamingConvention = [
 ]
 
 const commonRules = {
-  /**
-   * SwitchCase のデフォルトが本体は 0 / @stylistic は 1 なので明示する。
-   */
   "@stylistic/indent": ["error", 2, { SwitchCase: 0 }],
 
   "no-console": ["warn", { allow: ["warn", "error"] }],
@@ -104,11 +88,7 @@ const commonRules = {
   "@typescript-eslint/promise-function-async": "warn",
 
   /**
-   * ESLint 本体の `no-return-await` は v8.46.0 で deprecated（`replacedBy` は空）。
-   * 「`return await` は無駄」という前提がエンジン最適化で崩れたのが理由で、
-   * 「try / catch の外では await を外す・中では付ける」という判定自体は今も有効なため、
-   * 型情報を使って Promise だけを対象にする後継ルールを使う。
-   * デフォルトの `in-try-catch` が本体の挙動（try 内は報告しない）と同じ判定を含む。
+   * 本体の `no-return-await` は v8.46.0 で deprecated になり、本体に置き換えのルールも無いので、Promise かを型で見分けるこのルールを使う
    */
   "@typescript-eslint/return-await": "error",
 

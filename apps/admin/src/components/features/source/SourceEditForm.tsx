@@ -51,9 +51,7 @@ function StatusRow({ children, label }: { children: React.ReactNode, label: stri
  * フォームの入力の値を、未保存の変更があるかを比べるための文字列にする。フォームが無ければ空文字を返す
  */
 const serializeFormValues = (form: HTMLFormElement | null): string =>
-  /**
-   * 並びを揃えて比べる。タグを外して付け直すと tag_ids の順序だけが変わり、変更が無いのに未保存になるため
-   */
+  // 並びを揃えて比べる。タグを外して付け直すと tag_ids の順序だけが変わり、変更が無いのに未保存になるため
   form === null ? "" : JSON.stringify([...new FormData(form).entries()].map(String).sort())
 
 /**
@@ -68,7 +66,7 @@ export function SourceEditForm({
   tags,
 }: {
   /**
-   * 収集中の状態の値。Client Component で Zod のスキーマを import すると bundle に入るため、ほかの選択肢の値と同じく Server Component から受け取る
+   * 収集中として扱う、収集の記録の状態
    */
   activeCollectionRunStatuses: readonly SourceCollectionRunStatus[]
   /**
@@ -115,10 +113,8 @@ export function SourceEditForm({
   const submitSourceForm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
-    /**
-     * `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消える
-     * （state で持つライセンス欄とも表示がずれる）ので、onSubmit から Server Action を呼ぶ
-     */
+    // `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消える
+    // （state で持つライセンス欄とも表示がずれる）ので、onSubmit から Server Action を呼ぶ
     startTransition(() => formAction(formData))
   }
 

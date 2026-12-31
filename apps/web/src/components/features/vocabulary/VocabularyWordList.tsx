@@ -43,9 +43,7 @@ function StageMeter({ stage }: { stage: VocabularyWordResponse["stage"] }) {
           />
         ))}
       </span>
-      {/**
-        * 文字の長さが行で違っても、棒の位置を行の間でそろえる。360px 未満で見た目から外すのは、見出し語を語の途中で折らずに収める幅を空けるため
-        */}
+      {/* 文字の長さが行で違っても、棒の位置を行の間でそろえる。360px 未満で見た目から外すのは、見出し語を語の途中で折らずに収める幅を空けるため */}
       <span className="w-[4.5em] text-xs text-fg-muted tabular-nums max-[360px]:sr-only">{label}</span>
     </span>
   )

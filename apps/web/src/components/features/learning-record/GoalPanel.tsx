@@ -5,7 +5,7 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
 
 /**
- * 週の目標の線を目標値の数だけ並べる上限（問題数のとき）。超えたら 1 本の線を進捗の割合で塗る
+ * 問題数の週の目標を、1 問 1 本の線で並べる目標値の上限
  */
 const SEGMENTED_TARGET_MAX = 10
 

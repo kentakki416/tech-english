@@ -12,10 +12,7 @@ const redisHealthRepository = new IoRedisHealthRepository(testRedis)
 
 const app = createTestApp()
 
-const readinessController = new HealthReadinessController(
-  databaseHealthRepository,
-  redisHealthRepository,
-)
+const readinessController = new HealthReadinessController({ databaseHealthRepository, redisHealthRepository })
 
 app.use("/api/health", healthRouter({ readiness: readinessController }))
 attachUnhandledExceptionHandler(app)

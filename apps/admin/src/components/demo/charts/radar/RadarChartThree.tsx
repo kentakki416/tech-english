@@ -55,9 +55,6 @@ export default function RadarChartThree() {
       strokeColors: isDark ? "#1a2535" : "#fff",
       strokeWidth: 2,
     },
-    /**
-     * 各頂点に値を表示する（demo Radar 3 と同じ）
-     */
     dataLabels: {
       enabled: true,
     },
@@ -66,9 +63,7 @@ export default function RadarChartThree() {
         polygons: {
           strokeColors: isDark ? "#313d4f" : "#e4e7ec",
           connectorColors: isDark ? "#313d4f" : "#e4e7ec",
-          /**
-           * 同心の polygon を交互に塗る（demo と同じ。ライトはグレー/白、ダークはネイビー2色）
-           */
+          // 同心の多角形を、2 色で交互に塗る
           fill: {
             colors: isDark ? ["#1e2d40", "#1a2535"] : ["#f2f4f7", "#ffffff"],
           },

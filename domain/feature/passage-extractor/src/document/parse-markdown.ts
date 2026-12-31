@@ -43,19 +43,16 @@ const parseMdx = (source: string): Root =>
   unified().use(remarkParse).use(remarkFrontmatter, ["yaml", "toml"]).use(remarkGfm).use(remarkMdx).parse(source)
 
 /**
- * `.md` を素の Markdown として読む。react.dev のように MDX の書き方が混ざった `.md` もあるので、続けて以下を行う
- *
- * 1. MDX のコメント（見出しのアンカーなど）を消して読み直す（コードの中は消さない）
- * 2. HTML ブロックで書かれたコンポーネントを mdxJsxFlowElement にまとめる（HTML ブロックの中の Markdown は断片として同じ手順で読む）
+ * `.md` を素の Markdown として mdast の木に読む。MDX のコメント（見出しのアンカーなど）を消して読み直し（コードの中は消さない）、
+ * HTML ブロックで書かれたコンポーネントを mdxJsxFlowElement にまとめる（HTML ブロックの中の Markdown は断片として同じ手順で読む）
  */
 const parsePlainMarkdown = (source: string, options: { isFragment: boolean }): Root => {
   const processor = unified().use(remarkParse)
-  /**
-   * 断片はファイルの先頭ではないので frontmatter を読まない
-   */
+  // 断片はファイルの先頭ではないので frontmatter を読まない
   if (!options.isFragment) processor.use(remarkFrontmatter, ["yaml", "toml"])
   processor.use(remarkGfm)
   const rootWithComments = processor.parse(source)
+  // react.dev のように MDX の書き方（コメント・コンポーネント）が混ざった `.md` もあるので、それも扱う
   const sourceWithoutComments = removeMdxComments(source, rootWithComments)
   const root = sourceWithoutComments === source ? rootWithComments : processor.parse(sourceWithoutComments)
   /**
@@ -70,6 +67,7 @@ const parsePlainMarkdown = (source: string, options: { isFragment: boolean }): R
  * タイトルは frontmatter の title → 最初の h1 の順で、どちらも無ければ null。MDX の構文エラーは remark-mdx が throw する（ここでは握りつぶさない）
  */
 export const parseMarkdown = (source: string, options: { isMdx: boolean }): { root: Root; title: string | null } => {
+  // MDX の `{* ... *}` や見出しの `{#id}` は式として読まれて構文エラーになるので、読む前に消す
   const sourceWithoutSiteSyntax = removeSiteSyntax(source)
   const root = options.isMdx ? parseMdx(sourceWithoutSiteSyntax) : parsePlainMarkdown(sourceWithoutSiteSyntax, { isFragment: false })
   return { root, title: findFrontmatterTitle(root) ?? findFirstHeadingText(root, 1) }

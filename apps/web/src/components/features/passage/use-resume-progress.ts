@@ -24,16 +24,12 @@ export const useResumeProgress = ({
   timeLimitSeconds: number
 }): ResumeProgress => {
   const isClient = useIsClient()
-  /**
-   * localStorage はサーバーで読めないので、サーバーの HTML とずれないよう hydration の前は途中経過を読まない
-   */
+  // localStorage はサーバーで読めないので、サーバーの HTML とずれないよう hydration の前は途中経過を読まない
   const progress = isClient ? readAttemptProgress(attemptId) : null
   return {
     answeredCount: progress ? Object.keys(progress.answers).length : 0,
-    /**
-     * 端末の時計のずれを補正した現在時刻 `Date.now() + (server_now − 描画時の Date.now())` は描画時点では server_now そのものになるので、
-     * `expires_at − server_now` で出す（端末の時計に依存しない）
-     */
+    // 端末の時計のずれを補正した現在時刻 `Date.now() + (server_now − 描画時の Date.now())` は描画時点では server_now そのものになるので、
+    // `expires_at − server_now` で出す（端末の時計に依存しない）
     expiryRemainingMs: Date.parse(expiresAt) - Date.parse(serverNow),
     isClient,
     remainingSeconds: timeLimitSeconds - (progress?.elapsedSeconds ?? 0),

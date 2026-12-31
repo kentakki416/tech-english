@@ -50,9 +50,7 @@ export const saveGoalAction = async (_prev: GoalFormState, formData: FormData): 
  * タイムゾーンが不正なとき・api が失敗したときは error を返す
  */
 export const updateTimezoneAction = async (timezone: string): Promise<UpdateTimezoneResult> => {
-  /**
-   * 引数はクライアントから届くので検証する
-   */
+  // 引数はクライアントから届くので検証する
   const parsed = updateUserRequestSchema.safeParse({ timezone })
   if (!parsed.success) return { status: "error" }
 
@@ -72,16 +70,12 @@ export const updateTimezoneAction = async (timezone: string): Promise<UpdateTime
  * 値が boolean でなければ保存せずに error を返す
  */
 export const updateCharacterMotionAction = async (isStopped: boolean): Promise<UpdateCharacterMotionResult> => {
-  /**
-   * 引数はクライアントから届くので検証する
-   */
+  // 引数はクライアントから届くので検証する
   const parsed = z.boolean().safeParse(isStopped)
   if (!parsed.success) return { status: "error" }
 
   await saveIsCharacterMotionStopped(parsed.data)
-  /**
-   * cookie はナビのある画面・読解・章末テスト・単語帳・はじめの設定の layout がそれぞれ読むので、全部の layout を描き直させる
-   */
+  // cookie はいくつもの layout がそれぞれ読むので、全部の layout を描き直させる
   revalidatePath("/", "layout")
   return { status: "saved" }
 }

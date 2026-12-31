@@ -1,0 +1,65 @@
+import { isMainThread } from "node:worker_threads"
+
+import { diag } from "@opentelemetry/api"
+import type { NodeSDK } from "@opentelemetry/sdk-node"
+
+import type { StartTelemetryOptions } from "./types/telemetry"
+
+const SHUTDOWN_TIMEOUT_MS = 5000
+
+let sdk: NodeSDK | undefined
+let sdkShutdown: Promise<void> | undefined
+
+/**
+ * メインスレッドで、endpoint があり sdkDisabled でないときだけ、OTel の SDK を起動して計装を効かせる。起動した後の呼び出しは何もしない
+ */
+export const startTelemetry = (options: StartTelemetryOptions): void => {
+  if (sdk !== undefined) return
+  if (!options.endpoint || options.sdkDisabled) return
+  // `NODE_OPTIONS` の `--require` は worker thread にも引き継がれる。worker thread ごとに SDK を起動すると、
+  // 同じ service のメトリクスを thread の数だけ重ねて送るため、メインスレッドでだけ起動する
+  if (!isMainThread) return
+
+  // 起動しない環境（min の Lambda）で SDK・exporter・計装を読み込まないように、起動するときだけ require する。
+  // 本体のモジュールより先に計装を効かせるため、同期で読み込む（import() は使わない）
+  const { createNodeSdk } = require("./node-sdk") as typeof import("./node-sdk")
+  sdk = createNodeSdk(options)
+  sdk.start()
+}
+
+/**
+ * startTelemetry で SDK を起動したかを返す
+ */
+export const isTelemetryStarted = (): boolean => sdk !== undefined
+
+/**
+ * shutdownPromise が終わるか timeoutMs が過ぎるまで待つ。失敗と時間切れは diag の warn に出し、reject しない
+ */
+const waitForShutdown = async (shutdownPromise: Promise<void>, timeoutMs: number): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), timeoutMs)
+  })
+  try {
+    const shutdownOutcome = await Promise.race([shutdownPromise.then(() => "completed" as const), timeout])
+    if (shutdownOutcome === "timeout") {
+      diag.warn(`telemetry shutdown timed out after ${timeoutMs} ms`)
+    }
+  } catch (err: unknown) {
+    diag.warn("telemetry shutdown failed", err)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * SDK を起動していれば、溜めたトレース・ログ・メトリクスを送り切ってから止め、SHUTDOWN_TIMEOUT_MS を過ぎたら送っている途中の要求を止めずに返る。
+ * 2 回目からの呼び出しは 1 回目の終わりを待ち、どの呼び出しも reject しない
+ */
+export const shutdownTelemetry = async (): Promise<void> => {
+  if (sdk === undefined) return
+  sdkShutdown ??= waitForShutdown(sdk.shutdown(), SHUTDOWN_TIMEOUT_MS)
+  await sdkShutdown
+}
+
+export const forTesting = { getStartedSdk: () => sdk, SHUTDOWN_TIMEOUT_MS, waitForShutdown }

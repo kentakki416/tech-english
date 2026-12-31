@@ -27,9 +27,6 @@ export const deleteAccountAction = async (
   }
 
   try {
-    /**
-     * この端末の refresh token も渡し、api 側でその場で失効させる
-     */
     const refreshToken = await getRefreshToken()
     await userApi.delete({ confirmation: DELETE_ACCOUNT_CONFIRMATION_TEXT, refresh_token: refreshToken ?? undefined })
   } catch (error) {
@@ -37,10 +34,8 @@ export const deleteAccountAction = async (
   }
 
   await clearAuthCookies()
-  /**
-   * 完了を同じページ（useActionState の戻り値）で出さずに別のパスへ redirect するのは、cookie を変えた Server Action の後は
-   * 現在のページ（ユーザーを取得するナビを含む）がサーバーで描画し直され、削除済みのユーザーで失敗するため。
-   * redirect は例外で遷移するので try の外に置く
-   */
+  // 完了を同じページ（useActionState の戻り値）で出さずに別のパスへ redirect するのは、cookie を変えた Server Action の後は
+  // 現在のページ（ユーザーを取得するナビを含む）がサーバーで描画し直され、削除済みのユーザーで失敗するため。
+  // redirect は例外で遷移するので try の外に置く
   redirect("/settings/delete-account/done")
 }

@@ -19,7 +19,7 @@ const LOAD_FAILURE_MESSAGES: Record<LoadMoreUserAttemptsFailureReason, string> =
 }
 
 /**
- * ユーザーの学習履歴（解いた問題）の表。提出日時はユーザーのタイムゾーンで出し、「さらに読み込む」で続きを Server Action で読んで末尾に足す。
+ * ユーザーの学習履歴（解いた問題）の表。提出日時はユーザーの今のタイムゾーンで出し、「さらに読み込む」で続きを Server Action で読んで末尾に足す。
  * 読み込めなかったら理由を出す
  */
 export function UserAttemptList({ initialPage, timeZone, userId }: { initialPage: GetAdminUserAttemptsResponse, timeZone: string, userId: number }) {
@@ -34,9 +34,7 @@ export function UserAttemptList({ initialPage, timeZone, userId }: { initialPage
   const loadMoreAttempts = () => {
     if (nextCursor === null) return
     startTransition(async () => {
-      /**
-       * action が返す失敗のほか、通信の失敗（例外）も押し直せる失敗として出す（例外を error boundary に送ると、読み込んだ行ごと画面が消えるため）
-       */
+      // action が返す失敗のほか、通信の失敗（例外）も押し直せる失敗として出す（例外を error boundary に送ると、読み込んだ行ごと画面が消えるため）
       const result = await loadMoreUserAttemptsAction(userId, nextCursor).catch(() => ({ ok: false as const, reason: "unavailable" as const }))
       if (!result.ok) {
         setFailureReason(result.reason)
@@ -71,9 +69,6 @@ export function UserAttemptList({ initialPage, timeZone, userId }: { initialPage
             <tbody className="divide-y divide-gray-100 text-theme-sm text-gray-500 dark:divide-white/5 dark:text-gray-400">
               {attempts.map(attempt => (
                 <tr key={attempt.id}>
-                  {/**
-                   * 提出日時は提出した瞬間（submitted_at）をユーザーの今のタイムゾーンで出す
-                   */}
                   <td className="px-5 py-3 whitespace-nowrap tabular-nums sm:px-6">{formatDateTime(attempt.submitted_at, timeZone)}</td>
                   <td className="min-w-56 px-5 py-3">
                     <Link className="font-medium text-gray-800 hover:text-brand-500 dark:text-white/90" href={`/passages/${attempt.passage_id}`}>{attempt.title}</Link>

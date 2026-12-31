@@ -303,9 +303,7 @@ describe("VocabularyRepository", () => {
 
         const words = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "new" })
 
-        /**
-         * 「opt out of」が「option」より前なのは、空白を飛ばさずに比べるバイト順だから（言語の照合順序なら後になる）
-         */
+        // 「opt out of」が「option」より前なのは、空白を飛ばさずに比べるバイト順だから（言語の照合順序なら後になる）
         expect(words.map(({ encounter }) => encounter.lemma)).toEqual(["ensure", "opt out of", "option", "stay in sync with"])
         expect(words.every(({ card }) => card === null)).toBe(true)
         expect(words[0].encounter).toMatchObject({ glossary: null, passage: null, starter: { meaningJa: "確実にする" } })

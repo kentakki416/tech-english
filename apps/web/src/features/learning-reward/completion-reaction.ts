@@ -67,8 +67,8 @@ export const describeRemainingCards = (remainingCount: number): string =>
   remainingCount === 0 ? "今日の単語はこれで終わりです" : `今日の残り ${remainingCount} 枚`
 
 /**
- * 単語帳の次の 1 回分を始めるボタンの文を「次の N 枚へ」にする。N は今日の残りと 1 回の最大枚数の小さいほう。
- * 押すと「まだ」の語ではなく次のカードが始まるので、「もう 1 回」と書かない
+ * 単語帳の次の 1 回分を始めるボタンの文を「次の N 枚へ」にする。N は今日の残りと 1 回の最大枚数の小さいほう
  */
 export const describeNextSessionLabel = (remainingCount: number): string =>
+  // 押すと「まだ」の語ではなく次のカードが始まるので、「もう 1 回」と書かない
   `次の ${Math.min(remainingCount, VOCABULARY_SESSION_SIZE)} 枚へ`

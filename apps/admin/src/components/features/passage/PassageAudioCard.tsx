@@ -30,13 +30,10 @@ const MAX_AUDIO_ATTEMPTS = 3
  * 失敗は失敗した回数を出す
  */
 const listAudioMessages = (audio: AdminPassageAudio): string[] => {
-  /**
-   * 準備中・生成中で前に作った音声があるのは、公開し直した後の確認待ちのとき（非公開に戻した問題の作成済みの音声も、API が準備中として返す）
-   */
   const previousGeneratedMessages = audio.generated_at ? [`前回の作成：${formatDateTime(audio.generated_at)}`] : []
   switch (audio.status) {
   case "pending":
-    return ["公開から最大 1 時間で作成されます。", ...previousGeneratedMessages]
+    return ["公開中なら、生成タスク（generate:audio）が作成します。", ...previousGeneratedMessages]
   case "generating":
     return ["生成タスクが音声を作成しています。", ...previousGeneratedMessages]
   case "ready": {
@@ -51,7 +48,7 @@ const listAudioMessages = (audio: AdminPassageAudio): string[] => {
 
 /**
  * 問題の読み上げの音声のカード。状態と作成日時、作成の失敗・作り直しの失敗のエラーを出す。
- * 失敗なら「再試行」、作成済みなら確認のダイアログの後に「作り直す」を Server Action に送り、成功したら詳細を取り直す
+ * 失敗なら「再試行」、作成済みで作り直しを依頼していなければ確認のダイアログの後に「作り直す」を Server Action に送り、成功したら詳細を取り直す
  */
 export function PassageAudioCard({ audio, passageId }: Props) {
   const router = useRouter()
@@ -59,14 +56,10 @@ export function PassageAudioCard({ audio, passageId }: Props) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
   const { color, label } = AUDIO_STATUS_LABELS[audio.status]
-  /**
-   * 再試行は下書きに戻した問題でも押せる（音声が作られるのは公開し直した後）
-   */
+  // 再試行のボタンは、問題が下書きに戻っていても音声が失敗なら出す
   const isFailed = audio.status === "failed"
   const canRegenerate = audio.status === "ready" && audio.regenerate_requested_at === null
-  /**
-   * 作成済みでエラーがあるのは、voice の変更・作り直しに失敗して前の音声を出し続けているとき
-   */
+  // 作成済みでエラーがあるのは、voice の変更・作り直しに失敗して前の音声を出し続けているとき
   const hasReadyError = audio.status === "ready" && audio.last_error !== null
 
   /**
@@ -130,7 +123,7 @@ export function PassageAudioCard({ audio, passageId }: Props) {
       <Modal className="m-4 max-w-[520px] p-6 lg:p-8" isOpen={isRegenerateOpen} onClose={() => setIsRegenerateOpen(false)}>
         <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">読み上げの音声を作り直す</h4>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          次回の生成タスク（最大 1 時間後）で、本文が同じでも Amazon Polly で音声を作り直します（1 問 約 12 円。月の上限に数えます）。
+          生成タスク（generate:audio）が、本文が同じでも Amazon Polly で音声を作り直します（1 問 約 12 円。月の上限に数えます）。
           作り直すまでは今の音声を出し続けます。
         </p>
         <div className="mt-6 flex justify-end gap-3">

@@ -109,9 +109,7 @@ const buildActionColumn = (openDeleteModal: (source: SourceRow) => void): Column
  */
 const buildColumns = (fetchType: SourceFetchType, openDeleteModal: (source: SourceRow) => void): Column<SourceRow>[] => {
   const actionColumn = buildActionColumn(openDeleteModal)
-  /**
-   * サイトのソースは収集しない（常に「収集しない」・最終収集は無い）ので、状態と最終収集の列を出さない
-   */
+  // サイトのソースは収集しないので、状態は常に「収集しない」で、最終収集も無い
   return fetchType === "website"
     ? [SOURCE_COLUMN, LICENSE_COLUMN, PASSAGE_COUNTS_COLUMN, actionColumn]
     : [SOURCE_COLUMN, LICENSE_COLUMN, STATUS_COLUMN, LAST_COLLECTED_COLUMN, PASSAGE_COUNTS_COLUMN, actionColumn]
@@ -136,9 +134,6 @@ const SEARCH_PLACEHOLDERS: Record<SourceFetchType, string> = {
  * ソース一覧の状態の列の文言を返す。GitHub のソースは有効・無効、サイトのソースは「収集しない」
  */
 const buildStatusLabel = (source: SourceListItem): string => {
-  /**
-   * サイトのソースは収集しない（常に無効）ので、有効・無効ではなく「収集しない」と出す
-   */
   if (source.fetch_type === "website") return "収集しない"
   return source.is_enabled ? "有効" : "無効"
 }
@@ -149,9 +144,7 @@ const buildStatusLabel = (source: SourceListItem): string => {
 const convertSourceToRow = (source: SourceListItem): SourceRow => ({
   ...source,
   lastCollectedLabel: source.last_collected_at ? formatDateTime(source.last_collected_at) : null,
-  /**
-   * 取得元は取得方法でないほうが null なので、ある方を使う
-   */
+  // 取得元は取得方法でないほうが null なので、ある方を使う
   origin: source.repository ?? source.site_url ?? "",
   statusLabel: buildStatusLabel(source),
 })
@@ -162,7 +155,7 @@ const convertSourceToRow = (source: SourceListItem): SourceRow => ({
  */
 export function SourceTable({ activeStatuses, fetchType, sources }: {
   /**
-   * 収集中の状態の値（@repo/api-schema の値を Server Component から受け取る）
+   * 収集中として扱う、収集の記録の状態
    */
   activeStatuses: readonly SourceCollectionRunStatus[]
   fetchType: SourceFetchType
@@ -174,9 +167,7 @@ export function SourceTable({ activeStatuses, fetchType, sources }: {
 
   return (
     <>
-      {/**
-        * [GitHub] [サイト] はクエリだけが変わる遷移でこの部品が作り直されないので、取得方法を key にして検索の文字と Filter を消す
-        */}
+      {/* [GitHub] [サイト] はクエリだけが変わる遷移でこの部品が作り直されないので、取得方法を key にして検索の文字と Filter を消す */}
       <DataTable
         key={fetchType}
         columns={buildColumns(fetchType, setDeletingSource)}
@@ -191,8 +182,9 @@ export function SourceTable({ activeStatuses, fetchType, sources }: {
         getRowKey={(row) => row.id}
         search={{ filterKeys: ["name", "origin"], placeholder: SEARCH_PLACEHOLDERS[fetchType] }}
       />
-      {/**
-        * 削除のモーダルには読み直した最新の行を渡す（開いている間に収集が終わったら削除できるように）。ほかの管理者が消して行が無くなったら、開いた時点の行のまま理由を出す
+      {/*
+        * 削除のモーダルには読み直した最新の行を渡す（開いている間に収集が終わったら削除できるように）。
+        * ほかの管理者が消して行が無くなったら、開いた時点の行のまま理由を出す
         */}
       {deletingSource && (
         <SourceDeleteModal

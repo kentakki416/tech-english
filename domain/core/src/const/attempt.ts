@@ -12,6 +12,6 @@ export const ATTEMPT_STATUSES = ["in_progress", "submitted", "expired"] as const
 export const WORD_LOOKUP_SOURCES = ["glossary", "dictionary"] as const
 
 /**
- * 挑戦の有効期限（開始からの秒数）。これを過ぎた in_progress は expired にする
+ * 挑戦の有効期限（開始からの秒数）
  */
 export const ATTEMPT_EXPIRY_SECONDS = 24 * 60 * 60

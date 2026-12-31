@@ -1,31 +1,30 @@
 import { Request, Response } from "express"
 
 import { authGoogleRequestSchema, authGoogleResponseSchema } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
 import { IGoogleOAuthClient } from "../../client/google-oauth"
-import { generateAccessToken, generateRefreshToken } from "../../lib/jwt"
+import { userTokenGenerators } from "../../lib/jwt"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
-import {
-  AuthAccountRepository,
-  RefreshTokenRepository,
-  type TransactionRunner,
-  UserRepository,
-} from "../../repository"
+import { AuthAccountRepository, RefreshTokenRepository, type TransactionRunner, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class AuthGoogleController {
   constructor(
-    private _authAccountRepository: AuthAccountRepository,
-    private _userRepository: UserRepository,
-    private _refreshTokenRepository: RefreshTokenRepository,
-    private _transactionRunner: TransactionRunner,
-    private _googleOAuthClient: IGoogleOAuthClient
+    private _repo: {
+      authAccountRepository: AuthAccountRepository
+      refreshTokenRepository: RefreshTokenRepository
+      transactionRunner: TransactionRunner
+      userRepository: UserRepository
+    },
+    private _deps: { eventTracker: EventTracker; googleOAuthClient: IGoogleOAuthClient },
   ) {}
 
   /**
-   * Google の認可コードでログインし、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）
+   * Google の認可コードでログインし、user_logged_in を送って、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）。
+   * Google が code を拒んだとき（期限切れ・使用済み・不正な code）は 401 を返す
    */
   public async execute(req: Request, res: Response) {
     logger.info("AuthGoogleController: Verifying Google authorization code")
@@ -34,14 +33,8 @@ export class AuthGoogleController {
 
     const result = await service.auth.authenticateWithGoogle(
       { code, redirectUri },
-      {
-        authAccountRepository: this._authAccountRepository,
-        refreshTokenRepository: this._refreshTokenRepository,
-        transactionRunner: this._transactionRunner,
-        userRepository: this._userRepository,
-      },
-      this._googleOAuthClient,
-      { generateAccessToken, generateRefreshToken }
+      this._repo,
+      { ...this._deps, tokenGenerators: userTokenGenerators },
     )
 
     if (!result.ok) {

@@ -13,7 +13,7 @@ import { insertTag } from "./fixtures"
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  tag: { create: new AdminTagCreateController(new DrizzleTagRepository(testDb)) },
+  tag: { create: new AdminTagCreateController({ tagRepository: new DrizzleTagRepository(testDb) }) },
 }))
 attachUnhandledExceptionHandler(app)
 

@@ -2,12 +2,10 @@ import { z } from "zod"
 
 import { QUESTION_TYPES } from "@repo/domain"
 
-// ========================================================
 // GET /api/user/analytics - 詳しい分析（技術タグ別の正答率・読む速さの推移・間違えた設問）
-// ========================================================
 
 /**
- * 詳しい分析のレスポンススキーマ。can_see_detailed_analytics が false（Free）なら、ほかの項目は画面でぼかして見せる見本の決まった値で、本人の記録ではない
+ * can_see_detailed_analytics が false（Free）なら、ほかの項目は見本の決まった値で、本人の記録ではない
  */
 export const getUserAnalyticsResponseSchema = z.object({
   /**
@@ -29,9 +27,6 @@ export const getUserAnalyticsResponseSchema = z.object({
     is_passage_published: z.boolean(),
     passage_id: z.number().int(),
     passage_title: z.string(),
-    /**
-     * 設問文（英語）
-     */
     prompt: z.string(),
     question_id: z.number().int(),
     question_type: z.enum(QUESTION_TYPES),

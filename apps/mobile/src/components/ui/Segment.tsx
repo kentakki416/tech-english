@@ -23,9 +23,7 @@ const FRAME_INSET = (MIN_TOUCH_SIZE - (PILL_HEIGHT + (FRAME_PADDING + FRAME_BORD
 export function Segment<T extends number | string>({ options, value, onChange }: { options: { key: T, label: string }[], value: T, onChange: (value: T) => void }) {
   return (
     <View style={styles.segment}>
-      {/**
-        * 枠は押せる範囲より低く見せる。枠を選択肢の親にすると選択肢が枠の高さに収まるので、後ろに重ねて描く
-        */}
+      {/* 枠は押せる範囲より低く見せる。枠を選択肢の親にすると選択肢が枠の高さに収まるので、後ろに重ねて描く */}
       <View style={styles.frame} />
       {options.map(option => (
         <Pressable

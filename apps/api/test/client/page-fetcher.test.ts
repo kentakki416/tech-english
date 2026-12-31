@@ -20,9 +20,7 @@ const mocks = vi.hoisted(() => {
     isAllowedByRobots: vi.fn<IWebPageClient["isAllowedByRobots"]>(),
     loadRobots: vi.fn<IWebPageClient["loadRobots"]>(),
   }
-  /**
-   * new で呼ばれるので、アロー関数ではなく class にする（constructor が返したオブジェクトが new の結果になる）
-   */
+  // new で呼ばれるので、アロー関数ではなく class にする（constructor が返したオブジェクトが new の結果になる）
   const FakeWebPageClient = class {
     constructor() {
       return client

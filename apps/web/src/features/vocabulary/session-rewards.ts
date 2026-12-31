@@ -29,9 +29,7 @@ const mergeXpBreakdowns = (breakdownLists: readonly (readonly XpBreakdownItemRes
  * 単語帳の 1 回分で得た XP の合計と内訳を、報酬が返ってきた答え（rewards がある）だけから求める
  */
 export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): SessionXpSummary => {
-  /**
-   * 報酬が返っていない答えは XP が分からないので足さない（送り直すと api が同じ答えの報酬を返す）
-   */
+  // 報酬が返っていない答えは XP が分からないので足さない（送り直すと api が同じ答えの報酬を返す）
   const savedRewards = answers.flatMap(answer => (answer.rewards ? [answer.rewards] : []))
   return {
     breakdown: mergeXpBreakdowns(savedRewards.map(rewards => rewards.xp.breakdown)),

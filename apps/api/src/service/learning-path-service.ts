@@ -13,8 +13,8 @@ export type LearningPathView = {
 }
 
 /**
- * ユーザーの学習パスの進み具合（ユニットごとのマスの状態と現在地）と、埋まったが演出をまだ見ていないマスのキーを返す。今のユニットに無いマスのキーは演出待ちに含めない。
- * 今のプランで確認問題と章末テストに鍵のかかる章のユニットは鍵のマスにし、現在地はそれを飛ばす。プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * ユーザーの学習パスの進み具合（ユニットごとのマスの状態と現在地）と、埋まったが演出をまだ見ていない、今のユニットにあるマスのキーを返す。
+ * 今のプランで確認問題と章末テストに鍵のかかる章のユニットは鍵のマスにし、現在地はそれを飛ばす
  */
 export const getLearningPath = async (
   userId: number,
@@ -27,16 +27,12 @@ export const getLearningPath = async (
 ): Promise<Result<LearningPathView>> => {
   const [catalog, completions, plan] = await Promise.all([
     repo.grammarContentRepository.getCatalog(),
-    /**
-     * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
-     */
+    // マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
     repo.learningPathRepository.findCompletions(userId, { fromPrimary: true }),
-    findCurrentPlan(userId, repo, deps),
+    findCurrentPlan({ userId }, { userSubscriptionRepository: repo.userSubscriptionRepository }, deps),
   ])
   const units = buildLearningPathUnits(catalog)
-  /**
-   * ユニットのキーは文法の章のキー
-   */
+  // ユニットのキーは文法の章のキー
   const lockedUnitKeys = listLockedGrammarChapterKeys(catalog, plan)
   return ok({
     pendingCelebrationTileKeys: completions
@@ -51,17 +47,16 @@ export const getLearningPath = async (
  * 演出済みのマスは記録し直さないので、同じキーが 2 回届いても 1 回目の時刻のまま。知らないキー・埋まっていないキーは無視する
  */
 export const acknowledgePathCelebrations = async (
-  userId: number,
-  tileKeys: string[],
+  input: { tileKeys: string[]; userId: number },
   repo: { learningPathRepository: LearningPathRepository },
   deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<LearningPathCompletion[]>> => {
-  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(userId, [...new Set(tileKeys)], deps.now)
+  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(input.userId, [...new Set(input.tileKeys)], deps.now)
   deps.eventTracker.trackAll(celebratedCompletions.map((completion) => ({
     name: "path_celebration_viewed",
     properties: { tile_key: completion.tileKey },
     source: "api",
-    userId,
+    userId: input.userId,
   })))
   return ok(celebratedCompletions)
 }

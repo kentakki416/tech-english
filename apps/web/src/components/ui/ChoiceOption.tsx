@@ -50,9 +50,7 @@ function CrossIcon() {
  */
 function ChoiceMarks({ isUserChoice, state }: { isUserChoice: boolean, state: ChoiceOptionState }) {
   if (state !== "correct" && !(state === "wrong" && isUserChoice)) return null
-  /**
-   * 正誤を色だけで伝えないよう、印と文字を添える
-   */
+  // 正誤を色だけで伝えないよう、印と文字を添える
   return (
     <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-[12px] font-bold">
       {state === "correct" && (
@@ -102,9 +100,7 @@ export function ChoiceOption({
       <span className={`grid size-7 shrink-0 place-items-center rounded-md font-code text-xs font-bold ${LETTER_CLASS[state]}`}>
         {formatChoiceLetter(index)}
       </span>
-      {/**
-        * flex の中の空白だけの文字は見た目に出ないが、読み上げの名前では記号と文の間を空ける
-        */}
+      {/* flex の中の空白だけの文字は見た目に出ないが、読み上げの名前では記号と文の間を空ける */}
       {" "}
       <span className="flex flex-1 flex-col pt-0.5">
         <span className={`${TEXT_CLASS[lang]} ${state === "muted" ? "text-fg-muted" : "text-fg"}`} lang={lang}>{children}</span>

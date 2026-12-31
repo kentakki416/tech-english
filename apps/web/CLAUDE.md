@@ -15,7 +15,8 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ## アーキテクチャ
 
 - App Router 構成: `src/app/` 配下
-- 型・スキーマは `@repo/api-schema` から import（**ローカル独自定義は禁止**：API 側の変更に追従できず型不整合バグが発生するため）
+- 依存は `app/ → components/ → features/` の一方向にする。例外として、`components/` は `app/` の Server Action（`app/**/actions.ts` の action と、その結果の型）だけを import してよい（理由は [README](./README.md#依存の方向)）。部品が action を import して呼ぶ形と、ページが action を props で渡す形の両方がある
+- 型・スキーマは `@repo/api-schema` から import し、**ローカルで定義しない**（理由は [README](./README.md#api型の利用ルール)）
 
 ## API 通信ルール
 
@@ -24,12 +25,16 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ### データ取得（GET）
 
 - **基本**: Server Component で `apiClient.get()` → Express API
-- **Client Component から動的に取得が必要な場合**（タブ切替、検索等）: Route Handler (`app/api/*/route.ts`) を作成し、Client Component から fetch する
+- **Client Component から動的に取得が必要な場合**（一覧の続き・入力中の候補など、URL に出さない取得）: Route Handler (`app/api/*/route.ts`) を作成し、Client Component から fetch する
+- どちらで取るかは、その状態を URL で共有したら相手も同じ画面を見るべきかで決める。見るべきなら URL のクエリにして、Server Component が `searchParams` で読む（考え方は [README](./README.md#読み取りの分岐点)）
+- Client Component が受け取った結果（Route Handler で取った続き・Server Action の返事）は、その画面の state（`useState`・部品から呼ぶフック）に入れ、モジュールに置く store には入れない（理由は [README](./README.md#取ったデータの持ち方)）
+- Client Component から呼ぶ Route Handler では `redirectIfSessionRejected`（`src/libs/session.ts`）を使わず、api の失敗は `ApiClientError` の status で返す（理由は [README](./README.md#4つの手段は2ペアで捉える)）
 
 ### データ変更（POST/PUT/DELETE）
 
 - **基本**: Server Action (`"use server"`) → Express API。フォーム送信やボタンクリックによる CRUD 操作に使用
 - **Server Action が適さない場合**（ファイルアップロード、外部公開 API 等）: Route Handler を使用
+- 書き込みの後に表示を最新にするときは、Server Action で revalidate するか、Client Component で `router.refresh()` して、Server Component を描き直す
 - **送り直しても二重にならない作りにする**（api が保存済みの結果や挑戦中を返す・`client_review_id` のような冪等のキーを送る など）。`apiClient` は送信にも時間の上限を付けるので、上限で失敗しても api では処理が進んでいることがあり、利用者は送り直す
 
 ### 禁止事項
@@ -39,7 +44,7 @@ pnpm test:watch   # 変更したファイルだけ再実行
 ### Server Action の配置
 
 - 対応するページと同じディレクトリに `actions.ts` として配置する（例: `app/(dashboard)/categories/actions.ts`）。中身は 検証 → `features/*.api.ts` に委譲 → revalidate/redirect のみの薄いグルーに保つ
-- **グローバルな共通 actions ディレクトリ（`src/actions/` / `app/actions/`）は作らない**。理由: 再利用したいロジックは `features/*.api.ts` にあり、action は revalidate/redirect が route 固有の薄いグルーなので、共通化しても feature 単位の凝集を横断で割るだけでメリットが無い
+- **グローバルな共通 actions ディレクトリ（`src/actions/` / `app/actions/`）は作らない**（理由は [README](./README.md#server-action-の配置)）
 - 複数ページで完全に同一の action のみ `features/{feature}/{feature}.actions.ts` に置いて import する
 
 ## テスト

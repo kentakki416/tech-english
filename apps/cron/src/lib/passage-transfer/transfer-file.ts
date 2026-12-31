@@ -23,13 +23,10 @@ export const PASSAGE_TRANSFER_FORMAT_VERSION = 1
  */
 const dateTimeSchema = z.string().datetime().transform((value) => new Date(value))
 
-/**
- * タグの名前の上限の長さ（`tags` テーブルの `tags_name_check` と同じ）
- */
 const MAX_TAG_NAME_LENGTH = 30
 
 /**
- * 名前は `tags` テーブルの `tags_name_check` と同じ条件（前後の空白なし・1〜30 文字・カンマなし）。書き込みの途中ではなく、計画を出す前に弾くため
+ * 移すタグ。名前は `tags` テーブルの `tags_name_check` と同じ条件で検査し、書き込みの途中ではなく計画を出す前に弾く
  */
 const transferTagSchema = z.object({
   color: z.enum(TAG_COLORS),
@@ -116,7 +113,7 @@ const transferPassageSchema = z
   })
 
 /**
- * ソースの列（収集の状態と有効・無効を除く）とタグ。ライセンスは公開してよいもの（ALLOWED_LICENSES）だけを受け付ける
+ * ソースの列（収集の状態と有効・無効を除く）とタグ
  */
 const transferSourceSchema = z.object({
   branch: z.string().nullable(),
@@ -148,9 +145,8 @@ const transferSourceWithPassagesSchema = transferSourceSchema
   })
 
 /**
- * export:passages が書き出し、import:passages が読む JSON。公開中の問題を、ソースごとに設問・用語集・取得文書と一緒に持つ。
- * 挑戦・ユーザーの行と読み上げの音声は持たない。
- * どの object も知らないキーがあれば読まない（.strict()）。黙って捨てると、移す先では項目が欠け、比べるたびに違うとして置き換え続けるため
+ * 読解の問題を別の DB に移す JSON。公開中の問題を、ソースごとに設問・用語集・取得文書と一緒に持ち、挑戦・ユーザーの行と読み上げの音声は持たない。
+ * どの object も、知らないキーがあれば読まない（黙って捨てると、移す先では項目が欠け、比べるたびに違うとして置き換え続けるため）
  */
 export const passageTransferFileSchema = z.object({
   exportedAt: dateTimeSchema,

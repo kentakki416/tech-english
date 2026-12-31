@@ -19,7 +19,7 @@ export type ReadingSpeedBar = {
   heightPercent: number
   isThisWeek: boolean
   /**
-   * 棒の下に添える文字。今週は `今週`、4 週おきに週の始まりの日（`9/21`）、ほかは null
+   * 棒の下に添える文字。添えない棒は null
    */
   label: string | null
   start: string
@@ -58,19 +58,19 @@ export const describeWeakestTag = (analytics: Pick<DetailedAnalytics, "tag_accur
 }
 
 /**
- * 間違えたままの設問の、結果の頁でその設問の解説を開くリンクの先を返す
+ * 間違えたままの設問の、結果の画面でその設問の解説を開くリンクの先を返す
  */
 export const buildMissedQuestionHref = (item: Pick<MissedQuestionItem, "attempt_id" | "question_id">): string =>
   `/attempts/${item.attempt_id}/result#question-${item.question_id}`
 
 /**
- * 間違えたままの設問の問題を、もう一度解く先（問題の頁）を返す。公開を終えた問題は新しく挑戦できないので null
+ * 間違えたままの設問の問題を、もう一度解く先（問題の画面）を返す。公開を終えた問題は新しく挑戦できないので null
  */
 export const buildMissedQuestionRetryHref = (item: Pick<MissedQuestionItem, "is_passage_published" | "passage_id">): string | null =>
   buildRetryHref({ id: item.passage_id, is_published: item.is_passage_published })
 
 /**
- * 間違えたままの設問の一覧の、出している数の説明を返す。全部を出していれば null、一部なら `新しい順に 10 問を出しています`
+ * 間違えたままの設問の一覧の、出している数の説明を返す。全部を出していれば null、一部なら出している数（shownCount）を入れた `新しい順に N 問を出しています`
  */
 export const describeShownMissedQuestions = ({ shownCount, totalCount }: { shownCount: number, totalCount: number }): string | null =>
   totalCount > shownCount ? `新しい順に ${shownCount} 問を出しています` : null

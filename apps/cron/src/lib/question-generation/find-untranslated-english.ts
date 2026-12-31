@@ -77,11 +77,8 @@ const isUntranslatedRun = (run: string, sourceWords: string): boolean => {
 }
 
 /**
- * 和訳（設問文・選択肢・解説）に英語の地の文が残っていれば、その英語の並びを出てきた順に重複なく返す（無ければ []）。
- *
- * インラインコードと引用符で囲んだ語句は外してから見る。訳し忘れとみなすのは、文章の部分を指す語（paragraph など）を含む並びと、
- * 機能語（the・is・to など）を含み、元の英文（sourceWords。joinSourceWords で作る）に同じ単語の並びが無いもの。
- * 機能語の無い語（製品名・props・import のような技術の語）と、元の英文から引いた並びは残っていてよい
+ * 和訳（設問文・選択肢・解説）に残った英語の地の文（isUntranslatedRun が訳し忘れとみなす並び）を、出てきた順に重複なく返す（無ければ []）。
+ * インラインコードと引用符で囲んだ語句は見ない。sourceWords は元の英文を joinSourceWords で比べる形にしたもの
  */
 export const findUntranslatedEnglish = (textJa: string, sourceWords: string): string[] => {
   const runs = textJa.replace(EXEMPT_SPAN_PATTERN, " ").match(ENGLISH_RUN_PATTERN) ?? []

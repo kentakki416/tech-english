@@ -5,10 +5,12 @@ import express from "express"
 import helmet from "helmet"
 
 import { createDrizzleClient } from "@repo/db"
-import { type EventTracker, NoopEventTracker, QueueEventTracker } from "@repo/events"
+import { convertThrownValueToError } from "@repo/errors"
+import { createEventTracker } from "@repo/events"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 import { logger } from "@repo/logger"
-import { BullMQJobQueue, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
+import { shutdownTelemetry } from "@repo/otel"
+import { COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, createJobQueue, type QueueConnection, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
 import { GitHubOAuthClient } from "./client/github-oauth"
@@ -163,15 +165,17 @@ const db = createDrizzleClient({
   onError: (error) => {
     logger.error("db idle client error", error)
   },
+  replicaUrl: env.DATABASE_REPLICA_URL,
+  url: env.DATABASE_URL,
 })
-/**
- * Redis は refresh token と queue の両方を載せているため、障害は error として残す。
- */
 const redis = createRedisClient({
   onError: (error) => {
+    // Redis には refresh token と queue を載せているので、接続の障害は error で残す
     logger.error("redis connection error", error)
   },
+  url: env.REDIS_URL,
 })
+const queueConnection: QueueConnection = { redis, type: "bullmq" }
 
 const userRepository = new DrizzleUserRepository(db)
 const authAccountRepository = new DrizzleAuthAccountRepository(db)
@@ -207,10 +211,8 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(redis)
 const grammarCatalog = loadGrammarCatalog()
 const grammarIncludeDrafts = env.GRAMMAR_SHOW_DRAFTS ?? env.NODE_ENV !== "production"
 const grammarContentRepository = new PackageGrammarContentRepository({ catalog: grammarCatalog, includeDrafts: grammarIncludeDrafts })
-/**
- * 本番で下書きの章が出ていないかを、起動のログで確かめられるようにする
- */
 const grammarChapters = grammarCatalog.parts.flatMap((part) => part.chapters)
+// 本番で下書きの章が出ていないかを、起動のログで確かめられるようにする
 logger.info("Grammar content loaded", {
   chapterCount: grammarChapters.length,
   includeDrafts: grammarIncludeDrafts,
@@ -219,9 +221,9 @@ logger.info("Grammar content loaded", {
 
 const gitHubOAuthClient = new GitHubOAuthClient(env.GITHUB_OAUTH_CLIENT_ID, env.GITHUB_OAUTH_CLIENT_SECRET)
 const googleOAuthClient = new GoogleOAuthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)
-const gitHubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
+const githubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOKEN)
 /**
- * 連絡先の URL は、未設定なら web のトップ（どの環境でも設定してある FRONTEND_URL）にする。api の実行環境に env を足さずに済ませるため
+ * どの環境でも設定してある FRONTEND_URL（web のトップ）を連絡先の URL の既定にして、api の実行環境に env を足さずに済ませる
  */
 const pageFetcher = new PageFetcher(env.COLLECT_WEB_CONTACT_URL ?? env.FRONTEND_URL)
 /**
@@ -250,74 +252,68 @@ if (audioPublicUrlBase === null) {
   logger.warn("AUDIO_PUBLIC_URL_BASE is not set; read-aloud audio is reported as pending")
 }
 
+const eventTracker = env.EVENT_TRACKER_TYPE === "none"
+  ? createEventTracker({ type: "none" })
+  : createEventTracker({
+    queue: createJobQueue({ ...queueConnection, queueName: TRACK_EVENT_QUEUE_NAME }),
+    type: "queue",
+  })
+
 const healthLivenessController = new HealthLivenessController()
-const healthReadinessController = new HealthReadinessController(databaseHealthRepository, redisHealthRepository)
+const healthReadinessController = new HealthReadinessController({ databaseHealthRepository, redisHealthRepository })
 
 const authGitHubController = new AuthGitHubController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  gitHubOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { eventTracker, gitHubOAuthClient },
 )
 const authGoogleController = new AuthGoogleController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  googleOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { eventTracker, googleOAuthClient },
 )
-const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
-const authLogoutController = new AuthLogoutController(refreshTokenRepository)
+const authRefreshController = new AuthRefreshController({ refreshTokenRepository, tokenOwnerRepository: userRepository })
+const authLogoutController = new AuthLogoutController({ refreshTokenRepository })
 
 const userDeleteController = new UserDeleteController(
-  userRepository,
-  refreshTokenRepository,
-  stripeCustomerRepository,
-  transactionRunner,
-  stripeBillingClient,
+  { refreshTokenRepository, stripeCustomerRepository, transactionRunner, userRepository },
+  { stripeBillingClient },
 )
-const userGetController = new UserGetController(userRepository)
-const userUpdateController = new UserUpdateController(userRepository)
+const userGetController = new UserGetController({ userRepository })
+const userUpdateController = new UserUpdateController({ userRepository })
 
-const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
-const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
-const userHistoryController = new UserHistoryController(grammarContentRepository, learningRecordRepository, userRepository)
+const userAttemptsController = new UserAttemptsController({ learningRecordRepository, userRepository })
+const userCalendarController = new UserCalendarController({ learningRecordRepository, userGoalRepository, userRepository })
+const userHistoryController = new UserHistoryController({ grammarContentRepository, learningRecordRepository, userRepository })
 
 const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userStatsController = new UserStatsController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { promoProUntil: planPromoProUntil },
 )
 
-const userGetGoalController = new UserGetGoalController(userGoalRepository)
-const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
+const userGetGoalController = new UserGetGoalController({ userGoalRepository })
+const userPutGoalController = new UserPutGoalController({ userGoalRepository, userRepository })
 
 const userGetPlanController = new UserGetPlanController(
-  readingAttemptRepository,
-  stripeCustomerRepository,
-  userRepository,
-  userSubscriptionRepository,
+  { readingAttemptRepository, stripeCustomerRepository, userRepository, userSubscriptionRepository },
   { isBillingEnabled: stripeBillingClient !== null, promoProUntil: planPromoProUntil },
 )
 
 const billingCheckoutSessionController = new BillingCheckoutSessionController(
-  stripeCustomerRepository,
-  transactionRunner,
-  userRepository,
-  userSubscriptionRepository,
+  { stripeCustomerRepository, transactionRunner, userRepository, userSubscriptionRepository },
   { frontendUrl: env.FRONTEND_URL, promoProUntil: planPromoProUntil, stripeBillingClient },
 )
-const billingGetCheckoutSessionController = new BillingGetCheckoutSessionController(stripeCustomerRepository, { stripeBillingClient })
+const billingGetCheckoutSessionController = new BillingGetCheckoutSessionController({ stripeCustomerRepository }, { stripeBillingClient })
 const billingPortalSessionController = new BillingPortalSessionController(
-  stripeCustomerRepository,
+  { stripeCustomerRepository },
   { frontendUrl: env.FRONTEND_URL, stripeBillingClient },
 )
 const billingWebhookController = new BillingWebhookController(
@@ -329,47 +325,49 @@ const billingWebhookController = new BillingWebhookController(
     userRepository,
     userSubscriptionRepository,
   },
-  stripeBillingClient,
+  { stripeBillingClient },
 )
 
 const userProgressController = new UserProgressController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  vocabularyRepository,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    vocabularyRepository,
+  },
+  { promoProUntil: planPromoProUntil },
 )
 
 const userAnalyticsController = new UserAnalyticsController(
-  learningRecordRepository,
-  userRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { learningRecordRepository, userRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
 
-const userGetReminderController = new UserGetReminderController(reminderSettingRepository)
-const userPutReminderController = new UserPutReminderController(reminderSettingRepository, userRepository)
+const userGetReminderController = new UserGetReminderController({ reminderSettingRepository })
+const userPutReminderController = new UserPutReminderController({ reminderSettingRepository, userRepository })
 
 const authDevLoginController = process.env.NODE_ENV !== "production"
-  ? new AuthDevLoginController(userRepository, refreshTokenRepository)
+  ? new AuthDevLoginController({ refreshTokenRepository, userRepository })
   : undefined
 
-const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
-  ? new QueueEventTracker(new BullMQJobQueue(redis, TRACK_EVENT_QUEUE_NAME))
-  : new NoopEventTracker()
-
-const eventCreateController = new EventCreateController(eventTracker)
+const eventCreateController = new EventCreateController({ eventTracker })
 
 const adminAuthDevLoginController = process.env.NODE_ENV !== "production"
-  ? new AdminAuthDevLoginController(adminRepository, adminRefreshTokenRepository)
+  ? new AdminAuthDevLoginController({ adminRepository, refreshTokenRepository: adminRefreshTokenRepository })
   : undefined
-const adminAuthGoogleController = new AdminAuthGoogleController(adminRepository, adminRefreshTokenRepository, googleOAuthClient)
-const adminAuthLogoutController = new AdminAuthLogoutController(adminRefreshTokenRepository)
-const adminAuthRefreshController = new AdminAuthRefreshController(adminRepository, adminRefreshTokenRepository)
-const adminMeGetController = new AdminMeGetController(adminRepository)
+const adminAuthGoogleController = new AdminAuthGoogleController(
+  { adminRepository, refreshTokenRepository: adminRefreshTokenRepository },
+  { googleOAuthClient },
+)
+const adminAuthLogoutController = new AdminAuthLogoutController({ refreshTokenRepository: adminRefreshTokenRepository })
+const adminAuthRefreshController = new AdminAuthRefreshController({
+  refreshTokenRepository: adminRefreshTokenRepository,
+  tokenOwnerRepository: adminRepository,
+})
+const adminMeGetController = new AdminMeGetController({ adminRepository })
 
 /**
  * dev / min / prd はどれも NODE_ENV=production で動くので、ローカルだけが true（サイトのソースと URL から追加はローカルだけ）
@@ -378,231 +376,220 @@ const isLocalEnvironment = env.NODE_ENV !== "production"
 
 const sourceWritePolicy = { isWebsiteSourceAllowed: isLocalEnvironment }
 
-const adminSourceCreateController = new AdminSourceCreateController(sourceRepository, tagRepository, sourceWritePolicy)
-const adminSourceDeleteController = new AdminSourceDeleteController(sourceRepository, sourceCollectionRunRepository)
-const adminSourceDetailController = new AdminSourceDetailController(sourceRepository, sourceCollectionRunRepository)
-const adminSourceListController = new AdminSourceListController(sourceRepository, sourceCollectionRunRepository)
-const adminSourceSuggestController = new AdminSourceSuggestController(gitHubRepositoryClient, sourceWritePolicy)
-const adminSourceUpdateController = new AdminSourceUpdateController(sourceRepository, tagRepository, sourceWritePolicy)
+const adminSourceCreateController = new AdminSourceCreateController({ sourceRepository, tagRepository }, { sourceWritePolicy })
+const adminSourceDeleteController = new AdminSourceDeleteController({ sourceCollectionRunRepository, sourceRepository })
+const adminSourceDetailController = new AdminSourceDetailController({ sourceCollectionRunRepository, sourceRepository })
+const adminSourceListController = new AdminSourceListController({ sourceCollectionRunRepository, sourceRepository })
+const adminSourceSuggestController = new AdminSourceSuggestController({ githubRepositoryClient, sourceWritePolicy })
+const adminSourceUpdateController = new AdminSourceUpdateController({ sourceRepository, tagRepository }, { sourceWritePolicy })
 
 /**
  * 今すぐ収集は worker が収集するので、worker を動かさない環境（SOURCE_COLLECTION_TYPE=none）では Controller を作らない（ルートが無く 404）
  */
 const adminSourceCollectController = env.SOURCE_COLLECTION_TYPE === "queue"
   ? new AdminSourceCollectController(
-    sourceRepository,
-    sourceCollectionRunRepository,
-    new BullMQJobQueue<CollectSourceJobData>(redis, COLLECT_SOURCE_QUEUE_NAME),
+    { sourceCollectionRunRepository, sourceRepository },
+    { collectSourceQueue: createJobQueue<CollectSourceJobData>({ ...queueConnection, queueName: COLLECT_SOURCE_QUEUE_NAME }) },
   )
   : undefined
 
-const adminPassageDetailController = new AdminPassageDetailController(passageRepository)
-const adminPassageListController = new AdminPassageListController(passageRepository)
-const adminPassagePublishController = new AdminPassagePublishController(passageRepository, passageAudioRepository, transactionRunner)
-const adminPassageRegenerateController = new AdminPassageRegenerateController(passageRepository)
-const adminPassageRegenerateAudioController = new AdminPassageRegenerateAudioController(passageAudioRepository)
-const adminPassageRejectController = new AdminPassageRejectController(passageRepository)
-const adminPassageResolveAttentionController = new AdminPassageResolveAttentionController(passageRepository)
-const adminPassageRestoreController = new AdminPassageRestoreController(passageRepository)
-const adminPassageRetryAudioController = new AdminPassageRetryAudioController(passageAudioRepository)
-const adminPassageUnpublishController = new AdminPassageUnpublishController(passageRepository)
-const adminPassageUpdateController = new AdminPassageUpdateController(passageRepository)
-const adminTagCreateController = new AdminTagCreateController(tagRepository)
-const adminTagDeleteController = new AdminTagDeleteController(tagRepository)
-const adminTagListController = new AdminTagListController(tagRepository)
-const adminTagUpdateController = new AdminTagUpdateController(tagRepository)
+const adminPassageDetailController = new AdminPassageDetailController({ passageRepository })
+const adminPassageListController = new AdminPassageListController({ passageRepository })
+const adminPassagePublishController = new AdminPassagePublishController({
+  passageAudioRepository,
+  passageRepository,
+  transactionRunner,
+})
+const adminPassageRegenerateController = new AdminPassageRegenerateController({ passageRepository })
+const adminPassageRegenerateAudioController = new AdminPassageRegenerateAudioController({ passageAudioRepository })
+const adminPassageRejectController = new AdminPassageRejectController({ passageRepository })
+const adminPassageResolveAttentionController = new AdminPassageResolveAttentionController({ passageRepository })
+const adminPassageRestoreController = new AdminPassageRestoreController({ passageRepository })
+const adminPassageRetryAudioController = new AdminPassageRetryAudioController({ passageAudioRepository })
+const adminPassageUnpublishController = new AdminPassageUnpublishController({ passageRepository })
+const adminPassageUpdateController = new AdminPassageUpdateController({ passageRepository })
+const adminTagCreateController = new AdminTagCreateController({ tagRepository })
+const adminTagDeleteController = new AdminTagDeleteController({ tagRepository })
+const adminTagListController = new AdminTagListController({ tagRepository })
+const adminTagUpdateController = new AdminTagUpdateController({ tagRepository })
 
 /**
  * ローカルでだけ生成する（router は渡されたものだけを登録するので、production では 404）
  */
 const adminUrlImportCreateController = isLocalEnvironment
   ? new AdminUrlImportCreateController(
-    sourceRepository,
-    urlImportRepository,
-    urlImportPageCacheRepository,
-    transactionRunner,
-    pageFetcher,
+    { sourceRepository, transactionRunner, urlImportPageCacheRepository, urlImportRepository },
+    { pageFetcher },
   )
   : undefined
 const adminUrlImportPreviewController = isLocalEnvironment
   ? new AdminUrlImportPreviewController(
-    sourceRepository,
-    urlImportRepository,
-    urlImportPageCacheRepository,
-    pageFetcher,
+    { sourceRepository, urlImportPageCacheRepository, urlImportRepository },
+    { pageFetcher },
   )
   : undefined
 
-const adminStatsOverviewController = new AdminStatsOverviewController(adminStatsRepository)
-const adminPassageStatsListController = new AdminPassageStatsListController(adminStatsRepository)
-const adminPassageStatsDetailController = new AdminPassageStatsDetailController(adminStatsRepository)
-const adminUserListController = new AdminUserListController(userRepository)
+const adminStatsOverviewController = new AdminStatsOverviewController({ adminStatsRepository })
+const adminPassageStatsListController = new AdminPassageStatsListController({ adminStatsRepository })
+const adminPassageStatsDetailController = new AdminPassageStatsDetailController({ adminStatsRepository })
+const adminUserListController = new AdminUserListController({ userRepository })
 const adminUserDetailController = new AdminUserDetailController(
-  authAccountRepository,
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  userGoalRepository,
-  userPlanChangeRepository,
-  userRepository,
-  vocabularyRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  planPromoProUntil,
+  {
+    authAccountRepository,
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    userGoalRepository,
+    userPlanChangeRepository,
+    userRepository,
+    userSubscriptionRepository,
+    vocabularyRepository,
+    weeklyMissionRepository,
+  },
+  { promoProUntil: planPromoProUntil },
 )
-const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
-const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
+const adminUserCalendarController = new AdminUserCalendarController({ learningRecordRepository, userGoalRepository, userRepository })
+const adminUserAttemptsController = new AdminUserAttemptsController({ learningRecordRepository, userRepository })
 
 const passageDetailController = new PassageDetailController(
-  passageRepository,
-  readingAttemptRepository,
-  userRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
-const passageListController = new PassageListController(passageRepository, readingAttemptRepository)
-const passageRandomController = new PassageRandomController(passageRepository, readingAttemptRepository)
+const passageListController = new PassageListController({ passageRepository, readingAttemptRepository })
+const passageRandomController = new PassageRandomController({ passageRepository })
 
-const attemptAudioController = new AttemptAudioController(passageAudioRepository, readingAttemptRepository, audioPublicUrlBase)
+const attemptAudioController = new AttemptAudioController({ passageAudioRepository, readingAttemptRepository }, { audioPublicUrlBase })
 const attemptDetailController = new AttemptDetailController(
-  grammarContentRepository,
-  learningRecordRepository,
-  passageRepository,
-  readingAttemptRepository,
-  streakRescueRepository,
-  userRepository,
-  weeklyMissionRepository,
+  {
+    grammarContentRepository,
+    learningRecordRepository,
+    passageRepository,
+    readingAttemptRepository,
+    streakRescueRepository,
+    userRepository,
+    weeklyMissionRepository,
+  },
 )
-const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
+const attemptInProgressListController = new AttemptInProgressListController({ readingAttemptRepository })
 const attemptStartController = new AttemptStartController(
-  passageRepository,
-  readingAttemptRepository,
-  userRepository,
-  userSubscriptionRepository,
-  eventTracker,
-  planPromoProUntil,
+  { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 const attemptSubmitController = new AttemptSubmitController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  passageRepository,
-  readingAttemptRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    passageRepository,
+    readingAttemptRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 
-const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
+const pathCelebrateController = new PathCelebrateController({ learningPathRepository }, { eventTracker })
 const pathGetController = new PathGetController(
-  grammarContentRepository,
-  learningPathRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { grammarContentRepository, learningPathRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
 
-const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
+const dictionaryLookupController = new DictionaryLookupController({ dictionaryRepository })
 
-const grammarCatalogController = new GrammarCatalogController(grammarContentRepository)
-const grammarSectionController = new GrammarSectionController(grammarContentRepository)
-const grammarTestController = new GrammarTestController(grammarContentRepository)
+const grammarCatalogController = new GrammarCatalogController({ grammarContentRepository })
+const grammarSectionController = new GrammarSectionController({ grammarContentRepository })
+const grammarTestController = new GrammarTestController({ grammarContentRepository })
 
-const trialGradeController = new TrialGradeController(passageRepository)
-const trialPassageController = new TrialPassageController(passageRepository)
+const trialGradeController = new TrialGradeController({ passageRepository })
+const trialPassageController = new TrialPassageController({ passageRepository })
 
 const grammarProgressListController = new GrammarProgressListController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  userSubscriptionRepository,
-  planPromoProUntil,
+  { grammarContentRepository, grammarProgressRepository, userSubscriptionRepository },
+  { promoProUntil: planPromoProUntil },
 )
-const grammarSectionProgressController = new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository)
+const grammarSectionProgressController = new GrammarSectionProgressController({ grammarContentRepository, grammarProgressRepository })
 const grammarAnswerController = new GrammarAnswerController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userRepository,
-  userSubscriptionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userRepository,
+    userSubscriptionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 const grammarCompleteController = new GrammarCompleteController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningPathRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningPathRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
-const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
+const grammarTestGetController = new GrammarTestGetController({ grammarContentRepository, grammarProgressRepository })
 const grammarTestSubmitController = new GrammarTestSubmitController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningPathRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningPathRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
-  grammarContentRepository,
-  grammarProgressRepository,
-  learningRecordRepository,
-  streakRescueRepository,
-  transactionRunner,
-  userGoalRepository,
-  userRepository,
-  vocabularyRepository,
-  userSubscriptionRepository,
-  weeklyMissionRepository,
-  eventTracker,
-  planPromoProUntil,
+  {
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    transactionRunner,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    vocabularyRepository,
+    weeklyMissionRepository,
+  },
+  { eventTracker, promoProUntil: planPromoProUntil },
 )
 const vocabularySessionController = new VocabularySessionController(
-  userRepository,
-  vocabularyRepository,
-  passageAudioRepository,
-  wordAudioRepository,
-  userSubscriptionRepository,
-  audioPublicUrlBase,
-  planPromoProUntil,
+  { passageAudioRepository, userRepository, userSubscriptionRepository, vocabularyRepository, wordAudioRepository },
+  { audioPublicUrlBase, promoProUntil: planPromoProUntil },
 )
-const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, planPromoProUntil)
-const vocabularyWordsController = new VocabularyWordsController(userRepository, vocabularyRepository)
+const vocabularySummaryController = new VocabularySummaryController(
+  { userRepository, userSubscriptionRepository, vocabularyRepository },
+  { promoProUntil: planPromoProUntil },
+)
+const vocabularyWordsController = new VocabularyWordsController({ userRepository, vocabularyRepository })
 
 const app = express()
 
-/**
- * ALB 越しの X-Forwarded-For から実 IP を取る。設定しないと全ユーザーが
- * プロキシの内部 IP として扱われ、トークンの無いリクエストを IP で数えるレート制限が機能しない。
- * 値はプロキシの段数（プロキシが無い環境では false）。
- */
+// 間にあるプロキシ 1 段（ALB・API Gateway）が付けた X-Forwarded-For から、クライアントの IP を取る。
+// 取らないと全員がプロキシの IP になり、トークンの無いリクエストを IP で数えるレート制限が効かない
 app.set("trust proxy", 1)
 
-/**
- * 別オリジンのフロントから <img> 等で読む場合は crossOriginResourcePolicy を
- * cross-origin に緩める。
- */
+// helmet は Cross-Origin-Resource-Policy を same-origin にするので、別のオリジンの画面から <img> などで読ませるときは
+// crossOriginResourcePolicy を cross-origin にする
 app.use(helmet())
 
 app.use(
@@ -612,10 +599,8 @@ app.use(
   })
 )
 
-/**
- * Stripe の webhook の署名は生の body で確かめるので、このパスだけ express.json() より前に Buffer で受ける
- * （body を読んだ後の express.json() は何もしない）
- */
+// Stripe の webhook の署名は生の body で確かめるので、このパスだけ express.json() より前に Buffer で受ける
+// （body を読んだ後の express.json() は何もしない）
 app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }))
 app.use(express.json())
 
@@ -634,17 +619,13 @@ app.use(
     readiness: healthReadinessController,
   })
 )
-/**
- * 開発環境だけ、cron が .storage/audio/ に書いた読み上げの mp3 を /media で配信する（本番は S3 + CloudFront）。
- * <audio> は 1 ファイルに Range のリクエストを何度も送るので、レート制限より前に登録する
- */
+// 開発環境だけ、cron が .storage/audio/ に書いた読み上げの mp3 を /media で配信する（本番は S3 + CloudFront）。
+// <audio> は 1 ファイルに Range のリクエストを何度も送るので、レート制限より前に登録する
 if (env.NODE_ENV !== "production") {
   app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
-/**
- * ログインしていない人の採点は IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
- * 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になるため
- */
+// ログインしていない人の採点は IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
+// 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になる
 mountTrialApi(
   app,
   trialRouter({
@@ -652,16 +633,11 @@ mountTrialApi(
     passage: trialPassageController,
   }),
 )
-/**
- * Stripe の webhook は Stripe の IP から届くので、全体のレート制限より前に登録して数えない（同じ枠で数えると、
- * 更新が重なったときに 429 で反映が遅れる）。別の上限も掛けないのは、署名の違うリクエストは DB を引く前に 400 で返るため
- */
+// Stripe の webhook は Stripe の IP から届くので、全体のレート制限より前に登録して数えない（同じ枠で数えると、
+// 更新が重なったときに 429 で反映が遅れる）。署名の違うリクエストは DB を引く前に 400 で返るので、別の上限も掛けない
 mountStripeWebhook(app, billingWebhookController)
-/**
- * refresh の body の refresh token でユーザーを見分けるため、express.json() より後に登録する。
- * ヘルスチェック（/api/health）はロードバランサの死活監視で高頻度に叩かれるため、本ミドル
- * ウェアより前に登録して対象外にしている（制限に巻き込むと target が unhealthy 判定される恐れ）。
- */
+// refresh の body の refresh token でユーザーを見分けるので、express.json() より後に登録する。
+// /api/health はロードバランサーが死活監視で頻繁に呼ぶので、レート制限より前に登録して外す。制限に掛かると target が unhealthy になる
 app.use(apiRateLimiter)
 mountAdminApi(
   app,
@@ -821,15 +797,15 @@ app.use(
   })
 )
 
-/**
- * Express は handler の throw と、handler が返した Promise の reject を next(err) に渡し、後ろに登録された引数が 4 つの middleware を呼ぶ。そのため、すべてのルートの後に登録する
- */
+// Express は handler の throw と、handler が返した Promise の reject を、後ろに登録された引数が 4 つの middleware に渡すので、
+// すべてのルートの後に登録する
 app.use(unhandledExceptionHandler)
 
 const server = app.listen(env.PORT, (error) => {
   if (error) {
     logger.error("API server failed to start", error, { port: env.PORT })
-    process.exit(1)
+    void shutdownTelemetry().then(() => process.exit(1))
+    return
   }
   logger.info("API server running", {
     environment: env.NODE_ENV,
@@ -838,11 +814,16 @@ const server = app.listen(env.PORT, (error) => {
   })
 })
 
+let isShuttingDown = false
+let isExitingOnFatalError = false
+
 /**
- * API サーバーを止める。新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じて、
- * exit 0 でプロセスを終える。受けた signal はログに残す
+ * 新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じ、溜めたトレース・ログ・メトリクスを送り切ってプロセスを終える。
+ * 待つ間に致命的なエラーが来ていれば exit 1、来ていなければ exit 0 で終え、何度呼んでも 1 回しか動かない
  */
 const shutdown = async (signal: string): Promise<void> => {
+  if (isShuttingDown) return
+  isShuttingDown = true
   logger.info("Shutdown initiated", { signal })
   server.close(async () => {
     await Promise.all([
@@ -850,24 +831,35 @@ const shutdown = async (signal: string): Promise<void> => {
       redis.quit(),
     ])
     logger.info("Shutdown completed")
-    process.exit(0)
+    await shutdownTelemetry()
+    process.exit(isExitingOnFatalError ? 1 : 0)
   })
 }
 process.on("SIGTERM", () => void shutdown("SIGTERM"))
 process.on("SIGINT", () => void shutdown("SIGINT"))
 
 /**
- * setTimeout やイベントのコールバックの中など、リクエストの処理の外で投げられ、どこでも catch されなかった例外が来る（unhandledExceptionHandler には届かない）
+ * catch されなかった値を Error にして message と一緒に error のログに出し、HTTP の接続をすべて切って、溜めたトレース・ログ・メトリクスを送り切ってから exit 1 で終える。
+ * 何度呼ばれても、動くのは 1 回目だけ
  */
-process.on("uncaughtException", (error) => {
-  logger.error("Uncaught exception", error)
-  process.exit(1)
-})
+const exitOnFatalError = (message: string, uncaughtValue: unknown): void => {
+  // ログの書き込みが例外を起こす壊れ方だと、ログを出すたびに次の例外が来て、送り切るのを待つ間ずっと止まらないので、2 回目からはログも出さない
+  if (isExitingOnFatalError) return
+  isExitingOnFatalError = true
+  // ログを出すところで投げても、2 回目として捨てられて終えられなくならないよう、終える処理は finally に置く
+  try {
+    logger.error(message, convertThrownValueToError(uncaughtValue))
+  } finally {
+    // 送り切るのを待つ間に、壊れているかもしれない状態でリクエストを処理しないように、接続も切る。
+    // close だけでは、keep-alive の接続で来る次のリクエストを受けてしまう
+    server.close()
+    server.closeAllConnections()
+    void shutdownTelemetry().then(() => process.exit(1))
+  }
+}
 
-/**
- * await していない Promise など、リクエストの処理の await のつながりの外で reject され、どこでも catch されなかったものが来る（unhandledExceptionHandler には届かない）
- */
-process.on("unhandledRejection", (reason) => {
-  logger.error("Unhandled rejection", reason as Error)
-  process.exit(1)
-})
+// setTimeout やイベントのコールバックの中など、unhandledExceptionHandler に届かない場所で投げられ、どこでも catch されなかった例外が来る
+process.on("uncaughtException", (error) => exitOnFatalError("Uncaught exception", error))
+
+// await していない Promise など、unhandledExceptionHandler に届かない場所で reject され、どこでも catch されなかったものが来る
+process.on("unhandledRejection", (reason) => exitOnFatalError("Unhandled rejection", reason))

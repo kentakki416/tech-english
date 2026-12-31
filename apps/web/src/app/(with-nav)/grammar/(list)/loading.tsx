@@ -5,9 +5,7 @@ import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
  * 文字の 1 行の骨組み。行の箱（boxClassName）の中に、灰色の棒（className）を縦の中央に置いて表示する
  */
 function SkeletonLine({ boxClassName, className }: { boxClassName: string, className: string }) {
-  /**
-   * 行の箱の高さは読み込み後の文字の行の高さと同じにし、読み込んだときに下の段がずれないようにする
-   */
+  // 行の箱の高さは読み込み後の文字の行の高さと同じにし、読み込んだときに下の段がずれないようにする
   return (
     <div className={`flex items-center ${boxClassName}`}>
       <Skeleton className={className} />
@@ -59,9 +57,7 @@ export default function GrammarChaptersLoading() {
         <Skeleton className="h-3.5 w-24" />
       </div>
       <p className="mt-1 text-[15px] text-fg-muted">技術文書を読むための文法を、章ごとに読んで確かめる</p>
-      {/**
-        * 「続きから」は、開く回数の多い始めた人の形（小見出し・節の名前・種類と分の 3 行）に合わせる
-        */}
+      {/* 「続きから」は、開く回数の多い始めた人の形（小見出し・節の名前・種類と分の 3 行）に合わせる */}
       <div className="mt-6 flex flex-col gap-4 rounded-card border border-line bg-surface p-5 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <SkeletonLine boxClassName="h-4" className="h-3 w-12" />

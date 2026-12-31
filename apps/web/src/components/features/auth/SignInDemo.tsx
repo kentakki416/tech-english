@@ -25,9 +25,7 @@ const TILT_GLARE_CLASS = defineClassNames("pointer-events-none absolute inset-0 
 export function SignInDemo() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
   const [isWordCardOpen, setIsWordCardOpen] = useState(false)
-  /**
-   * 傾きで単語が動くと、押した位置に出したカードとずれるので、単語のカードを開いている間は傾きを止める
-   */
+  // 傾きで単語が動くと、押した位置に出したカードとずれるので、単語のカードを開いている間は傾きを止める
   const tiltRef = useCardTilt<HTMLDivElement>(isWordCardOpen)
 
   return (

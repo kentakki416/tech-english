@@ -19,7 +19,7 @@ describe("logout", () => {
     const result = await logout(
       { refreshToken: "valid.token" },
       { refreshTokenRepository: mockRefreshTokenRepository },
-      () => ({ jti: "target-jti", userId: 1 })
+      { refreshVerifier: () => ({ jti: "target-jti", userId: 1 }) }
     )
 
     expect(result.ok).toBe(true)
@@ -30,7 +30,7 @@ describe("logout", () => {
     const result = await logout(
       { refreshToken: "broken" },
       { refreshTokenRepository: mockRefreshTokenRepository },
-      () => null
+      { refreshVerifier: () => null }
     )
 
     expect(result.ok).toBe(true)

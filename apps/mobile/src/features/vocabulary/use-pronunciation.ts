@@ -6,7 +6,7 @@ import { AppState } from "react-native"
 import { requestAudioMode } from "@/libs/audio-mode"
 
 /**
- * 再生中のもの。word は単語の発音、sentence は 1 文
+ * 鳴らす発音の種類。word は単語の発音、sentence は 1 文
  */
 export type PronunciationTarget = "sentence" | "word"
 
@@ -58,9 +58,8 @@ const WORD_FALLBACK_MS = 3000
 const STATUS_UPDATE_INTERVAL_MS = 100
 
 /**
- * 単語帳のカードの発音（単語の発音・1 文）を、expo-audio の player 1 つで鳴らす。再生中のもの・止める関数・鳴らすと止めるを切り替える関数を返す。
- * 押したら音声のモード（消音モードでも鳴らし、ほかのアプリの音楽は小さくする）を待って replace し、読み込めたら区間の始めに合わせて鳴らし、
- * 区間の終わり（単語は mp3 の終わり + 余白）で止める。アプリが前面でなくなったとき・画面を離れるときも止める
+ * 単語帳のカードの発音（単語の発音・1 文）を expo-audio の player 1 つで鳴らし、再生中のもの・止める関数・鳴らすと止めるを切り替える関数を返す。
+ * 区間の始めから鳴らして区間の終わり（単語は mp3 の終わり + 余白）で止め、アプリが前面でなくなったとき・画面を離れるときも止める
  */
 export function usePronunciation(): Pronunciation {
   const player = useAudioPlayer(null, { updateInterval: STATUS_UPDATE_INTERVAL_MS })
@@ -83,9 +82,7 @@ export function usePronunciation(): Pronunciation {
     try {
       player.pause()
     } catch {
-      /**
-       * useAudioPlayer が先に player を解放していたら（画面を離れたとき）pause は投げるので無視する（解放で再生も止まっている）
-       */
+      // useAudioPlayer が先に player を解放していたら（画面を離れたとき）pause は投げるので無視する（解放で再生も止まっている）
     }
   }, [player])
 
@@ -96,9 +93,7 @@ export function usePronunciation(): Pronunciation {
     clearStopTimer()
     activeRef.current = null
     setPlaying(null)
-    /**
-     * OS が鳴らし直した後でも止まるよう、再生中かに関わらず pause する
-     */
+    // OS が鳴らし直した後でも止まるよう、再生中かに関わらず pause する
     pausePlayer()
   }, [pausePlayer])
 
@@ -130,9 +125,7 @@ export function usePronunciation(): Pronunciation {
       playIfStillActive()
       return
     }
-    /**
-     * iOS は許容誤差を省くと速さを優先して前後にずれた位置へ seek するので、0 にして区間の始めに合わせる（Android は無視する）
-     */
+    // iOS は許容誤差を省くと速さを優先して前後にずれた位置へ seek するので、0 にして区間の始めに合わせる（Android は無視する）
     player.seekTo(startMs / 1000, 0, 0).then(playIfStillActive).catch(() => {
       if (activeRef.current?.token === active.token) stop()
     })
@@ -144,10 +137,8 @@ export function usePronunciation(): Pronunciation {
    */
   const scheduleStopAtSegmentEnd = (active: ActivePlayback) => {
     active.phase = "playing"
-    /**
-     * play() の時点から数えると、seek した先の読み込みが遅いときに文の最後が切れるため、鳴り始めたときの再生位置から数える。
-     * 終わりの通知（didJustFinish）は前の再生のものが遅れて届くことがあるので使わない
-     */
+    // play() の時点から数えると、seek した先の読み込みが遅いときに文の最後が切れるため、鳴り始めたときの再生位置から数える。
+    // 終わりの通知（didJustFinish）は前の再生のものが遅れて届くことがあるので使わない
     const positionMs = player.currentTime * 1000
     const durationMs = player.duration * 1000
     const endMs = active.source.endMs
@@ -155,23 +146,17 @@ export function usePronunciation(): Pronunciation {
     scheduleStop(active.token, Math.max(endMs - positionMs, 0))
   }
 
-  /**
-   * 読み込みの完了・鳴り始めは player の今の値で確かめる（status は前の再生のものが遅れて届くことがあり、status.isLoaded は web では常に true のため）
-   */
+  // 読み込みの完了・鳴り始めは player の今の値で確かめる（status は前の再生のものが遅れて届くことがあり、status.isLoaded は web では常に true のため）
   useEventListener(player, "playbackStatusUpdate", (status) => {
     const active = activeRef.current
     if (!active || active.phase === "mode") {
-      /**
-       * expo-audio は、アプリが背面に移ったとき・一時的に音声を取られたときに止めた player を、前面に戻ったときに鳴らし直す。
-       * 止めた後に鳴っているのを見つけたら止め直す（止めたのに段落の続きが鳴り続けないように）
-       */
+      // expo-audio は、アプリが背面に移ったとき・一時的に音声を取られたときに止めた player を、前面に戻ったときに鳴らし直す。
+      // 止めた後に鳴っているのを見つけたら止め直す（止めたのに段落の続きが鳴り続けないように）
       if (status.playing) pausePlayer()
       return
     }
     if (active.phase === "loading" && player.isLoaded) playFromSegmentStart(active)
-    /**
-     * web の expo-audio は play() の時点で player.playing を true にするので、再生位置が区間の始めより進んだかでも確かめる
-     */
+    // web の expo-audio は play() の時点で player.playing を true にするので、再生位置が区間の始めより進んだかでも確かめる
     else if (active.phase === "starting" && player.playing && player.currentTime * 1000 > (active.source.startMs ?? 0)) scheduleStopAtSegmentEnd(active)
   })
 
@@ -179,9 +164,7 @@ export function usePronunciation(): Pronunciation {
    * 今の再生を止めてから、target の発音を鳴らし始める（音声のモードを待って source の mp3 を読み込む）。同じものを再生中だったら止めるだけにする
    */
   const toggle = (target: PronunciationTarget, source: PronunciationSource) => {
-    /**
-     * 同じ段落の mp3 を別のカードの 1 文で鳴らすこともあるので、URL に加えて始めの位置でも比べる
-     */
+    // 同じ段落の mp3 を別のカードの 1 文で鳴らすこともあるので、URL に加えて始めの位置でも比べる
     const currentPlayback = activeRef.current
     const isSame = currentPlayback?.target === target && currentPlayback.source.url === source.url && currentPlayback.source.startMs === source.startMs
     stop()
@@ -198,9 +181,7 @@ export function usePronunciation(): Pronunciation {
     })
   }
 
-  /**
-   * アプリが前面でなくなったとき（ホームに戻る・画面をロック・着信など）は止める
-   */
+  // アプリが前面でなくなったとき（ホームに戻る・画面をロック・着信など）は止める
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") stop()
@@ -208,9 +189,7 @@ export function usePronunciation(): Pronunciation {
     return () => subscription.remove()
   }, [stop])
 
-  /**
-   * 画面を離れるときに止める（player の解放は useAudioPlayer が行う）
-   */
+  // 画面を離れるときに止める（player の解放は useAudioPlayer が行う）
   useEffect(() => () => stop(), [stop])
 
   return { playing, stop, toggle }

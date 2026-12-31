@@ -4,7 +4,7 @@ import { GoogleUserInfo, IGoogleOAuthClient } from "../../../src/client/google-o
 import { AdminRepository, RecordAdminSignInInput, RefreshTokenRepository } from "../../../src/repository"
 import { authenticateAdminWithGoogle } from "../../../src/service/admin-auth-service"
 
-const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo>>()
+const mockGetUserInfo = vi.fn<(_0: string, _1: string) => Promise<GoogleUserInfo | null>>()
 const mockGoogleOAuthClient: IGoogleOAuthClient = { getUserInfo: mockGetUserInfo }
 
 const mockFindByEmail = vi.fn<(_0: string) => Promise<Admin | null>>()
@@ -49,6 +49,7 @@ const googleUser: GoogleUserInfo = {
 }
 
 const repo = { adminRepository: mockAdminRepository, refreshTokenRepository: mockRefreshTokenRepository }
+const deps = { googleOAuthClient: mockGoogleOAuthClient, tokenGenerators: mockGenerators }
 const input = { code: "code", redirectUri: "http://localhost:3030/api/auth/callback/google" }
 
 describe("authenticateAdminWithGoogle", () => {
@@ -63,15 +64,13 @@ describe("authenticateAdminWithGoogle", () => {
       const signedIn = { ...admin, lastSignedInAt: new Date(), name: "Admin From Google" }
       mockRecordSignIn.mockResolvedValue(signedIn)
 
-      const result = await authenticateAdminWithGoogle(input, repo, mockGoogleOAuthClient, mockGenerators)
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
 
       expect(result).toEqual({
         ok: true,
         value: { accessToken: "admin.access", admin: signedIn, refreshToken: "admin.refresh" },
       })
-      /**
-       * email の大文字小文字の違いを吸収して照合する
-       */
+      // Google の email の大文字を小文字にそろえてから探す
       expect(mockFindByEmail).toHaveBeenCalledWith("admin@example.com")
       expect(mockRecordSignIn).toHaveBeenCalledWith(3, {
         profile: { avatarUrl: "https://example.com/a.png", name: "Admin From Google" },
@@ -82,10 +81,21 @@ describe("authenticateAdminWithGoogle", () => {
   })
 
   describe("異常系", () => {
+    it("Google が認可 code を拒んだ（getUserInfo が null）とき、401 で、admins を引かずトークンも発行しない", async () => {
+      mockGetUserInfo.mockResolvedValue(null)
+
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
+
+      expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
+      expect(mockFindByEmail).not.toHaveBeenCalled()
+      expect(mockRecordSignIn).not.toHaveBeenCalled()
+      expect(mockSave).not.toHaveBeenCalled()
+    })
+
     it("Google で email が未確認なら 403 で、admins を引かずトークンも発行しない", async () => {
       mockGetUserInfo.mockResolvedValue({ ...googleUser, emailVerified: false })
 
-      const result = await authenticateAdminWithGoogle(input, repo, mockGoogleOAuthClient, mockGenerators)
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(403)
@@ -98,7 +108,7 @@ describe("authenticateAdminWithGoogle", () => {
       mockGetUserInfo.mockResolvedValue(googleUser)
       mockFindByEmail.mockResolvedValue(null)
 
-      const result = await authenticateAdminWithGoogle(input, repo, mockGoogleOAuthClient, mockGenerators)
+      const result = await authenticateAdminWithGoogle(input, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(403)

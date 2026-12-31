@@ -138,7 +138,7 @@ describe("buildForecastTimeline", () => {
 })
 
 /**
- * 2026-09-21 から始まる 12 週。xpList で週ごとの XP を渡す
+ * 2026-09-21（月）から始まる週を、xpList の数だけ古い順に作る。xpList で週ごとの XP を渡す
  */
 const buildWeeks = (xpList: number[]): XpWeek[] => xpList.map((xp, index) => {
   const start = new Date(Date.UTC(2026, 8, 21 + index * 7)).toISOString().slice(0, 10)

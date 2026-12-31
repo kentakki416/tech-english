@@ -42,9 +42,6 @@ const findSentenceEnds = (text: string): number[] => {
     .filter((end) => !ABBREVIATIONS.some((abbreviation) => text.slice(0, end).toLowerCase().endsWith(abbreviation)))
 }
 
-/**
- * インラインコードか英単語
- */
 const INLINE_CODE_OR_WORD_PATTERN = new RegExp(`${INLINE_CODE_PATTERN.source}|[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*`, "g")
 
 /**
@@ -70,9 +67,7 @@ const listSentenceWordCounts = (blocks: Pick<PassageBlock, "text" | "type">[]): 
  */
 export const calculateAverageSentenceLength = (blocks: Pick<PassageBlock, "text" | "type">[]): number => {
   const paragraphWordCounts = listSentenceWordCounts(blocks.filter((block) => block.type === "paragraph" || block.type === "quote"))
-  /**
-   * 箇条書きの項目は「URL.」のような短い語句が多く、文として数えると箇条書きの多い本文の平均が大きく下がる
-   */
+  // 箇条書きの項目は「URL.」のような短い語句が多く、文として数えると箇条書きの多い本文の平均が大きく下がる
   const sentenceWordCounts = paragraphWordCounts.length > 0
     ? paragraphWordCounts
     : listSentenceWordCounts(blocks.filter((block) => block.type === "list_item"))

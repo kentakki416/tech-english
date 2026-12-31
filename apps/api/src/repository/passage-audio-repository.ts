@@ -2,9 +2,6 @@ import type { Passage, PassageAudio } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 
-/**
- * 問題の読み上げの音声と、問題の状態・公開日時（非公開に戻されたか・音声を作った後に公開し直されたかの判定に使う）
- */
 export type PassageAudioWithPassage = {
   /**
    * 音声の行がまだ無ければ null
@@ -14,13 +11,12 @@ export type PassageAudioWithPassage = {
 }
 
 /**
- * 問題の読み上げの音声（passage_audios）のリポジトリ。行を作る・生成の結果を書くのは cron の generate:audio で、
- * api は読み取りと、admin の再試行（failed → pending。公開でも行う）・作り直しの依頼だけを行う
+ * 問題の読み上げの音声（`passage_audios` テーブル）のリポジトリ。行を作り生成の結果を書くのは cron の generate:audio なので、
+ * 読み取りと、失敗した生成の再試行・作り直しの依頼だけを持つ
  */
 export interface PassageAudioRepository {
   /**
-   * 問題の読み上げの音声を、問題の状態と公開日時と合わせて返す（passages に passage_audios を left join して読む）。
-   * 音声の行が無ければ audio は null、問題が無ければ null
+   * 問題の読み上げの音声を、問題の状態と公開日時と合わせて返す。音声の行が無ければ audio は null、問題が無ければ null
    */
   findByPassageId(passageId: number): Promise<PassageAudioWithPassage | null>
   /**

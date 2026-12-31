@@ -38,7 +38,7 @@ export function PathUnitHeader({
    */
   isCelebrating: boolean
   /**
-   * 上のバーと縮めた帯の間に帯の端が覗き、切れた帯に見えるので消す。見えないボタンを押さないよう、押せないようにもする（Tab では移れ、移ると帯が見える位置まで送られる）
+   * true の間は帯を消し、見えないボタンを押さないよう押せなくする（Tab では移れ、移ると帯が見える位置まで送られる）。上のバーと縮めた帯の間に帯の端が覗くと、切れた帯に見えるため
    */
   isCoveredByStickyBand: boolean
   unit: LearningPathUnit

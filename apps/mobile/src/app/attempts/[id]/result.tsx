@@ -22,7 +22,7 @@ type LoadState =
 
 /**
  * 結果画面の最初の読み込みの状態を決める。挑戦 ID が不正なら notFound、store（attempt.store）に提出済みの挑戦があれば ready
- * （提出の直後は通信を待たない）、無い・まだ挑戦中の値しか無いとき（学習履歴から開いた・アプリを再起動した）は loading を返す
+ * （提出の直後は通信を待たない）、無い・まだ挑戦中の値しか無いときは loading を返す
  */
 const readInitialLoadState = (attemptId: number | null): LoadState => {
   if (attemptId === null) return { kind: "notFound" }
@@ -32,7 +32,7 @@ const readInitialLoadState = (attemptId: number | null): LoadState => {
 
 /**
  * 提出した挑戦の結果画面。提出済みなら結果（ResultScreen）を表示し、まだ挑戦中なら解答画面に置き換え、期限切れなら読解の一覧に戻る。
- * 表示できない・読み込めないときはその知らせと、読解の一覧へ・再読み込みのボタンを出す
+ * 表示できない挑戦にはその知らせと読解の一覧へのボタンを、読み込めなかったときはその知らせと再読み込みのボタンを出す
  */
 export default function AttemptResultScreen() {
   const router = useRouter()
@@ -73,9 +73,7 @@ export default function AttemptResultScreen() {
 
   const status = loadState.kind === "ready" ? loadState.attempt.status : null
 
-  /**
-   * 提出済みなら端末の途中経過を消す（解答画面の提出では消さない。提出に失敗しても回答が残るように）
-   */
+  // 提出済みなら端末の途中経過を消す（解答画面の提出では消さない。提出に失敗しても回答が残るように）
   useEffect(() => {
     if (attemptId === null || status === null) return
     if (status === "submitted") void removeAttemptProgress(attemptId)

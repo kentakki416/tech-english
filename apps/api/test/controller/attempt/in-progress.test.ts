@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import { eq, passages } from "@repo/db"
-import { NoopEventTracker } from "@repo/events"
+import { createEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptInProgressListController } from "../../../src/controller/attempt/in-progress"
@@ -43,12 +43,13 @@ app.use(
   "/api/passage",
   passageRouter({
     start: new AttemptStartController(
-      passageRepository,
-      readingAttemptRepository,
-      userRepository,
-      new DrizzleUserSubscriptionRepository(testDb),
-      new NoopEventTracker(),
-      null,
+      {
+        passageRepository,
+        readingAttemptRepository,
+        userRepository,
+        userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+      },
+      { eventTracker: createEventTracker({ type: "none" }), promoProUntil: null },
     ),
   }),
 )
@@ -56,15 +57,17 @@ app.use(
   "/api/attempt",
   attemptRouter({
     detail: new AttemptDetailController(
-      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      streakRescueRepository,
-      userRepository,
-      new DrizzleWeeklyMissionRepository(testDb),
+      {
+        grammarContentRepository: new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+        learningRecordRepository,
+        passageRepository,
+        readingAttemptRepository,
+        streakRescueRepository,
+        userRepository,
+        weeklyMissionRepository: new DrizzleWeeklyMissionRepository(testDb),
+      },
     ),
-    inProgress: new AttemptInProgressListController(readingAttemptRepository),
+    inProgress: new AttemptInProgressListController({ readingAttemptRepository }),
     submit: createAttemptSubmitController(),
   }),
 )

@@ -1,10 +1,8 @@
 import type { SubmitAttemptRequest } from "@repo/api-schema"
 
-/**
- * 端末（localStorage）に保存する挑戦の途中経過。
- * ブラウザでだけ動かすので `server-only` を付けない。
- * localStorage はプライベートブラウズや容量超過で例外になるため、読み書きはすべて try / catch で包み、失敗しても画面は動かす
- */
+// 端末（localStorage）に保存する挑戦の途中経過。
+// ブラウザでだけ動かすので `server-only` を付けない。
+// localStorage はサイトのデータを保存しない設定や容量超過で例外になるため、読み書きはすべて try / catch で包み、失敗しても画面は動かす
 
 /**
  * キーは挑戦 ID ごと（`attempt-progress:42`）
@@ -22,7 +20,7 @@ export type AttemptProgress = {
   answers: Record<number, number>
   elapsedSeconds: number
   /**
-   * 読み上げを 1 秒以上聞いたブロックの添字。読み上げより前の版で保存したものには無い
+   * 読み上げを LISTENED_THRESHOLD_MS 以上聞いたブロックの添字。読み上げより前の版で保存したものには無い
    * （版は上げない。上げると解答中の挑戦の途中経過〈回答・経過秒数〉が読めなくなるため）
    */
   listenedBlockIndexes?: number[]
@@ -36,7 +34,7 @@ export type AttemptProgress = {
   translatedQuestionIds?: number[]
   version: typeof ATTEMPT_PROGRESS_VERSION
   /**
-   * 提出の word_lookups にそのまま使う
+   * 提出の word_lookups の項目と同じ値を、キーを camelCase にして持つ
    */
   wordLookups: {
     glossaryEntryId: SubmitWordLookup["glossary_entry_id"]
@@ -54,7 +52,7 @@ export type WordLookupRecord = AttemptProgress["wordLookups"][number]
 const buildAttemptProgressKey = (attemptId: number): string => `${ATTEMPT_PROGRESS_KEY_PREFIX}${attemptId}`
 
 /**
- * 値が、配列でないオブジェクトかを返す
+ * 値が、null でも配列でもないオブジェクトかを返す
  */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -99,9 +97,7 @@ export const writeAttemptProgress = (attemptId: number, progress: Omit<AttemptPr
   try {
     window.localStorage.setItem(buildAttemptProgressKey(attemptId), JSON.stringify(savedProgress))
   } catch {
-    /**
-     * 保存できなくても解答は続けられる（別の端末で再開したときと同じく 0 からになるだけ）
-     */
+    // 保存できなくても解答は続けられる（別の端末で再開したときと同じく 0 からになるだけ）
   }
 }
 
@@ -112,8 +108,6 @@ export const removeAttemptProgress = (attemptId: number): void => {
   try {
     window.localStorage.removeItem(buildAttemptProgressKey(attemptId))
   } catch {
-    /**
-     * 消せなくても次に同じ挑戦 ID を読むことは無いので無視する
-     */
+    // 消せなくても次に同じ挑戦 ID を読むことは無いので無視する
   }
 }

@@ -36,6 +36,7 @@ const devAdmin: Admin = {
 }
 
 const repo = { adminRepository: mockAdminRepository, refreshTokenRepository: mockRefreshTokenRepository }
+const deps = { tokenGenerators: mockGenerators }
 
 describe("loginAsDevAdmin", () => {
   beforeEach(() => {
@@ -48,7 +49,7 @@ describe("loginAsDevAdmin", () => {
       const signedIn = { ...devAdmin, lastSignedInAt: new Date() }
       mockRecordSignIn.mockResolvedValue(signedIn)
 
-      const result = await loginAsDevAdmin({ email: "Admin@Dev.Local" }, repo, mockGenerators)
+      const result = await loginAsDevAdmin({ email: "Admin@Dev.Local" }, repo, deps)
 
       expect(result).toEqual({
         ok: true,
@@ -64,7 +65,7 @@ describe("loginAsDevAdmin", () => {
     it("@dev.local 以外の email は、admins にいても 404 で、admins を引かない", async () => {
       mockFindByEmail.mockResolvedValue({ ...devAdmin, id: 2, email: "admin@example.com" })
 
-      const result = await loginAsDevAdmin({ email: "admin@example.com" }, repo, mockGenerators)
+      const result = await loginAsDevAdmin({ email: "admin@example.com" }, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(404)
@@ -74,7 +75,7 @@ describe("loginAsDevAdmin", () => {
     })
 
     it("@dev.local が途中にあるだけの email は 404", async () => {
-      const result = await loginAsDevAdmin({ email: "admin@dev.local.example.com" }, repo, mockGenerators)
+      const result = await loginAsDevAdmin({ email: "admin@dev.local.example.com" }, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(404)
@@ -84,7 +85,7 @@ describe("loginAsDevAdmin", () => {
     it("@dev.local でも admins にいなければ 404 で、トークンを保存しない", async () => {
       mockFindByEmail.mockResolvedValue(null)
 
-      const result = await loginAsDevAdmin({ email: "nobody@dev.local" }, repo, mockGenerators)
+      const result = await loginAsDevAdmin({ email: "nobody@dev.local" }, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) expect(result.error.statusCode).toBe(404)

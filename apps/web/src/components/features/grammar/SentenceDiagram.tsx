@@ -4,7 +4,7 @@ import { GRAMMAR_ROLE_DISPLAY, type GrammarRoleTone } from "@/features/grammar/g
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * キーキャップの形の箱（学習パスのマスと同じ形の言葉）。地は役割の色の 14%、下に 2px の厚み
+ * 役割ごとの、キーキャップの形の箱（学習パスのマスと同じ形の言葉）
  */
 const BOX_CLASS: Record<GrammarRoleTone, string> = defineClassNames({
   complement: "border-role-complement bg-role-complement/14 shadow-[0_2px_0_var(--color-role-complement)]",
@@ -29,9 +29,7 @@ const LETTER_CLASS: Record<GrammarRoleTone, string> = defineClassNames({
 export function SentenceDiagram({ figure }: { figure: GrammarSentenceDiagram }) {
   return (
     <figure className="my-8">
-      {/**
-        * 箱は折り返せるよう HTML で並べる（座標を決めた SVG は 375px で折り返せない）
-        */}
+      {/* 箱は折り返せるよう HTML で並べる（座標を決めた SVG は 375px で折り返せない） */}
       <ol className="flex flex-wrap items-start gap-x-2.5 gap-y-4">
         {figure.segments.map((segment, index) => {
           const display = GRAMMAR_ROLE_DISPLAY[segment.role]

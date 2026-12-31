@@ -45,6 +45,8 @@ const verifyRefreshTokenStub = (token: string): { jti: string; userId: number } 
   return null
 }
 
+const deps = { refreshVerifier: verifyRefreshTokenStub, tokenGenerators: mockGenerators }
+
 /**
  * findUserId のモックが、userIdByJti（Redis に残っている jti → userId）に載っている jti にはその userId を、
  * 載っていない jti には null（失効済み）を返すようにする
@@ -83,8 +85,7 @@ describe("refreshTokens", () => {
       const result = await refreshTokens(
         { refreshToken: "valid.token" },
         repo,
-        () => ({ jti: "old-jti", userId: 1 }),
-        mockGenerators
+        { refreshVerifier: () => ({ jti: "old-jti", userId: 1 }), tokenGenerators: mockGenerators }
       )
 
       expect(result.ok).toBe(true)
@@ -100,12 +101,9 @@ describe("refreshTokens", () => {
       mockFindUserId.mockResolvedValue(1)
       mockFindById.mockResolvedValue(buildUser())
 
-      await refreshTokens({ refreshToken: "valid.token" }, repo, verifyRefreshTokenStub, mockGenerators)
+      await refreshTokens({ refreshToken: "valid.token" }, repo, deps)
 
       expect(mockSaveRotatedTokens).toHaveBeenCalledWith("old-jti", ROTATED_TOKENS, 30)
-      /**
-       * 旧 jti が消えて見えるときに猶予の記録が必ずあるよう、破棄より先に残す
-       */
       expect(mockSaveRotatedTokens.mock.invocationCallOrder[0]).toBeLessThan(mockDelete.mock.invocationCallOrder[0])
     })
 
@@ -114,7 +112,7 @@ describe("refreshTokens", () => {
       mockFindRotatedTokens.mockResolvedValue(ROTATED_TOKENS)
       mockFindById.mockResolvedValue(buildUser())
 
-      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, verifyRefreshTokenStub, mockGenerators)
+      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, deps)
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -134,8 +132,7 @@ describe("refreshTokens", () => {
       const result = await refreshTokens(
         { refreshToken: "broken" },
         repo,
-        () => null,
-        mockGenerators
+        { refreshVerifier: () => null, tokenGenerators: mockGenerators }
       )
 
       expect(result.ok).toBe(false)
@@ -154,8 +151,7 @@ describe("refreshTokens", () => {
       const result = await refreshTokens(
         { refreshToken: "revoked" },
         repo,
-        () => ({ jti: "old-jti", userId: 1 }),
-        mockGenerators
+        { refreshVerifier: () => ({ jti: "old-jti", userId: 1 }), tokenGenerators: mockGenerators }
       )
 
       expect(result.ok).toBe(false)
@@ -173,7 +169,7 @@ describe("refreshTokens", () => {
       mockFindRotatedTokens.mockResolvedValue(ROTATED_TOKENS)
       mockFindById.mockResolvedValue(buildUser())
 
-      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, verifyRefreshTokenStub, mockGenerators)
+      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -189,7 +185,7 @@ describe("refreshTokens", () => {
       mockFindRotatedTokens.mockResolvedValue(ROTATED_TOKENS)
       mockFindById.mockResolvedValue(buildUser())
 
-      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, verifyRefreshTokenStub, mockGenerators)
+      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -202,7 +198,7 @@ describe("refreshTokens", () => {
       mockFindRotatedTokens.mockResolvedValue(ROTATED_TOKENS)
       mockFindById.mockResolvedValue(null)
 
-      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, verifyRefreshTokenStub, mockGenerators)
+      const result = await refreshTokens({ refreshToken: "valid.token" }, repo, deps)
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -220,8 +216,7 @@ describe("refreshTokens", () => {
       const result = await refreshTokens(
         { refreshToken: "mismatch" },
         repo,
-        () => ({ jti: "old-jti", userId: 1 }),
-        mockGenerators
+        { refreshVerifier: () => ({ jti: "old-jti", userId: 1 }), tokenGenerators: mockGenerators }
       )
 
       expect(result.ok).toBe(false)
@@ -239,8 +234,7 @@ describe("refreshTokens", () => {
       const result = await refreshTokens(
         { refreshToken: "deleted-user" },
         repo,
-        () => ({ jti: "old-jti", userId: 1 }),
-        mockGenerators
+        { refreshVerifier: () => ({ jti: "old-jti", userId: 1 }), tokenGenerators: mockGenerators }
       )
 
       expect(result.ok).toBe(false)

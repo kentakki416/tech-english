@@ -1,6 +1,4 @@
-/**
- * @repo/passage-extractor を読んだら import が失敗するようにして、起動の経路のモジュールが読まないことを確かめる
- */
+// @repo/passage-extractor を読んだら import が失敗するようにして、起動の経路のモジュールが読まないことを確かめる
 vi.mock("@repo/passage-extractor", () => {
   throw new Error("@repo/passage-extractor must not be loaded at startup")
 })
@@ -11,6 +9,7 @@ describe("起動の経路の import", () => {
       "../../src/repository/data-warehouse/index.js",
       "../../src/repository/drizzle/index.js",
       "../../src/runtime/collection.js",
+      "../../src/runtime/exit-on-fatal-error.js",
       "../../src/runtime/graceful-shutdown.js",
       "../../src/workers/collect-source-worker.js",
       "../../src/workers/track-event-worker.js",

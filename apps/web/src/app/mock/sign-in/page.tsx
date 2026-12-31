@@ -3,7 +3,7 @@ import { Wordmark } from "../_components/Wordmark"
 import { SignInDemo } from "./SignInDemo"
 
 /**
- * ログインのモックの頁。アプリの説明と GitHub でログインするリンク（マイページへ移る）、本文の見本を表示する
+ * ログインの画面のモック。アプリの説明と GitHub でログインするリンク（マイページへ移る）、本文の見本を表示する
  */
 export default function MockSignInPage() {
   return (

@@ -11,7 +11,7 @@ import { getErrorName } from "@/libs/error-name"
 import { authApi } from "./auth.api"
 
 /**
- * api の refresh token を無効にしてから cookie を消し、サインイン画面に送る
+ * api で refresh token を無効にしてから cookie を消し、サインイン画面に送る。api が失敗しても cookie は消す
  */
 export const logoutAction = async () => {
   const refreshToken = await getRefreshToken()
@@ -19,10 +19,7 @@ export const logoutAction = async () => {
     try {
       await authApi.logout(refreshToken)
     } catch (error) {
-      /**
-       * api が失敗しても（api-client の 401 の redirect も）握りつぶして cookie を消す（手元のセッションは必ず終える）。
-       * そのため、ここでは unstable_rethrow しない
-       */
+      // 手元のセッションは必ず終えるので、apiClient の 401 の redirect も unstable_rethrow せずに握りつぶし、この後で cookie を消す
       console.error("Admin logout failed", {
         error: getErrorName(error),
         status: error instanceof ApiClientError ? error.status : undefined,

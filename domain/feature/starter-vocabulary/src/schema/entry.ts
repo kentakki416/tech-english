@@ -21,12 +21,12 @@ const LEMMA_PATTERN = /^[a-z0-9](?:[a-z0-9.'-]| (?! ))*[a-z0-9.]$/
 const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
 
 /**
- * 閉じ括弧・引用符・バッククォートの後ろに文の終わりの記号があってもよい
+ * 文の終わりの記号（. ? !）で終わる。記号の後ろに閉じ括弧・引用符・バッククォートが 1 つあってもよい
  */
 const SENTENCE_END_PATTERN = /[.?!][)"'`]?$/
 
 /**
- * word_audios の lemma カラムの CHECK 制約と同じ（発音の音声を作れる長さ）
+ * word_audios テーブルの lemma カラムの CHECK 制約と同じ（発音の音声を作れる長さ）
  */
 const LEMMA_MAX_LENGTH = 200
 

@@ -7,9 +7,7 @@ const { pathname } = vi.hoisted(() => ({ pathname: { current: "/" } }))
 
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
 
-/**
- * Next.js の Link は App Router の中でしか移らないので、onNavigate の約束（修飾キーを押さずに押したときだけ呼び、新しいタブで開くときは呼ばない）だけを持つ a に置き換える
- */
+// Next.js の Link は App Router の中でしか移らないので、onNavigate の約束（修飾キーを押さずに押したときだけ呼び、新しいタブで開くときは呼ばない）だけを持つ a に置き換える
 vi.mock("next/link", () => ({
   default: ({ children, onClick, onNavigate, ...props }: React.ComponentProps<"a"> & { onNavigate?: () => void }) => (
     <a

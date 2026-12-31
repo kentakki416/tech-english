@@ -1,11 +1,6 @@
 import type { SuggestSourceResponse } from "@repo/api-schema"
 
 /**
- * ソースの登録・編集フォームの FormData を、API のリクエストの形（snake_case）に変換する。
- * 検証は呼び出し側（Server Action）が @repo/api-schema のスキーマで行うので、ここでは形を整えるだけにする
- */
-
-/**
  * formData の key の値を文字列で返す。未送信（null）とファイルは空文字にする
  */
 const getText = (formData: FormData, key: string): string => {
@@ -45,7 +40,7 @@ const getIds = (formData: FormData, key: string): number[] =>
   formData.getAll(key).map((value) => (typeof value === "string" && value !== "" ? Number(value) : Number.NaN))
 
 /**
- * ソースの登録・編集フォームの FormData を、API のリクエストの形のオブジェクトにする。共通の項目に、取得方法（fetch_type）の項目だけを足し、
+ * ソースの登録・編集フォームの FormData を、値を検証せずに API のリクエストの形のオブジェクトにする。共通の項目に、取得方法（fetch_type）の項目だけを足し、
  * もう一方の取得方法の項目は入れない。編集のフォームに無い欄（取得元・GitHub のライセンス）の項目は空の値で入るが、更新のスキーマが捨てる
  */
 export const convertFormDataToSourceRequest = (formData: FormData): Record<string, unknown> => {
@@ -78,15 +73,13 @@ export const convertFormDataToSourceRequest = (formData: FormData): Record<strin
     }
   }
 
-  /**
-   * 取得方法が不正なら、そのまま Zod の検証で fetch_type のエラーにする
-   */
+  // 取得方法が不正なら、そのまま Zod の検証で fetch_type のエラーにする
   return common
 }
 
 /**
- * 登録の初期値（suggestion）のライセンスを確かめられたかを返す。GitHub は、検出か確認済みの一覧のライセンスが許可リストにあり、
- * そのファイルの URL があり、対象パスに別のライセンス（conflict_url）が無いときに true。サイトは常に true
+ * 登録の初期値（suggestion）のライセンスを確かめられたかを返す。GitHub は、ライセンスが許可リストにあり（is_allowed）、
+ * ライセンスのファイルの URL があり、対象パスに別のライセンス（conflict_url）が無いときに true。サイトは常に true
  */
 export const isLicenseResolved = (suggestion: SuggestSourceResponse): boolean =>
   suggestion.fetch_type === "website"

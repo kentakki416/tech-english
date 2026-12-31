@@ -42,9 +42,7 @@ export async function GrammarExerciseLoader({ position }: { position: GrammarSec
       />
     )
   }
-  /**
-   * 設問が取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
-   */
+  // 設問が取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
   if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
   if (learner.progress.locked_chapter_keys.includes(chapter.key)) {
     return (

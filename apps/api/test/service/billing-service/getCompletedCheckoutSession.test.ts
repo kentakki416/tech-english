@@ -29,7 +29,7 @@ describe("getCompletedCheckoutSession", () => {
     it("自分の顧客の完了した Session なら、その購読と次の請求の金額を返す", async () => {
       const { deps, repo, stripeBillingClient } = setup()
 
-      const result = await getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)
+      const result = await getCompletedCheckoutSession({ sessionId: SESSION_ID, userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ ok: true, value: COMPLETED_SUBSCRIPTION })
       expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id)
@@ -42,7 +42,7 @@ describe("getCompletedCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       stripeBillingClient.retrieveCompletedCheckoutSession.mockResolvedValue({ customerId: "cus_other", subscription: COMPLETED_SUBSCRIPTION })
 
-      const result = await getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)
+      const result = await getCompletedCheckoutSession({ sessionId: SESSION_ID, userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404 }), ok: false })
     })
@@ -51,7 +51,7 @@ describe("getCompletedCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       stripeBillingClient.retrieveCompletedCheckoutSession.mockResolvedValue(null)
 
-      const result = await getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)
+      const result = await getCompletedCheckoutSession({ sessionId: SESSION_ID, userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404 }), ok: false })
     })
@@ -60,7 +60,7 @@ describe("getCompletedCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.stripeCustomerRepository.findByUserId.mockResolvedValue(null)
 
-      const result = await getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)
+      const result = await getCompletedCheckoutSession({ sessionId: SESSION_ID, userId: USER.id }, repo, deps)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404 }), ok: false })
       expect(stripeBillingClient.retrieveCompletedCheckoutSession).not.toHaveBeenCalled()
@@ -70,13 +70,13 @@ describe("getCompletedCheckoutSession", () => {
       const { deps, repo, stripeBillingClient } = setup()
       stripeBillingClient.retrieveCompletedCheckoutSession.mockRejectedValue(new Error("Stripe is unavailable"))
 
-      await expect(getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)).rejects.toThrow()
+      await expect(getCompletedCheckoutSession({ sessionId: SESSION_ID, userId: USER.id }, repo, deps)).rejects.toThrow()
     })
 
     it("決済をつないでいなければ 503", async () => {
       const { repo } = setup()
 
-      const result = await getCompletedCheckoutSession(USER.id, SESSION_ID, repo, { stripeBillingClient: null })
+      const result = await getCompletedCheckoutSession({ sessionId: SESSION_ID, userId: USER.id }, repo, { stripeBillingClient: null })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 503 }), ok: false })
     })

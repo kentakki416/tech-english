@@ -30,7 +30,7 @@ export const rememberLoadRetry = (loadRetry: LoadRetry): void => {
 export const readLastLoadRetry = (): LoadRetry | null => lastLoadRetry
 
 /**
- * エラーの画面が出たときの、続けて読み込めなかった回数（最初の読み込みを含む）を返す。同じ path で 30 秒以内に「もう一度読み込む」を
+ * エラーの画面が出たときの、続けて読み込めなかった回数（最初の読み込みを含む）を返す。同じ path で CONSECUTIVE_FAILURE_WINDOW_MS 以内に「もう一度読み込む」を
  * 押していれば押したときの回数に 1 を足し、そうでなければ 1。同じ記録・時刻なら何度呼んでも同じ数を返す
  */
 export const countConsecutiveLoadFailures = (lastRetry: LoadRetry | null, path: string, now: number): number =>

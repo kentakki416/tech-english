@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom"
 
 import { buildButtonClassName } from "@/components/ui/button-class-name"
+import { REDIRECT_PARAM } from "@/libs/sign-in-redirect"
 
 /**
  * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に、ログインの後に戻るパス（redirectPath）を redirect に入れたフォームの値を action に送る。
@@ -17,7 +18,7 @@ export function GitHubSignInButton({ action, className = "", redirectPath = null
       }}
       className={className}
     >
-      {redirectPath !== null && <input name="redirect" type="hidden" value={redirectPath} />}
+      {redirectPath !== null && <input name={REDIRECT_PARAM} type="hidden" value={redirectPath} />}
       <SubmitButton />
     </form>
   )

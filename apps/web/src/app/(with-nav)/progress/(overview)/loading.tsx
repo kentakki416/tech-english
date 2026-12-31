@@ -12,7 +12,26 @@ export default function ProgressLoading() {
       <Skeleton className="h-7 w-16" />
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
-          <Skeleton className="h-80 w-full lg:h-[301px]" radius="xl" />
+          {/*
+            * 学習カレンダーは最初に出す今月の表示の形にする。日のマスは本物と同じ 7 列・縦横の比・高さの下限で並べ、幅が変わっても高さがそろうようにする。
+            * 週の数は月で 4〜6 に変わるので、多くの月と同じ 5 週にする。凡例は列の幅で 1〜3 行に折れる
+            */}
+          <div className="@container">
+            <div className="flex h-10 items-center justify-between">
+              <Skeleton className="h-6 w-28" />
+              <Skeleton className="h-10 w-28" radius="control" />
+            </div>
+            <Skeleton className="mt-4 h-7 w-28" />
+            {/* 上の間は、本物の月の送りと日のマスの間にある曜日の行（17px）とその上下の間を合わせた分 */}
+            <div className="mt-[31px] grid grid-cols-7 gap-0.5 sm:gap-1.5">
+              {Array.from({ length: 35 }, (_, index) => <Skeleton key={index} className="aspect-square min-h-11 w-full sm:aspect-[4/3]" />)}
+            </div>
+            <Skeleton className="mt-3 h-[54px] w-full @xs:h-[37px] @lg:h-[17px]" />
+            <div className="mt-5 border-t border-line pt-4">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="mt-2 h-5 w-48" />
+            </div>
+          </div>
           <div className="border-t border-line pt-8">
             <Skeleton className="h-44 w-full" radius="xl" />
           </div>

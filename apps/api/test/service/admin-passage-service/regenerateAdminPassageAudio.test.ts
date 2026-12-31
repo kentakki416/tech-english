@@ -21,7 +21,7 @@ describe("regenerateAdminPassageAudio", () => {
     it("作成済み（ready）の音声に作り直しの依頼を入れ、依頼の日時を返す", async () => {
       passageAudioRepository.findByPassageId.mockResolvedValue({ audio: buildPassageAudio(), passage: PUBLISHED_PASSAGE })
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result).toEqual({ ok: true, value: { passageId: 1, regenerateRequestedAt: NOW } })
       expect(passageAudioRepository.requestRegeneration).toHaveBeenCalledWith(1, NOW)
@@ -33,7 +33,7 @@ describe("regenerateAdminPassageAudio", () => {
         passage: PUBLISHED_PASSAGE,
       })
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result.ok).toBe(true)
     })
@@ -43,7 +43,7 @@ describe("regenerateAdminPassageAudio", () => {
     it("問題が無ければ 404 を返し、更新しない", async () => {
       passageAudioRepository.findByPassageId.mockResolvedValue(null)
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
       expect(passageAudioRepository.requestRegeneration).not.toHaveBeenCalled()
@@ -52,7 +52,7 @@ describe("regenerateAdminPassageAudio", () => {
     it("音声の行が無ければ 409 を返し、更新しない", async () => {
       passageAudioRepository.findByPassageId.mockResolvedValue({ audio: null, passage: PUBLISHED_PASSAGE })
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(passageAudioRepository.requestRegeneration).not.toHaveBeenCalled()
@@ -61,7 +61,7 @@ describe("regenerateAdminPassageAudio", () => {
     it.each<AudioStatus>(["pending", "generating", "failed"])("%s なら 409 を返し、更新しない", async (status) => {
       passageAudioRepository.findByPassageId.mockResolvedValue({ audio: buildPassageAudio({ status }), passage: PUBLISHED_PASSAGE })
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(passageAudioRepository.requestRegeneration).not.toHaveBeenCalled()
@@ -73,7 +73,7 @@ describe("regenerateAdminPassageAudio", () => {
     ])("%s は表示が準備中なので 409 を返し、更新しない", async (_label, passage) => {
       passageAudioRepository.findByPassageId.mockResolvedValue({ audio: buildPassageAudio(), passage })
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(passageAudioRepository.requestRegeneration).not.toHaveBeenCalled()
@@ -83,7 +83,7 @@ describe("regenerateAdminPassageAudio", () => {
       passageAudioRepository.findByPassageId.mockResolvedValue({ audio: buildPassageAudio(), passage: PUBLISHED_PASSAGE })
       passageAudioRepository.requestRegeneration.mockResolvedValue(false)
 
-      const result = await regenerateAdminPassageAudio(1, NOW, { passageAudioRepository })
+      const result = await regenerateAdminPassageAudio(1, { passageAudioRepository }, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
     })

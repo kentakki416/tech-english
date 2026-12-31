@@ -13,9 +13,7 @@ export function useColorScheme() {
 
   const colorScheme = useRNColorScheme()
 
-  /**
-   * 静的レンダリングの HTML と合わせるため、端末の設定はクライアントで hydration が終わってから使う
-   */
+  // 静的レンダリングの HTML と合わせるため、端末の設定はクライアントで hydration が終わってから使う
   if (hasHydrated) {
     return colorScheme
   }

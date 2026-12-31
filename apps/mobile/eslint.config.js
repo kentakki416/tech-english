@@ -7,8 +7,7 @@ const frontendBoundary = require("@repo/eslint-config/frontend-boundary")
 const testOnlyExports = require("@repo/eslint-config/test-only-exports")
 
 /**
- * mobile では Expo Router の `unstable_*` 変数を許容するため、
- * 共通の naming-convention の `variable` selector に filter を追加する。
+ * 共通の naming-convention の variable の決まりから、`unstable_` で始まる変数を外したもの。Expo Router の `unstable_settings` を export するため
  */
 const mobileNamingConvention = commonNamingConvention.map((entry) =>
   entry.selector === "variable"
@@ -63,15 +62,7 @@ module.exports = defineConfig([
   },
   ...frontendBoundary,
   ...testOnlyExports,
-  /**
-   * `EXPO_PUBLIC_*` の参照は src/env.ts に閉じる。
-   *
-   * babel-preset-expo は `process.env.EXPO_PUBLIC_*` をビルド時にバンドルへ
-   * 展開するため、直参照が散ると「どの env に依存しているか」が追えなくなり
-   * 未設定でも起動してしまう。src/env.ts の Zod 検証を必ず通すよう強制する。
-   * `process.env.EXPO_OS` は Expo が platform 名に置換するビルド時定数
-   * （開発者が設定する env ではない）ため対象外。
-   */
+  // EXPO_PUBLIC_* は src/env.ts でだけ読む。ほかで直に読むと Zod の検証を通らず、未設定のままでも起動してしまう
   {
     files: ["**/*.ts", "**/*.tsx"],
     ignores: ["src/env.ts"],
@@ -92,6 +83,14 @@ module.exports = defineConfig([
     },
   },
   {
-    ignores: ["dist/*"],
+    // scripts は Node で直に実行するので、expo の設定に無い Node の __dirname を使えるようにする
+    files: ["scripts/**/*.js"],
+    languageOptions: {
+      globals: { __dirname: "readonly" },
+    },
+  },
+  {
+    // app-example は reset-project.js が元のコードを移す先。tsconfig.json で型検査から外しているので、lint からも外す
+    ignores: ["app-example/*", "dist/*"],
   },
 ])

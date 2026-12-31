@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef } from "react"
 
 /**
- * パスが変わる遷移（リンク・redirect）で移った先の頁を、画面の上から開く。戻る・進むで移ったとき（ブラウザがスクロールの位置を戻す）と、
+ * パスが変わる遷移（リンク・redirect）で移った先の画面を、上から開く。戻る・進むで移ったとき（ブラウザがスクロールの位置を戻す）と、
  * パスを変えずにクエリだけを替えたときは位置を変えない
  */
 export function ScrollToTopOnPathChange() {
@@ -23,11 +23,9 @@ export function ScrollToTopOnPathChange() {
     return () => window.removeEventListener("popstate", rememberHistoryMovePathname)
   }, [])
 
-  /**
-   * Next.js の Link は、移った先の頁を上へ送らずに、前の頁のスクロールの位置のまま開くことがある（読み込み中の骨組みで位置が詰まった後に、
-   * 頁が描かれると元の位置へ戻る）。ページの中の useEffect（ホームのボードを現在地へ送るなど）より先に送り、
-   * その位置を上書きしないよう、useEffect でなく useLayoutEffect にする
-   */
+  // Next.js の Link は、移った先の画面を上へ送らずに、前の画面のスクロールの位置のまま開くことがある（読み込み中の骨組みで位置が詰まった後に、
+  // 画面が描かれると元の位置へ戻る）。ページの中の useEffect（ホームのボードを現在地へ送るなど）より先に送り、
+  // その位置を上書きしないよう、useEffect でなく useLayoutEffect にする
   useLayoutEffect(() => {
     if (pathname === previousPathnameRef.current) return
     previousPathnameRef.current = pathname

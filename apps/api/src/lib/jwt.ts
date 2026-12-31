@@ -5,9 +5,7 @@ import jwt, { type Secret, type SignOptions } from "jsonwebtoken"
 import { env } from "../env"
 
 /**
- * シークレット / 有効期限は検証済みの env を単一の出所として参照する。
- * process.env を直接読むと env.ts の Zod 検証（secret は min(32) 等）を通らない
- * 未検証値や undefined を `as string` で握り潰す恐れがあるため使わない。
+ * process.env ではなく env から読み、env.ts の検証（鍵は 32 文字以上など）を通った値で署名する
  */
 const JWT_ACCESS_SECRET: Secret = env.JWT_ACCESS_SECRET
 const JWT_REFRESH_SECRET: Secret = env.JWT_REFRESH_SECRET
@@ -42,6 +40,8 @@ export const generateRefreshToken = (userId: number): { jti: string; token: stri
   const token = jwt.sign({ jti, userId }, JWT_REFRESH_SECRET, { expiresIn: JWT_REFRESH_EXPIRATION })
   return { jti, token }
 }
+
+export const userTokenGenerators = { generateAccessToken, generateRefreshToken }
 
 /**
  * 一般ユーザーの access token の署名と期限を検証して payload を返す。検証できなければ null を返す。payload の形は確かめない

@@ -32,8 +32,8 @@ const createRobotsResponse = (content: string): Response =>
 
 /**
  * 外部のサイトに接続しないよう fetch を差し替えた WebPageClient を作り、client と、fetch・sleep の mock、送ったヘッダーと URL を読む関数、
- * リクエストを始めた時刻の並びを返す。routes に無い URL を取りに来たら throw する（client は network_error にする）。
- * robots.txt は routes に無ければ 404（全許可）。時計は sleep と elapsedPerRequestMs でだけ進む
+ * リクエストを始めた時刻の並びを返す。fetch は routes に無い URL なら throw し（client は network_error にする）、robots.txt が routes に無ければ 404（全許可）を返し、
+ * 時計は sleep と elapsedPerRequestMs でだけ進む
  */
 const createHarness = (
   routes: Record<string, Route>,

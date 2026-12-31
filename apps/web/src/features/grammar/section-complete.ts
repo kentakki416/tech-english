@@ -67,7 +67,7 @@ export const resolveGrammarSectionReaction = ({
 
 /**
  * 文法の節の完了の画面のボタンを決める。学習パスのマスが埋まっていなければ次の節（章末テスト）を主にし、
- * 埋まっていればボードに戻るのを主にして次の節を補助に回す。次が採点済みの章末テストなら、補助のボタンにも「次は」の一言にも出さない
+ * 埋まっていればボードに戻るのを主にして次の節を補助に回す（次が採点済みの章末テストなら、補助のボタンにも「次は」の一言にも出さない）
  */
 export const resolveSectionCompleteActions = ({
   hasCompletedTile,
@@ -82,9 +82,7 @@ export const resolveSectionCompleteActions = ({
 }): SectionCompleteActions => {
   if (!hasCompletedTile) return { nextUp, primary: next, secondary: [] }
   const boardLink = { href: BOARD_HREF, label: "ボードに戻る" }
-  /**
-   * 採点済みの章末テストの受け直しの入口は、章末テストの結果と章のトップにある
-   */
+  // 採点済みの章末テストの受け直しの入口は、章末テストの結果と章のトップにある
   return isNextGradedTest ? { nextUp: null, primary: boardLink, secondary: [] } : { nextUp, primary: boardLink, secondary: [next] }
 }
 
@@ -101,9 +99,7 @@ export const resolveXpTotalAfterCompletion = ({
   latestTotal: number | null
   totalAtOpen: number | null
 }): number | null => {
-  /**
-   * 完了の後の描き直し（router.refresh）で取り直した累計は、この完了の XP とほかの画面で得た XP を含む確かな値なので、そのまま使う
-   */
+  // 完了の後の描き直し（router.refresh）で取り直した累計は、この完了の XP とほかの画面で得た XP を含む確かな値なので、そのまま使う
   if (latestTotal !== null && latestTotal !== totalAtOpen) return latestTotal
   return totalAtOpen === null ? latestTotal : totalAtOpen + earned
 }

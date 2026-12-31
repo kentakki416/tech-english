@@ -21,9 +21,7 @@ export class DrizzleStripeCustomerRepository implements StripeCustomerRepository
       .insert(stripeCustomers)
       .values({ ...input, updatedAt: new Date() })
       .onConflictDoNothing({ target: stripeCustomers.userId })
-    /**
-     * 同時に作られて insert が何もしなかったときも、ある行を返すため primary から読み直す
-     */
+    // 同時に作られて insert が何もしなかったときも、ある行を返すため primary から読み直す
     const [row] = await this._db.$primary.select().from(stripeCustomers).where(eq(stripeCustomers.userId, input.userId))
     if (!row) throw new Error(`Stripe customer was not created: userId=${input.userId}`)
     return this._convertStripeCustomerRowToDomain(row)

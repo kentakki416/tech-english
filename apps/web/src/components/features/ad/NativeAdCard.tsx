@@ -44,8 +44,7 @@ const CONTENT_CLASS: Record<AdPlacement, string> = defineClassNames({
 })
 
 /**
- * 自前のカードで描く広告・お知らせ 1 枚。左上に「広告」か「tech-english からのお知らせ」の印を出し、副ボタンの見た目のリンクで先へ送る。
- * 半分以上が 1 秒以上画面に入ったら ad_impression、リンクを押したら ad_click を送り、Pro の案内のカードなら upsell_impression・upsell_click も送る。
+ * 自前のカードで描く広告・お知らせ 1 枚。左上に「広告」か「tech-english からのお知らせ」の印、副ボタンの見た目の先へ送るリンクを出し、見えたら ad_impression、リンクを押したら ad_click を送る（Pro の案内のカードなら upsell_impression・upsell_click も送る）。
  * 自社の枠は、見えたらそのカードの今日見えた回数を cookie に足し、「×」で閉じたら閉じたカードを cookie に覚える
  */
 export function NativeAdCard({ creative, placement }: { creative: NativeAdCreative, placement: AdPlacement }) {
@@ -65,9 +64,7 @@ export function NativeAdCard({ creative, placement }: { creative: NativeAdCreati
   }
 
   useViewImpression(frameRef, () => {
-    /**
-     * 閉じた枠は画面から外れても見張りの知らせが来ないことがあるので、見えた 1 秒の間に閉じたら送らない
-     */
+    // 閉じた枠は画面から外れても見張りの知らせが来ないことがあるので、見えたと数えるまでの間に閉じたら送らない
     if (isDismissed) return
     if (creative.sourceId === "house") countHouseAdView()
     trackEvent({ name: "ad_impression", properties: eventProperties })
@@ -86,9 +83,7 @@ export function NativeAdCard({ creative, placement }: { creative: NativeAdCreati
    * カードを閉じ、今日はこのカードを出さないよう cookie に覚える
    */
   const dismiss = () => {
-    /**
-     * 描いた時点の値でなく今の cookie に足す。別のタブで閉じたカードを上書きして消さないため
-     */
+    // 描いた時点の値でなく今の cookie に足す。別のタブで閉じたカードを上書きして消さないため
     const dismissedIds = parseDismissedHouseAdIds(findCookieValue(document.cookie, DISMISSED_HOUSE_AD_COOKIE))
     document.cookie = buildDismissedHouseAdCookie([...dismissedIds, creative.id], new Date())
     trackEvent({ name: "ad_dismissed", properties: eventProperties })

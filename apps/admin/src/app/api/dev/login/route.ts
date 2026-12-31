@@ -6,6 +6,7 @@ import { adminAuthDevLoginResponseSchema } from "@repo/api-schema"
 
 import { env } from "@/env"
 import { setAuthCookies } from "@/libs/auth"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/safe-redirect"
 
 /**
  * packages/db/drizzle/seed.ts の admin と一致させる
@@ -13,16 +14,11 @@ import { setAuthCookies } from "@/libs/auth"
 const DEV_ADMIN_EMAIL = "admin@dev.local"
 
 /**
- * 開発環境で、seed で入れた dev admin としてサインインする。api の dev-login を呼び、access / refresh token を cookie に保存して / に送る。
+ * 開発用に、seed で入れた dev admin（DEV_ADMIN_EMAIL）で api の dev-login を呼び、access token と refresh token を cookie に保存して、戻り先（`?redirect=`。無ければトップ）に送る。
  * production では 404、api が失敗したら seed を促す 500 を返す
  */
 export const GET = async (req: NextRequest) => {
-  /**
-   * 多重ガード:
-   * 1. proxy.ts で /api/dev/login は production 以外でだけ公開のパスにする（production でサインインしていなければ proxy が 401）
-   * 2. production でサインインしていれば、ここで 404
-   * 3. api 側も production では dev-login のルート自体が無い
-   */
+  // production では proxy が公開のパスに含めないが、サインインしていれば proxy を通ってここに来るので 404 を返す（api にも production では dev-login が無い）
   if (env.NODE_ENV === "production") {
     return new NextResponse("Not Found", { status: 404 })
   }
@@ -41,5 +37,5 @@ export const GET = async (req: NextRequest) => {
   const json = adminAuthDevLoginResponseSchema.parse(await apiRes.json())
   await setAuthCookies(json.access_token, json.refresh_token)
 
-  return NextResponse.redirect(new URL("/", req.url))
+  return NextResponse.redirect(new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get(REDIRECT_PARAM)), req.url))
 }

@@ -70,9 +70,7 @@ const TRACK_WITH_CARD_CLASS = defineClassNames("[--next-card-footer-space:var(--
  * 縮めた帯が張り付いたときの上端と下端（画面の上からの px）を、張り付く要素の CSS の top と帯の高さから返す。今の位置ではなく、張り付いたときの位置を返す
  */
 const readStuckStickyBandSpan = (anchor: HTMLElement): VerticalSpan => {
-  /**
-   * 上端は画面の幅で変わるので、CSS の top から読む
-   */
+  // 上端は画面の幅で変わるので、CSS の top から読む
   const top = Number.parseFloat(getComputedStyle(anchor).top) || 0
   return { bottom: top + ((anchor.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0), top }
 }
@@ -93,9 +91,8 @@ type PathBoardProps = {
 
 /**
  * 学習パスのボード（ユニットごとのマス・つなぎの溝と点線・報酬の籠・ルミと足元の光の輪・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
- * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし（取り残しを埋めたマスはルミを動かさずにその場で塗り）、
- * まだ届いていないマスを押すと、その理由を 2.5 秒出す。
- * 鍵のマスを押すと、閉じるまで Pro の案内のカードを出す
+ * 演出待ちのマスがあれば、巻き戻した状態から描き始めてルミを 1 マスずつ跳ばす（取り残しを埋めたマスはルミを動かさずにその場で塗る）。
+ * まだ届いていないマスを押すとその理由を HINT_DURATION_MS の間出し、鍵のマスを押すと閉じるまで Pro の案内のカードを出す
  */
 export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, pendingCelebrationTileKeys, primaryAction, units, acknowledgeAction }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
@@ -104,13 +101,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   const [unavailableTileHint, setUnavailableTileHint] = useState<{ message: string, tileKey: string } | null>(null)
   const [lockedCardTileKey, setLockedCardTileKey] = useState<string | null>(null)
   const closeLockedCard = useCallback(() => setLockedCardTileKey(null), [])
-  /**
-   * 隠すときも中身を残して消すので、出していたユニットを覚えておく
-   */
+  // 隠すときも中身を残して消すので、出していたユニットを覚えておく
   const [stickyBand, setStickyBand] = useState<{ isShown: boolean, unitKey: string | null }>({ isShown: false, unitKey: units[0]?.key ?? null })
-  /**
-   * 演出の後に替える先と、開き直したときの絵を同じにする
-   */
+  // 演出の後に替える先と、開き直したときの絵を同じにする
   const settledLumiPose: LumiPose = isCompleted ? "proud" : lumiPose
   const celebration = useJumpCelebration({
     acknowledgeAction,
@@ -121,16 +114,12 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     units,
   })
   const { display, hasCelebration } = celebration
-  /**
-   * 全部の章を終えたときは、ルミとカードを最後のマス（後ろの章が鍵なら、その前の最後のマス）に置き、達成を地図に残す。
-   * カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
-   */
+  // 全部の章を終えたときは、ルミとカードを最後のマス（後ろの章が鍵なら、その前の最後のマス）に置き、達成を地図に残す。
+  // カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
   const lumiTileKey = celebration.lumiTileKey ?? findLastUnlockedTileKey(units)
   const cardTileKey = currentTileKey ?? findLastUnlockedTileKey(units)
   const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
-  /**
-   * 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
-   */
+  // 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
   const initialLumiTileKeyRef = useRef(lumiTileKey)
   const stickyUnit = units.find(unit => unit.key === stickyBand.unitKey)
 
@@ -176,9 +165,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       if (!tile) return
       const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
       const lumi = boardRef.current?.querySelector<HTMLElement>("[data-lumi-part=\"mover\"]") ?? tile
-      /**
-       * 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
-       */
+      // 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
       const cardStyle = getComputedStyle(card)
       const cardRect = card.getBoundingClientRect()
       const anchor = stickyBandRef.current
@@ -204,10 +191,8 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
     }
     scrollToCurrentTile()
-    /**
-     * 画面の下の知らせは、最初に送った後（ハイドレーションの後）に開く。覆わないときに送り直すと、知らせの分だけ伸びたページの終わりへ
-     * 画面が動くので、覆うときだけ送り直す
-     */
+    // 画面の下の知らせは、最初に送った後（ハイドレーションの後）に開く。覆わないときに送り直すと、知らせの分だけ伸びたページの終わりへ
+    // 画面が動くので、覆うときだけ送り直す
     return bottomNoticeStore.subscribeOpen(() => {
       const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]")
       const notice = bottomNoticeStore.read()
@@ -223,21 +208,17 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   }, [unavailableTileHint])
 
   return (
-    /**
-     * 縮めた帯の分（640px 未満は上のバーの下の 48 + 8px、以上は 16 + 52px と輪の 4px）を上の scroll-margin に足し、
-     * Tab で移ったマスとボタン、現在地へ送るときのルミの頭を縮めた帯に隠さない。
-     * 640px 以上は下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯を隠す位置まで送れずに切れる。
-     * 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 2 行に折り返して約 180px）に合わせて下に 128px 足す。
-     * それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す
-     */
+    // 縮めた帯の分（640px 未満は上のバーの下の 48 + 8px、以上は 16 + 52px と輪の 4px）を上の scroll-margin に足し、
+    // Tab で移ったマスとボタン、現在地へ送るときのルミの頭を縮めた帯に隠さない。
+    // 640px 以上は下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯を隠す位置まで送れずに切れる。
+    // 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 2 行に折り返して約 180px）に合わせて下に 128px 足す。
+    // それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す
     <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <p aria-live="polite" className="sr-only">{celebration.announcement}</p>
-      {/**
-        * ユニットの帯の受け皿に並ぶ籠の印は、ここに 1 回だけ描いた絵を参照する
-        */}
+      {/* ユニットの帯の受け皿に並ぶ籠の印は、ここに 1 回だけ描いた絵を参照する */}
       <FireflyCageMarkSymbol />
-      {/**
+      {/*
         * 高さ 0 の要素を張り付かせて帯をその下に重ね、ボードの並びを押し下げない。640px 未満は上のバーの下 8px、以上は画面の上から 16px。
         * 出すユニットが無くなっても、位置を測り続けられるよう張り付く要素は残す
         */}
@@ -265,9 +246,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                 isCoveredByStickyBand={stickyBand.isShown && stickyBand.unitKey === unit.key}
                 unit={unit}
               />
-              {/**
-                * 高さを style で決めているので、カードの分の空きは padding ではなく margin で足す
-                */}
+              {/* 高さを style で決めているので、カードの分の空きは padding ではなく margin で足す */}
               <div
                 className={`relative select-none ${cardTileIndex >= 0 ? TRACK_WITH_CARD_CLASS : ""}`}
                 style={{
@@ -278,9 +257,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   "marginBottom": cardTileIndex >= 0 ? buildNextCardTrackMargin(lastTileIndex - cardTileIndex) : undefined,
                 } as CSSProperties}
               >
-                {/**
-                  * 光の輪はつなぎとマスより先に置き、その下の床に描く
-                  */}
+                {/* 光の輪はつなぎとマスより先に置き、その下の床に描く */}
                 {unit.tiles.map((tile, tileIndex) => {
                   if (tile.key !== lumiTileKey) return null
                   const offset = resolveTileOffset(tileIndex, unitIndex)

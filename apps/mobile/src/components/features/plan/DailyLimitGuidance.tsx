@@ -27,9 +27,7 @@ export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number, 
   const { heading, message } = buildDailyLimitGuidanceText(limit)
   const headingRef = useRef<Text>(null)
 
-  /**
-   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
-   */
+  // react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (shouldMoveFocus && Platform.OS !== "web" && headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, "focus")
   }, [shouldMoveFocus])
@@ -40,9 +38,7 @@ export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number, 
       <Text ref={headingRef} accessibilityRole="header" style={styles.heading}>{heading}</Text>
       <Text style={styles.message}>{message}</Text>
       <View style={styles.actions}>
-        {/**
-          * 学習履歴の戻るは「マイページ」なので、マイページのタブに移してから学習履歴を積む
-          */}
+        {/* 学習履歴の戻るは「マイページ」なので、マイページのタブに移してから学習履歴を積む */}
         <PrimaryButton
           label="解いた問題を復習する"
           onPress={() => {

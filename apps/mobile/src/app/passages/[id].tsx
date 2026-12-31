@@ -22,9 +22,6 @@ import { passageApi } from "@/features/passage/passage.api"
 import { findStartAttemptLimitDetail } from "@/features/plan/daily-limit-guidance"
 import { formatSeconds } from "@/libs/format"
 
-/**
- * 「閉じる」の文字の行の高さ
- */
 const CLOSE_LINE_HEIGHT = 22
 
 type ResumeSummary = {
@@ -49,19 +46,15 @@ const buildResumeSummary = async (passage: GetPassageResponse): Promise<ResumeSu
   return {
     answeredCount: attemptProgress ? Object.keys(attemptProgress.answers).length : 0,
     elapsedSeconds: attemptProgress?.elapsedSeconds ?? 0,
-    /**
-     * 端末の時計のずれを補正した現在時刻は `Date.now() + (server_now − 取得時の Date.now())` で、
-     * 取得した直後は server_now そのものになる（端末の時計に依存しない）
-     */
+    // 端末の時計のずれを補正した現在時刻は `Date.now() + (server_now − 取得時の Date.now())` で、
+    // 取得した直後は server_now そのものになる（端末の時計に依存しない）
     expiryRemainingMs: Date.parse(inProgressAttempt.expires_at) - Date.parse(passage.server_now),
   }
 }
 
 /**
- * 問題の開始確認の画面。出典・題名・難易度・英単語数・制限時間・設問の数と、注意書きか挑戦中の再開の案内を表示し、本文はまだ見せない。
- * 「開始する」「再開する」で挑戦を始めて解答画面に置き換え、「閉じる」で閉じる。
- * 公開を終了した問題（can_start が false。API は自分の挑戦中があるときだけ返す）は「再開する」だけを出し、開始のボタンは出さない。
- * Free の 1 日の上限に開いた時点で当たっているか、「開始する」で当たったら、注意書きとボタンの代わりに上限の案内を出す
+ * 問題の開始確認の画面。出典・題名・難易度・英単語数・制限時間・設問の数と、注意書きか挑戦中の再開の案内を出し（本文はまだ見せない）、「開始する」「再開する」で挑戦を始めて解答画面に置き換える。
+ * 公開を終了した問題（can_start が false）は「再開する」だけを出し、Free の 1 日の上限に当たっているときは注意書きとボタンの代わりに上限の案内を出す
  */
 export default function PassageStartScreen() {
   const router = useRouter()
@@ -107,9 +100,7 @@ export default function PassageStartScreen() {
    */
   const closePassageStart = () => {
     if (router.canGoBack()) router.back()
-    /**
-     * 通知などから直接開いて戻り先が無いときは読解のタブへ
-     */
+    // 通知などから直接開くと戻り先が無い
     else router.replace("/passages")
   }
 
@@ -144,9 +135,7 @@ export default function PassageStartScreen() {
     }
   }
 
-  /**
-   * 不正な ID は API の 404 と同じ表示にする
-   */
+  // 不正な ID は API の 404 と同じ表示にする
   const screenState: LoadState = passageId === null ? { kind: "notFound" } : loadState
   const dailyLimitOnOpen = screenState.kind === "ready" ? screenState.passage.daily_new_passage_limit : null
   const reachedDailyLimit = dailyLimitOnOpen?.is_reached ? dailyLimitOnOpen.limit : dailyLimitFromStartError
@@ -211,14 +200,10 @@ export default function PassageStartScreen() {
             </View>
 
             {reachedDailyLimit !== null ? (
-              /**
-               * 開いた時点で出すときは題名から読めるよう読み上げの位置を動かさず、押した「開始する」が消えるときだけ見出しへ移す
-               */
+              // 開いた時点で出すときは題名から読めるよう読み上げの位置を動かさず、押した「開始する」が消えるときだけ見出しへ移す
               <DailyLimitGuidance limit={reachedDailyLimit} shouldMoveFocus={!dailyLimitOnOpen?.is_reached} />
             ) : screenState.resume ? (
-              /**
-               * 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
-               */
+              // 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
               <ResumeNotice
                 answeredCount={screenState.resume.answeredCount}
                 canStart={screenState.passage.can_start}

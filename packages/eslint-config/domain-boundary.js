@@ -1,8 +1,6 @@
 const { builtinModules } = require("node:module")
 
-/**
- * `domain/` の package が import してよいものを制限する flat config フラグメント（向きはルートの `CLAUDE.md` の「依存の向き」）
- */
+// `domain/` の package が import してよいものを制限する flat config（向きはルートの `CLAUDE.md` の「依存の向き」）
 
 const NODE_BUILTIN_MESSAGE = "@repo/domain と @repo/api-schema は api-schema を通して web・mobile のバンドルに入るので、Node 専用の API を使わない"
 
@@ -16,9 +14,6 @@ const NODE_BUILTIN_PATHS = builtinModules.filter((name) => !name.startsWith("_")
  * no-restricted-imports の patterns に入れる、`@repo/*` のうち allowedRepoPackages 以外の import を禁じる設定を作る
  */
 const buildRepoPackagePattern = (allowedRepoPackages) => ({
-  /**
-   * 禁止リストではなく許可リストにしている。`packages/` に package を足したときに、ここを直さなくても制限の対象になるようにするため
-   */
   group: ["@repo/*", ...allowedRepoPackages.map((name) => `!${name}`)],
   message: "domain/ は packages/（外部サービスにつなぐもの・業務に依らない道具）と app に依存しない。domain/ の中でも、package ごとに許可したものだけを import する",
 })

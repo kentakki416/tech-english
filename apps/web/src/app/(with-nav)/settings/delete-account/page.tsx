@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * アカウントの削除の頁。設定に戻るリンクと、確認の文言を入れて削除するフォームを表示する。フォームを送ると deleteAccountAction を呼ぶ
+ * アカウントの削除の画面。設定に戻るリンクと、確認の文言を入れて削除するフォームを表示する。フォームを送ると deleteAccountAction を呼ぶ
  */
 export default function DeleteAccountPage() {
   return (

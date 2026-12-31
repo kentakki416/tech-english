@@ -30,7 +30,7 @@ describe("getUserCalendar", () => {
     it("期間を省略すると、今日が日曜なら今日までの 366 日（今日の 365 日前から）", async () => {
       const repo = setup()
 
-      const result = await getUserCalendar(USER.id, {}, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -43,7 +43,7 @@ describe("getUserCalendar", () => {
     it("期間を省略すると、今日が月曜なら今日までの 365 日（53 列目の月曜の 52 週前の月曜から）", async () => {
       const repo = setup()
 
-      const result = await getUserCalendar(USER.id, {}, repo, { now: MONDAY_NOW })
+      const result = await getUserCalendar({ userId: USER.id }, repo, { now: MONDAY_NOW })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -59,7 +59,7 @@ describe("getUserCalendar", () => {
         { attemptCount: 2, cardCount: 12, correctCount: 5, date: "2026-10-08", grammarSectionCount: 2, grammarTestCount: 1, questionCount: 8, rememberedCount: 9, studySeconds: 1801 },
       ])
 
-      const result = await getUserCalendar(USER.id, { from: "2026-10-05", to: "2026-10-08" }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from: "2026-10-05", to: "2026-10-08", userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -84,21 +84,19 @@ describe("getUserCalendar", () => {
         { attemptCount: 0, cardCount: 3, correctCount: 0, date: "2026-10-06", grammarSectionCount: 0, grammarTestCount: 0, questionCount: 0, rememberedCount: 2, studySeconds: 0 },
       ])
 
-      const result = await getUserCalendar(USER.id, { from: "2026-10-06", to: "2026-10-06" }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from: "2026-10-06", to: "2026-10-06", userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ ok: true, value: { days: [{ cardCount: 3, date: "2026-10-06", isPlanned: false, level: 1, studySeconds: 0 }] } })
     })
 
     it("予定があれば、予定を最後に変えた週の月曜から先の予定の曜日（月・水・金）を isPlanned にする。目標を最後に保存した日には依らない", async () => {
       const repo = setup()
-      /**
-       * Asia/Tokyo では、予定を変えたのが 2026-10-07（水曜）、目標の文を保存したのが 2026-10-10（土曜）
-       */
+      // Asia/Tokyo では、予定を変えたのが 2026-10-07（水曜）、目標の文を保存したのが 2026-10-10（土曜）
       repo.userGoalRepository.findByUserId.mockResolvedValue(
         buildUserGoal({ studyScheduleUpdatedAt: new Date("2026-10-07T03:00:00.000Z"), updatedAt: new Date("2026-10-10T03:00:00.000Z") }),
       )
 
-      const result = await getUserCalendar(USER.id, { from: "2026-09-28", to: "2026-10-11" }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from: "2026-09-28", to: "2026-10-11", userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -111,7 +109,7 @@ describe("getUserCalendar", () => {
       const repo = setup()
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studyScheduleUpdatedAt: new Date("2026-10-04T15:30:00.000Z") }))
 
-      const result = await getUserCalendar(USER.id, { from: "2026-09-28", to: "2026-10-05" }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from: "2026-09-28", to: "2026-10-05", userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.days.filter((day) => day.isPlanned).map((day) => day.date)).toEqual(["2026-10-05"])
     })
@@ -120,7 +118,7 @@ describe("getUserCalendar", () => {
       const repo = setup()
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: null }))
 
-      const result = await getUserCalendar(USER.id, { from: "2026-10-05", to: "2026-10-11" }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from: "2026-10-05", to: "2026-10-11", userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.days.some((day) => day.isPlanned)).toBe(false)
     })
@@ -128,7 +126,7 @@ describe("getUserCalendar", () => {
     it("to が未来の日（月表示の月末）でもその日まで返す", async () => {
       const repo = setup()
 
-      const result = await getUserCalendar(USER.id, { from: "2026-10-01", to: "2026-10-31" }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from: "2026-10-01", to: "2026-10-31", userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -144,7 +142,7 @@ describe("getUserCalendar", () => {
     ])("期間が %s は ok", async (_label, from, to, dayCount) => {
       const repo = setup()
 
-      const result = await getUserCalendar(USER.id, { from, to }, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ from, to, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -162,7 +160,7 @@ describe("getUserCalendar", () => {
     ])("%s は BAD_REQUEST（400）で、集計を読まない", async (_label, range) => {
       const repo = setup()
 
-      const result = await getUserCalendar(USER.id, range, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ ...range, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -176,7 +174,7 @@ describe("getUserCalendar", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getUserCalendar(999, {}, repo, { now: FIXED_NOW })
+      const result = await getUserCalendar({ userId: 999 }, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {

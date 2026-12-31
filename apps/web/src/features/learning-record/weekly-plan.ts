@@ -50,12 +50,10 @@ export const findTodayPlanDay = (plan: WeeklyPlan, today: string): WeeklyPlanDay
 export const resolveStudyPlanSetupHref = (goal: GetUserStatsResponse["goal"]): string => (goal === null ? "/welcome" : "/settings")
 
 /**
- * 今週の棒の高さの基準（分）を返す。学んだ一番長い日に合わせて伸ばすが、1 日の分数の 2 倍で止める
+ * 今週の棒の高さの基準（分）を返す。1 日の分数を下限に、学んだ一番長い日に合わせて伸ばし、1 日の分数の SCALE_MAX_RATIO 倍で止める
  */
 export const resolveWeeklyPlanScaleMinutes = (plan: WeeklyPlan): number => {
   const longestMinutes = Math.max(...plan.days.map(day => day.study_minutes))
-  /**
-   * 長く学んだ日に合わせきると予定の枠が潰れて見分けにくいので、枠が棒の欄の半分より低くならないようにする。超えた分は棒の上の数字で分かる
-   */
+  // 長く学んだ日に合わせきると予定の枠が潰れて見分けにくいので、枠が棒の欄の 1 / SCALE_MAX_RATIO より低くならないようにする。超えた分は棒の上の数字で分かる
   return Math.max(plan.daily_minutes, Math.min(longestMinutes, plan.daily_minutes * SCALE_MAX_RATIO))
 }

@@ -12,9 +12,7 @@ import { tagApi } from "@/features/tag/tag.api"
  * ソースの登録の画面（取得方法の切り替えと登録のフォーム）。タグの一覧を API から取り、ライセンスの選択肢と一緒にフォームに渡す
  */
 export async function SourceCreatePage({ fetchType }: { fetchType: GetSourceResponse["source"]["fetch_type"] }) {
-  /**
-   * タグの一覧をリクエストごとに API から取る（build 時に静的生成させない）
-   */
+  // タグの一覧をリクエストごとに API から取る（build 時に静的生成させない）
   await connection()
   const { tags } = await tagApi.getList()
 

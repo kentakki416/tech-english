@@ -1,5 +1,5 @@
 /**
- * 中身（何を通知するか）はプロジェクトごとに決める
+ * admin への通知 1 件
  */
 export type AdminNotification = {
   id: string

@@ -6,13 +6,7 @@ import type { CdcMode } from "./env"
 export const CDC_DATABASE = "pg_cdc"
 
 /**
- * CDC の実装ごとに view の SQL へ埋める値。
- *
- * view の名前・列・型を環境間で揃え、定義だけを変えるためのもの。
- * none は view を作らないので持たない。
- *
- * - メタ列は `SELECT * EXCEPT (...)` で view から外す
- * - 削除は、MaterializedPostgreSQL は `_sign = -1`、ClickPipes は `_peerdb_is_deleted = 1` の行で表される
+ * CDC の実装ごとに view の SQL に埋める値。CDC_LIVE_FILTER は削除されていない行の条件、CDC_META_COLUMNS は view から外す CDC の列
  */
 export const CDC_VIEW_VARIABLES: Record<Exclude<CdcMode, "none">, Record<string, string>> = {
   clickpipes: {

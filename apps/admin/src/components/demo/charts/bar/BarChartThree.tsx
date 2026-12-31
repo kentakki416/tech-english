@@ -17,8 +17,7 @@ const interpolateLinearly = (start: number, end: number, ratio: number) =>
   Math.round(start + (end - start) * ratio)
 
 /**
- * 左端の青 (#465fff) から右端のグレー (#d1d5db) へ、棒ごとに色を割り当てる。
- * distributed: true と組み合わせることで demo と同じ「横方向に青→グレー」の見た目になる。
+ * 棒の数だけの色。#465fff から #d1d5db へ少しずつ変える
  */
 const barColors = Array.from({ length: BAR_COUNT }, (_, index) => {
   const ratio = index / (BAR_COUNT - 1)
@@ -41,6 +40,7 @@ export default function BarChartThree() {
     },
     plotOptions: {
       bar: {
+        // colors を、系列ごとではなく棒ごとに 1 色ずつ使う
         distributed: true,
         horizontal: false,
         columnWidth: "80%",

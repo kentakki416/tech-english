@@ -35,9 +35,7 @@ export type TrialGradingView = { correctCount: number; questionCount: number; qu
  * 本文のセグメントのうち、用語集の語句でない単語を押せない単語にする
  */
 const disableDictionaryLookups = (blocks: AttemptBlockView[]): AttemptBlockView[] =>
-  /**
-   * 英和辞書の API はログインが要るので、ログインしていない人には用語集の語句だけを押せるようにする
-   */
+  // 英和辞書の API はログインが要るので、ログインしていない人には用語集の語句だけを押せるようにする
   blocks.map((block) => ({
     ...block,
     segments: block.segments.map((segment) =>
@@ -69,9 +67,7 @@ export const getTrialPassage = async (
 ): Promise<Result<TrialPassageView>> => {
   const candidateIds = await findTrialCandidateIds(repo)
   const passageId = pickTrialPassageId(candidateIds, formatDateInTimeZone(input.now, TRIAL_PASSAGE_TIME_ZONE))
-  /**
-   * 候補を読んだ後に非公開に戻されたときも、試せる問題が無いとして扱う
-   */
+  // 候補を読んだ後に非公開に戻されたときも、試せる問題が無いとして扱う
   const content = passageId === null ? null : await findPublishedContent(passageId, repo)
   if (!content) {
     logger.debug("TrialService: No trial passage", { candidateCount: candidateIds.length, passageId })
@@ -106,9 +102,7 @@ export const gradeTrialPassage = async (
 
   const grading = gradeAnswers(content.questions, input.answers)
   const gradedByQuestionId = new Map(grading.answers.map((answer) => [answer.questionId, answer]))
-  /**
-   * 根拠の範囲は、getTrialPassage が返す本文（語義設問の対象語句を除いた用語集で分けたもの）のセグメントの添字にする
-   */
+  // 根拠の範囲は、getTrialPassage が返す本文（語義設問の対象語句を除いた用語集で分けたもの）のセグメントの添字にする
   const { segmentsByBlock } = segmentSolvingPassage(content)
   return ok({
     correctCount: grading.correctCount,

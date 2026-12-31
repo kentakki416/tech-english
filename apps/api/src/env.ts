@@ -27,17 +27,9 @@ const apiEnvSchema = z.object({
    */
   COLLECT_WEB_CONTACT_URL: z.string().url().optional(),
 
-  /**
-   * 未指定時は packages/db 側でローカル開発用デフォルトにフォールバックする
-   */
-  DATABASE_URL: z.string().url().optional(),
+  DATABASE_URL: z.string().url(),
 
   DATABASE_REPLICA_URL: z.string().url().optional(),
-
-  /**
-   * test 時に test DB へ切り替えるためのオーバーライド名
-   */
-  DB_NAME: z.string().optional(),
 
   /**
    * 行動イベントの送出先。queue は Queue に enqueue し、apps/worker が ClickHouse に書き込む。
@@ -70,15 +62,16 @@ const apiEnvSchema = z.object({
   GITHUB_LICENSE_TOKEN: z.string().optional(),
 
   /**
-   * GitHub OAuth App の Client ID / Client Secret（POST /api/auth/github で code を token に交換する）
-   * dev 環境では "dummy" でも起動できる（GitHub ログインだけが失敗する）ため optional 扱い
+   * GitHub の OAuth App の Client ID（POST /api/auth/github で code を token に交換するときに使う）。
+   * GitHub のログインを使わない開発環境でも起動できるように、Client Secret と合わせて既定値を置く
    */
   GITHUB_OAUTH_CLIENT_ID: z.string().default("dummy"),
 
   GITHUB_OAUTH_CLIENT_SECRET: z.string().default("dummy"),
 
   /**
-   * dev 環境では "dummy" でも動くため optional 扱い
+   * Google の OAuth の Client ID（POST /api/auth/google・POST /api/admin/auth/google で code を token に交換するときに使う）。
+   * Google のログインを使わない開発環境でも起動できるように、Client Secret と合わせて既定値を置く
    */
   GOOGLE_CLIENT_ID: z.string().default("dummy"),
 
@@ -111,6 +104,16 @@ const apiEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
   /**
+   * OpenTelemetry の送り先（OTLP）。無ければ SDK を起動しない。空文字は未設定と同じ
+   */
+  OTEL_EXPORTER_OTLP_ENDPOINT: optionalNonEmptyString(z.string().url()),
+
+  OTEL_SDK_DISABLED: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .default("false"),
+
+  /**
    * 全員を Pro 相当にする期間の終わり（時差の付いた ISO 8601。例 2027-01-31T00:00:00+09:00）。未設定なら全員 Pro の期間は無い。
    * ユーザーごとの行は作らない（期間が終わったときに行を消して回らずに済むため）。空文字は未設定と同じ。
    * production では必須で、全員 Pro の期間を設けないときは過去の日時を入れる
@@ -120,19 +123,20 @@ const apiEnvSchema = z.object({
     z
       .string()
       .datetime({ offset: true })
-      /**
-       * datetime() は時差の範囲を見ないので、+24:00 のような new Date() で読めない値を通してしまい、全員 Pro の期間が黙って無くなる
-       */
+      // datetime() は時差の範囲を見ないので、+24:00 のような new Date() で読めない値を通してしまい、全員 Pro の期間が黙って無くなる
       .refine((value) => !Number.isNaN(Date.parse(value)), { message: "Invalid date" })
       .optional(),
   ),
 
   PORT: z.coerce.number().int().positive().default(8080),
 
+  REDIS_URL: z.string().url(),
+
   /**
-   * 未設定時は @repo/redis が localhost デフォルトを使う
+   * デプロイしたイメージのタグ。OTel の resource の `service.version` に入れる。
+   * build arg を渡さずにビルドしたイメージでは空文字になるので、空文字は未設定と同じ
    */
-  REDIS_URL: z.string().url().optional(),
+  SERVICE_VERSION: optionalNonEmptyString(z.string()),
 
   /**
    * Stripe の月額・年額の Price の ID、秘密の鍵（制限付きの鍵 rk_ も可）、webhook の署名の鍵。4 つとも入れるか、4 つとも入れない。
@@ -147,17 +151,19 @@ const apiEnvSchema = z.object({
   STRIPE_WEBHOOK_SECRET: optionalNonEmptyString(z.string().startsWith("whsec_")),
 
   /**
+   * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
+   */
+  TELEMETRY_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("warn"),
+
+  /**
    * web と共有する秘密（web の `WEB_CLIENT_IP_SECRET` と同じ値）。あれば、web のサーバーが同じ秘密と一緒に header で渡した利用者の IP で
    * レート制限を数える。無ければその header を見ず、接続元の IP（`req.ip`）で数える。空文字は未設定と同じ
    */
   WEB_CLIENT_IP_SECRET: optionalNonEmptyString(z.string().min(32)),
 })
-  /**
-   * JWT の鍵 4 つのうち同じ値があれば起動を止める。写し間違えると、一般ユーザーのトークンが admin の API を通ったり、
-   * refresh token が access token として通ったりする。production で PLAN_PROMO_PRO_UNTIL が無いとき、
-   * Stripe の env が一部だけのとき、production 以外で Stripe の本番の鍵のときも起動を止める
-   */
   .superRefine((env, ctx) => {
+    // JWT の鍵 4 つのうち同じ値のものがあれば起動を止める。同じ鍵だと別の種類のトークンが署名の検証を通り、payload の形を確かめない
+    // verifyAccessToken では、一般ユーザーの refresh token や admin のトークンが一般ユーザーの access token として通ってしまう
     const keys = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "JWT_ADMIN_ACCESS_SECRET", "JWT_ADMIN_REFRESH_SECRET"] as const
     keys.forEach((key, index) => {
       const duplicate = keys.slice(0, index).find((other) => env[other] === env[key])
@@ -165,9 +171,7 @@ const apiEnvSchema = z.object({
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${key} は ${duplicate} と別の値にする`, path: [key] })
       }
     })
-    /**
-     * 入れ忘れると、購読の無い全員に Free の 1 日の上限がかかったまま気づけないので、起動を止める
-     */
+    // 入れ忘れると、購読の無い全員に Free の 1 日の上限がかかったまま気づけないので、起動を止める
     if (env.NODE_ENV === "production" && env.PLAN_PROMO_PRO_UNTIL === undefined) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -175,9 +179,7 @@ const apiEnvSchema = z.object({
         path: ["PLAN_PROMO_PRO_UNTIL"],
       })
     }
-    /**
-     * 一部だけだと、申し込みはできても webhook を受けられない（Pro にならない）といった半端な状態で動いてしまう
-     */
+    // 一部だけだと、申し込みはできても webhook を受けられない（Pro にならない）といった半端な状態で動いてしまう
     const missingStripeKeys = STRIPE_ENV_KEYS.filter((key) => env[key] === undefined)
     if (missingStripeKeys.length > 0 && missingStripeKeys.length < STRIPE_ENV_KEYS.length) {
       missingStripeKeys.forEach((key) => {

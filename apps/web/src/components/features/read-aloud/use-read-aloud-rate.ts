@@ -13,7 +13,7 @@ const DEFAULT_RATE: ReadAloudRate = 1
 const rateListeners = new Set<() => void>()
 
 /**
- * このタブで選んだ速度。localStorage が使えない（プライベートブラウズ・容量超過）ときも、開いている間は選んだ速度を保つ
+ * このタブで選んだ速度。localStorage が使えない（サイトのデータを保存しない設定・容量の超過）ときも、開いている間は選んだ速度を保つ
  */
 let selectedRate: ReadAloudRate | null = null
 
@@ -31,9 +31,7 @@ const readRate = (): ReadAloudRate => {
     const storedRate = Number(window.localStorage.getItem(RATE_STORAGE_KEY))
     if (isReadAloudRate(storedRate)) return storedRate
   } catch {
-    /**
-     * 読めなければ 1 倍
-     */
+    // 読めなければ 1 倍
   }
   return DEFAULT_RATE
 }
@@ -57,9 +55,7 @@ const subscribeRate = (listener: () => void) => {
  * 読み上げの速度と、速度を変える関数を返す。変えた速度はこのタブの中で共有し、localStorage にも保存する
  */
 export function useReadAloudRate(): [ReadAloudRate, (rate: ReadAloudRate) => void] {
-  /**
-   * サーバーと hydration 中は保存した速度を読まず 1 倍にする（サーバーの HTML とのずれを防ぐ）
-   */
+  // サーバーと hydration 中は保存した速度を読まず 1 倍にする（サーバーの HTML とのずれを防ぐ）
   const rate = useSyncExternalStore(subscribeRate, readRate, readServerRate)
 
   /**
@@ -70,9 +66,7 @@ export function useReadAloudRate(): [ReadAloudRate, (rate: ReadAloudRate) => voi
     try {
       window.localStorage.setItem(RATE_STORAGE_KEY, String(nextRate))
     } catch {
-      /**
-       * 保存できなくても、開いている間は selectedRate で効く（次に開いたときは 1 倍に戻る）
-       */
+      // 保存できなくても、開いている間は selectedRate で効く（次に開いたときは 1 倍に戻る）
     }
     rateListeners.forEach(listener => listener())
   }, [])

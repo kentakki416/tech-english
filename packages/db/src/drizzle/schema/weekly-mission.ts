@@ -7,8 +7,6 @@ import { users } from "./user"
 /**
  * 週のミッション（1 ユーザー 1 週 1 行）。課題の数（3 つの target）はその週に初めて数える活動をしたときに決めて書き、その週の間は変えない。
  * 進みは持たず、活動の記録から数える
- *
- * users の削除で cascade する（アカウント削除でミッションも消すため）
  */
 export const weeklyMissions = pgTable(
   "weekly_missions",
@@ -52,9 +50,6 @@ export const weeklyMissions = pgTable(
       "weekly_missions_targets_check",
       sql`${table.readingTarget} >= 1 AND ${table.vocabularyTarget} >= 1 AND ${table.grammarTarget} >= 0`,
     ),
-    /**
-     * 達成の時刻と活動のキーは両方あるか両方 NULL。未達成の行は救済が増えていない
-     */
     check(
       "weekly_missions_completed_at_check",
       sql`(${table.completedAt} IS NULL) = (${table.completedActivityKey} IS NULL) AND (${table.completedAt} IS NOT NULL OR NOT ${table.rescueEarned})`,

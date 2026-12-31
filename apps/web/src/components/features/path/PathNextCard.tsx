@@ -38,9 +38,6 @@ export function PathNextCard({
 }: {
   action: HomePrimaryAction
   eyebrow: string
-  /**
-   * カードの下の段。1024px 以上では出さない
-   */
   footer?: ReactNode
   isReward: boolean
   offset: number
@@ -50,10 +47,8 @@ export function PathNextCard({
   const style = { "--tile-half": isReward ? "48px" : "39px", "--tile-top": `${top}px`, "--tile-x": buildTileX(offset) } as CSSProperties
 
   return (
-    /**
-     * ホームの主要ボタンを現在地のマスに付け、ボードと主要ボタンを離さない（「スタート」の吹き出しの代わり）。
-     * 縦の余白を詰め、マスの下に出したときに札の厚みが 2 つ先のマスの縁にかからないようにする
-     */
+    // ホームの主要ボタンを現在地のマスに付け、ボードと主要ボタンを離さない（「スタート」の吹き出しの代わり）。
+    // 縦の余白を詰め、マスの下に出したときに札の厚みが 2 つ先のマスの縁にかからないようにする
     <Panel aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]}`} data-next-card-side={side} padding="compact" style={style} variant="slab">
       <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
       <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-balance text-fg [word-break:auto-phrase]" id="next-tile-heading">{action.heading}</h2>

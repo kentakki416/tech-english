@@ -4,7 +4,7 @@ import { sources } from "./source"
 import { tags } from "./tag"
 
 /**
- * 紐付けた時刻は使わないので timestamps は持たない。
+ * ソースに付けた技術タグ（tags）。紐付けた時刻は使わないので timestamps は持たない
  */
 export const sourceTags = pgTable(
   "source_tags",
@@ -21,9 +21,6 @@ export const sourceTags = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * タグを消すとソースから外れる（admin の削除の確認で件数を出してから消す）
-     */
     foreignKey({
       columns: [table.tagId],
       foreignColumns: [tags.id],
@@ -31,9 +28,7 @@ export const sourceTags = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * タグを使っているソースの数を数える・タグで問題を絞り込むため（主キーの先頭は source_id なので tag_id からは引けない）
-     */
+    // タグを使っているソースの数を数える・タグで問題を絞り込むため（主キーの先頭は source_id なので tag_id からは引けない）
     index("source_tags_tag_id_idx").on(table.tagId),
   ],
 )

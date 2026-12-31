@@ -2,13 +2,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 
 import type { SubmitAttemptRequest } from "@repo/api-schema"
 
-/**
- * 端末（AsyncStorage）に保存する挑戦の途中経過。
- * 形は web の `attempt-progress.ts`（localStorage）と同じ。読み書きはすべて try / catch で包み、失敗しても画面は動かす
- */
+// 端末（AsyncStorage）に保存する挑戦の途中経過。形は web の `attempt-progress.ts`（localStorage）と同じ
 
 /**
- * キーは挑戦 ID ごと（`attempt-progress:42`）
+ * 途中経過を保存する AsyncStorage のキーの頭。後ろに挑戦 ID を付ける
  */
 export const ATTEMPT_PROGRESS_KEY_PREFIX = "attempt-progress:"
 
@@ -37,7 +34,7 @@ export type AttemptProgress = {
   translatedQuestionIds?: number[]
   version: typeof ATTEMPT_PROGRESS_VERSION
   /**
-   * 提出の word_lookups にそのまま使う
+   * 調べた単語の記録。提出の word_lookups の 1 件と同じ項目を camelCase で持つ
    */
   wordLookups: {
     glossaryEntryId: SubmitWordLookup["glossary_entry_id"]
@@ -97,16 +94,12 @@ export const readAttemptProgress = async (attemptId: number): Promise<AttemptPro
  * 挑戦の途中経過に今の版を付けて、端末（AsyncStorage）に保存する。保存できなくても投げない
  */
 export const writeAttemptProgress = async (attemptId: number, progress: Omit<AttemptProgress, "version">): Promise<void> => {
-  /**
-   * 呼び出し側が今の版を知らなくてよいよう、版は書き込むときに付ける
-   */
+  // 呼び出し側が今の版を知らなくてよいよう、版は書き込むときに付ける
   const value: AttemptProgress = { ...progress, version: ATTEMPT_PROGRESS_VERSION }
   try {
     await AsyncStorage.setItem(buildAttemptProgressKey(attemptId), JSON.stringify(value))
   } catch {
-    /**
-     * 保存できなくても解答は続けられる（別の端末で再開したときと同じく 0 からになるだけ）
-     */
+    // 保存できなくても解答は続けられる（別の端末で再開したときと同じく 0 からになるだけ）
   }
 }
 
@@ -117,8 +110,6 @@ export const removeAttemptProgress = async (attemptId: number): Promise<void> =>
   try {
     await AsyncStorage.removeItem(buildAttemptProgressKey(attemptId))
   } catch {
-    /**
-     * 消せなくても次に同じ挑戦 ID を読むことは無いので無視する
-     */
+    // 消せなくても次に同じ挑戦 ID を読むことは無いので無視する
   }
 }

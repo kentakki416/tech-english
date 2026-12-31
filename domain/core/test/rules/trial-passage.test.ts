@@ -35,9 +35,7 @@ describe("isTrialPassageGradable", () => {
       ["2 日前の問題は採点できない（境界値）", 30, false],
       ["候補に無い問題は採点できない", 99, false],
     ])("%s", (_label, passageId, expected) => {
-      /**
-       * 2026-12-13 は 20 の日、前日は 10、2 日前は 30
-       */
+      // 2026-12-13 は 20 の日、前日は 10、2 日前は 30
       expect(isTrialPassageGradable(CANDIDATE_IDS, passageId, "2026-12-13")).toBe(expected)
     })
   })

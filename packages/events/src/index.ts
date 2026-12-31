@@ -1,9 +1,6 @@
-export type { EventSource, TrackEventInput } from "./event"
+export { createEventTracker } from "./create-event-tracker"
+export type { EventTrackerConfig } from "./create-event-tracker"
 
-export { FakeEventTracker } from "./fake-tracker"
+export type { EventSource, TrackEventInput } from "./types/event"
 
-export { NoopEventTracker } from "./noop-tracker"
-
-export { QueueEventTracker } from "./queue-tracker"
-
-export type { EventTracker } from "./tracker"
+export type { EventTracker } from "./types/event-tracker"

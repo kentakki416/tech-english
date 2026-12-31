@@ -10,7 +10,7 @@ import { UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class UserGetController {
-  constructor(private _userRepository: UserRepository) {}
+  constructor(private _repo: { userRepository: UserRepository }) {}
 
   /**
    * ログイン中のユーザーのプロフィール（名前・email・アイコン・タイムゾーン）を返す。ユーザーが居なければ 401 を返す
@@ -20,7 +20,7 @@ export class UserGetController {
       requestedUserId: req.userId,
     })
 
-    const result = await service.user.getUserById(req.userId!, { userRepository: this._userRepository })
+    const result = await service.user.getUserById(req.userId!, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

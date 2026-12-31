@@ -20,24 +20,13 @@ import type {
   UrlImportRepository,
 } from "../repository"
 
-type UrlImportRepo = {
-  sourceRepository: Pick<SourceRepository, "findAll">
-  urlImportPageCacheRepository: UrlImportPageCacheRepository
-  urlImportRepository: UrlImportRepository
-}
-
-type UrlImportDeps = { pageFetcher: IPageFetcher }
-
 /**
  * 塊ごとの「保存したときにどうなるか」
  */
 export type UrlImportChunk = Pick<PassageChunk, "rejectReasons" | "title" | "wordCount"> & {
-  /**
-   * 最初の見出しでないブロックの先頭（EXCERPT_LENGTH 文字。超えたら切って「…」を付ける）
-   */
   excerpt: string
   /**
-   * 同じ内容（content_hash）の本文候補（状態を問わない）。admin はその本文候補へのリンクを出す
+   * 同じ内容（content_hash）の本文候補（状態を問わない）
    */
   sameContentPassage: Pick<ImportPassage, "id" | "status"> | null
   status: UrlImportChunkStatus
@@ -105,7 +94,8 @@ const buildExcerpt = (chunk: PassageChunk): string => {
 }
 
 /**
- * 塊を保存したときにどうなるか（候補にならない・生成した見出し・新規・既存の collected・重複）を決める。保存（importUrl）と同じ順で判定する。同じ見出しの問題がある塊は、同じ内容の collected があっても挿入も優先もしない（その collected が同じ文書のものなら、前の切り分けとして却下する）
+ * 塊を保存したときにどうなるか（候補にならない・生成した見出し・新規・既存の collected・重複）を、保存（importUrl）と同じ順で決める。
+ * 同じ見出しの問題がある塊は、同じ内容の collected があっても保存で挿入も優先もしないので、生成した見出しにする
  */
 const classifyChunk = (
   chunk: PassageChunk,
@@ -131,11 +121,15 @@ const findSameContentPassage = (
 }
 
 /**
- * URL のオリジンのサイトのソース（無効のソースも含む）。site_url はオリジンに正規化して unique なので 1 つだけ当たる
+ * URL のオリジンのサイトのソース（無効のソースも含む）を返す。無ければ 400 で、オリジンが GitHub のソースの公開ページのものなら code を github_source にする
  */
-const findImportSource = async (url: string, repo: UrlImportRepo): Promise<Result<WebsiteSource>> => {
+const findImportSource = async (
+  url: string,
+  repo: { sourceRepository: Pick<SourceRepository, "findAll"> },
+): Promise<Result<WebsiteSource>> => {
   const origin = new URL(url).origin
   const sources = await repo.sourceRepository.findAll()
+  // site_url はオリジンに正規化して unique なので、1 つだけ当たる
   const websiteSource = sources.find((source) => source.fetchType === "website" && source.siteUrl === origin)
   if (websiteSource?.fetchType === "website") return ok(websiteSource)
   const isGitHubSourceSite = sources.some((source) =>
@@ -167,10 +161,11 @@ const waitWithPageCacheTimeout = async <T>(promise: Promise<T>): Promise<{ kind:
 /**
  * 取得・抽出したページをキャッシュから読む。無い・読めない・時間切れなら null を返し、読めない・時間切れは warn に残す
  */
-const findCachedPage = async (key: UrlImportPageCacheKey, repo: UrlImportRepo): Promise<FetchedPage | null> => {
-  /**
-   * キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
-   */
+const findCachedPage = async (
+  key: UrlImportPageCacheKey,
+  repo: { urlImportPageCacheRepository: UrlImportPageCacheRepository },
+): Promise<FetchedPage | null> => {
+  // キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
   try {
     const result = await waitWithPageCacheTimeout(repo.urlImportPageCacheRepository.find(key))
     if (result.kind === "done") return result.value
@@ -185,7 +180,11 @@ const findCachedPage = async (key: UrlImportPageCacheKey, repo: UrlImportRepo): 
 /**
  * 取得・抽出したページをキャッシュに置く。書けない・時間切れなら warn に残して進み、throw しない
  */
-const cachePage = async (key: UrlImportPageCacheKey, page: FetchedPage, repo: UrlImportRepo): Promise<void> => {
+const cachePage = async (
+  key: UrlImportPageCacheKey,
+  page: FetchedPage,
+  repo: { urlImportPageCacheRepository: UrlImportPageCacheRepository },
+): Promise<void> => {
   try {
     const result = await waitWithPageCacheTimeout(repo.urlImportPageCacheRepository.save(key, page))
     if (result.kind === "timeout") logger.warn("url import page cache write timed out", { timeoutMs: PAGE_CACHE_TIMEOUT_MS })
@@ -199,9 +198,7 @@ const cachePage = async (key: UrlImportPageCacheKey, page: FetchedPage, repo: Ur
  */
 const buildPageCacheUrl = (url: string): string => {
   const parsed = new URL(url)
-  /**
-   * 取得のときの正規化と同じくクエリとフラグメントを除き、#... だけが違う同じページで取り直さない
-   */
+  // 取得のときの正規化と同じくクエリとフラグメントを除き、#... だけが違う同じページで取り直さない
   return `${parsed.origin}${parsed.pathname}`
 }
 
@@ -211,29 +208,24 @@ const buildPageCacheUrl = (url: string): string => {
  */
 const fetchImportPage = async (
   url: string,
-  now: Date,
-  repo: UrlImportRepo,
-  deps: UrlImportDeps,
+  repo: { sourceRepository: Pick<SourceRepository, "findAll">; urlImportPageCacheRepository: UrlImportPageCacheRepository },
+  deps: { now: Date; pageFetcher: IPageFetcher },
 ): Promise<Result<{ page: FetchedPage; source: WebsiteSource }>> => {
-  const source = await findImportSource(url, repo)
+  const source = await findImportSource(url, { sourceRepository: repo.sourceRepository })
   if (!source.ok) return source
-  /**
-   * 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
-   * （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
-   */
+  // 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す。
+  // Crawl-delay を守り、保存の内容を確認した内容とそろえるため
   const cacheKey: UrlImportPageCacheKey = { sourceId: source.value.id, sourceUpdatedAt: source.value.updatedAt, url: buildPageCacheUrl(url) }
-  const cachedPage = await findCachedPage(cacheKey, repo)
+  const cachedPage = await findCachedPage(cacheKey, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   if (cachedPage !== null) return ok({ page: cachedPage, source: source.value })
 
-  const fetched = await deps.pageFetcher.fetchAndExtractPage({ now, source: source.value, url })
+  const fetched = await deps.pageFetcher.fetchAndExtractPage({ now: deps.now, source: source.value, url })
   if (fetched.kind === "failed") {
-    /**
-     * 失敗の多くは外部のサイトの状態で決まり、sendError のログには details が出ないので、調べるための値をここで残す
-     */
+    // 失敗の多くは外部のサイトの状態で決まり、sendError のログには details が出ないので、調べるための値をここで残す
     logger.info("url could not be imported", { code: fetched.code, detail: fetched.detail, sourceId: source.value.id, url })
     return err(buildUrlImportError(fetched.code, fetched.detail))
   }
-  await cachePage(cacheKey, fetched.page, repo)
+  await cachePage(cacheKey, fetched.page, { urlImportPageCacheRepository: repo.urlImportPageCacheRepository })
   return ok({ page: fetched.page, source: source.value })
 }
 
@@ -242,11 +234,18 @@ const fetchImportPage = async (
  */
 export const previewUrlImport = async (
   url: string,
-  now: Date,
-  repo: UrlImportRepo,
-  deps: UrlImportDeps,
+  repo: {
+    sourceRepository: Pick<SourceRepository, "findAll">
+    urlImportPageCacheRepository: UrlImportPageCacheRepository
+    urlImportRepository: UrlImportRepository
+  },
+  deps: { now: Date; pageFetcher: IPageFetcher },
 ): Promise<Result<UrlImportPreview>> => {
-  const fetched = await fetchImportPage(url, now, repo, deps)
+  const fetched = await fetchImportPage(
+    url,
+    { sourceRepository: repo.sourceRepository, urlImportPageCacheRepository: repo.urlImportPageCacheRepository },
+    deps,
+  )
   if (!fetched.ok) return fetched
   const { page, source } = fetched.value
   const [documentPassages, sameContentPassages] = await Promise.all([
@@ -270,20 +269,25 @@ export const previewUrlImport = async (
 }
 
 /**
- * URL のページを取得・抽出し、1 トランザクションで本文候補として保存する。
- *
- * 1. ページの文書を upsert する（取得の結果を記録する）
- * 2. その文書に同じ見出しの問題がある塊を除き、残りを生成を優先した collected で挿入する（同じ content_hash は飛ばす）
- * 3. 残した塊と同じ内容の collected（別の文書のものも）の生成を優先する
- * 4. その文書の collected のうち、残した塊に無いもの（前の切り分け）を却下する
+ * URL のページを取得・抽出し、1 トランザクションで、ページの文書を upsert して、その文書に同じ見出しの問題がある塊を除いた塊を生成を優先した collected で挿入し
+ * （同じ content_hash は飛ばし、同じ内容の collected は別の文書のものも生成を優先する）、その文書の collected のうち残した塊に無いもの（前の切り分け）を却下する。
+ * 生成を優先した本文候補と、作った・却下した件数を返す
  */
 export const importUrl = async (
   url: string,
-  now: Date,
-  repo: UrlImportRepo & { transactionRunner: TransactionRunner },
-  deps: UrlImportDeps,
+  repo: {
+    sourceRepository: Pick<SourceRepository, "findAll">
+    transactionRunner: TransactionRunner
+    urlImportPageCacheRepository: UrlImportPageCacheRepository
+    urlImportRepository: UrlImportRepository
+  },
+  deps: { now: Date; pageFetcher: IPageFetcher },
 ): Promise<Result<UrlImportResult>> => {
-  const fetched = await fetchImportPage(url, now, repo, deps)
+  const fetched = await fetchImportPage(
+    url,
+    { sourceRepository: repo.sourceRepository, urlImportPageCacheRepository: repo.urlImportPageCacheRepository },
+    deps,
+  )
   if (!fetched.ok) return fetched
   const { page, source } = fetched.value
 
@@ -291,7 +295,7 @@ export const importUrl = async (
     const document = await repo.urlImportRepository.upsertFetchedDocument({
       contentHash: page.contentHash,
       extractionVersion: page.extractionVersion,
-      fetchedAt: now,
+      fetchedAt: deps.now,
       path: page.path,
       sourceId: source.id,
       title: page.title,
@@ -304,17 +308,17 @@ export const importUrl = async (
       candidatesToInsert.map((chunk) => ({
         blocks: chunk.blocks,
         contentHash: chunk.contentHash,
-        generationPrioritizedAt: now,
+        generationPrioritizedAt: deps.now,
         sourceDocumentId: document.id,
         sourcePath: page.path,
-        sourceRetrievedAt: now,
+        sourceRetrievedAt: deps.now,
         title: chunk.title,
         wordCount: chunk.wordCount,
       })),
       tx,
     )
     const keepContentHashes = candidatesToInsert.map((chunk) => chunk.contentHash)
-    const prioritized = await repo.urlImportRepository.prioritizeCollected({ contentHashes: keepContentHashes, now }, tx)
+    const prioritized = await repo.urlImportRepository.prioritizeCollected({ contentHashes: keepContentHashes, now: deps.now }, tx)
     const rejectedCount = await repo.urlImportRepository.rejectCollected({
       keepContentHashes,
       reason: SUPERSEDED_PASSAGE_REJECT_REASON,

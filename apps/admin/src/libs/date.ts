@@ -28,10 +28,8 @@ const getDateTimeFormat = (timeZone: string): Intl.DateTimeFormat => {
  * 日時（ISO 8601 の文字列か Date）を、timeZone（既定は appConfig.timeZone）の `2026-10-10 03:00` の形の文字列にする
  */
 export const formatDateTime = (value: string | Date, timeZone: string = appConfig.timeZone): string => {
-  /**
-   * Server Component はサーバーのタイムゾーン（本番は UTC）で動くので、toLocaleString を直接使わずタイムゾーンを明示する
-   * （明示しておけば Server と Client で同じ文字列になり、hydration の不一致も起きない）
-   */
+  // Server Component はサーバーのタイムゾーン（本番は UTC）で動くので、toLocaleString を直接使わずタイムゾーンを明示する
+  // （明示しておけば Server と Client で同じ文字列になり、hydration の不一致も起きない）
   const parts = Object.fromEntries(
     getDateTimeFormat(timeZone)
       .formatToParts(typeof value === "string" ? new Date(value) : value)
@@ -56,13 +54,10 @@ const dayFormatter = new Intl.RelativeTimeFormat(appConfig.locale, { numeric: "a
 const SECONDS_PER_MINUTE = 60
 const SECONDS_PER_HOUR = 60 * 60
 const SECONDS_PER_DAY = 60 * 60 * 24
-/**
- * これより前は経過時間ではなく日時で出す
- */
 const RELATIVE_TIME_LIMIT_DAYS = 30
 
 /**
- * now からの経過時間を「今」「5 分前」「3 時間前」「2 日前」の形で返す。30 日以上前は formatDateTime の日時、日時として読めなければ「-」を返す
+ * now からの経過時間を「今」「5 分前」「3 時間前」「2 日前」の形で返す。RELATIVE_TIME_LIMIT_DAYS 日以上前は formatDateTime の日時、日時として読めなければ「-」を返す
  */
 export const formatRelativeTime = (value: string | Date, now: Date = new Date()): string => {
   const date = typeof value === "string" ? new Date(value) : value

@@ -30,13 +30,8 @@ export const audioSynthesisUsages = pgTable(
   },
   (table) => [
     check("audio_synthesis_usages_characters_check", sql`${table.characters} > 0`),
-    /**
-     * 読み上げ（passage_id）と単語の発音（word_audio_id）のどちらか一方だけ
-     */
     check("audio_synthesis_usages_target_check", sql`num_nonnulls(${table.passageId}, ${table.wordAudioId}) = 1`),
-    /**
-     * word_audios は消さないので restrict（課金の記録を残す）
-     */
+    // word_audios は消さないので restrict（課金の記録を残す）
     foreignKey({
       columns: [table.wordAudioId],
       foreignColumns: [wordAudios.id],
@@ -44,13 +39,9 @@ export const audioSynthesisUsages = pgTable(
     })
       .onDelete("restrict")
       .onUpdate("cascade"),
-    /**
-     * 今月の合計の集計用
-     */
+    // 今月の合計の集計用
     index("audio_synthesis_usages_created_at_idx").on(table.createdAt),
-    /**
-     * word_audios の行の削除の確認（外部キー）用
-     */
+    // word_audios の行の削除の確認（外部キー）用
     index("audio_synthesis_usages_word_audio_id_idx").on(table.wordAudioId),
   ],
 )

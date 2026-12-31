@@ -42,9 +42,7 @@ const buildMaskId = (tileKey: string): string => `path-reveal-${tileKey.replace(
 export function PathConnectorGroove({ d, isLit, litMask }: { d: string, isLit: boolean, litMask?: string }) {
   return (
     <>
-      {/**
-        * 光は上から当たるので、溝の下の縁が光り、上の壁が陰になる（進みのバーの溝 ENGRAVED_CLASS と同じ向き）
-        */}
+      {/* 光は上から当たるので、溝の下の縁が光り、上の壁が陰になる（進みのバーの溝 ENGRAVED_CLASS と同じ向き） */}
       <path className={GROOVE_EDGE_LIGHT_CLASS} d={d} transform="translate(0 1.5)" />
       <path className={GROOVE_CLASS} d={d} />
       <path className={GROOVE_WALL_SHADOW_CLASS} d={d} transform="translate(0 -2)" />
@@ -76,9 +74,7 @@ export function PathConnectors({
   const tilePoints = calculateTilePoints({ boardWidth, tileCount: tiles.length, unitIndex })
 
   return (
-    /**
-     * 飾りで場所を取らない（absolute）ので、幅を測ってから重ねてもずれない
-     */
+    // 飾りで場所を取らない（absolute）ので、幅を測ってから重ねてもずれない
     <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
       {tilePoints.slice(1).map((point, index) => {
         const fromTileKey = tiles[index].key

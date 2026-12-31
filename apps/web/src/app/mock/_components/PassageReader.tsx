@@ -52,7 +52,7 @@ function HighlightedCode({ code }: { code: string }) {
 }
 
 /**
- * 単語のカードを開いた単語の表示とは別の見た目にする
+ * 読み上げ中の単語の印。単語のカードを開いた単語（data-active）と見分けられるよう、薄い背景に下線を付ける
  */
 const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
@@ -71,9 +71,7 @@ function SegmentList({
   segments: Segment[]
   wordOffset?: number
 }) {
-  /**
-   * 単語だけに通し番号を振る（読み上げ中の単語の位置と対応させる）
-   */
+  // 単語だけに通し番号を振る（読み上げ中の単語の位置と対応させる）
   const wordOrdinals: (number | null)[] = []
   let nextOrdinal = wordOffset
   for (const segment of segments) {
@@ -118,9 +116,7 @@ function SegmentList({
  * 辞書に無ければ見つからなかったことを出す。閉じるボタンで onClose を呼ぶ
  */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
-  /**
-   * カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
-   */
+  // カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
   const isNarrow = typeof window !== "undefined" && window.innerWidth < 640
 
   const style: React.CSSProperties | undefined = isNarrow
@@ -308,9 +304,7 @@ export function PassageReader({
     setCard({ anchor, source: "not_found", surface })
   }
 
-  /**
-   * 段落番号（見出しとコードは数えない）。設問の "paragraph 2" と対応させる
-   */
+  // 段落番号（見出しとコードは数えない）。設問の "paragraph 2" と対応させる
   const paragraphNumbers = useMemo(() => {
     let count = 0
     return blocks.map(block => (block.type === "code" || block.type === "heading" ? null : ++count))
@@ -323,9 +317,7 @@ export function PassageReader({
           const isCode = block.type === "code"
           const isHeading = block.type === "heading"
           const isReadingBlock = readAloud?.blockIndex === blockIndex
-          /**
-           * 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる）
-           */
+          // 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる）
           const isTranslated = !isCode && !isReadingBlock && (showAllTranslations || translatedBlocks.has(blockIndex))
           const blockHighlight = highlight?.blockIndex === blockIndex ? highlight.quote : null
           const isPlayingBlock = isReadingBlock && readAloud?.mode === "block" && readAloud.isPlaying

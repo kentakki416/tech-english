@@ -9,8 +9,6 @@ import { users } from "./user"
 
 /**
  * ユーザーの目標（1 ユーザー 1 行）。項目はどれも任意
- *
- * users の削除で cascade する（アカウント削除で目標も消すため）。
  */
 export const userGoals = pgTable(
   "user_goals",
@@ -26,9 +24,6 @@ export const userGoals = pgTable(
      * 月曜からの順で重複しない。重複は CHECK で止められないので、書く側がそろえる
      */
     studyWeekdays: text("study_weekdays", { enum: STUDY_WEEKDAYS }).array(),
-    /**
-     * `mode: "string"` で `YYYY-MM-DD` のまま読み書きする
-     */
     targetDate: date("target_date", { mode: "string" }),
     userId: integer("user_id").notNull(),
     ...timestamps,
@@ -43,13 +38,8 @@ export const userGoals = pgTable(
       .onUpdate("cascade"),
     uniqueIndex("user_goals_user_id_key").on(table.userId),
     check("user_goals_daily_minutes_check", sql`${table.dailyMinutes} IN (${joinSqlValues(STUDY_DAILY_MINUTES)})`),
-    /**
-     * 予定の曜日と分数は両方あるか両方 NULL
-     */
     check("user_goals_study_schedule_pair_check", sql`(${table.studyWeekdays} IS NULL) = (${table.dailyMinutes} IS NULL)`),
-    /**
-     * 曜日は 1 つ以上で、STUDY_WEEKDAYS の値だけ（NULL の要素は `<@` で弾かれる）
-     */
+    // NULL の要素を含む配列も、`<@` が false になるので弾かれる
     check(
       "user_goals_study_weekdays_check",
       sql`cardinality(${table.studyWeekdays}) >= 1 AND ${table.studyWeekdays} <@ ARRAY[${joinSqlValues(STUDY_WEEKDAYS)}]::text[]`,

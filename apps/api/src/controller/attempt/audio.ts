@@ -12,21 +12,20 @@ import { convertAttemptAudioToResponse } from "./mapper"
 
 export class AttemptAudioController {
   constructor(
-    private _passageAudioRepository: PassageAudioRepository,
-    private _readingAttemptRepository: ReadingAttemptRepository,
-    private _audioPublicUrlBase: string | null,
+    private _repo: { passageAudioRepository: PassageAudioRepository; readingAttemptRepository: ReadingAttemptRepository },
+    private _deps: { audioPublicUrlBase: string | null },
   ) {}
 
   /**
-   * 自分の挑戦の問題の読み上げの音声（段落ごとの mp3 の URL と単語の時刻）を返す。音声ができていなければ状態だけを返す。他人の挑戦・無い ID は 404 を返す
+   * 自分の挑戦の問題の読み上げの音声（段落ごとの mp3 の URL と単語の時刻）を返し、できていなければ状態だけを返す。他人の挑戦・無い ID は 404 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getAttemptAudioPathParamSchema, req.params)
 
     const result = await service.attempt.getAttemptAudio(
       { attemptId: id, userId: req.userId! },
-      { passageAudioRepository: this._passageAudioRepository, readingAttemptRepository: this._readingAttemptRepository },
-      { audioPublicUrlBase: this._audioPublicUrlBase },
+      this._repo,
+      this._deps,
     )
 
     if (!result.ok) {

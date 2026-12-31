@@ -55,7 +55,7 @@ const buildBarStyle = (bar: CageBar): CSSProperties =>
   ({ "--open": `${bar.openDeg}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
 
 /**
- * 絵の色も globals.css に集めるため、色の値は .firefly-cage に --cage-* として置き、ここには名前だけを並べる
+ * 籠の色の名前。色の値は globals.css の .firefly-cage に --cage-{名前} として置く
  */
 type CageColor =
   | "indigo-400"
@@ -83,9 +83,7 @@ const buildCageColor = (name: CageColor): string => `var(--cage-${name})`
  * 籠の SVG の中の id に付ける頭の文字列を、useId の値から英数字・_・- 以外を除いて作る
  */
 const buildSvgIdPrefix = (reactId: string): string =>
-  /**
-   * useId の値の形は React の版で変わることがあるので、id と url(#…) に使える文字だけを残す
-   */
+  // useId の値の形は React の版で変わることがあるので、id と url(#…) に使える文字だけを残す
   `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
 
 /**
@@ -173,9 +171,7 @@ function FireflyCageShapes({ idPrefix, isMark }: { idPrefix: string, isMark: boo
       <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
       <g className="cage-light">
         <circle cx="60" cy="100" fill={buildCageSvgUrl(idPrefix, "halo")} r="26" />
-        {/**
-          * 縁が無いと、完了した黄緑のマスの上で開いた籠を残したときに、光の玉がマスの色に溶ける（ルミの明かりと同じ縁）
-          */}
+        {/* 縁が無いと、完了した黄緑のマスの上で開いた籠を残したときに、光の玉がマスの色に溶ける（ルミの明かりと同じ縁） */}
         <circle cx="60" cy="100" fill={buildCageSvgUrl(idPrefix, "ball")} r="11" strokeOpacity="0.6" strokeWidth="2.2" style={{ stroke: buildCageColor("light-900") }} />
         <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
         <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
@@ -246,10 +242,8 @@ const FIREFLY_CAGE_MARK_SYMBOL_ID = "firefly-cage-mark"
  */
 export function FireflyCageMarkSymbol() {
   return (
-    /**
-     * display: none の svg の中のグラデーションは参照先から描けないので、大きさ 0 の svg に置いて隠す。
-     * グラデーションの色の --cage-* を読むため、この svg にも firefly-cage のクラスを付ける
-     */
+    // display: none の svg の中のグラデーションは参照先から描けないので、大きさ 0 の svg に置いて隠す。
+    // グラデーションの色の --cage-* を読むため、この svg にも firefly-cage のクラスを付ける
     <svg aria-hidden className="firefly-cage absolute size-0" focusable="false" xmlns="http://www.w3.org/2000/svg">
       <FireflyCageDefs idPrefix={FIREFLY_CAGE_MARK_SYMBOL_ID} isMark />
       <symbol id={FIREFLY_CAGE_MARK_SYMBOL_ID} overflow="visible" viewBox="0 0 120 150">
@@ -264,9 +258,7 @@ export function FireflyCageMarkSymbol() {
  */
 export function FireflyCageMark({ className = "" }: { className?: string }) {
   return (
-    /**
-     * 形の色の --cage-* は use の中へ受け継がれるので、ここにも firefly-cage のクラスを付ける
-     */
+    // 形の色の --cage-* は use の中へ受け継がれるので、ここにも firefly-cage のクラスを付ける
     <svg aria-hidden className={`firefly-cage ${className}`} viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg">
       <use href={`#${FIREFLY_CAGE_MARK_SYMBOL_ID}`} />
     </svg>

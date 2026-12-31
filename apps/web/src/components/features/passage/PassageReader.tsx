@@ -47,7 +47,7 @@ export type ReaderReadAloud = {
    */
   reading: { blockIndex: number, segmentEnd: number, segmentStart: number } | null
   /**
-   * 親が useCallback で参照を固定する（memo したブロックに渡すため）
+   * memo したブロックに渡すので、参照が変わらない関数を渡す
    */
   onPlayBlock: (blockIndex: number) => void
 }
@@ -88,7 +88,7 @@ const WORD_CARD_ESTIMATED_HEIGHT = 296
 const WORD_CARD_WIDTH = 340
 
 /**
- * 単語のカードを開いた単語の表示とは別の見た目にする
+ * 読み上げ中の単語の印。単語のカードを開いた単語（data-active）とは別の見た目にする
  */
 const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
@@ -366,9 +366,7 @@ const MemoizedReaderBlock = memo(ReaderBlock)
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
   const [isAllShown, setIsAllShown] = useState(false)
   const sensesId = useId()
-  /**
-   * カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
-   */
+  // カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
   const isNarrow = typeof window !== "undefined" && window.innerWidth < 640
   const isAbove = !isNarrow && card.anchor.bottom + WORD_CARD_ESTIMATED_HEIGHT > window.innerHeight
 
@@ -434,9 +432,7 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
         ) : meaning.status === "dictionary" ? (
           <>
             {isShortened && <p className="mt-3 text-[15px] leading-relaxed text-fg" hidden={isAllShown}>{meaning.shortMeaningJa}</p>}
-            {/**
-              * 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする
-              */}
+            {/* 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする */}
             <ol
               className="mt-3 max-h-44 list-decimal space-y-1 overflow-y-auto overscroll-contain pr-1 pl-5 text-[14px] leading-relaxed text-fg marker:text-fg-faint"
               hidden={isShortened && !isAllShown}
@@ -472,11 +468,8 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
 }
 
 /**
- * 読解の本文をブロックごとに表示する。セグメントは api が分割したもの（blocks[].segments）をそのまま描き、ここでは分けない（分割は api の 1 か所だけ）
- *
- * - 単語を押すと単語のカードを開き、用語集の語句（glossary_entry_id）は「この文での意味」を、それ以外は onLookupDictionary で英和辞書を引いて表示する
- * - onLookupWord は意味が見つかったときだけ呼ぶ
- * - readAloud を渡すと段落の再生ボタンと読み上げ中の単語の印を出す
+ * 読解の本文を、api が分けたセグメント（blocks[].segments）のままブロックごとに表示する。単語を押すと単語のカードを開き、用語集の語句（glossary_entry_id）は「この文での意味」を、
+ * それ以外は onLookupDictionary で引いた英和辞書の意味を出して、意味が見つかったときだけ onLookupWord を呼ぶ。readAloud を渡すと段落の再生ボタンと読み上げ中の単語の印を出す
  */
 export function PassageReader({
   blocks,
@@ -505,9 +498,7 @@ export function PassageReader({
 }) {
   const [card, setCard] = useState<WordCardState | null>(null)
   const activeWordRef = useRef<HTMLElement | null>(null)
-  /**
-   * 押すたびに増やす。辞書の結果が届いたときに、別の単語を押した・カードを閉じた後なら捨てる
-   */
+  // 押すたびに増やす。辞書の結果が届いたときに、別の単語を押した・カードを閉じた後なら捨てる
   const requestIdRef = useRef(0)
 
   const glossaryById = useMemo(() => new Map(glossary.map(entry => [entry.id, entry])), [glossary])
@@ -544,9 +535,7 @@ export function PassageReader({
     }
   }, [card, closeCard])
 
-  /**
-   * 押した単語は、カードを開いている間だけ強調する（全セグメントを描き直さないよう DOM の属性で切り替える）
-   */
+  // 押した単語は、カードを開いている間だけ強調する（全セグメントを描き直さないよう DOM の属性で切り替える）
   useEffect(() => {
     if (activeWordRef.current) activeWordRef.current.dataset.active = card ? "true" : "false"
   }, [card])
@@ -589,9 +578,7 @@ export function PassageReader({
   const openWordCard = (event: React.MouseEvent<HTMLElement>) => {
     const wordElement = (event.target as HTMLElement).closest<HTMLElement>("[data-word]")
     if (!wordElement) return
-    /**
-     * ドラッグで文字列を選択した（コピーしようとしている）ときはカードを出さない
-     */
+    // ドラッグで文字列を選択した（コピーしようとしている）ときはカードを出さない
     if (window.getSelection()?.toString()) return
 
     if (activeWordRef.current) activeWordRef.current.dataset.active = "false"
@@ -613,9 +600,7 @@ export function PassageReader({
       onLookupWord?.({ glossaryEntryId: glossaryEntry.id, lemma: glossaryEntry.lemma, source: "glossary", surface })
       return
     }
-    /**
-     * 結果を待つ間もカードは押した位置に出し、意味の部分だけ後から埋める
-     */
+    // 結果を待つ間もカードは押した位置に出し、意味の部分だけ後から埋める
     setCard({ anchor, id: requestIdRef.current, meaning: { status: "loading" }, surface })
     void showDictionaryMeaning(requestIdRef.current, surface)
   }
@@ -638,9 +623,7 @@ export function PassageReader({
               isPlayingBlock={readAloud?.playingBlockIndex === blockIndex}
               isReadAloudAvailable={readAloud?.isAvailable ?? false}
               isReadingBlock={isReadingBlock}
-              /**
-               * 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる。translatedBlocks 自体は変えない）
-               */
+              // 読み上げ中の段落は、和訳を表示していても英文で出す（音声とハイライトを英文に合わせる。translatedBlocks 自体は変えない）
               isTranslated={!isReadingBlock && block.type !== "code" && block.translation_ja !== null && (showAllTranslations || translatedBlocks.has(blockIndex))}
               readingSegmentEnd={reading?.segmentEnd ?? null}
               readingSegmentStart={reading?.segmentStart ?? null}
@@ -650,13 +633,11 @@ export function PassageReader({
           )
         })}
       </article>
-      {/**
+      {/*
         * 祖先に transform があると（傾けたカードの中に置いたときなど）fixed の位置の基準がその祖先になり、位置がずれて切れるので、単語のカードは body に描画する。
         * カードは押した後にだけ描画するので、document はブラウザで必ずある
         */}
-      {/**
-        * 単語を押すたびに、「全部の意味」を閉じた状態からカードを出し直す
-        */}
+      {/* 単語を押すたびに、「全部の意味」を閉じた状態からカードを出し直す */}
       {card && createPortal(<WordCard key={card.id} card={card} onClose={closeCard} />, document.body)}
     </>
   )

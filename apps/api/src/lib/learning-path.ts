@@ -46,9 +46,7 @@ const convertChapterToUnit = (chapter: GrammarCatalogChapter): PathUnitDefinitio
  */
 export const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinition[] => {
   const chapters = catalog.parts.flatMap((part) => part.chapters)
-  /**
-   * 途中の章が見えないときに後ろを出さないのは、後からその章を公開したときに、先の章を進めていた人の現在地より前への差し込みにならないため
-   */
+  // 途中の章が見えないときに後ろを出さないのは、後からその章を公開したときに、先の章を進めていた人の現在地より前への差し込みにならないため
   const firstGapIndex = chapters.findIndex((chapter, index) => chapter.number !== index + 1)
   return chapters.slice(0, firstGapIndex === -1 ? chapters.length : firstGapIndex).map(convertChapterToUnit)
 }
@@ -56,8 +54,8 @@ export const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinit
 /**
  * 文法のカタログを読み、学習パスのユニットを本の順で返す
  */
-export const listLearningPathUnits = async (grammarContentRepository: GrammarContentRepository): Promise<PathUnitDefinition[]> =>
-  buildLearningPathUnits(await grammarContentRepository.getCatalog())
+export const listLearningPathUnits = async (repo: { grammarContentRepository: GrammarContentRepository }): Promise<PathUnitDefinition[]> =>
+  buildLearningPathUnits(await repo.grammarContentRepository.getCatalog())
 
 /**
  * 学習パスの進み具合（ユニットごとのマスの状態・現在地のマス・全部埋まったか）を、ユニットと埋まったマスの記録から求める。

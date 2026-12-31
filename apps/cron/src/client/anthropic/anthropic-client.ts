@@ -9,12 +9,12 @@ export type LlmEffort = NonNullable<OutputConfig["effort"]>
 
 export type StructuredMessageRequest = {
   /**
-   * 指定すると `thinking: { type: "adaptive" }` と `output_config.effort` を明示して送る（生成）。
-   * 省略すると thinking も effort も送らずモデルの既定に任せる（検証の Claude Haiku 4.5 は adaptive thinking を 400 で拒否し、effort も受け付けない）
+   * 指定すると `thinking: { type: "adaptive" }` と `output_config.effort` を明示して送る。
+   * 省略すると thinking も effort も送らずモデルの既定に任せる（Claude Haiku 4.5 は adaptive thinking を 400 で拒否し、effort も受け付けない）
    */
   adaptiveThinking?: { effort: LlmEffort }
   /**
-   * 出力の JSON Schema（`convertZodToStructuredOutputSchema` で Zod から作った定数）
+   * 出力の JSON Schema（`convertZodToStructuredOutputSchema` で Zod から作ったもの）
    */
   jsonSchema: Record<string, unknown>
   /**
@@ -50,7 +50,7 @@ export type LlmUsage = {
 
 export type StructuredMessageResponse = {
   /**
-   * JSON.parse しただけの値。形の検証は呼び出し側の Zod で行う（エラーの内容を再生成の指示に使うため）
+   * JSON.parse しただけの値（形は検証していない）
    */
   json: unknown
   /**
@@ -62,13 +62,14 @@ export type StructuredMessageResponse = {
 
 export interface ILlmClient {
   /**
-   * SDK が throw したエラー（リトライ後の 429 / 5xx / タイムアウト、401 / 403 など）はそのまま伝播する
+   * 出力の JSON Schema を指定して LLM を 1 回呼び、出力を JSON.parse した値・応答のモデル ID・トークン数を返す。拒否は LlmRefusalError、max_tokens などで切れたら
+   * LlmOutputTruncatedError、text が無い・JSON として読めなければ LlmInvalidJsonError を throw し、SDK が throw したエラー（リトライ後の 429 / 5xx / タイムアウト、401 / 403 など）はそのまま伝播する
    */
   createStructuredMessage(request: StructuredMessageRequest): Promise<StructuredMessageResponse>
 }
 
 /**
- * AnthropicClient が使う SDK の部分。テストでは messages.create だけの偽物を渡す
+ * AnthropicClient が使う SDK の部分
  */
 export type AnthropicMessagesApi = {
   messages: {
@@ -93,9 +94,7 @@ const TRUNCATED_STOP_REASONS: ReadonlySet<string> = new Set(["max_tokens", "mode
  * 応答の text ブロックをつないで JSON.parse した値を返す。text ブロックが無い・JSON として読めなければ LlmInvalidJsonError を throw する
  */
 const parseTextBlocksAsJson = (content: Message["content"]): unknown => {
-  /**
-   * adaptive thinking のモデルは thinking ブロックも返すので text だけを見る
-   */
+  // adaptive thinking のモデルは thinking ブロックも返すので text だけを見る
   const textBlocks = content.flatMap((block) => (block.type === "text" ? [block.text] : []))
   if (textBlocks.length === 0) throw new LlmInvalidJsonError("no text block in the response")
   try {
@@ -112,15 +111,9 @@ export class AnthropicClient implements ILlmClient {
     this._sdk = sdk
   }
 
-  /**
-   * 出力の JSON Schema を指定して Messages API を 1 回呼び、text を JSON.parse した値・応答のモデル ID・トークン数を返す。
-   * モデルが拒否したら LlmRefusalError、max_tokens などで出力が切れたら LlmOutputTruncatedError を throw する
-   */
   public async createStructuredMessage(request: StructuredMessageRequest): Promise<StructuredMessageResponse> {
     const { adaptiveThinking } = request
-    /**
-     * temperature などのサンプリングの引数は渡さない（新しいモデルは既定以外を受け付けないものがある）
-     */
+    // temperature などのサンプリングの引数は渡さない（新しいモデルは既定以外を受け付けないものがある）
     const message = await this._sdk.messages.create({
       max_tokens: request.maxTokens,
       messages: [{ content: request.userContent, role: "user" }],
@@ -129,13 +122,12 @@ export class AnthropicClient implements ILlmClient {
         ...(adaptiveThinking ? { effort: adaptiveThinking.effort } : {}),
         format: { schema: request.jsonSchema, type: "json_schema" },
       },
-      /**
-       * 最小キャッシュ長未満ならエラーにならずキャッシュされないだけ
-       */
+      // 最小キャッシュ長未満ならエラーにならずキャッシュされないだけ
       system: [{ cache_control: { type: "ephemeral" }, text: request.system, type: "text" }],
       ...(adaptiveThinking ? { thinking: { type: "adaptive" } } : {}),
     })
     if (message.stop_reason === "refusal") throw new LlmRefusalError(message.stop_details?.category ?? null)
+    // 途中で切れた text は JSON として読めても完結していないので使わない
     if (message.stop_reason !== null && TRUNCATED_STOP_REASONS.has(message.stop_reason)) {
       throw new LlmOutputTruncatedError(message.stop_reason, message.usage.output_tokens)
     }
@@ -155,7 +147,7 @@ export class AnthropicClient implements ILlmClient {
 export type CreateAnthropicClientOptions = {
   apiKey: string
   /**
-   * テストで差し替える（HTTP の偽物でリトライを確かめる）。既定はグローバルの fetch
+   * SDK が HTTP の要求に使う fetch。省略するとグローバルの fetch
    */
   fetch?: typeof fetch
 }

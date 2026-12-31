@@ -1,64 +1,40 @@
 import { Admin, normalizeEmail } from "@repo/domain"
-import { err, forbiddenError, notFoundError, ok, Result } from "@repo/errors"
+import { err, forbiddenError, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { type IGoogleOAuthClient } from "../client/google-oauth"
 import { AdminRepository, RefreshTokenRepository } from "../repository"
 
-import { REFRESH_TTL_SECONDS, type TokenGenerators } from "./auth-service"
+import { type IssuedTokens, issueTokens, type TokenGenerators } from "./auth-service"
 
-export type AuthenticateAdminSuccess = {
-  accessToken: string
+export type AuthenticateAdminSuccess = IssuedTokens & {
   admin: Admin
-  refreshToken: string
 }
 
 const DEV_ADMIN_EMAIL_DOMAIN = "@dev.local"
 
-type Repositories = {
-  adminRepository: AdminRepository
-  refreshTokenRepository: RefreshTokenRepository
-}
-
-/**
- * admin の access token と refresh token を発行し、refresh token の jti を有効期限（REFRESH_TTL_SECONDS）付きで保存する
- */
-const issueAdminTokens = async (
-  adminId: number,
-  repo: { refreshTokenRepository: RefreshTokenRepository },
-  tokenGenerators: TokenGenerators,
-): Promise<{ accessToken: string; refreshToken: string }> => {
-  const accessToken = tokenGenerators.generateAccessToken(adminId)
-  const { jti, token: refreshToken } = tokenGenerators.generateRefreshToken(adminId)
-  await repo.refreshTokenRepository.save(jti, adminId, REFRESH_TTL_SECONDS)
-  return { accessToken, refreshToken }
-}
-
 /**
  * Google の認可コードで admin をログインさせ、ログインの日時と Google のプロフィール（名前・アイコン）を記録して、トークンと admin を返す。
- * email が Google で未確認か、admins に登録されていなければ 403 で、admins の行は作らない
+ * Google が code を拒んだとき（期限切れ・使用済み・不正な code）は 401、email が Google で未確認か、`admins` テーブルに無ければ 403
  */
 export const authenticateAdminWithGoogle = async (
   input: { code: string; redirectUri: string },
-  repo: Repositories,
-  googleAuthClient: IGoogleOAuthClient,
-  tokenGenerators: TokenGenerators,
+  repo: { adminRepository: AdminRepository; refreshTokenRepository: RefreshTokenRepository },
+  deps: { googleOAuthClient: IGoogleOAuthClient; tokenGenerators: TokenGenerators },
 ): Promise<Result<AuthenticateAdminSuccess>> => {
   logger.info("AdminAuthService: Starting Google authentication")
 
-  const googleUser = await googleAuthClient.getUserInfo(input.code, input.redirectUri)
+  const googleUser = await deps.googleOAuthClient.getUserInfo(input.code, input.redirectUri)
+  if (!googleUser) {
+    return err(unauthorizedError("Google authorization code is invalid"))
+  }
   if (!googleUser.emailVerified) {
-    /**
-     * email は PII なのでログに出さず、googleId だけを出す
-     */
     logger.info("AdminAuthService: Google email is not verified", { googleId: googleUser.id })
     return err(forbiddenError("Google email is not verified"))
   }
 
   const admin = await repo.adminRepository.findByEmail(normalizeEmail(googleUser.email))
-  /**
-   * admin は事前登録制（admin:create コマンドで作る）なので、ここでは admins の行を作らない
-   */
+  // admin は事前登録制（admin:create コマンドで作る）なので、ここでは `admins` テーブルの行を作らない
   if (!admin) {
     logger.info("AdminAuthService: Google account is not an admin", { googleId: googleUser.id })
     return err(forbiddenError("Not an admin"))
@@ -68,7 +44,11 @@ export const authenticateAdminWithGoogle = async (
     profile: { avatarUrl: googleUser.picture ?? null, name: googleUser.name },
     signedInAt: new Date(),
   })
-  const tokens = await issueAdminTokens(admin.id, repo, tokenGenerators)
+  const tokens = await issueTokens(
+    admin.id,
+    { refreshTokenRepository: repo.refreshTokenRepository },
+    { tokenGenerators: deps.tokenGenerators },
+  )
 
   logger.info("AdminAuthService: Admin signed in", { adminId: admin.id })
 
@@ -77,17 +57,15 @@ export const authenticateAdminWithGoogle = async (
 
 /**
  * email のドメインが @dev.local の admin に Google を通さずにログインし、ログインの日時を記録して、トークンと admin を返す。
- * email が @dev.local で終わらないか、admins に登録されていなければ 404
+ * email が @dev.local で終わらないか、`admins` テーブルに無ければ 404
  */
 export const loginAsDevAdmin = async (
   input: { email: string },
-  repo: Repositories,
-  tokenGenerators: TokenGenerators,
+  repo: { adminRepository: AdminRepository; refreshTokenRepository: RefreshTokenRepository },
+  deps: { tokenGenerators: TokenGenerators },
 ): Promise<Result<AuthenticateAdminSuccess>> => {
   const email = normalizeEmail(input.email)
-  /**
-   * production 以外でも、@dev.local 以外の admin（admin:create で登録した実在の人）には Google を通さずにはなれない
-   */
+  // production 以外でも、admin:create で登録した実在の admin には、Google を通さずになれないようにする
   if (!email.endsWith(DEV_ADMIN_EMAIL_DOMAIN)) {
     return err(notFoundError("Dev admin not found"))
   }
@@ -98,7 +76,11 @@ export const loginAsDevAdmin = async (
   }
 
   const signedInAdmin = await repo.adminRepository.recordSignIn(admin.id, { signedInAt: new Date() })
-  const tokens = await issueAdminTokens(admin.id, repo, tokenGenerators)
+  const tokens = await issueTokens(
+    admin.id,
+    { refreshTokenRepository: repo.refreshTokenRepository },
+    { tokenGenerators: deps.tokenGenerators },
+  )
 
   logger.info("AdminAuthService: dev-login success", { adminId: admin.id })
 

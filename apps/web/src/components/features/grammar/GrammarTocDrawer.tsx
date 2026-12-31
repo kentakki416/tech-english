@@ -27,9 +27,7 @@ export function GrammarTocDrawer({ children, label }: { children: React.ReactNod
    * 目次の引き出し（dialog）を閉じる。開いていないときは何もしない
    */
   const closeDrawer = () => dialogRef.current?.close()
-  /**
-   * lg の幅では引き出しが lg:hidden で隠れる。開いたまま広げると隠れたモーダルが開いたまま残って背面が inert になり、タッチだけの端末では閉じる手段が無い
-   */
+  // lg の幅では引き出しが lg:hidden で隠れる。開いたまま広げると隠れたモーダルが開いたまま残って背面が inert になり、タッチだけの端末では閉じる手段が無い
   useEffect(() => {
     const tocSidebarMediaQuery = window.matchMedia(TOC_SIDEBAR_MEDIA_QUERY)
     /**
@@ -45,9 +43,7 @@ export function GrammarTocDrawer({ children, label }: { children: React.ReactNod
    * 引き出しの幕か中のリンクを押したときに引き出しを閉じる。中身のほかの場所を押したときは閉じない
    */
   const closeOnLinkOrBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
-    /**
-     * 幕を押したときは target が dialog 自身になる
-     */
+    // 幕を押したときは target が dialog 自身になる
     if (event.target === dialogRef.current || (event.target as Element).closest("a")) closeDrawer()
   }
   return (
@@ -63,9 +59,7 @@ export function GrammarTocDrawer({ children, label }: { children: React.ReactNod
         <span className="min-w-0 truncate text-fg-muted">{label}</span>
       </button>
       <dialog ref={dialogRef} aria-label="目次" className={DRAWER_CLASS} onClick={closeOnLinkOrBackdrop}>
-        {/**
-          * 中身の下の空いた所を押しても幕と見分けられるよう、中身で dialog の高さを埋める
-          */}
+        {/* 中身の下の空いた所を押しても幕と見分けられるよう、中身で dialog の高さを埋める */}
         <div className="min-h-full">
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface py-1 pr-2 pl-5">
             <p className="text-sm font-bold text-fg">目次</p>

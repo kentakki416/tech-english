@@ -28,7 +28,7 @@ export const COLOR = {
 
 /**
  * どの案も同じ class の部品を持つので、まばたき・揺れ・喜ぶ・励ます・考え中の動きはこの 1 つにまとめる。
- * まばたき（5.3 秒）と視線（8.2 秒）と揺れ（3.8 秒）の周期をそろえないのは、重なり方が毎回変わって同じ繰り返しに見えないようにするため
+ * まばたきと視線と揺れの周期をそろえないのは、重なり方が毎回変わって同じ繰り返しに見えないようにするため
  */
 export const SHARED_CSS = `
 .cp-body{transform-box:view-box;transform-origin:120px 208px;animation:cp-sway 3.8s ease-in-out infinite}

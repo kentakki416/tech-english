@@ -8,7 +8,7 @@ import { type RefObject, useEffect, useRef } from "react"
 const MAX_TILT_DEG = 6
 
 /**
- * 利用者が「視差効果を減らす」を設定していれば true を返す
+ * 利用者が動きを減らす設定にしていれば true を返す
  */
 const isReducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -31,7 +31,7 @@ const resetTilt = (element: HTMLElement) => {
  * - `--tilt-rotate-x` / `--tilt-rotate-y`: 傾き（deg）。カーソルのある側が奥に沈む向き
  * - `--tilt-glare-x` / `--tilt-glare-y`: 光の中心（%）
  *
- * 書き込みは requestAnimationFrame で 1 フレーム 1 回にまとめる。タッチ（マウス以外）と「視差効果を減らす」では傾けず、isPaused の間は今の角度のまま止める
+ * 書き込みは requestAnimationFrame で 1 フレーム 1 回にまとめる。タッチ（マウス以外）と動きを減らす設定では傾けず、isPaused の間は今の角度のまま止める
  */
 export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject<T | null> {
   const tiltFrameRef = useRef<T>(null)
@@ -51,9 +51,7 @@ export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject
     const writeTilt = () => {
       frameId = null
       if (!lastPointerPosition || isPausedRef.current) return
-      /**
-       * 角度は傾けない枠の位置から求める。傾けたカード自身の位置で求めると、傾くたびに位置が変わって揺れるため
-       */
+      // 角度は傾けない枠の位置から求める。傾けたカード自身の位置で求めると、傾くたびに位置が変わって揺れるため
       const rect = element.getBoundingClientRect()
       const pointerXRatio = clampToUnit((lastPointerPosition.clientX - rect.left) / rect.width)
       const pointerYRatio = clampToUnit((lastPointerPosition.clientY - rect.top) / rect.height)
@@ -65,15 +63,13 @@ export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject
     }
 
     /**
-     * マウスが動いたらカーソルの位置を覚え、次のフレームで writeTilt を 1 回だけ呼ぶよう予約する。マウス以外と「視差効果を減らす」のときは何もしない
+     * マウスが動いたらカーソルの位置を覚え、次のフレームで writeTilt を 1 回だけ呼ぶよう予約する。マウス以外と動きを減らす設定のときは何もしない
      */
     const tiltOnMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || isReducedMotion()) return
       isPointerInsideRef.current = true
       lastPointerPosition = { clientX: event.clientX, clientY: event.clientY }
-      /**
-       * React の state は使わずに DOM に直接書き、1 フレーム 1 回にまとめる（マウスが動くたびに描き直さない）
-       */
+      // React の state は使わずに DOM に直接書き、1 フレーム 1 回にまとめる（マウスが動くたびに描き直さない）
       if (frameId === null) frameId = requestAnimationFrame(writeTilt)
     }
 
@@ -97,9 +93,7 @@ export function useCardTilt<T extends HTMLElement>(isPaused: boolean): RefObject
     }
   }, [])
 
-  /**
-   * 止めている間にマウスが外れていたら、再開したときに平らに戻す（外れたときの pointerleave は止めている間に来て捨てている）
-   */
+  // 止めている間にマウスが外れていたら、再開したときに平らに戻す（外れたときの pointerleave は止めている間に来て捨てている）
   useEffect(() => {
     isPausedRef.current = isPaused
     if (!isPaused && !isPointerInsideRef.current && tiltFrameRef.current) resetTilt(tiltFrameRef.current)

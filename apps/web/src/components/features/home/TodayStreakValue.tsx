@@ -22,9 +22,7 @@ export function TodayStreakValue({ current, hasStudiedToday, rescues }: { curren
         <StreakIndicator current={current} hasStudiedToday={hasStudiedToday} rescues={rescues} />
         {rescues.max > 0 && (
           <>
-            {/**
-              * 残りの数は StreakIndicator が読み上げるので、ここは目で見る分だけ
-              */}
+            {/* 残りの数は StreakIndicator が読み上げるので、ここは目で見る分だけ */}
             <span aria-hidden className="ml-1 text-xs text-fg-muted">{describeRescuesLeft(rescues.available)}</span>
             <IconButton
               aria-controls={isExplanationOpen ? explanationId : undefined}
@@ -42,9 +40,7 @@ export function TodayStreakValue({ current, hasStudiedToday, rescues }: { curren
           </>
         )}
       </dd>
-      {/**
-        * 説明は行の幅いっぱいに出すので、値の dd の中でなく、後ろに別の dd として置く
-        */}
+      {/* 説明は行の幅いっぱいに出すので、値の dd の中でなく、後ろに別の dd として置く */}
       {rescues.max > 0 && isExplanationOpen && (
         <dd className="basis-full pb-1.5">
           <RescueExplanation className="rounded-control bg-select-wash px-3 py-2" earnIntervalDays={rescues.earnIntervalDays} id={explanationId} max={rescues.max} />

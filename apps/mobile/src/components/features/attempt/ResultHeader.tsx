@@ -97,9 +97,7 @@ function WordLookupSection({ lookups }: { lookups: ResultWordLookup[] }) {
     <View style={styles.section}>
       <View style={styles.lookupHeader}>
         <Text style={appStyles.sectionTitle}>調べた単語</Text>
-        {/**
-          * 結果画面はタブの上に積んだスタックなので、dismissTo で単語帳のタブへ戻る
-          */}
+        {/* 結果画面はタブの上に積んだスタックなので、dismissTo で単語帳のタブへ戻る */}
         {lookups.length > 0 && (
           <Pressable accessibilityRole="link" style={styles.lookupLinkTouchArea} onPress={() => router.dismissTo("/vocabulary")}>
             <Text style={styles.lookupLink}>単語帳で復習する</Text>
@@ -164,9 +162,7 @@ export function ResultHeader({ highlightQuestionId, result, onShowEvidence }: Re
     () => new Set(result.questions.filter(question => !question.is_correct).map(question => question.id)),
   )
 
-  /**
-   * 和訳を出している設問（結果画面では記録しない）
-   */
+  // 和訳を出している設問（結果画面では記録しない）
   const [translatedQuestionIds, setTranslatedQuestionIds] = useState<Set<number>>(() => new Set())
 
   /**

@@ -33,17 +33,14 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 /**
- * 設定のタブ。目標・リマインダー・タイムゾーンの設定と、ログアウトのボタン、規約とポリシーの 4 つの文書へのリンク、アカウントの削除のボタンを表示する。
- * タイムゾーンを押すと選ぶモーダルを開いて保存し、ログアウトを押すとログアウトし、文書を押すとその web の頁をアプリの中のブラウザで開き、
- * アカウントを削除を押すと削除の確認の画面を開く。画面を開くたびに目標とタイムゾーンを取り直す
+ * 設定のタブ。目標・リマインダー・タイムゾーンの設定、ログアウト、法務の文書（web の画面をアプリの中のブラウザで開く）へのリンク、アカウントの削除を表示する。
+ * 画面を開くたびに目標とタイムゾーンを取り直す
  */
 export default function SettingsScreen() {
   const router = useRouter()
   const [settingsData, setSettingsData] = useState<SettingsData | null>(null)
   const [hasError, setHasError] = useState(false)
-  /**
-   * 取得のたびに進める。目標のフォームの key にして、取得した値を初期値に作り直す
-   */
+  // 取得のたびに進める。目標のフォームの key にして、取得した値を初期値に作り直す
   const [loadCount, setLoadCount] = useState(0)
   const [isTimezonePickerVisible, setIsTimezonePickerVisible] = useState(false)
   const [isSavingTimezone, setIsSavingTimezone] = useState(false)
@@ -63,9 +60,7 @@ export default function SettingsScreen() {
       setHasError(false)
     } catch (error) {
       if (requestSeq !== requestSeqRef.current) return
-      /**
-       * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
-       */
+      // 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
       console.warn("Failed to fetch settings:", error)
       setHasError(true)
     }

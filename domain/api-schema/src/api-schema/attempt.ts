@@ -15,13 +15,10 @@ import { errorDetailSchema } from "./common"
 import { learningActivityRewardsSchema } from "./learning-activity"
 import { passageAttributionSchema, passageDifficultySchema } from "./passage"
 
-// ========================================================
 // 共通: 挑戦の部品
-// ========================================================
 
 /**
- * 本文のセグメント（単語・空白・記号・インラインコード）。code の text はバッククォートを除いた中身。
- * glossary_entry_id は用語集の語句（熟語も 1 つのセグメント）のときだけ付く
+ * kind が code の text は、バッククォートを除いた中身。glossary_entry_id は用語集の語句（熟語も 1 つのセグメント）のときだけ付く
  */
 export const passageSegmentSchema = z.object({
   /**
@@ -35,7 +32,7 @@ export const passageSegmentSchema = z.object({
 })
 
 /**
- * 本文の 1 ブロック。paragraph_number は heading と code が null、それ以外は 1 から（設問の "paragraph 1" と対応する）
+ * paragraph_number は heading と code が null、それ以外は 1 から（設問の "paragraph 1" と対応する）
  */
 export const attemptBlockSchema = z.object({
   /**
@@ -59,7 +56,7 @@ export const attemptBlockSchema = z.object({
 })
 
 /**
- * 用語集の項目（この文脈での意味）。本文中の位置はセグメントの glossary_entry_id で示す
+ * meaning_ja はこの文脈での意味。本文中の位置はセグメントの glossary_entry_id で示す
  */
 export const attemptGlossaryEntrySchema = z.object({
   id: z.number().int(),
@@ -70,28 +67,22 @@ export const attemptGlossaryEntrySchema = z.object({
   surface: z.string(),
 })
 
-/**
- * 解答中の設問。正解・解説・根拠を持たない
- */
 export const attemptQuestionSchema = z.object({
   id: z.number().int(),
   choices: z.array(z.string()).length(4),
   /**
-   * 選択肢の和訳（choices と同じ順）。和訳の無い設問と、文脈での語義の設問は null
+   * choices と同じ順。和訳の無い設問と、文脈での語義の設問は null
    */
   choices_ja: z.array(z.string()).length(4).nullable(),
   order_index: z.number().int(),
   prompt: z.string(),
   /**
-   * 設問文の和訳。和訳の無い設問は null
+   * 和訳の無い設問は null
    */
   prompt_ja: z.string().nullable(),
   type: z.enum(QUESTION_TYPES),
 })
 
-/**
- * 挑戦した問題の概要
- */
 export const attemptPassageSchema = z.object({
   id: z.number().int(),
   difficulty: passageDifficultySchema,
@@ -104,9 +95,8 @@ export const attemptPassageSchema = z.object({
 })
 
 /**
- * 解答中の挑戦。本文（セグメント・和訳）・用語集（語義設問の対象語句を除く）・設問（正解なし）・出典を含む。
- * expires_at は開始の 24 時間後、server_now はクライアントが端末時計とのずれを補正するためのサーバーの現在時刻、
- * time_limit_seconds は開始時点の制限時間
+ * glossary は語義設問の対象語句を除く。expires_at は開始の 24 時間後、
+ * server_now はクライアントが端末時計とのずれを補正するためのサーバーの現在時刻、time_limit_seconds は開始時点の制限時間
  */
 export const inProgressAttemptSchema = z.object({
   id: z.number().int(),
@@ -122,9 +112,6 @@ export const inProgressAttemptSchema = z.object({
   time_limit_seconds: z.number().int(),
 })
 
-/**
- * 期限切れ（開始から 24 時間たって提出されなかった）の挑戦
- */
 export const expiredAttemptSchema = z.object({
   id: z.number().int(),
   passage: attemptPassageSchema,
@@ -133,9 +120,7 @@ export const expiredAttemptSchema = z.object({
 })
 
 /**
- * 結果の設問。解答中の設問に、正解・解説・根拠と自分の回答・正誤を足したもの。
- * 正解・解説・選択肢はいまの設問、selected_choice_index と is_correct は提出時に保存した値。
- * 提出後に管理者が正解を直すと両者が食い違うので、is_answer_key_changed で知らせる
+ * 正解・解説・選択肢はいまの設問、selected_choice_index と is_correct は提出時に保存した値
  */
 export const resultQuestionSchema = attemptQuestionSchema.extend({
   correct_choice_index: z.number().int(),
@@ -152,13 +137,10 @@ export const resultQuestionSchema = attemptQuestionSchema.extend({
     .nullable(),
   explanation_ja: z.string(),
   /**
-   * 提出後にこの設問の正解が直されたか。保存した is_correct と「selected_choice_index === いまの correct_choice_index」が
+   * 提出後に管理者が正解を直し、保存した is_correct と「selected_choice_index === いまの correct_choice_index」が
    * 食い違うとき true
    */
   is_answer_key_changed: z.boolean(),
-  /**
-   * 提出時点の正誤（保存値。後から正解が直されても変わらない）
-   */
   is_correct: z.boolean(),
   /**
    * null は未回答
@@ -167,13 +149,13 @@ export const resultQuestionSchema = attemptQuestionSchema.extend({
 })
 
 /**
- * 結果の「調べた単語」の 1 件。meaning_ja は用語集の文脈での意味か辞書の意味（用語集が消された・辞書に無いものは null）
+ * meaning_ja は用語集の文脈での意味か辞書の意味（用語集が消された・辞書に無いものは null）
  */
 export const resultWordLookupSchema = z.object({
   lemma: z.string(),
   meaning_ja: z.string().nullable(),
   /**
-   * 短い意味。英和辞書の意味は記号を外して前から数個の語義の訳語を並べたもの（技術の文脈の訳を決めた語はその訳）、用語集の意味は meaning_ja と同じ（meaning_ja が null なら null）
+   * 英和辞書の意味は記号を外して前から数個の語義の訳語を並べたもの（技術の文脈の訳を決めた語はその訳）、用語集の意味は meaning_ja と同じ（meaning_ja が null なら null）
    */
   short_meaning_ja: z.string().nullable(),
   source: z.enum(WORD_LOOKUP_SOURCES),
@@ -181,7 +163,7 @@ export const resultWordLookupSchema = z.object({
 })
 
 /**
- * 提出済みの挑戦（結果の形）。本文・用語集は語義設問の対象語句も含む（結果画面では用語集の意味も見せる）
+ * glossary は語義設問の対象語句も含む
  */
 export const submittedAttemptSchema = z.object({
   id: z.number().int(),
@@ -197,9 +179,6 @@ export const submittedAttemptSchema = z.object({
   elapsed_seconds: z.number().int(),
   glossary: z.array(attemptGlossaryEntrySchema),
   is_overtime: z.boolean(),
-  /**
-   * 解答中に読み上げを聞いた段落の数
-   */
   listened_block_count: z.number().int(),
   passage: attemptPassageSchema,
   question_count: z.number().int(),
@@ -227,7 +206,7 @@ export const submittedAttemptSchema = z.object({
    */
   word_lookups: z.array(resultWordLookupSchema),
   /**
-   * 英単語数 ÷ かかった分（四捨五入）。elapsed_seconds が 0 なら null（web / mobile で同じ値にするため api で計算する）
+   * 英単語数 ÷ かかった分（四捨五入）。elapsed_seconds が 0 なら null
    */
   words_per_minute: z.number().int().nullable(),
 })
@@ -243,20 +222,12 @@ export type ResultQuestion = z.infer<typeof resultQuestionSchema>
 export type ResultWordLookup = z.infer<typeof resultWordLookupSchema>
 export type SubmittedAttempt = z.infer<typeof submittedAttemptSchema>
 
-// ========================================================
 // POST /api/passage/:id/attempt - 挑戦の開始
-// ========================================================
 
-/**
- * 挑戦の開始のパスパラメータスキーマ（問題の ID）
- */
 export const startAttemptPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 挑戦の開始のレスポンススキーマ。新しく始めたら 201、期限内の挑戦中を再開したら 200 で同じ形を返す
- */
 export const startAttemptResponseSchema = inProgressAttemptSchema
 
 /**
@@ -276,9 +247,7 @@ export type StartAttemptLimitErrorDetail = z.infer<typeof startAttemptLimitError
 export type StartAttemptPathParam = z.infer<typeof startAttemptPathParamSchema>
 export type StartAttemptResponse = z.infer<typeof startAttemptResponseSchema>
 
-// ========================================================
 // GET /api/attempt/in-progress - 自分の期限内の挑戦中の一覧
-// ========================================================
 
 /**
  * 問題は状態を問わない（非公開に戻された問題の挑戦中も再開できるため）。question_count は問題の設問の数
@@ -295,8 +264,7 @@ export const inProgressAttemptListItemSchema = z.object({
 })
 
 /**
- * 自分の期限内の挑戦中の一覧のレスポンススキーマ。先に期限が切れる順（started_at → id の昇順）。
- * 提出前の回答はサーバーが持たないので、回答数は返さない
+ * 先に期限が切れる順（started_at → id の昇順）。提出前の回答はサーバーが持たないので、回答数は返さない
  */
 export const getInProgressAttemptsResponseSchema = z.object({
   attempts: z.array(inProgressAttemptListItemSchema),
@@ -306,21 +274,12 @@ export const getInProgressAttemptsResponseSchema = z.object({
 export type InProgressAttemptListItem = z.infer<typeof inProgressAttemptListItemSchema>
 export type GetInProgressAttemptsResponse = z.infer<typeof getInProgressAttemptsResponseSchema>
 
-// ========================================================
 // GET /api/attempt/:id - 自分の挑戦の取得
-// ========================================================
 
-/**
- * 挑戦の取得のパスパラメータスキーマ（挑戦の ID）
- */
 export const getAttemptPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 挑戦の取得のレスポンススキーマ。status で形が変わる（in_progress は開始時と同じ形、submitted は提出 API と同じ結果の形、
- * expired は概要だけ）
- */
 export const getAttemptResponseSchema = z.discriminatedUnion("status", [
   inProgressAttemptSchema,
   submittedAttemptSchema,
@@ -330,29 +289,21 @@ export const getAttemptResponseSchema = z.discriminatedUnion("status", [
 export type GetAttemptPathParam = z.infer<typeof getAttemptPathParamSchema>
 export type GetAttemptResponse = z.infer<typeof getAttemptResponseSchema>
 
-// ========================================================
 // POST /api/attempt/:id/submit - 提出
-// ========================================================
 
-/**
- * 提出のパスパラメータスキーマ（挑戦の ID）
- */
 export const submitAttemptPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
 
-/**
- * 提出で受け取る調べた単語の件数の上限。web / mobile はこの件数を超えた分を記録しない
- */
 export const SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS = 300
 
 /**
- * 提出で受け取る調べた単語の surface / lemma の長さの上限（前後の空白を除いた文字数）。web / mobile はこれを超える記録を送らない
+ * surface / lemma の長さの上限。前後の空白を除いた文字数で数える
  */
 export const SUBMIT_ATTEMPT_MAX_WORD_LENGTH = 100
 
 /**
- * 提出のリクエストスキーマ。answers に無い設問は未回答として採点する。answers の上限は 1 つの問題の設問数の上限
+ * answers に無い設問は未回答として採点する
  */
 export const submitAttemptRequestSchema = z.object({
   /**
@@ -385,7 +336,7 @@ export const submitAttemptRequestSchema = z.object({
    */
   translated_question_count: z.number().int().nonnegative().default(0),
   /**
-   * 調べた 1 回ごとに 1 要素（同じ単語を 2 回調べたら 2 要素）。glossary_entry_id は source が glossary のときだけ持つ
+   * 調べた 1 回ごとに 1 要素（同じ単語を 2 回調べたら 2 要素）
    */
   word_lookups: z
     .array(
@@ -405,24 +356,19 @@ export const submitAttemptRequestSchema = z.object({
 })
 
 /**
- * 提出のレスポンススキーマ。すでに提出済みなら保存済みの結果を同じ形で返す（冪等）
+ * すでに提出済みなら、保存済みの結果を同じ形で返す（冪等）
  */
 export const submitAttemptResponseSchema = submittedAttemptSchema
 
 export type SubmitAttemptPathParam = z.infer<typeof submitAttemptPathParamSchema>
 /**
- * クライアントが送る形（listened_block_count は省略できる）なので入力の型にする。api は parseRequest で既定値を埋めた出力の型を受け取る
+ * クライアントが送る形にするため、既定値のある項目（listened_block_count など）を省略できる入力の型にする
  */
 export type SubmitAttemptRequest = z.input<typeof submitAttemptRequestSchema>
 export type SubmitAttemptResponse = z.infer<typeof submitAttemptResponseSchema>
 
-// ========================================================
 // GET /api/attempt/:id/audio - 挑戦の問題の読み上げの音声
-// ========================================================
 
-/**
- * 挑戦の音声のパスパラメータスキーマ（挑戦の ID）
- */
 export const getAttemptAudioPathParamSchema = z.object({
   id: z.coerce.number().int().positive().max(MAX_SERIAL_ID),
 })
@@ -434,7 +380,6 @@ export const getAttemptAudioPathParamSchema = z.object({
 const audioWordTimingSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
 
 /**
- * 挑戦の音声のレスポンススキーマ。status で形が変わる。
  * pending は準備中（生成待ち・生成中・公開し直された後の確認待ちを含む）、failed は生成に失敗した（管理者が再試行するまで作り直さない）、
  * ready は読み上げるブロック（code を除く）ごとのパート（ふつう 1 ブロック 1 パート）の URL・長さ・単語の時刻
  */

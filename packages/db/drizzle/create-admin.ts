@@ -1,14 +1,9 @@
 /* eslint-disable no-console */
-/**
- * admins に email を登録する。既にあれば何もしない（何度流しても同じ結果になる）
- *
- * 成功しても失敗しても、出力に email を出さない。本番の出力は CloudWatch Logs と Actions のログに残る
- * （email は Actions の入力として既に残るので、コマンドの出力にまで重ねない）
- */
 import { parseArgs } from "node:util"
 
 import { normalizeEmail } from "@repo/domain"
 
+import { env } from "../migrate/env"
 import { createDrizzleClient } from "../src/drizzle/client"
 import { admins } from "../src/drizzle/schema"
 
@@ -26,13 +21,14 @@ const createAdmin = async () => {
   }
   const email = normalizeEmail(values.email)
 
-  const db = createDrizzleClient()
+  const db = createDrizzleClient({ url: env.DATABASE_URL })
   try {
     const [created] = await db
       .insert(admins)
       .values({ email })
       .onConflictDoNothing({ target: admins.email })
       .returning({ id: admins.id })
+    // 本番の出力は CloudWatch Logs と Actions のログに残り、email は Actions の入力として既に残るので、ここでは重ねて出さず、作った admin の id だけを出す
     console.log(created ? `Created admin (id=${created.id})` : "Admin already exists")
   } finally {
     await db.$disconnect()

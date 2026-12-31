@@ -11,11 +11,6 @@ import type {
 } from "../../../src/repository"
 import { generateWordAudio, type GenerateWordAudioInput } from "../../../src/service/audio"
 
-/**
- * 1 語ごとのログを捨てる（@repo/logger の logger は Proxy で spyOn できない）
- */
-vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
-
 const NOW = new Date("2026-10-14T03:00:00.000Z")
 
 const VOICE_ID = "Joanna"
@@ -38,7 +33,6 @@ const buildClaim = (overrides: Partial<ClaimedWordAudio> = {}): ClaimedWordAudio
 const buildInput = (overrides: Partial<GenerateWordAudioInput> = {}): GenerateWordAudioInput => ({
   maxWordsPerRun: 300,
   monthlyCharacterLimit: 1_800_000,
-  now: () => NOW,
   voiceId: VOICE_ID,
   ...overrides,
 })
@@ -67,15 +61,15 @@ class BilledFakeTtsClient implements TtsClient {
   private _fake = new FakeTtsClient()
 
   /**
- * FakeTtsClient の読み上げの結果をそのまま返す（課金文字数は記録しない）
- */
+   * FakeTtsClient の読み上げの結果をそのまま返す（課金文字数は記録しない）
+   */
   public async synthesize(input: SynthesizeInput) {
     return this._fake.synthesize(input)
   }
 
   /**
- * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
- */
+   * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
+   */
   public async synthesizeAudio(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     return { audio: (await this._fake.synthesizeAudio(input)).audio, billedCharacters: input.text.length }
@@ -101,9 +95,9 @@ const createFakeStorage = () => ({
 })
 
 /**
- * generateWordAudio の deps（保存先の偽物と音声合成）を作る。音声合成の既定は FakeTtsClient
+ * generateWordAudio の deps（保存先の偽物・音声合成・NOW を返す時計）を作る。音声合成の既定は FakeTtsClient
  */
-const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), ttsClient })
+const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), now: () => NOW, ttsClient })
 
 /**
  * call 回目の completeClaim に渡された生成の結果を返す。呼ばれていなければ throw する

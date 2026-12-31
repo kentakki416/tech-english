@@ -36,7 +36,7 @@ export type VocabularyCard = {
    */
   lemma: string
   /**
-   * 0〜4。4 は覚えた単語
+   * 0〜VOCABULARY_MASTERED_STAGE。VOCABULARY_MASTERED_STAGE は覚えた単語
    */
   stage: number
   userId: number
@@ -124,7 +124,7 @@ export type StarterVocabularyEntry = {
 }
 
 /**
- * 最初の束の教材の 1 語（build が検査して並べたもの）。status は語のある分野のファイルのもの
+ * 最初の束の教材の 1 語。status は語のある分野のファイルのもの
  */
 export type StarterVocabularyCatalogEntry = Omit<StarterVocabularyEntry, "createdAt" | "id" | "position" | "updatedAt"> & {
   status: StarterVocabularyStatus

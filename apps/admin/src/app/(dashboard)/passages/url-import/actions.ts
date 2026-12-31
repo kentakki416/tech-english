@@ -24,8 +24,7 @@ import { ApiClientError } from "@/libs/api-client"
 export type UrlImportFailure = { errorCode: UrlImportErrorCode | null, message: string }
 
 /**
- * previewed の url は確認した URL（保存するときに hidden で送り直す）、
- * saveFailure は確認の結果を残したまま出す保存の失敗
+ * URL から追加の画面の状態。previewed の url は確認した URL、saveFailure は確認の結果を残したまま出す保存の失敗
  */
 export type UrlImportState =
   | { status: "idle" }
@@ -110,10 +109,10 @@ export const previewUrlImportAction = async (_state: UrlImportState, formData: F
 }
 
 /**
- * 保存の失敗の状態を作る。確認の結果を出しているとき（previewed）は確認の結果を残して saveFailure に失敗を入れ
- * （一時的な失敗なら、そのままもう一度保存を押せる）、それ以外は error の状態にする
+ * 保存の失敗の状態を作る。確認の結果を出しているとき（previewed）は確認の結果を残して saveFailure に失敗を入れ、それ以外は error の状態にする
  */
 const buildSaveFailureState = (state: UrlImportState, failure: UrlImportFailure): UrlImportState =>
+  // 確認の結果を残すので、一時的な失敗なら、そのままもう一度保存を押せる
   state.status === "previewed" ? { ...state, saveFailure: failure } : { ...failure, status: "error" }
 
 /**

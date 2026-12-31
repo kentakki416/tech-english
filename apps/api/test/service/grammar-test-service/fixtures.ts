@@ -12,7 +12,7 @@ export { CLIENT_ACTIVITY_ID, FIXED_NOW, TODAY, TX, USER } from "../grammar-progr
 export const ALPHA_TEST: GrammarCatalogTest = buildGrammarCatalogFixture().parts[0].chapters[0].test
 
 /**
- * q-1〜q-3 に答える。correctCount 問目までを正解（0）、残りを不正解（1）にする
+ * 章 alpha の章末テストの q-1〜q-3 への答えを、先頭の correctCount 問を正解（0）、残りを不正解（1）にして作る
  */
 export const buildTestAnswers = (correctCount: number) =>
   ALPHA_TEST.exercises.map((exercise, index) => ({
