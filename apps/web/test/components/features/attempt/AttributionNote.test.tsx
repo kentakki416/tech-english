@@ -28,9 +28,7 @@ describe("AttributionNote", () => {
     it("ライセンスの名前は、狭い幅でも「CC-」と「BY-4.0」のように途中で折らない", () => {
       render(<AttributionNote attribution={ATTRIBUTION} />)
 
-      /**
-       * jsdom はスタイルを計算しないので、折らないクラスで確かめる
-       */
+      // jsdom はスタイルを計算しないので、折らないクラスで確かめる
       const license = screen.getByRole("link", { name: "CC-BY-4.0" })
       expect(license.querySelector(".whitespace-nowrap")?.textContent).toBe("CC-BY-4.0")
     })

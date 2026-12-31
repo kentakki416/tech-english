@@ -92,9 +92,7 @@ describe("QuestionPanel", () => {
     it("1024px 未満（下のシート）は、提出の区画に重ねる淡い地（24px）の分の下の余白とスクロールの余白を取る", () => {
       renderPanel({ isNavigationVisible: false })
 
-      /**
-       * jsdom はスタイルを計算しないので、余白のクラスで確かめる
-       */
+      // jsdom はスタイルを計算しないので、余白のクラスで確かめる
       const scroller = screen.getByRole("heading", { name: /What does the client do/ }).closest(".overflow-y-auto")
       const classNames = scroller?.className.split(" ") ?? []
       expect(classNames).toContain("pb-6")

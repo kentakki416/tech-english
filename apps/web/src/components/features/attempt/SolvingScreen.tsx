@@ -515,9 +515,9 @@ function SolvingSession({
 
   return (
     <>
-      {/**
+      {/*
         * 全画面共通の背景の光（`.app-backdrop`）は本文の後ろにあると読みにくいため、画面全体を `canvas` の単色で覆う。
-        * 下の段の「?」の押せる範囲は画面の下へはみ出す。`overflow-hidden` ではこの箱がその分スクロールでき、
+        * 下の段の「?」の押せる範囲が画面の下へはみ出し、`overflow-hidden` ではこの箱がその分スクロールでき、
         * 本文の `scrollIntoView` で画面ごと上へずれるので、スクロールできない `overflow-clip` で切る
         */}
       <div className="flex h-dvh flex-col overflow-clip bg-canvas" inert={isModalOpen}>
@@ -594,10 +594,12 @@ function SolvingSession({
           </div>
         </header>
 
-        <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px]">
-          {/**
+        {/* 行の高さを決めないと、設問の列の中身が画面より高いときに行が伸び、2 列の下端が下の段の裏で切れて送っても届かない */}
+        <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)]">
+          {/*
             * ミニプレーヤーは本文の列の下端に sticky で固定する。止まる位置はスクロール領域の padding の内側なので、
-            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。高さ 500px 以下は本文を広く見せるため、固定せず本文の後に置く。
+            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。1024px 未満の高さ 500px 以下（スマホの横向き）は、
+            * 上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、固定せず本文の後に置く。
             * 一時停止中は main が inert なので押せない。
             * 1024px 未満で設問シートを開いている間は、シートの裏に隠れた本文に Tab と読み上げで移らないよう見えなくする。
             * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする。
@@ -622,7 +624,7 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 [@media(max-height:500px)]:static">
+            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 max-lg:short-window:static">
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar
@@ -697,9 +699,7 @@ function SolvingSession({
           <span className="tabular-nums">{attempt.passage.word_count} 語</span>
           <span aria-hidden className="h-3 w-px bg-line-strong" />
           <span className="tabular-nums">回答 {answeredCount} / {questions.length}</span>
-          {/**
-            * 1280px 未満では 1 行に入らないので隠す。同じ数は結果の画面の「アシストの使用」に出る
-            */}
+          {/* 1280px 未満では 1 行に入らないので隠す。同じ数は結果の画面の「アシストの使用」に出る */}
           <span className="hidden items-center gap-4 xl:flex">
             <span aria-hidden className="h-3 w-px bg-line-strong" />
             <span className="tabular-nums">和訳 {viewedTranslationBlocks.size} 段落</span>

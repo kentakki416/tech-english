@@ -12,9 +12,9 @@ export type ChoiceOptionStyle = {
 }
 
 /**
- * 高さ 500px 以下（スマートフォンの横向きなど）では上下の余白を詰め、1 画面に入る選択肢を増やす。押せる高さは 48px 残す
+ * 低い窓では上下の余白を詰め、1 画面に入る選択肢を増やす。押せる高さは 44px 以上（48px）残す
  */
-const BASE_CLASS = defineClassNames(`relative flex min-h-14 w-full items-start gap-3 rounded-control border-2 px-3.5 py-3 text-left [--depth:4px] [@media(max-height:500px)]:min-h-12 [@media(max-height:500px)]:py-2 ${FACE_LIGHT_CLASS.dark} ${FOCUS_RING_CLASS}`)
+const BASE_CLASS = defineClassNames(`relative flex min-h-14 w-full items-start gap-3 rounded-control border-2 px-3.5 py-3 text-left [--depth:4px] short-window:min-h-12 short-window:py-2 ${FACE_LIGHT_CLASS.dark} ${FOCUS_RING_CLASS}`)
 
 const FACE_CLASS: Record<ChoiceOptionState, string> = defineClassNames({
   correct: "border-correct bg-correct-wash [--wall:var(--color-correct-deep)]",

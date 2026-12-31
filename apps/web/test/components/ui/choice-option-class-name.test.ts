@@ -54,11 +54,11 @@ describe("buildChoiceOptionClassName", () => {
       }
     })
 
-    it("どの組み合わせでも、高さ 500px 以下では上下の余白を詰め、押せる高さを 48px（44px 以上）残す", () => {
+    it("どの組み合わせでも、高さ 500px 以下の低い窓では上下の余白を詰め、押せる高さを 48px（44px 以上）残す", () => {
       for (const style of ALL_STYLES) {
-        const shortScreenClasses = pickClasses(buildChoiceOptionClassName(style), "[@media(max-height:500px)]:")
+        const shortWindowClasses = pickClasses(buildChoiceOptionClassName(style), "short-window:")
 
-        expect(shortScreenClasses.toSorted()).toEqual(["[@media(max-height:500px)]:min-h-12", "[@media(max-height:500px)]:py-2"])
+        expect(shortWindowClasses.toSorted()).toEqual(["short-window:min-h-12", "short-window:py-2"])
       }
     })
 
