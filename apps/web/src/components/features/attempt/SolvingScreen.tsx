@@ -69,6 +69,11 @@ const EXPIRY_CHECK_INTERVAL_MS = 60 * 1000
 
 const SUBMIT_FAILED_MESSAGE = "提出できませんでした。時間をおいて再度お試しください。"
 
+/**
+ * 全問に答えたときに読み上げだけで伝える文。キーは下の段の「⌘ ↵ 提出」と同じものを、読み上げで分かる書き方（↵ を Enter）にする
+ */
+const ALL_ANSWERED_ANNOUNCEMENT = "全問に答えました。⌘ + Enter で提出できます"
+
 const PROGRESS_LINE_CLASS: Record<TimerPhase, string> = defineClassNames({
   normal: "bg-primary/70",
   overtime: "w-full bg-wrong",
@@ -719,6 +724,8 @@ function SolvingSession({
             </button>
           </div>
         </footer>
+        {/* 全問に答えたことは「提出する」の光でしか見えないので、提出のキーと合わせて読み上げでも 1 回伝える */}
+        <p aria-live="polite" className="sr-only">{isSubmitNudged ? ALL_ANSWERED_ANNOUNCEMENT : ""}</p>
       </div>
 
       {isConfirmOpen && (
