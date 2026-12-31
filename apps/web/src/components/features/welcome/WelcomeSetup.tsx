@@ -31,7 +31,7 @@ function LumiQuestion({ children, headingId, headingRef, pose }: {
     <div className="flex items-center gap-3 sm:gap-5">
       <MotionSettingLumi isEager className="size-18 sm:size-28" pose={pose} size={112} />
       <div className="relative min-w-0 flex-1 rounded-2xl border-2 border-line-strong bg-surface px-4 py-3 before:absolute before:top-1/2 before:left-[-7px] before:size-3 before:-translate-y-1/2 before:rotate-45 before:border-b-2 before:border-l-2 before:border-line-strong before:bg-surface sm:px-5 sm:py-4">
-        <h1 ref={headingRef} className="text-[17px] leading-snug font-bold text-balance text-fg outline-none [word-break:auto-phrase] sm:text-xl" id={headingId} tabIndex={-1}>
+        <h1 ref={headingRef} className="text-[17px] leading-snug font-bold text-fg outline-none sm:text-xl" id={headingId} tabIndex={-1}>
           {children}
         </h1>
       </div>
@@ -94,7 +94,7 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
         <div className="flex-1 pb-8">
           <section hidden={isWeekdayStep}>
             <LumiQuestion headingId="welcome-minutes-heading" headingRef={minutesHeadingRef} pose="cheer">
-              ようこそ！ 1 日に何分くらい学びますか？
+              ようこそ！ <span className="whitespace-nowrap">1 日</span>に何分くらい学びますか？
             </LumiQuestion>
             <p className="mt-6 mb-4 text-sm text-fg-muted">あとから設定の画面でいつでも変えられます。</p>
             <StudyDailyMinutesPicker labelledBy="welcome-minutes-heading" value={plan.dailyMinutes} onChange={dailyMinutes => setPlan({ ...plan, dailyMinutes })} />

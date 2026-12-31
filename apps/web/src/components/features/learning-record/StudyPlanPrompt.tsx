@@ -12,7 +12,7 @@ export function StudyPlanPrompt({ HeadingTag = "h2", href, isCompact = false }: 
       {/* 小さな形のルミは 48px なので、48px 以下は動かさない決まりに従って静止画にする */}
       <MotionSettingLumi className={isCompact ? "size-12" : "size-16 sm:size-20"} isAnimated={!isCompact} pose="point" size={80} />
       <div className="min-w-0 flex-1">
-        <HeadingTag className={`font-bold text-balance text-fg [word-break:auto-phrase] ${isCompact ? "text-sm" : "text-base"}`}>1 日の分数と曜日を決めましょう</HeadingTag>
+        <HeadingTag className={`font-bold text-fg ${isCompact ? "text-sm" : "text-base"}`}>1 日の分数と曜日を決めましょう</HeadingTag>
         <p className={`mt-1 text-fg-muted ${isCompact ? "text-xs leading-relaxed" : "text-sm"}`}>
           予定を決めると、今週の予定と実績・今日の目安・週のミッションが出ます。1 分ほどで決められます。
         </p>

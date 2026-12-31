@@ -22,8 +22,8 @@ function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sect
   switch (block.type) {
   case "heading":
     return block.level === 2
-      ? <h2 className="mt-10 text-xl leading-[1.5] font-bold text-ink [word-break:auto-phrase]" id={block.anchor}>{block.text}</h2>
-      : <h3 className="mt-7 text-[17px] leading-[1.6] font-bold text-ink [word-break:auto-phrase]" id={block.anchor}>{block.text}</h3>
+      ? <h2 className="mt-10 text-xl leading-[1.5] font-bold text-ink" id={block.anchor}>{block.text}</h2>
+      : <h3 className="mt-7 text-[17px] leading-[1.6] font-bold text-ink" id={block.anchor}>{block.text}</h3>
   case "paragraph":
     return <p className="mt-4 text-base leading-[1.9] text-ink"><GrammarRuns runs={block.runs} /></p>
   case "list":
