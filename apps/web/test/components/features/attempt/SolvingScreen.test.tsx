@@ -116,7 +116,7 @@ describe("SolvingScreen", () => {
       expect(classNames).not.toContain("max-lg:short-window:static")
     })
 
-    it("1024px 以上は、読み上げのバーの下の本文の列の余白（20px）を本文の列の地で埋め、裏の本文の行をバーの下に見せない", () => {
+    it("1024px 以上は、読み上げのバーの下の本文の列の余白（20px）を `canvas` の地で埋め、裏の本文の行をバーの下に見せない", () => {
       renderScreen()
 
       const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
