@@ -1,6 +1,6 @@
 "use client"
 
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
+import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 
 import { rescueNoticeStore } from "@/components/features/streak/rescue-notice-store"
 import { StreakMilestoneCelebration } from "@/components/features/streak/StreakMilestoneCelebration"
@@ -8,15 +8,18 @@ import { useXpFlight } from "@/components/features/xp/use-xp-flight"
 import { XpChip } from "@/components/features/xp/XpChip"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
+import { STREAK_LAMP_COMPLETION_MS } from "@/features/streak/streak-lamp"
 import { describeStreakRewardLines, shouldCelebrateMilestone, type StreakRewardSummary } from "@/features/streak/streak-rewards"
+import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 import { useSoundEffects } from "@/libs/sound-effects"
 
 import { CompletionMotionContext } from "./completion-motion"
 import { LumiReaction } from "./LumiReaction"
 import { StreakNote } from "./StreakNote"
+import { useStreakLamp } from "./use-streak-lamp"
 
 /**
- * 出る順の全部が終わる時刻（C8 の 1.5 秒）。ここで飛ばす待ちをやめる
+ * 出る順の全部が終わる時刻（C8 の 1.5 秒）。ここで飛ばす待ちをやめる。連続日数の明かりを灯す回は STREAK_LAMP_COMPLETION_MS にする
  */
 const COMPLETION_DURATION_MS = 1500
 
@@ -26,7 +29,7 @@ const COMPLETION_DURATION_MS = 1500
 const CHIME_DELAY_MS = 420
 
 /**
- * 連続日数と「間違えた N 問」は札と内訳の行が出た後に出し、連続日数の明かりの点も同じ時刻から灯す
+ * 連続日数と「間違えた N 問」は、札と内訳の行が出た後に出す
  */
 const AFTER_STATS_DELAY_MS = 1000
 
@@ -39,6 +42,7 @@ export type XpFlight = { earned: number, target: "hud" } | { earned: number, tar
  * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、
  * 出たときに見出しへ focus を移す。xpFlight の target が chip のときは、区画の右上に XP の札を重ねる。
  * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、得た XP の数え上げの後に光の粒を XP の札へ飛ばして、着いたら札の数を増やす。
+ * その日はじめての学習の回は、札がふくらみ終わった後に連続日数の明かりを灯し、ナビの HUD の連続学習日数の札は灯り終えるまで前の値のまま出して、出る順を 2 秒以内にする。
  * 画面のどこかを押すかキーを押すとその時点で最後の状態にする。
  * 連続日数の節目の日は、得たものを見せ終えてから（出る順の後か、押して飛ばした後に）お祝いを重ねる
  */
@@ -77,8 +81,10 @@ export function CompletionHero({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const xpChipRef = useRef<HTMLSpanElement>(null)
+  const shownAtRef = useRef<number | null>(null)
   const [isFinished, setIsFinished] = useState(false)
   const { playChime } = useSoundEffects()
+  const isReducedMotion = usePrefersReducedMotion()
   /**
    * 保存のし直しの間は streak が null になってお祝いが外れるので、閉じたことは区画の側で覚え、戻ったときにもう一度出さない
    */
@@ -87,6 +93,16 @@ export function CompletionHero({
   const streakDay = streak?.isFirstOfDay ? streak : null
   const rewardLines = streak ? describeStreakRewardLines(streak) : []
   const lastRescuedDate = streakDay?.rescuedDates.at(-1) ?? null
+
+  // 連続日数は区画を出した後に分かることがある（単語帳の保存の後）ので、明かりを灯す時刻と出る順の終わりを、区画を出した時刻から数える。
+  // useStreakLamp の effect より先に動くよう、その呼び出しより前に置く
+  useEffect(() => {
+    shownAtRef.current = performance.now()
+  }, [])
+
+  const isStreakLampMoving = streakDay !== null && !isReducedMotion
+  const streakLampPhase = useStreakLamp(isMoving && isStreakLampMoving, shownAtRef)
+  const completionDurationMs = isStreakLampMoving ? STREAK_LAMP_COMPLETION_MS : COMPLETION_DURATION_MS
   const isXpFlying = useXpFlight({
     chipRef: xpChipRef,
     earned: xpFlight?.earned ?? 0,
@@ -126,13 +142,14 @@ export function CompletionHero({
     const finishCompletionMotion = () => setIsFinished(true)
     window.addEventListener("pointerdown", finishCompletionMotion)
     window.addEventListener("keydown", finishCompletionMotion)
-    const timer = window.setTimeout(finishCompletionMotion, COMPLETION_DURATION_MS)
+    const elapsedMs = performance.now() - (shownAtRef.current ?? performance.now())
+    const timer = window.setTimeout(finishCompletionMotion, Math.max(0, completionDurationMs - elapsedMs))
     return () => {
       window.removeEventListener("pointerdown", finishCompletionMotion)
       window.removeEventListener("keydown", finishCompletionMotion)
       window.clearTimeout(timer)
     }
-  }, [isMoving])
+  }, [completionDurationMs, isMoving])
 
   return (
     <CompletionMotionContext value={isMoving}>
@@ -161,9 +178,9 @@ export function CompletionHero({
         {(streakDay !== null || rewardLines.length > 0) && (
           <div
             className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
-            style={{ "--completion-delay": `${AFTER_STATS_DELAY_MS}ms`, animationDelay: `${AFTER_STATS_DELAY_MS}ms` } as CSSProperties}
+            style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
           >
-            {streakDay !== null && <StreakNote days={streakDay.current} />}
+            {streakDay !== null && <StreakNote days={streakDay.current} phase={streakLampPhase} />}
             {rewardLines.map(line => (
               <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
                 <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />

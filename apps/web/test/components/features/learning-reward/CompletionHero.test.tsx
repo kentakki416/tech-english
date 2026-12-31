@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 import { CompletionHero, type XpFlight } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
+import { streakHudHold } from "@/components/features/streak/streak-hud-hold"
 import { xpHudHold } from "@/components/features/xp/xp-hud-hold"
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import type { StreakRewardSummary } from "@/features/streak/streak-rewards"
@@ -22,6 +23,12 @@ vi.mock("@/components/features/xp/fly-xp-particles", async importOriginal => ({
  * 光の粒は jsdom に無い Element.animate を使い、お祝いの開閉とは関わらない
  */
 vi.mock("@/components/features/path/LightBurst", () => ({ LightBurst: () => null }))
+
+/**
+ * ナビの札の明かりを灯す動きは、灯したことだけを調べる
+ */
+const lightStreakChip = vi.hoisted(() => vi.fn())
+vi.mock("@/components/features/streak/light-streak-chip", () => ({ lightStreakChip }))
 
 vi.mock("@/libs/sound-effects", () => ({
   useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
@@ -99,15 +106,47 @@ const stubElementAtPoint = (isSourceShown: boolean) => {
 const unregisterHudChips: (() => void)[] = []
 
 /**
- * 画面に描かれたナビの XP の札の代わりを、粒が飛ぶ先として覚えさせて返す（テストの後に外す）
+ * 画面に描かれたナビの札（XP か連続学習日数）の代わりを、hudHold に覚えさせて返す（テストの後に外す）
  */
-const registerShownHudChip = () => {
+const registerShownHudChip = (hudHold = xpHudHold) => {
   const chip = document.createElement("span")
   chip.getClientRects = () => [{}] as unknown as DOMRectList
-  const unregister = xpHudHold.registerChip(chip)
+  const unregister = hudHold.registerChip(chip)
   if (unregister) unregisterHudChips.push(unregister)
   return chip
 }
+
+/**
+ * 連続日数の行の、灯った明かりのクラスと日数の列（前の日の数を上に重ねた列）のクラスを返す
+ */
+const readStreakNoteClasses = () => {
+  const note = screen.getByText(/^連続 \d+ 日目$/).closest("p")
+  return {
+    day: note?.querySelector(".overflow-clip > span")?.className ?? "",
+    lamp: note?.querySelector(".bg-primary")?.className ?? "",
+  }
+}
+
+/**
+ * 連続日数の行が消えた明かりと前の日の日数なら unlit、灯る動きの途中なら lighting、灯った明かりと今の日数なら lit を返す
+ */
+const readStreakLampPhase = (): string => {
+  const { day, lamp } = readStreakNoteClasses()
+  if (lamp.includes("opacity-0") && day.includes("translate-y-full")) return "unlit"
+  if (lamp.includes("animate-streak-lamp-light") && day.includes("animate-streak-day-flip")) return "lighting"
+  return lamp.includes("animate-") || lamp.includes("opacity-0") || day.includes("translate-y-full") ? `mixed: ${lamp} / ${day}` : "lit"
+}
+
+/**
+ * 全問正解の反応と正解の札 1 つで、動かす完了の区画を連続日数の報酬（streak）で描く要素を作る
+ */
+const buildHeroWithStreak = (streak: StreakRewardSummary | null) => (
+  <CompletionHero hasChime={false} isAnimated reaction={CELEBRATE} streak={streak} wrongAnswers={null}>
+    <CompletionStats footnote={null}>
+      <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+    </CompletionStats>
+  </CompletionHero>
+)
 
 /**
  * 最後に飛ばした粒の、着いたときの関数を呼ぶ
@@ -131,6 +170,7 @@ beforeEach(() => {
   stubReducedMotion(false)
   stubElementAtPoint(true)
   playChime.mockClear()
+  lightStreakChip.mockClear()
   xpParticles.bumpXpChip.mockClear()
   xpParticles.cancelFlight.mockClear()
   xpParticles.flyXpParticles.mockReset()
@@ -139,8 +179,10 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
-    xpHudHold.hold()
-    xpHudHold.release()
+    for (const hudHold of [streakHudHold, xpHudHold]) {
+      hudHold.hold()
+      hudHold.release()
+    }
   })
   for (const unregister of unregisterHudChips.splice(0)) unregister()
   Reflect.deleteProperty(document, "elementFromPoint")
@@ -230,10 +272,10 @@ describe("CompletionHero", () => {
       expect(window.localStorage.getItem("tech-english:streak-rescue-notice")).toBe("2026-12-05")
     })
 
-    it("節目の日は、区画の出る順（1.5 秒）が終わってからお祝いを重ね、2 秒で閉じる", () => {
+    it("節目の日は、明かりが灯り終えて区画の出る順（2 秒）が終わってからお祝いを重ね、2 秒で閉じる", () => {
       renderHero({ streak: buildStreak({ current: 7, milestone: 7 }) })
 
-      act(() => vi.advanceTimersByTime(1499))
+      act(() => vi.advanceTimersByTime(1999))
       expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
       act(() => vi.advanceTimersByTime(1))
       expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
@@ -357,6 +399,54 @@ describe("CompletionHero", () => {
       act(() => vi.advanceTimersByTime(1))
 
       expect(xpParticles.flyXpParticles).toHaveBeenCalledTimes(1)
+    })
+
+    it("その日の最初の学習なら、連続日数の行を消えた明かりと前の日の日数で出し、1400ms に明かりを灯して日数をめくり始め、1960ms に灯った形にする", () => {
+      renderHero({ streak: buildStreak() })
+      expect(screen.getByText("連続 5 日目")).toBeTruthy()
+      expect(readStreakLampPhase()).toBe("unlit")
+
+      act(() => vi.advanceTimersByTime(1399))
+      expect(readStreakLampPhase()).toBe("unlit")
+      act(() => vi.advanceTimersByTime(1))
+      expect(readStreakLampPhase()).toBe("lighting")
+
+      act(() => vi.advanceTimersByTime(559))
+      expect(readStreakLampPhase()).toBe("lighting")
+      act(() => vi.advanceTimersByTime(1))
+      expect(readStreakLampPhase()).toBe("lit")
+      expect(findSection().hasAttribute("data-completion-still")).toBe(false)
+    })
+
+    it("その日の最初の学習なら、出した直後から灯り終えるまでナビの連続学習日数の札を止め、灯り終えたら解き、札に出す値が替わったときに札の明かりを灯す", () => {
+      const chip = registerShownHudChip(streakHudHold)
+      renderHero({ streak: buildStreak() })
+      expect(streakHudHold.isHeld()).toBe(true)
+
+      act(() => vi.advanceTimersByTime(1959))
+      expect(streakHudHold.isHeld()).toBe(true)
+      act(() => vi.advanceTimersByTime(1))
+      expect(streakHudHold.isHeld()).toBe(false)
+      expect(lightStreakChip).not.toHaveBeenCalled()
+
+      streakHudHold.notifyShownValueChange()
+      expect(lightStreakChip).toHaveBeenCalledWith(chip)
+    })
+
+    it("連続日数が区画を出して 300ms 後に分かったときも、区画を出した時刻から数えて 1400ms に明かりを灯し始め、2 秒で最後の状態にする", () => {
+      const { rerender } = render(buildHeroWithStreak(null))
+      act(() => vi.advanceTimersByTime(300))
+
+      rerender(buildHeroWithStreak(buildStreak()))
+      act(() => vi.advanceTimersByTime(1099))
+      expect(readStreakLampPhase()).toBe("unlit")
+      act(() => vi.advanceTimersByTime(1))
+      expect(readStreakLampPhase()).toBe("lighting")
+
+      act(() => vi.advanceTimersByTime(599))
+      expect(findSection().hasAttribute("data-completion-still")).toBe(false)
+      act(() => vi.advanceTimersByTime(1))
+      expect(findSection().hasAttribute("data-completion-still")).toBe(true)
     })
 
     it("wrongAnswers を渡すと「間違えた N 問の解説を見る」を出し、押すと onShow を呼ぶ", () => {
@@ -511,6 +601,50 @@ describe("CompletionHero", () => {
 
       expect(screen.getByText("累計 17 XP")).toBeTruthy()
       expect(xpParticles.flyXpParticles).not.toHaveBeenCalled()
+    })
+
+    it("明かりが灯る途中で押すと、灯った形にしてナビの連続学習日数の札の止めを解き、札に出す値が替わっても札の明かりを灯さない", () => {
+      registerShownHudChip(streakHudHold)
+      renderHero({ streak: buildStreak() })
+      act(() => vi.advanceTimersByTime(1500))
+      expect(readStreakLampPhase()).toBe("lighting")
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+
+      expect(readStreakLampPhase()).toBe("lit")
+      expect(streakHudHold.isHeld()).toBe(false)
+      streakHudHold.notifyShownValueChange()
+      expect(lightStreakChip).not.toHaveBeenCalled()
+    })
+
+    it("動きを減らす設定では、最初から灯った明かりと今の日数で出し、ナビの連続学習日数の札を止めず、1.5 秒で最後の状態にする", () => {
+      stubReducedMotion(true)
+      renderHero({ streak: buildStreak() })
+
+      expect(readStreakLampPhase()).toBe("lit")
+      expect(streakHudHold.isHeld()).toBe(false)
+      act(() => vi.advanceTimersByTime(1500))
+      expect(findSection().hasAttribute("data-completion-still")).toBe(true)
+    })
+
+    it("連続日数が灯し始める時刻（1400ms）を過ぎてから分かったら、灯す動きにせず灯った形で出し、ナビの札も止めたままにしない", () => {
+      const { rerender } = render(buildHeroWithStreak(null))
+      act(() => vi.advanceTimersByTime(1450))
+
+      rerender(buildHeroWithStreak(buildStreak()))
+      act(() => vi.advanceTimersByTime(1))
+
+      expect(readStreakLampPhase()).toBe("lit")
+      expect(streakHudHold.isHeld()).toBe(false)
+    })
+
+    it("動かさないとき（開き直した結果）は、灯った明かりと今の日数で出す", () => {
+      renderHero({ isAnimated: false, streak: buildStreak() })
+
+      expect(readStreakLampPhase()).toBe("lit")
+      expect(streakHudHold.isHeld()).toBe(false)
     })
 
     it("その日 2 回目なら、節目が返っても連続日数・1 行・お祝いを出さない", () => {
