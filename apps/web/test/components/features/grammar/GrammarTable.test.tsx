@@ -16,7 +16,7 @@ const listClassTokens = (element: HTMLElement): string[] => element.className.sp
 
 describe("GrammarTable", () => {
   describe("正常系", () => {
-    it("375px の枠（317px）に 3 列が収まるよう、md 未満では本文のセルの最小幅を 80px・左右の余白を 8px にして列の見出しを折り返し、md 以上は最小幅 112px・余白 12px・折り返さない", () => {
+    it("md 未満では本文のセルの最小幅を 80px・左右の余白を 8px にして列の見出しを折り返し、md 以上は最小幅 112px・余白 12px で折り返さない", () => {
       render(
         <GrammarTable
           header={["意味", "例", "訳"].map(buildRuns)}
@@ -34,7 +34,7 @@ describe("GrammarTable", () => {
       expect(listClassTokens(bodyCell)).not.toContain("min-w-28")
     })
 
-    it("行の見出しは、md 未満では本文のセルと同じ最小幅 80px で折り返して 1 文字ずつに折れないようにし、md 以上は最小幅を持たず折り返さない", () => {
+    it("行の見出しは、md 未満では本文のセルと同じ最小幅 80px を付けて折り返し、md 以上は最小幅を持たず折り返さない", () => {
       render(
         <GrammarTable
           header={["", "数えられる名詞", "数えない名詞"].map(buildRuns)}
