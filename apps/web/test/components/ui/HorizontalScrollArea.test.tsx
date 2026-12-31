@@ -19,14 +19,21 @@ const renderWithWidths = (widths: { clientWidth: number, scrollWidth: number }) 
 
 /**
  * 技術タグの札を 1 つ入れた区画を描き、区画の枠と札の画面の左右の位置を決めた値にする（jsdom は位置を計算しない）。
- * 動きを減らす設定は reducedMotion にし、次の描画の前に呼ぶ関数はすぐに呼ぶ。枠を送った量は返す scrollBy で見る
+ * フォーカスがキーボードで移ったか（:focus-visible）は focusVisible に、動きを減らす設定は reducedMotion にし、次の描画の前に呼ぶ関数はすぐに呼ぶ。
+ * 枠を送った量は返す scrollBy で見る
  */
-const renderTagChipArea = ({ chip, frame, reducedMotion = false }: {
+const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = false }: {
   chip: { left: number, right: number }
+  focusVisible?: boolean
   frame: { left: number, right: number }
   reducedMotion?: boolean
 }) => {
   stubScrollAreaWidths({ clientWidth: frame.right - frame.left, scrollWidth: 730 })
+  // jsdom の :focus-visible は、同じファイルの前のテストの操作で答えが変わる
+  const matches = Element.prototype.matches
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selectors: string) {
+    return selectors === ":focus-visible" ? focusVisible : matches.call(this, selectors)
+  })
   vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: reducedMotion, media: query, removeEventListener: vi.fn() }))
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     callback(0)
@@ -126,9 +133,9 @@ describe("HorizontalScrollArea", () => {
       expect(scrollBy).not.toHaveBeenCalled()
     })
 
-    it("札をマウスで押してフォーカスが移ったときは、押している間に下の札が替わらないよう、枠を送らない", async () => {
+    it("札をマウスで押したときのように、キーボードでないフォーカスでは、押している間に下の札が替わらないよう、枠を送らない", async () => {
       const user = userEvent.setup()
-      const { scrollBy } = renderTagChipArea({ chip: { left: 280, right: 340 }, frame: { left: 0, right: 300 } })
+      const { scrollBy } = renderTagChipArea({ chip: { left: 280, right: 340 }, focusVisible: false, frame: { left: 0, right: 300 } })
 
       await user.click(screen.getByRole("button", { name: "react" }))
 

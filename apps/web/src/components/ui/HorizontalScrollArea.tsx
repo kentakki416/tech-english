@@ -3,8 +3,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import { defineClassNames } from "@/libs/class-names"
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { CHILD_FOCUS_RING_CLASS, FOCUS_RING_CLASS } from "./focus-ring-class-name"
+import { resolveFocusRevealScrollDelta } from "./horizontal-scroll-reveal"
 import { resolveHorizontalScrollState } from "./horizontal-scroll-state"
 
 /**
@@ -35,9 +37,15 @@ const BACKDROP_FRAME_CLASS = defineClassNames({
 })
 
 /**
+ * 枠の端から、隠れた中身のある端を覆う地・透かしの内側の端までの幅。地（w-6）は枠線の分の 1px 内側から 24px、透かし（BACKDROP_FRAME_CLASS）は
+ * 枠の端から 24px を覆うので、25px より内側なら、どちらにも掛からない
+ */
+const EDGE_COVER_WIDTH_PX = 25
+
+/**
  * 中身（表・コード）を枠で包み、中身が枠より広いとき（375px など）は枠の中だけを横に動かす。左・右に隠れた中身がある間だけ、その側の端を ground の地に
  * 溶かして（backdrop なら中身を透かして）続きを示し、動かせる間は label を名前にした区画にして、Tab で移って矢印キーでも動かせるようにする。
- * startAtEnd なら、最初は右端まで動かしておく
+ * 動かせる間は、中の要素に Tab で移ったら、その要素と輪が端の地・透かしに掛からないところまで枠を動かす。startAtEnd なら、最初は右端まで動かしておく
  */
 export function HorizontalScrollArea({ children, className = "", frameClassName = "", ground, label, startAtEnd = false }: {
   children: ReactNode
@@ -82,6 +90,38 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
       scrollArea.removeEventListener("scroll", updateScrollState)
     }
   }, [startAtEnd])
+
+  useEffect(() => {
+    const scrollArea = scrollAreaRef.current
+    if (scrollArea === null || !canScroll) return
+    let revealFrameId = 0
+    /**
+     * 枠の中の要素にキーボードでフォーカスが移ったら、その要素と輪が端の地・透かしの外に全部入るまで枠を動かす。区画そのもののフォーカスでは動かさない
+     */
+    const revealFocusedChild = (event: FocusEvent) => {
+      const focusedElement = event.target
+      if (!(focusedElement instanceof HTMLElement) || focusedElement === scrollArea) return
+      // マウス・指で押したフォーカスで動かすと、押している間に指の下の要素が替わり、click が押した要素に届かないので、キーボードで移ったときだけ動かす
+      if (!focusedElement.matches(":focus-visible")) return
+      cancelAnimationFrame(revealFrameId)
+      // Chrome はフォーカスの後に、全部隠れた要素だけを枠の中ほどへ動かし、一部でも見えている要素（透かしの下の要素も）は動かさない。動かした後の位置で測るため、次の描画の前まで待つ
+      revealFrameId = requestAnimationFrame(() => {
+        if (document.activeElement !== focusedElement) return
+        const scrollDelta = resolveFocusRevealScrollDelta({
+          edgeInset: EDGE_COVER_WIDTH_PX,
+          frameRect: scrollArea.getBoundingClientRect(),
+          targetRect: focusedElement.getBoundingClientRect(),
+          targetStyle: getComputedStyle(focusedElement),
+        })
+        if (scrollDelta !== 0) scrollArea.scrollBy({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", left: scrollDelta })
+      })
+    }
+    scrollArea.addEventListener("focusin", revealFocusedChild)
+    return () => {
+      scrollArea.removeEventListener("focusin", revealFocusedChild)
+      cancelAnimationFrame(revealFrameId)
+    }
+  }, [canScroll])
 
   const frameEdgeClassName = ground === "backdrop"
     ? `${BACKDROP_FRAME_CLASS.base} ${hasMoreOnLeft ? BACKDROP_FRAME_CLASS.left : ""} ${hasMoreOnRight ? BACKDROP_FRAME_CLASS.right : ""}`
