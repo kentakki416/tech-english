@@ -1,9 +1,9 @@
 # ==============================================================================
 # Stage 1: base - pnpm をインストールしたベースイメージ
 # ==============================================================================
-FROM node:22-slim AS base
+FROM node:26-slim AS base
 
-RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+RUN npm install -g corepack@0.37.0 && corepack enable && corepack prepare pnpm@9.0.0 --activate
 
 # ==============================================================================
 # Stage 2: pruner - turbo prune で cron に必要な workspace だけを抽出
@@ -41,9 +41,10 @@ RUN pnpm deploy --filter cron --prod /app/deploy
 # ==============================================================================
 # Stage 4: runner - 本番実行用の軽量イメージ
 # ==============================================================================
-FROM node:22-slim AS runner
+FROM node:26-slim AS runner
 
-# tini: ECS Fargate では docker --init が使えないため軽量 init として必須
+# tini: PID 1 の node は、ハンドラの無いシグナルを受けてもカーネルが既定の処理（終了など）をせず、終わった子プロセスも回収しないので、init として挟む。
+# ECS のタスク定義の initProcessEnabled や docker run の --init を指定しなくても効くように、イメージに入れる
 RUN apt-get update && apt-get install -y --no-install-recommends tini \
     && rm -rf /var/lib/apt/lists/*
 
@@ -53,9 +54,16 @@ COPY --chown=node:node --from=installer-builder /app/deploy/node_modules ./node_
 COPY --chown=node:node --from=installer-builder /app/deploy/package.json ./package.json
 COPY --chown=node:node --from=installer-builder /app/apps/cron/dist ./dist
 
+# OTel の計装を本体より先に読み込む。CMD ではなく NODE_OPTIONS に置く理由は packages/otel/README.md
+ENV NODE_OPTIONS="--require /app/dist/instrumentation.js"
+
 ENTRYPOINT ["/usr/bin/tini", "--"]
 
 USER node
+
+# デプロイごとに値が変わるので、ほかの層のキャッシュを外さないよう最後に置く
+ARG SERVICE_VERSION
+ENV SERVICE_VERSION=${SERVICE_VERSION}
 
 # 既定の CMD は置かない。起動する task は ECS の command (例: ["node", "dist/task/generate-audio.js"]) か
 # docker run の引数で必ず指定する。指定し忘れたら tini が起動できずに失敗し、何もしないまま成功にはならない。

@@ -38,9 +38,7 @@ const submitAndKeepPending = async () => {
  */
 const dropFocusToBody = () => {
   const confirmationInput = screen.getByRole("textbox")
-  /**
-   * jsdom は押せなくなったボタンからフォーカスを外さず、押せないボタンの blur() も何もしないので、入力欄を経由する
-   */
+  // jsdom は押せなくなったボタンからフォーカスを外さず、押せないボタンの blur() も何もしないので、入力欄を経由する
   act(() => confirmationInput.focus())
   act(() => confirmationInput.blur())
   expect(document.activeElement).toBe(document.body)

@@ -85,24 +85,18 @@ export function GrammarExerciseArea({
   const sectionRef = useRef<HTMLElement>(null)
   useReportGrammarSolving(session.completedResult === null && (flow.kind === "answering" || flow.kind === "feedback" || flow.kind === "ready"))
 
-  /**
-   * 最後の帯の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
-   */
+  // 最後の帯の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
   useEffect(() => {
     if (session.hasAdvanced && (flow.kind === "ready" || flow.kind === "review_done")) (completeButtonRef.current ?? nextLinkRef.current)?.focus()
   }, [flow.kind, session.hasAdvanced])
 
-  /**
-   * ログインの後に `#exercises` 付きの URL へ戻ったとき、ブラウザは後から流れてくるこの区画まではスクロールしないので、描いた後に送る
-   */
+  // ログインの後に `#exercises` 付きの URL へ戻ったとき、ブラウザは後から流れてくるこの区画まではスクロールしないので、描いた後に送る
   useEffect(() => {
     if (window.location.hash === `#${GRAMMAR_EXERCISES_ID}`) sectionRef.current?.scrollIntoView()
   }, [])
 
-  /**
-   * 送信中は完了のボタンが押せなくなり、押した人のフォーカスが body に落ちるので、記録できなかった文を出すときに次に押すボタン
-   * （記録できなかったときは「この節を完了する」、答えた記録が変わったときは「読み込み直す」）へ移す。送信中にほかへ移ったフォーカスは奪わない
-   */
+  // 送信中は完了のボタンが押せなくなり、押した人のフォーカスが body に落ちるので、記録できなかった文を出すときに次に押すボタン
+  // （記録できなかったときは「この節を完了する」、答えた記録が変わったときは「読み込み直す」）へ移す。送信中にほかへ移ったフォーカスは奪わない
   useEffect(() => {
     if (document.activeElement !== document.body) return
     if (session.completeStatus === "failed") completeButtonRef.current?.focus()
@@ -111,9 +105,7 @@ export function GrammarExerciseArea({
 
   const canComplete = progress.completed_at === null && session.completion.can_complete
 
-  /**
-   * 完了できるようになった時点で完了の区画を読み始め、押したときには読み終えているようにする
-   */
+  // 完了できるようになった時点で完了の区画を読み始め、押したときには読み終えているようにする
   useEffect(() => {
     if (canComplete) void loadSectionCompletePanel()
   }, [canComplete])
@@ -145,9 +137,7 @@ export function GrammarExerciseArea({
   const shownExercise = exercises.find(exercise => exercise.key === shownExerciseKey)
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
   const completionBlocker = describeCompletionBlocker(session.completion)
-  /**
-   * フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
-   */
+  // フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
   const completeButtonDescriptionIds = [completionBlocker ? COMPLETE_BLOCKER_ID : null, session.completeStatus === "failed" ? COMPLETE_FAILED_ID : null].filter(id => id !== null)
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
   const isLastFeedback = flow.kind === "feedback" && canComplete
@@ -185,9 +175,7 @@ export function GrammarExerciseArea({
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}
             isRetry={shownPhase === "retry"}
-            /**
-             * 最後の帯では、帯のボタンで完了する。375px では帯の下にある完了のボタンが答えた直後の画面に入らないため
-             */
+            // 最後の帯では、帯のボタンで完了する。375px では帯の下にある完了のボタンが答えた直後の画面に入らないため
             nextLabel={isLastFeedback ? "この節を完了する" : flow.kind === "feedback" ? flow.nextLabel : ""}
             sendStatus={session.sendStatus}
             shouldFocusPrompt={session.hasAdvanced}
@@ -213,9 +201,7 @@ export function GrammarExerciseArea({
           <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
         ) : (
           <>
-            {/**
-              * 帯の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の帯が出ている間は出さない
-              */}
+            {/* 帯の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の帯が出ている間は出さない */}
             {!isLastFeedback && (
               <Button
                 ref={completeButtonRef}

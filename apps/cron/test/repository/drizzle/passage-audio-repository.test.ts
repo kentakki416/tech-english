@@ -23,7 +23,7 @@ const MANIFEST: PassageAudioManifest = {
 const calculateTextHash = vi.fn((blocks: PassageBlock[]) => `hash:${blocks.map((block) => block.text).join("|")}`)
 
 /**
- * 記録したクエリを SQL の文字列にする。接続しない（Pool は最初のクエリまで接続しない）実物の client の toSQL を使う
+ * 記録したクエリを SQL の文字列に組み立て直す、接続しない実物の client（Pool は最初のクエリまで接続しない）
  */
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
@@ -59,8 +59,8 @@ const createRecordingQuery = (result: unknown, calls: RecordedCall[]): object =>
 const createFakeDb = (results: unknown[]) => {
   const queries: RecordedCall[][] = []
   /**
- * method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を queries に足し、results の次の値を返す記録するクエリの偽物を返す
- */
+   * method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を queries に足し、results の次の値を返す記録するクエリの偽物を返す
+   */
   const startQuery = (method: string) => (...args: unknown[]) => {
     const calls: RecordedCall[] = [{ args, method }]
     const result = results[queries.length] ?? []
@@ -109,7 +109,7 @@ const READY_CLAIM_CONDITION_PARAMS = [42, "ready", "2026-10-13T02:50:00.123Z"]
 const NOT_CLAIMED_RECENTLY_SQL = "(((\"passage_audios\".\"generation_started_at\" is null)) or (\"passage_audios\".\"generation_started_at\" < $?))"
 
 /**
- * select の候補の行（passage_audios の列は行が無ければ null）
+ * claimTargets の select が返す候補の行を作る（passage_audios の列は行が無ければ null）。overrides で項目を上書きする
  */
 const buildCandidate = (overrides: Record<string, unknown> = {}) => ({
   blocks: BLOCKS,
@@ -153,9 +153,7 @@ describe("DrizzlePassageAudioRepository", () => {
         ].join(""))
         expect(sql).toContain("order by \"passages\".\"published_at\" asc, \"passages\".\"id\" asc limit $? for update of \"passages\" skip locked")
         expect(params).toEqual(["published", "pending", "ready", "2026-10-13T02:30:00.000Z", "Joanna", 3, 20])
-        /**
-         * 対象が無ければ insert も update もしない
-         */
+        // 対象が無ければ insert も update もしない
         expect(fake.queries).toHaveLength(1)
       })
 
@@ -196,9 +194,7 @@ describe("DrizzlePassageAudioRepository", () => {
         expect(params.slice(-6)).toEqual([
           "2026-10-13T03:00:00.000Z", "generating", "2026-10-13T03:00:00.000Z", "pending", "ready", "2026-10-13T02:30:00.000Z",
         ])
-        /**
-         * ready のまま確保する行が無ければ update しない
-         */
+        // ready のまま確保する行が無ければ update しない
         expect(fake.queries).toHaveLength(2)
       })
 
@@ -257,13 +253,9 @@ describe("DrizzlePassageAudioRepository", () => {
               previousUpdatedAt: new Date("2026-10-12T05:00:00.000Z"),
             }),
           ],
-          /**
-           * insert：7・9 とも返った
-           */
+          // insert：7・9 とも返った
           [{ passageId: 9 }, { passageId: 7 }],
-          /**
-           * update：8 だけ（10 は select と update の間に別の実行が ready のまま確保した）
-           */
+          // update：8 だけ（10 は select と update の間に別の実行が ready のまま確保した）
           [{ passageId: 8 }],
         ])
 
@@ -417,9 +409,7 @@ describe("DrizzlePassageAudioRepository", () => {
         )
 
         expect(result).toBe("failed")
-        /**
-         * 失敗では本文を読まない
-         */
+        // 失敗では本文を読まない
         expect(fake.queries).toHaveLength(2)
         const { params, sql } = renderQuery(fake.queries[1])
         expect(sql).toContain([

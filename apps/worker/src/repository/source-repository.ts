@@ -12,9 +12,6 @@ export type MarkCollectedInput = {
   lastCollectedCommit?: { expectedSha: string | null; extractionVersion: string; nextSha: string }
 }
 
-/**
- * apps/api 側の SourceRepository（管理画面の CRUD）とは操作のセットが違うので分けている
- */
 export interface SourceRepository {
   findById(id: number): Promise<Source | null>
   /**

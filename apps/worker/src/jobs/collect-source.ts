@@ -5,9 +5,7 @@ import { GitHubNotFoundError, GitHubRateLimitError } from "../client/github"
 import { selectGitHubMinRateLimitRemaining } from "../const/collection"
 import type { SourceCollectionOutcome, SourceCollectionRunClaim, SourceCollectionRunRepository } from "../repository"
 import type { CollectionRuntime } from "../runtime/collection"
-/**
- * service/collection の index は @repo/passage-extractor（jsdom）まで読むので、例外のクラスはファイルを直接読む
- */
+// service/collection の index は @repo/passage-extractor（jsdom）まで読むので、例外のクラスはファイルを直接読む
 import { SourceNotCollectableError } from "../service/collection/errors"
 
 /**
@@ -24,23 +22,13 @@ const NOT_COLLECTABLE_ERROR_MESSAGES = {
  */
 const UNEXPECTED_ERROR_REASON_MAX_LENGTH = 200
 
-export type CollectSourceDeps = {
-  githubToken: string | undefined
-  limits: { maxDocuments: number; maxPassages: number }
-  loadCollectionRuntime: () => Promise<CollectionRuntime>
-  now: () => Date
-  sourceCollectionRunRepository: SourceCollectionRunRepository
-}
-
 /**
  * 想定外の例外から、収集の記録に書く失敗の理由を UNEXPECTED_ERROR_REASON_MAX_LENGTH 文字までで取り出す。
  * 包まれた元の例外（cause）があれば、その message を使う
  */
 const extractUnexpectedErrorReason = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error).slice(0, UNEXPECTED_ERROR_REASON_MAX_LENGTH)
-  /**
-   * DB の失敗は Drizzle が包み、message が SQL と値（本文候補の全文）になるので、包まれた元の例外の message を使う
-   */
+  // DB の失敗は Drizzle が包み、message が SQL と値（本文候補の全文）になるので、包まれた元の例外の message を使う
   const reason = "cause" in error && error.cause instanceof Error ? error.cause.message : error.message
   return reason.slice(0, UNEXPECTED_ERROR_REASON_MAX_LENGTH)
 }
@@ -65,20 +53,22 @@ const convertCollectionErrorToOutcome = (error: unknown, claim: SourceCollection
 /**
  * 確保した記録のソースを収集して、記録に書く結果を返す。収集の失敗は throw せず、failed か rate_limited の結果にする
  */
-const collectClaimedSource = async (claim: SourceCollectionRunClaim, deps: CollectSourceDeps): Promise<SourceCollectionOutcome> => {
+const collectClaimedSource = async (
+  claim: SourceCollectionRunClaim,
+  deps: { loadCollectionRuntime: () => Promise<CollectionRuntime>; now: () => Date },
+  options: { githubToken: string | undefined; limits: { maxDocuments: number; maxPassages: number } },
+): Promise<SourceCollectionOutcome> => {
   try {
     const runtime = await deps.loadCollectionRuntime()
     return await runtime.collectSourceById({
-      githubMinRateLimitRemaining: selectGitHubMinRateLimitRemaining(deps.githubToken),
-      maxDocuments: deps.limits.maxDocuments,
-      maxPassages: deps.limits.maxPassages,
+      githubMinRateLimitRemaining: selectGitHubMinRateLimitRemaining(options.githubToken),
+      maxDocuments: options.limits.maxDocuments,
+      maxPassages: options.limits.maxPassages,
       now: deps.now(),
       sourceId: claim.sourceId,
     })
   } catch (error) {
-    /**
-     * 失敗は記録に書いてジョブを正常に終え、BullMQ のリトライに回さない。リトライしても同じ失敗を繰り返すだけのため
-     */
+    // 失敗は記録に書いてジョブを正常に終え、BullMQ のリトライに回さない。リトライしても同じ失敗を繰り返すだけのため
     return convertCollectionErrorToOutcome(error, claim)
   }
 }
@@ -90,16 +80,20 @@ const collectClaimedSource = async (claim: SourceCollectionRunClaim, deps: Colle
  * 冪等性: 同じジョブが 2 回動いても、収集は冪等（本文候補は content_hash の unique、commit SHA の記録は楽観ロック）。
  * 結果は claim の時刻をトークンにして書くので、古い実行が新しい結果を上書きしない
  */
-export const collectSource = (deps: CollectSourceDeps): JobProcessor<CollectSourceJobData> =>
+export const collectSource = (
+  repo: { sourceCollectionRunRepository: SourceCollectionRunRepository },
+  deps: { loadCollectionRuntime: () => Promise<CollectionRuntime>; now: () => Date },
+  options: { githubToken: string | undefined; limits: { maxDocuments: number; maxPassages: number } },
+): JobProcessor<CollectSourceJobData> =>
   async (message) => {
-    const claim = await deps.sourceCollectionRunRepository.claim(message.data.runId, deps.now())
+    const claim = await repo.sourceCollectionRunRepository.claim(message.data.runId, deps.now())
     if (!claim) {
       logger.warn("collectSource: run is not claimable", { jobId: message.id, runId: message.data.runId })
       return
     }
 
-    const outcome = await collectClaimedSource(claim, deps)
-    const isWritten = await deps.sourceCollectionRunRepository.finish(claim, outcome, deps.now())
+    const outcome = await collectClaimedSource(claim, deps, options)
+    const isWritten = await repo.sourceCollectionRunRepository.finish(claim, outcome, deps.now())
     if (!isWritten) {
       logger.warn("collectSource: run was taken over; the result is not written", { runId: claim.runId })
       return

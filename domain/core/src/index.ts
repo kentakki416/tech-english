@@ -118,6 +118,7 @@ export { buildSentenceClip, convertToUserAudioStatus, isAudioStatus, resolveAudi
 export { buildCollectorUserAgent } from "./rules/collector"
 export { generateLookupCandidates, pickFirstEntry, shortenDictionaryMeaning, shortenWordLookupMeaning } from "./rules/dictionary"
 export { normalizeEmail } from "./rules/email"
+export { isReportedOccurredAtWithinRange, resolveEventOccurredAt } from "./rules/event"
 export { isGoalMetric } from "./rules/goal"
 export {
   buildGrammarTestKey,

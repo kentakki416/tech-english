@@ -21,8 +21,14 @@ const sourceRepository = new DrizzleSourceRepository(testDb)
 
 mountAdminApi(app, adminRouter({
   source: {
-    create: new AdminSourceCreateController(sourceRepository, new DrizzleTagRepository(testDb), { isWebsiteSourceAllowed: true }),
-    delete: new AdminSourceDeleteController(sourceRepository, new DrizzleSourceCollectionRunRepository(testDb)),
+    create: new AdminSourceCreateController(
+      { sourceRepository, tagRepository: new DrizzleTagRepository(testDb) },
+      { sourceWritePolicy: { isWebsiteSourceAllowed: true } },
+    ),
+    delete: new AdminSourceDeleteController({
+      sourceCollectionRunRepository: new DrizzleSourceCollectionRunRepository(testDb),
+      sourceRepository,
+    }),
   },
 }))
 attachUnhandledExceptionHandler(app)

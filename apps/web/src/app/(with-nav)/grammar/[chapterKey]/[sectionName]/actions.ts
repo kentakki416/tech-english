@@ -53,10 +53,8 @@ export const completeGrammarSectionAction = async (
   if (!parsed.success) return { status: "failed" }
   try {
     const response = await grammarProgressApi.complete(sectionKey, parsed.data)
-    /**
-     * revalidatePath は呼ばない。節のページのキャッシュした取得（中身）まで捨て、完了のたびに IP で数える公開の取得が走るため。
-     * 目次の完了の印は、Client が router.refresh() で描き直す（データキャッシュを使ったまま Server Component を描き直す）
-     */
+    // revalidatePath は呼ばない。節のページのキャッシュした取得（中身）まで捨て、完了のたびに IP で数える公開の取得が走るため。
+    // 目次の完了の印は、Client が router.refresh() で描き直す（データキャッシュを使ったまま Server Component を描き直す）
     return { isFirstCompletion: response.is_first_completion, rewards: response.rewards, status: "completed" }
   } catch (error) {
     if (error instanceof ApiClientError && error.status === 409) return { status: "not_ready" }

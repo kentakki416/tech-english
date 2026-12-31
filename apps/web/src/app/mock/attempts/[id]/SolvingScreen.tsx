@@ -283,9 +283,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
     })
   }, [])
 
-  /**
-   * 読み上げ中の段落が変わったら、その段落が見える位置までスクロールする（自動スクロールを止めていない間だけ）
-   */
+  // 読み上げ中の段落が変わったら、その段落が見える位置までスクロールする（自動スクロールを止めていない間だけ）
   useEffect(() => {
     if (readingBlockIndex === null || !isFollowing) return
     document.getElementById(`block-${readingBlockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
@@ -322,7 +320,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
   const returnToReading = () => setIsFollowing(true)
 
   /**
-   * 読み上げ中にユーザーが自分でスクロールしたら、自動スクロールを止める
+   * 読み上げ中なら、読み上げの位置への自動スクロールを止める
    */
   const stopFollowing = useCallback(() => {
     if (isReading && isFollowing) setIsFollowing(false)
@@ -338,7 +336,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
   useEffect(() => {
     /**
      * キーで解答を操作する。⌘ / Ctrl + Enter で提出の確認、1〜4 で選択肢、J・K で設問の移動、T で全文訳、R で読み上げ、? でショートカットの一覧、Esc でダイアログを閉じる。
-     * スクロールのキーでは自動スクロールを止め、入力欄にいるときと一時停止中は何もしない
+     * スクロールのキーでは自動スクロールを止め、入力欄にいるときと一時停止中は何もしない。⌘・Ctrl・Alt を押しながらのキーでは、提出の確認と自動スクロールを止めることだけをする
      */
     const handleKeydown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement

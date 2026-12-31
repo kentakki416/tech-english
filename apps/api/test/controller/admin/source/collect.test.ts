@@ -21,9 +21,11 @@ const app = createTestApp()
 mountAdminApi(app, adminRouter({
   source: {
     collect: new AdminSourceCollectController(
-      new DrizzleSourceRepository(testDb),
-      new DrizzleSourceCollectionRunRepository(testDb),
-      collectSourceQueue,
+      {
+        sourceCollectionRunRepository: new DrizzleSourceCollectionRunRepository(testDb),
+        sourceRepository: new DrizzleSourceRepository(testDb),
+      },
+      { collectSourceQueue },
     ),
   },
 }))

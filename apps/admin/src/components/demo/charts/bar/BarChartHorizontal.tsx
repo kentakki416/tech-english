@@ -9,7 +9,7 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
 })
 
 /**
- * デモの横の積み上げ棒グラフ。流入元（Direct・Referral・Organic Search・Campaign・Social）の値を 1 本に積む
+ * デモの横の積み上げ棒グラフ。流入元（Direct・Referral・Organic Search・Campaign・Social・Other）の値を 1 本に積む
  */
 export default function BarChartHorizontal() {
   const options: ApexOptions = {

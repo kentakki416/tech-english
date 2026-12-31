@@ -27,7 +27,7 @@ export type FetchPageResult =
 export interface IWebPageClient {
   /**
    * ページを取得し、HTML の本文とリダイレクトをたどった後の URL を返す。HTML でない・大きすぎる・robots.txt で禁止・
-   * たどれないリダイレクトは skipped、HTTP のエラーは http_error、タイムアウト・接続エラーは network_error で返す。
+   * たどれないリダイレクトは skipped、HTTP のエラーは http_error、タイムアウト・接続エラーは network_error で返し、
    * 429 / 503 は WebSourceThrottledError、取得先の制限に掛かった URL は BlockedUrlError、期限（deadlineAt）を過ぎたら WebDeadlineExceededError を throw する
    */
   fetchPage(url: string): Promise<FetchPageResult>
@@ -36,10 +36,9 @@ export interface IWebPageClient {
    */
   isAllowedByRobots(url: string): boolean
   /**
-   * サイトの robots.txt を読み、許可の判定とリクエストの間隔（Crawl-delay）に使うために持つ。4xx（robots.txt が無い）なら全部許可にする。
-   * 読めない（5xx・ネットワークエラー）なら throw する（読めないまま取得しない）。
-   * Crawl-delay が maxCrawlDelaySeconds（既定は MAX_CRAWL_DELAY_SECONDS）を超えていれば CrawlDelayTooLongError、
-   * 期限（deadlineAt）を過ぎたら WebDeadlineExceededError を throw する
+   * サイトの robots.txt を読み、許可の判定とリクエストの間隔（Crawl-delay）に使うために持つ。429 のほかの 4xx（robots.txt が無い）なら全部許可にする。
+   * 429 / 503 なら WebSourceThrottledError、Crawl-delay が maxCrawlDelaySeconds を超えれば CrawlDelayTooLongError、期限（deadlineAt）を過ぎたら
+   * WebDeadlineExceededError を throw し、ほかの理由で読めない（5xx・ネットワークエラーなど）ときも throw する
    */
   loadRobots(): Promise<void>
 }
@@ -112,9 +111,7 @@ const sleepWithTimer = async (ms: number): Promise<void> => {
  * Error の cause を返す
  */
 const readCause = (error: Error): unknown =>
-  /**
-   * tsconfig の lib が ES2020 で cause が型に無いため、型を足して取り出す
-   */
+  // tsconfig の lib が ES2020 で cause が型に無いので、型を足して取り出す
   (error as Error & { cause?: unknown }).cause
 
 /**
@@ -131,9 +128,7 @@ const formatErrorMessage = (error: unknown): string => {
  */
 const findBlockedUrlError = (error: unknown): BlockedUrlError | null => {
   let current: unknown = error
-  /**
-   * undici は lookup のエラーを `TypeError: fetch failed` の cause に包むので、cause をたどる
-   */
+  // undici は lookup のエラーを `TypeError: fetch failed` の cause に包むので、cause をたどる
   for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
     if (current instanceof BlockedUrlError) return current
     current = readCause(current)
@@ -199,16 +194,8 @@ const isDeclaredTooLarge = (response: Response, maxBytes: number): boolean => {
 }
 
 /**
- * 1 つのサイト（オリジン）を取得するクライアント。1 ソースにつき 1 つ作り、オリジン・robots.txt・リクエストの間隔をソース単位で持つ。
- *
- * 取得先の制限（SSRF 対策）は 3 層で行う：
- * 1. URL：リクエストの前（リダイレクト先も）に https かつ同じオリジンかを確かめる。IP アドレスのホストはここで範囲も確かめる
- * 2. 接続先の IP：undici の Agent の connect.lookup に createSafeLookup を渡し、接続のときに名前解決した全アドレスを検査する
- * 3. リダイレクト：redirect: "manual" で自分でたどり、最大 MAX_REDIRECTS 回、毎回 1 と robots.txt を検査する
- *
- * すべてのリクエストは直列で、前回の開始から max(requestIntervalMs, Crawl-delay) 空ける。Crawl-delay が maxCrawlDelaySeconds を
- * 超えるサイトは loadRobots で CrawlDelayTooLongError を throw する（従うと処理が長時間止まるため）。
- * deadlineAt を渡したときは、期限を過ぎるリクエストを送らず、各リクエストのタイムアウトも期限までに縮める。env は読まずコンストラクタで受ける
+ * 1 つのサイト（オリジン）のページと robots.txt を、前回のリクエストの開始から max(requestIntervalMs, Crawl-delay) 空けて 1 つずつ取得する。
+ * 取得先の制限（SSRF 対策）として、https で同じオリジンの URL（リダイレクト先も）だけを取り、接続しない範囲の IP アドレスには接続しない
  */
 export class WebPageClient implements IWebPageClient {
   private _crawlDelayMs = 0
@@ -227,9 +214,7 @@ export class WebPageClient implements IWebPageClient {
   constructor(options: WebPageClientOptions) {
     this._origin = new URL(options.allowedOrigin).origin
     this._deadlineAt = options.deadlineAt ?? null
-    /**
-     * 事前に名前解決してから fetch すると、その間に DNS の応答が変わる DNS rebinding を防げないので、接続のときに名前解決したアドレスを検査する
-     */
+    // 事前に名前解決してから fetch すると、その間に DNS の応答が変わる DNS rebinding を防げないので、接続のときに名前解決したアドレスを検査する
     this._dispatcher = new Agent({ connect: { lookup: createSafeLookup() } })
     this._fetch = options.fetch ?? undiciFetch
     this._maxCrawlDelaySeconds = options.maxCrawlDelaySeconds ?? MAX_CRAWL_DELAY_SECONDS
@@ -283,14 +268,12 @@ export class WebPageClient implements IWebPageClient {
 
     const { response } = requestResult
     await this._throwIfThrottled(response, robotsUrl)
-    /**
-     * 4xx（robots.txt が無い）は全許可。5xx などそれ以外の失敗は、読めないまま取得しないよう throw する
-     */
     if (response.status >= 400 && response.status < 500) {
       await discardBody(response)
       this._setRobots(robotsUrl, "")
       return
     }
+    // 読めないまま取得しないように、5xx などは throw する
     if (!response.ok) {
       await discardBody(response)
       throw new Error(`Failed to fetch robots.txt: ${response.status} (${robotsUrl})`)
@@ -312,9 +295,7 @@ export class WebPageClient implements IWebPageClient {
     } catch {
       throw new BlockedUrlError(url)
     }
-    /**
-     * IP アドレスのホストには net.connect が lookup を呼ばない（createSafeLookup を通らない）ので、ここで範囲を確かめる
-     */
+    // IP アドレスのホストには net.connect が lookup を呼ばない（createSafeLookup を通らない）ので、ここで範囲を確かめる
     if (parsedUrl.protocol !== "https:" || parsedUrl.origin !== this._origin || isBlockedIpLiteral(parsedUrl.hostname)) {
       throw new BlockedUrlError(url)
     }
@@ -385,6 +366,7 @@ export class WebPageClient implements IWebPageClient {
       const response = await this._fetch(url, {
         dispatcher: this._dispatcher,
         headers,
+        // リダイレクト先も取得先の制限と robots.txt で確かめるので、undici にはたどらせない
         redirect: "manual",
         signal: AbortSignal.timeout(this._calculateTimeoutMs()),
       })
@@ -398,7 +380,7 @@ export class WebPageClient implements IWebPageClient {
   }
 
   /**
-   * 1 リクエストのタイムアウト。期限があれば期限までの残りに縮める
+   * 1 リクエストのタイムアウト（ミリ秒）を返す。期限があれば、期限までの残りに縮める
    */
   private _calculateTimeoutMs(): number {
     return this._deadlineAt === null

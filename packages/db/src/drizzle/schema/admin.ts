@@ -17,10 +17,8 @@ export const admins = pgTable(
     ...timestamps,
   },
   (table) => [
-    /**
-     * normalizeEmail（@repo/domain）と同じ形だけを許す。admin:create と seed の外（SQL を直接流すなど）で入れても、
-     * サインインの照合とずれて誰も入れない行にならないようにする
-     */
+    // normalizeEmail（@repo/domain）と同じ形だけを許す。admin:create と seed の外（SQL を直接流すなど）で入れても、
+    // サインインの照合とずれて誰も入れない行にならないようにする
     check("admins_email_check", sql`${table.email} = lower(btrim(${table.email}))`),
     uniqueIndex("admins_email_key").on(table.email),
   ],

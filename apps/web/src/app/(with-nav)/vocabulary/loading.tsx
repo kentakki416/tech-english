@@ -34,7 +34,7 @@ export default function VocabularyLoading() {
           <div className="mt-6 pb-1">
             <Skeleton className="h-11 w-44" radius="control" />
           </div>
-          {/**
+          {/*
             * 読み込み後の注記の文（1 行にすると幅 338px）は、列の幅で 1〜4 行に折れる。列は右のカードに対して上下の真ん中に置かれるので、
             * 行の数が読み込み後と違うと、見出しとボタンが行の差の半分だけずれる。列の幅で行の数を合わせる
             */}

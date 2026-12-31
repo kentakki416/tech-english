@@ -70,9 +70,7 @@ const selectGlossarySpans = (text: string, glossary: GlossarySpan[], codeRanges:
   const selected: GlossarySpan[] = []
   let selectedEnd = 0
   for (const entry of candidates) {
-    /**
-     * 開始の順に並んでいるので、直前に残したものの終わりより前に始まるものは重なっている
-     */
+    // 開始の順に並んでいるので、直前に残したものの終わりより前に始まるものは重なっている
     if (entry.startOffset < selectedEnd) continue
     selected.push(entry)
     selectedEnd = entry.endOffset
@@ -139,9 +137,7 @@ const collectGlossaryOccurrences = (text: string, blockIndex: number, glossary: 
   const otherOccurrences = glossary.flatMap((entry) =>
     findSurfaceRanges(text, entry.surface)
       .map((range) => ({ end: range.endOffset, start: range.startOffset }))
-      /**
-       * 保存してある項目が本文のどこからも押せなくならないように、保存してある位置を常に優先する
-       */
+      // 保存してある項目が本文のどこからも押せなくならないように、保存してある位置を常に優先する
       .filter((range) => !storedSpans.some((stored) => isOverlapping(range, { end: stored.endOffset, start: stored.startOffset })))
       .map((range) => ({ ...entry, blockIndex, endOffset: range.end, startOffset: range.start })),
   )
@@ -165,14 +161,10 @@ const locateQuote = (text: string, quote: string): TextRange | null => {
   const start = text.indexOf(quote)
   if (start !== -1) return { end: start + quote.length, start }
 
-  /**
-   * 公開の条件の hasQuote と同じく、引用がインラインコードのバッククォートを省いていても見つける
-   */
+  // 公開の条件の hasQuote と同じく、引用がインラインコードのバッククォートを省いていても見つける
   const normalizedQuote = quote.replace(BACKQUOTE_PATTERN, "")
   if (normalizedQuote.length === 0) return null
-  /**
-   * 位置は UTF-16 の index なので、コードポイントではなくコードユニットごとに見る
-   */
+  // 位置は UTF-16 の index なので、コードポイントではなくコードユニットごとに見る
   const originalIndexes: number[] = []
   let normalizedText = ""
   for (let index = 0; index < text.length; index++) {

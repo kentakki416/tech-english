@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config"
 
 /**
- * 定数・型・純粋関数だけのパッケージなので DB などの外部依存は無い。並列実行（デフォルト）で問題ない。
+ * 定数・型・純粋関数だけで DB などの外部依存が無いので、並列実行（既定）のままにする
  */
 export default defineConfig({
   test: {

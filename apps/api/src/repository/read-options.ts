@@ -1,8 +1,7 @@
 import type { TransactionContext } from "./transaction"
 
 /**
- * fromPrimary: true は read replica の遅れを避けて primary から読む
- * （書き込みの直後の読み直しや、同時操作で書き込めなかった後の読み直しに使う）
+ * fromPrimary が true なら、read replica の遅れを避けて primary から読む
  */
 export type ReadOptions = { fromPrimary?: boolean }
 

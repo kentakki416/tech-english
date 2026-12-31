@@ -6,7 +6,7 @@ import { learningRecordApi } from "@/features/learning-record/learning-record.ap
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * 学習履歴の続き（before）と、学習カレンダーで選んだ日（date）の学習履歴を、api から取って返す BFF。日数は api の既定（10 日）に任せる。
+ * 学習履歴の続き（before より前の日）か、date の日の学習履歴を、api から取って返す BFF。日数は api の既定に任せる。
  * クエリが不正なら 400、api の失敗はその status（api に届かなければ 500）で返す
  */
 export const GET = async (req: NextRequest) => {

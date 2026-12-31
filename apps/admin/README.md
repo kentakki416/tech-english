@@ -94,8 +94,6 @@ app/ → components/ → features/(ロジック)
 
 ## API 設計方針
 
-- Admin が利用する API はすべて `/api/admin/` プレフィックスを付与する
-
 ### API 通信方式
 
 ブラウザから Express API を直接 fetch しない。Next.js の Server Components / Server Actions / Route Handlers を経由してサーバー間通信する。
@@ -105,17 +103,4 @@ app/ → components/ → features/(ロジック)
 - 認証トークンをサーバー側で管理できる
 - Express API を内部ネットワークに閉じられる
 
-#### データ取得（GET）
-
-| 用途 | 方式 | 例 |
-|------|------|----|
-| ページの初期データ表示 | Server Component で `apiClient.get()` | ダッシュボード、一覧テーブル |
-| Client Component からの動的データ取得 | Route Handler (`app/api/*/route.ts`) | タブ切替、検索、モーダル内の詳細取得 |
-
-#### データ変更（POST/PUT/DELETE）
-
-| 用途 | 方式 | 例 |
-|------|------|----|
-| フォーム送信・ボタンによる CRUD | Server Action (`"use server"`) | 作成・更新・削除モーダル |
-| Server Action が適さない場合 | Route Handler | ファイルアップロード等 |
-
+呼ぶ API のパスと、取得・変更にどの手段を使うか（Server Component・Server Action・Route Handler の使い分け）の決まりは [`CLAUDE.md`](./CLAUDE.md) の「アーキテクチャ」と「API 接続の下地」。

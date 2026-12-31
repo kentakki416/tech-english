@@ -9,7 +9,7 @@ import type { WeeklyMission } from "@/features/weekly-mission/weekly-mission"
 const TODAY = "2026-12-09"
 
 /**
- * 2026-12-07（月）〜 12-13（日）の週の 1 日。学んでいない日
+ * 2026-12-07（月）〜 12-13（日）の週の date の 1 日を、予定も学習も無い日として作る。overrides で項目を差し替える
  */
 const buildDay = (date: string, overrides: Partial<WeeklyPlanDay> = {}): WeeklyPlanDay => ({
   date,

@@ -136,9 +136,7 @@ export const adminRouter = (controllers: AdminRouterControllers): Router => {
     router.get("/source", async (req, res) => controller.execute(req, res))
   }
 
-  /**
-   * GET /api/admin/source/suggestion は /:id より先に登録する（"suggestion" が :id に一致して 400 になるため）
-   */
+  // "suggestion" が /source/:id の :id に一致して 400 にならないように、/source/:id より先に登録する
   if (source.suggest) {
     const controller = source.suggest
     router.get("/source/suggestion", async (req, res) => controller.execute(req, res))
@@ -306,10 +304,7 @@ export const adminRouter = (controllers: AdminRouterControllers): Router => {
  * admin の API の router を `/api/admin` に mount し、router より前に adminAuthMiddleware を掛ける
  */
 export const mountAdminApi = (app: Express, router: Router): void => {
-  /**
-   * adminAuthMiddleware は全体ではなく mount の中に置く。Express 5 の mount と Router は大文字小文字を区別しないので、
-   * 全体に適用して req.path を文字列で比べると、/API/Admin/... が admin の判定をすり抜けて Router に届くため。
-   * mount の中なら、Router に届くリクエストは必ず adminAuthMiddleware を通る
-   */
+  // Express 5 の mount と Router は大文字小文字を区別しないので、adminAuthMiddleware を全体に掛けて req.path を文字列で比べると、
+  // /API/Admin/... が判定をすり抜けて Router に届く。mount の中に置けば、Router に届くリクエストは必ず adminAuthMiddleware を通る
   app.use(ADMIN_PATH_PREFIX, adminAuthMiddleware, router)
 }

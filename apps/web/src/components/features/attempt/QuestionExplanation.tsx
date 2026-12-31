@@ -19,7 +19,8 @@ export function QuestionExplanation({
 }) {
   return (
     <div className={className}>
-      <p className="text-[14px] leading-[1.85] text-fg">{explanation}</p>
+      {/* 和文は 1 行が 45 字を超えると読みにくいので、広い幅でも 40 字で折り返す */}
+      <p className="max-w-[40em] text-[14px] leading-[1.85] text-fg">{explanation}</p>
       {evidence !== null && (
         <button
           aria-pressed={evidence.isShowing}

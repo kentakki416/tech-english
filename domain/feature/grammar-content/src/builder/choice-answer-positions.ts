@@ -33,7 +33,7 @@ const isChoiceAnswerSkewed = (positionCounts: readonly number[]): boolean => {
 }
 
 /**
- * 正解の位置ごとの問題の数を、要約と注意に出す `0:8・1:5・2:0・3:0` の形にする
+ * 正解の位置ごとの問題の数を、`0:8・1:5・2:0・3:0` の形の文字列にする
  */
 export const formatChoiceAnswerPositions = (positionCounts: readonly number[]): string =>
   positionCounts.map((count, position) => `${position}:${count}`).join("・")

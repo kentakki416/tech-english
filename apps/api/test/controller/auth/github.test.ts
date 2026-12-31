@@ -10,6 +10,7 @@ import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transa
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
 import { authRouter } from "../../../src/routes/auth-router"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import {
   cleanupTestData,
@@ -29,15 +30,13 @@ const authAccountRepository = new DrizzleAuthAccountRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
+const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
 
 const authGitHubController = new AuthGitHubController(
-  authAccountRepository,
-  userRepository,
-  refreshTokenRepository,
-  transactionRunner,
-  mockGitHubOAuthClient,
+  { authAccountRepository, refreshTokenRepository, transactionRunner, userRepository },
+  { eventTracker, gitHubOAuthClient: mockGitHubOAuthClient },
 )
 
 app.use("/api/auth", authRouter({ github: authGitHubController }))
@@ -58,6 +57,7 @@ beforeEach(async () => {
   await cleanupTestData()
   await cleanupTestRedis()
   vi.clearAllMocks()
+  eventTracker.inputs.length = 0
 })
 
 afterAll(async () => {
@@ -69,7 +69,7 @@ afterAll(async () => {
 
 describe("POST /api/auth/github", () => {
   describe("正常系", () => {
-    it("新規ユーザーの場合、200 と Token を返し、timezone 付きの User と provider=github の AuthAccount を作成して Redis に jti を保存する", async () => {
+    it("新規ユーザーの場合、200 と Token を返し、timezone 付きの User と provider=github の AuthAccount を作成して Redis に jti を保存し、provider=github の user_logged_in が 1 件記録される", async () => {
       mockGetUserInfo.mockResolvedValue(GITHUB_USER)
 
       const res = await request(app)
@@ -117,9 +117,12 @@ describe("POST /api/auth/github", () => {
       const payload = verifyRefreshToken(res.body.refresh_token)
       expect(payload).not.toBeNull()
       expect(await refreshTokenRepository.findUserId(payload!.jti)).toBe(createdUser.id)
+      expect(eventTracker.inputs).toEqual([
+        { name: "user_logged_in", properties: { provider: "github" }, source: "api", userId: createdUser.id },
+      ])
     })
 
-    it("既存ユーザーの場合、200 と is_new_user=false を返し、DB の名前とアイコンが GitHub の値に変わる", async () => {
+    it("既存ユーザーの場合、200 と is_new_user=false を返し、DB の名前とアイコンが GitHub の値に変わり、provider=github の user_logged_in が 1 件記録される", async () => {
       const [user] = await testDb
         .insert(users)
         .values({
@@ -146,9 +149,7 @@ describe("POST /api/auth/github", () => {
           avatar_url: "https://avatars.githubusercontent.com/u/12345",
           email: "octocat@example.com",
           name: "The Octocat",
-          /**
-           * timezone は初回作成時だけ使うので、既存ユーザーの値は変わらない
-           */
+          // timezone は初回作成時だけ使うので、既存ユーザーの値は変わらない
           timezone: "UTC",
           created_at: expect.any(String),
         },
@@ -166,6 +167,9 @@ describe("POST /api/auth/github", () => {
       const payload = verifyRefreshToken(res.body.refresh_token)
       expect(payload).not.toBeNull()
       expect(await refreshTokenRepository.findUserId(payload!.jti)).toBe(user.id)
+      expect(eventTracker.inputs).toEqual([
+        { name: "user_logged_in", properties: { provider: "github" }, source: "api", userId: user.id },
+      ])
     })
 
     it("同じメールの Google ユーザーがいる場合、email=null の別ユーザーを作り、既存ユーザーは変わらない", async () => {
@@ -227,15 +231,16 @@ describe("POST /api/auth/github", () => {
       ["code_verifier が 129 文字", { code: "auth-code", code_verifier: "v".repeat(129), redirect_uri: REDIRECT_URI }],
       ["code が無い", { code_verifier: CODE_VERIFIER, redirect_uri: REDIRECT_URI }],
       ["redirect_uri が URL でない", { code: "auth-code", code_verifier: CODE_VERIFIER, redirect_uri: "not-a-url" }],
-    ])("%s場合、400 を返し GitHub を呼ばない", async (_label, body) => {
+    ])("%s場合、400 を返し GitHub を呼ばず、user_logged_in を記録しない", async (_label, body) => {
       const res = await request(app).post("/api/auth/github").send(body)
 
       expect(res.status).toBe(400)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 400 })
       expect(mockGetUserInfo).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toHaveLength(0)
     })
 
-    it("getUserInfo が null（code が使えない）の場合、401 を返しユーザーも jti も作らない", async () => {
+    it("getUserInfo が null（code が使えない）の場合、401 を返しユーザーも jti も作らず、user_logged_in を記録しない", async () => {
       mockGetUserInfo.mockResolvedValue(null)
 
       const res = await request(app)
@@ -246,9 +251,10 @@ describe("POST /api/auth/github", () => {
       expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
       expect(await testDb.select().from(users)).toHaveLength(0)
       expect(await testRedis.dbsize()).toBe(0)
+      expect(eventTracker.inputs).toHaveLength(0)
     })
 
-    it("getUserInfo が throw した場合、グローバルエラーハンドラが 500 を返す", async () => {
+    it("getUserInfo が throw した場合、グローバルエラーハンドラが 500 を返し、user_logged_in を記録しない", async () => {
       mockGetUserInfo.mockRejectedValue(new Error("GitHub is down"))
 
       const res = await request(app)
@@ -257,6 +263,7 @@ describe("POST /api/auth/github", () => {
 
       expect(res.status).toBe(500)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 500 })
+      expect(eventTracker.inputs).toHaveLength(0)
     })
   })
 })

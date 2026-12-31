@@ -26,9 +26,7 @@ const flushEvents = (): void => {
   }
 
   const blob = new Blob([payload], { type: "application/json" })
-  /**
-   * 離脱時は通常の fetch が中断されうるため sendBeacon を優先する
-   */
+  // ページを離れるときは通常の fetch だと途中で止められることがあるので、sendBeacon で送る
   if (navigator.sendBeacon?.(EVENTS_ENDPOINT, blob)) return
 
   void fetch(EVENTS_ENDPOINT, {
@@ -37,9 +35,7 @@ const flushEvents = (): void => {
     keepalive: true,
     method: "POST",
   }).catch(() => {
-    /**
-     * 分析イベントの失敗はユーザーに影響させない
-     */
+    // 分析のイベントを送れなくても、ユーザーの操作には影響させない
   })
 }
 
@@ -68,10 +64,8 @@ export const setupEventFlushOnHide = (): (() => void) => {
     if (document.visibilityState === "hidden") flushEvents()
   }
   document.addEventListener("visibilitychange", flushWhenHidden)
-  /**
-   * iOS Safari は visibilitychange が発火しないことがあり、それだけではモバイル閲覧を取りこぼすので pagehide も購読する。
-   * flushEvents は送信待ちが空なら何もしないので、二重送信にはならない
-   */
+  // 古い Safari はページを離れるときに visibilitychange を出さないので、pagehide でも送る。
+  // 送信待ちが空なら flushEvents は何もしないので、二重には送らない
   window.addEventListener("pagehide", flushEvents)
   return () => {
     document.removeEventListener("visibilitychange", flushWhenHidden)

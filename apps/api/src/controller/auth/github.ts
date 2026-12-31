@@ -1,31 +1,29 @@
 import { Request, Response } from "express"
 
 import { authGitHubRequestSchema, authGitHubResponseSchema } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
 import { IGitHubOAuthClient } from "../../client/github-oauth"
-import { generateAccessToken, generateRefreshToken } from "../../lib/jwt"
+import { userTokenGenerators } from "../../lib/jwt"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
-import {
-  AuthAccountRepository,
-  RefreshTokenRepository,
-  type TransactionRunner,
-  UserRepository,
-} from "../../repository"
+import { AuthAccountRepository, RefreshTokenRepository, type TransactionRunner, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class AuthGitHubController {
   constructor(
-    private _authAccountRepository: AuthAccountRepository,
-    private _userRepository: UserRepository,
-    private _refreshTokenRepository: RefreshTokenRepository,
-    private _transactionRunner: TransactionRunner,
-    private _gitHubOAuthClient: IGitHubOAuthClient
+    private _repo: {
+      authAccountRepository: AuthAccountRepository
+      refreshTokenRepository: RefreshTokenRepository
+      transactionRunner: TransactionRunner
+      userRepository: UserRepository
+    },
+    private _deps: { eventTracker: EventTracker; gitHubOAuthClient: IGitHubOAuthClient },
   ) {}
 
   /**
-   * GitHub の認可コードでログインし、access token・refresh token とユーザーの情報を返す。初めての GitHub アカウントならユーザーを作り（is_new_user が true）、既にあれば表示名とアイコンを GitHub の今の値にする。認可コードが不正なら 401 を返す
+   * GitHub の認可コードでログインし、user_logged_in を送って、access token・refresh token とユーザーの情報を返す。初めての GitHub アカウントならユーザーを作り（is_new_user が true）、既にあれば表示名とアイコンを GitHub の今の値にする。認可コードが不正なら 401 を返す
    */
   public async execute(req: Request, res: Response) {
     logger.info("AuthGitHubController: Verifying GitHub authorization code")
@@ -39,14 +37,8 @@ export class AuthGitHubController {
 
     const result = await service.auth.authenticateWithGitHub(
       { code, codeVerifier, redirectUri, timezone },
-      {
-        authAccountRepository: this._authAccountRepository,
-        refreshTokenRepository: this._refreshTokenRepository,
-        transactionRunner: this._transactionRunner,
-        userRepository: this._userRepository,
-      },
-      this._gitHubOAuthClient,
-      { generateAccessToken, generateRefreshToken }
+      this._repo,
+      { ...this._deps, tokenGenerators: userTokenGenerators },
     )
 
     if (!result.ok) {

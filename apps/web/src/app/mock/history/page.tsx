@@ -16,7 +16,7 @@ const formatDateHeading = (date: string): string => {
 }
 
 /**
- * 学習履歴のモックの頁。提出した挑戦を日ごとに分け、時刻・題・設問ごとの正誤・時間・アシストの有無の行（結果の頁へのリンク）で表示する
+ * 学習履歴の画面のモック。提出した挑戦を日ごとに分け、時刻・題・設問ごとの正誤・時間・アシストの有無の行（結果の画面へのリンク）で表示する
  */
 export default function MockHistoryPage() {
   const submittedDates = Array.from(new Set(MOCK_ATTEMPT_HISTORY.map(attempt => attempt.date)))

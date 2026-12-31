@@ -11,7 +11,7 @@ export type PassageListSort = (typeof PASSAGE_LIST_SORTS)[number]
 export type ChunkRejectReason = (typeof CHUNK_REJECT_REASONS)[number]
 
 /**
- * 本文の 1 ブロック。本文はこの配列として passages.blocks（jsonb）に入る
+ * 本文の 1 ブロック
  */
 export type PassageBlock = {
   /**

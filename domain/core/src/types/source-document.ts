@@ -1,11 +1,10 @@
 /**
- * 取得した文書（GitHub のファイル / URL から追加で取り込んだサイトのページ）。
- * 差分検出・出典の組み立てに使う。取得方法ごとの項目はすべて nullable
+ * 取得した文書（GitHub のファイル / URL から追加で取り込んだサイトのページ）
  */
 export type SourceDocument = {
   id: number
   /**
-   * GitHub のみ。ファイルの blob SHA（変更の検出に使う）
+   * GitHub のみ。ファイルの blob SHA
    */
   blobSha: string | null
   /**

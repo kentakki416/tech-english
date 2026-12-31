@@ -22,7 +22,7 @@ export const passageApi = {
     return getPassageResponseSchema.parse(raw)
   },
   /**
-   * 問題の一覧を、query の絞り込み・並べ替え・cursor・limit で api から取得する。limit を渡さなければ api の既定（20 件）
+   * 問題の一覧を、query の絞り込み・並べ替え・cursor・limit で api から取得する。limit を渡さなければ api の既定の件数
    */
   getList: async (query: PassageListQuery): Promise<GetPassageListResponse> => {
     const raw = await apiClient.get<unknown>(`/api/passage?${buildPassageSearchParams(query)}`)

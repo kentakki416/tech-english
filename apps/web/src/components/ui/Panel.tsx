@@ -10,9 +10,6 @@ const FACE_CLASS = defineClassNames("border border-line bg-surface")
 
 const SURFACE_CLASS = `rounded-card ${FACE_CLASS}`
 
-/**
- * normal は四方に 20px。compact は縦だけ 14px に詰め、横は normal と同じ 20px にする
- */
 const PADDING_CLASS: Record<PanelPadding, string> = defineClassNames({
   compact: "px-5 py-3.5",
   normal: "p-5",

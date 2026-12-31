@@ -40,9 +40,7 @@ export function GrammarTestCard({ chapter, isLoading = false, isLocked = false, 
         </div>
         <p className="mt-1 text-sm text-fg-muted tabular-nums">{chapter.test.exercise_count} 問・{formatGrammarMinutes(chapter.test.minutes)}</p>
         {isLocked && <p className="mt-1 text-xs text-select">章末テストは Pro で受けられます</p>}
-        {/**
-          * 問題の数と行き先は目次から描けるので、読み込みを待つのは自分の記録の行だけにする
-          */}
+        {/* 問題の数と行き先は目次から描けるので、読み込みを待つのは自分の記録の行だけにする */}
         <p className="mt-2 flex h-[1lh] items-center gap-2 text-sm tabular-nums">
           {isLoading ? <Skeleton className="h-3.5 w-24" /> : <GrammarTestBestScore test={test} />}
         </p>

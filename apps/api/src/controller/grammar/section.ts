@@ -11,7 +11,7 @@ import * as service from "../../service"
 import { convertGrammarSectionToResponse } from "./mapper"
 
 export class GrammarSectionController {
-  constructor(private _grammarContentRepository: GrammarContentRepository) {}
+  constructor(private _repo: { grammarContentRepository: GrammarContentRepository }) {}
 
   /**
    * 文法の節の中身（本文のブロックと、正解を除いた確認問題）を返す。節が無ければ 404 を返す
@@ -19,9 +19,7 @@ export class GrammarSectionController {
   public async execute(req: AuthRequest, res: Response) {
     const { section_key: sectionKey } = parseRequest(getGrammarSectionPathParamSchema, req.params)
 
-    const result = await service.grammarContent.getGrammarSection(sectionKey, {
-      grammarContentRepository: this._grammarContentRepository,
-    })
+    const result = await service.grammarContent.getGrammarSection(sectionKey, this._repo)
     if (!result.ok) {
       return sendError(req, res, result.error)
     }

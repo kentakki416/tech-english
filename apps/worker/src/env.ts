@@ -15,14 +15,12 @@ const workerEnvSchema = z
      * 任意。未設定なら `TechEnglishBot/1.0` だけを送る
      */
     COLLECT_WEB_CONTACT_URL: z.string().url().optional(),
-    DATABASE_URL: z.string().url().optional(),
+    DATABASE_REPLICA_URL: z.string().url().optional(),
+    DATABASE_URL: z.string().url(),
     DATA_WAREHOUSE_DATABASE: z.string().default("tech_english"),
     DATA_WAREHOUSE_PASSWORD: z.string().default("password"),
     /**
-     * `none` は何も書かない実装を使う。
-     *
-     * 行動イベントの分析価値が無い環境のために ClickHouse を持つのはコストに
-     * 見合わないため、繋ぎ先を持たない選択肢を用意する。
+     * `none` は何も書かない実装を使う
      */
     DATA_WAREHOUSE_TYPE: z.enum(["clickhouse", "none"]).default("clickhouse"),
     /**
@@ -42,36 +40,35 @@ const workerEnvSchema = z
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    REDIS_URL: z.string().optional(),
+    /**
+     * OpenTelemetry の送り先（OTLP）。無ければ SDK を起動しない。空文字は未設定と同じ
+     */
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess((value) => (value === "" ? undefined : value), z.string().url().optional()),
+    OTEL_SDK_DISABLED: z
+      .enum(["true", "false"])
+      .transform((v) => v === "true")
+      .default("false"),
+    REDIS_URL: z.string().url(),
+    /**
+     * デプロイしたイメージのタグ。OTel の resource の `service.version` に入れる。
+     * build arg を渡さずにビルドしたイメージでは空文字になるので、空文字は未設定と同じ
+     */
+    SERVICE_VERSION: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+    /**
+     * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
+     */
+    TELEMETRY_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("warn"),
     /**
      * track-event の queue の同時実行ジョブ数（collect-source は 1 固定）
      */
     WORKER_CONCURRENCY: z.coerce.number().int().positive().default(10),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "DATABASE_URL is required when NODE_ENV is not 'test'",
-        path: ["DATABASE_URL"],
-      })
-    }
-    if (
-      env.NODE_ENV !== "test"
-      && env.DATA_WAREHOUSE_TYPE === "clickhouse"
-      && !env.DATA_WAREHOUSE_URL
-    ) {
+    if (env.DATA_WAREHOUSE_TYPE === "clickhouse" && !env.DATA_WAREHOUSE_URL) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "DATA_WAREHOUSE_URL is required when DATA_WAREHOUSE_TYPE is 'clickhouse'",
         path: ["DATA_WAREHOUSE_URL"],
-      })
-    }
-    if (env.NODE_ENV !== "test" && !env.REDIS_URL) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "REDIS_URL is required when NODE_ENV is not 'test'",
-        path: ["REDIS_URL"],
       })
     }
   })

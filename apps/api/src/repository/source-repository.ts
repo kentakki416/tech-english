@@ -4,7 +4,7 @@ import type { ReadOptions } from "./read-options"
 
 type SourceEditableInputBase = Pick<Source, "excludeGlobs" | "includeGlobs" | "name"> & {
   /**
-   * 付けるタグの id（重複なし。存在するかは service が確かめる）
+   * 付けるタグの id（重複なし）
    */
   tagIds: number[]
 }
@@ -37,9 +37,7 @@ export type SourceUpdateInput =
 export type PassageCountRow = { count: number; sourceId: number; status: PassageStatus }
 
 /**
- * 登録の結果。
- * - duplicate：repository / site_url の unique 制約に違反した（service の重複の事前検査と書き込みの間に、同じ取得元が別のリクエストで登録された）
- * - missing_tags：source_tags の外部キーに違反した（service がタグの存在を確かめた後、書き込みまでの間にタグが消された）
+ * 登録の結果。duplicate は `repository`・`site_url` カラムの unique 制約に、missing_tags は `source_tags` テーブルの外部キーに違反したとき
  */
 export type SourceCreateResult =
   | { kind: "duplicate" }
@@ -53,14 +51,11 @@ export type SourceUpdateResult = Exclude<SourceCreateResult, { kind: "duplicate"
 
 export type SourceUpdateOptions = {
   /**
-   * last_collected_commit_sha を null に戻す（github の対象パス・除外パスが変わったとき）
+   * true なら `last_collected_commit_sha` カラムを null に戻す
    */
   shouldResetCollectedCommit: boolean
 }
 
-/**
- * collecting は収集中で、何も消していない
- */
 export type SourceDeleteResult =
   | { kind: "collecting" }
   | { deletedAttemptCount: number; deletedPassageCount: number; kind: "deleted" }
@@ -77,8 +72,8 @@ export interface SourceRepository {
    */
   create(input: SourceCreateInput): Promise<SourceCreateResult>
   /**
-   * ソースを、挑戦記録・問題（状態を問わない）・文書ごと消し、消した挑戦記録と問題の件数を返す。収集中なら何も消さずに collecting、
-   * ソースが無ければ not_found を返す。収集中かの判定と削除は 1 トランザクションで行う
+   * ソースを、挑戦記録・問題（状態を問わない）・文書ごと消し、消した挑戦記録と問題の件数を返す。収集中かの判定と削除は 1 トランザクションで行い、
+   * 収集中なら何も消さずに collecting、ソースが無ければ not_found を返す
    */
   deleteWithContent(id: number): Promise<SourceDeleteResult>
   /**
@@ -98,8 +93,8 @@ export interface SourceRepository {
    */
   findBySiteUrl(siteUrl: string): Promise<Source | null>
   /**
-   * input の列（取得方法ごとの、編集で変えられる列）を書き、このソースの source_tags を input.tagIds に付け替える。
-   * options の収集の状態も含めて 1 トランザクションで行う。対象が無い（id が無い・取得方法が違う）ときは throw する
+   * input の列（取得方法ごとの、編集で変えられる列）と options の収集の状態を書き、このソースの source_tags を input.tagIds に付け替えるのを、
+   * 1 トランザクションで行う。タグが消されていれば missing_tags を返し、対象が無い（id が無い・取得方法が違う）ときは throw する
    */
   update(id: number, input: SourceUpdateInput, options: SourceUpdateOptions): Promise<SourceUpdateResult>
 }

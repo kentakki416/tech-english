@@ -48,9 +48,7 @@ export function CardMeaning({ word }: { word: CardMeaningWord }) {
             isExpanded={isAllShown}
             tone="paper"
             onClick={(event) => {
-              /**
-               * カードのクリック（めくる）と重ならないよう、クリックの伝播を止める
-               */
+              // カードのクリック（めくる）と重ならないよう、クリックの伝播を止める
               event.stopPropagation()
               setIsAllShown(current => !current)
             }}

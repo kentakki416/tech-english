@@ -25,9 +25,7 @@ export function Button({ children, className = "", disabled = false, isBlock, is
       disabled={disabled || isBusy}
       type={type}
     >
-      {/**
-        * 押した場所で止まっていないことを伝える
-        */}
+      {/* 押した後も処理が止まっていないことを、押したボタンの上で伝える */}
       {isBusy && <LightDots className="loading-wait-inline" />}
       {children}
     </button>

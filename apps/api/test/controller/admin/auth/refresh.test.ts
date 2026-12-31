@@ -28,7 +28,12 @@ const userRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  auth: { refresh: new AdminAuthRefreshController(adminRepository, adminRefreshTokenRepository) },
+  auth: {
+    refresh: new AdminAuthRefreshController({
+      refreshTokenRepository: adminRefreshTokenRepository,
+      tokenOwnerRepository: adminRepository,
+    }),
+  },
 }))
 attachUnhandledExceptionHandler(app)
 
@@ -63,9 +68,7 @@ describe("POST /api/admin/auth/refresh", () => {
         accessToken: res.body.access_token,
         refreshToken: res.body.refresh_token,
       })
-      /**
-       * 一般ユーザーのキーには何も書かない
-       */
+      // 一般ユーザーのキーには何も書かない
       expect(await testRedis.keys("refresh_token*")).toEqual([])
     })
 

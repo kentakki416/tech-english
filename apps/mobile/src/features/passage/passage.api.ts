@@ -27,7 +27,7 @@ export const passageApi = {
   },
 
   /**
-   * 絞り込みの条件と cursor で、読解の一覧の 1 ページ（API の既定の 20 件）・続きの cursor・タグの一覧・絞り込み後の件数を取得する
+   * 絞り込みの条件と cursor で、読解の一覧の 1 ページ・続きの cursor・タグの一覧・絞り込み後の件数を取得する
    */
   getList: async (query: PassageListQuery): Promise<GetPassageListResponse> => {
     const result = await apiClient.get(buildPathWithQuery("/api/passage", buildPassageSearchParams(query)))
@@ -39,9 +39,7 @@ export const passageApi = {
    */
   getRandom: async (filter: PassageFilterQuery): Promise<number | null> => {
     try {
-      /**
-       * 未挑戦のみは使わない（API が未挑戦から優先して選ぶ）
-       */
+      // 未挑戦のみは使わない（API が未挑戦から優先して選ぶ）
       const result = await apiClient.get(buildPathWithQuery("/api/passage/random", buildPassageSearchParams({ ...filter, unattemptedOnly: false })))
       return getRandomPassageResponseSchema.parse(result.data).id
     } catch (error) {

@@ -1,3 +1,4 @@
+// API のクエリの Zod のスキーマを読むので、client component の bundle に入らないよう server-only にする
 import "server-only"
 
 import { type GetAdminUserListQueryString, getAdminUserListQueryStringSchema } from "@repo/api-schema"
@@ -5,8 +6,7 @@ import { type GetAdminUserListQueryString, getAdminUserListQueryStringSchema } f
 import { convertSearchParamBySchema, convertSearchParamToKeyword, type SearchParams } from "@/libs/search-params"
 
 /**
- * ユーザー一覧の URL のクエリ（?sort=&order=&page=&q=）。項目・既定値・検証は API のクエリのスキーマに従い、件数（limit）は API の既定値に任せる。
- * Zod のスキーマを使うので server-only（Client Component から import するとビルドで落ちる）
+ * ユーザー一覧の URL のクエリ（?sort=&order=&page=&q=）。項目・既定値・検証は API のクエリのスキーマに従い、件数（limit）は API の既定値に任せる
  */
 export type UserListQuery = Omit<GetAdminUserListQueryString, "limit">
 
@@ -14,9 +14,6 @@ const QUERY_FIELDS = getAdminUserListQueryStringSchema.shape
 
 const USER_LIST_KEYWORD_MAX_LENGTH = QUERY_FIELDS.q.unwrap().maxLength
 
-/**
- * 既定値（登録日の新しい順・1 ページ目）
- */
 const DEFAULT_QUERY: UserListQuery = getAdminUserListQueryStringSchema.omit({ limit: true }).parse({})
 
 /**

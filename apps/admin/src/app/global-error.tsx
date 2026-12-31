@@ -7,7 +7,7 @@ import GridShape from "@/components/layout/GridShape"
 import { appConfig } from "@/config/app"
 
 /**
- * 描画中に投げられたエラーを受けて、root の layout の代わりにエラーの画面を表示する。
+ * 描画中か、form・transition から呼んだ Server Action で投げられたエラーを受けて、root の layout の代わりにエラーの画面を表示する。
  * 「Try Again」で reset を呼んで描画をやり直し、「Back to Home Page」でダッシュボード（/）に移る
  */
 export default function GlobalError({

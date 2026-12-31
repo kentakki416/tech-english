@@ -22,14 +22,10 @@ export const deleteAccount = async (): Promise<void> => {
   const tokens = await getStoredTokens()
   await userApi.delete({
     confirmation: DELETE_ACCOUNT_CONFIRMATION_TEXT,
-    /**
-     * この端末の refresh token は api 側でその場で失効させる
-     */
+    // この端末の refresh token は api 側でその場で失効させる
     refresh_token: tokens?.refreshToken,
   })
-  /**
-   * トークンは消すが、ログイン状態（useAuthStore）はまだ変えない。変えると Stack.Protected がすぐにログイン画面へ移り、完了の表示を出せないため
-   */
+  // トークンは消すが、ログイン状態（useAuthStore）はまだ変えない。変えると Stack.Protected がすぐにログイン画面へ移り、完了の表示を出せないため
   await clearDeviceData()
 }
 
@@ -38,15 +34,11 @@ export const deleteAccount = async (): Promise<void> => {
  */
 const clearDeviceData = async (): Promise<void> => {
   useAttemptStore.getState().clearStoreAttempts()
-  /**
-   * サーバー側は削除済みなので、1 つ失敗しても残りは続け、完了の表示に進む
-   */
+  // サーバー側は削除済みなので、1 つ失敗しても残りは続け、完了の表示に進む
   const cleanupResults = await Promise.allSettled([
     clearStudyReminders(),
     clearStoredTokens(),
-    /**
-     * 解答途中のデータ（キーは挑戦 ID）と表示設定。キーの命名に依存しないよう全消去する
-     */
+    // 解答途中のデータ（キーは挑戦 ID）と表示設定。キーの命名に依存しないよう全消去する
     AsyncStorage.clear(),
   ])
   cleanupResults.forEach((result, index) => {

@@ -64,18 +64,20 @@ export type DraftContent = {
 
 export interface PassageRepository {
   /**
-   * collected のうち、生成を優先したもの（generation_prioritized_at の古い順）→ 古いもの（created_at → id）の順で 1 行を、generating にしながら取る（FOR UPDATE SKIP LOCKED。実行が重なっても同じ行を二重に取らない）。
-   * generation_started_at は now（取った時刻）になる。
-   * passageId があればその行だけを対象にする。取れる行が無ければ null
+   * collected のうち、生成を優先したもの（generation_prioritized_at の古い順）→ 古いもの（created_at → id）の順で 1 行を、
+   * generating にして generation_started_at を now にしてから返す。passageId があればその行だけを対象にし、取れる行が無ければ null
    */
   claimNextCollected(input: { now: Date; passageId?: number }): Promise<ClaimedPassage | null>
+  /**
+   * 状態が status の本文候補の件数を返す
+   */
   countByStatus(status: PassageStatus): Promise<number>
   /**
-   * 行が無ければ null
+   * 本文候補の状態を ID で読む。行が無いか、状態が domain の値でなければ null
    */
   findStatusById(id: number): Promise<PassageStatus | null>
   /**
-   * 取得した行が LLM に題材として不向きと判定されたら rejected にする。claim が古ければ何もせず false
+   * 取得した行を、LLM が題材に不向きと判定した理由と生成のモデル・プロンプトの版を添えて rejected にする。claim が古ければ何もせず false
    */
   markRejectedByLlm(
     claim: PassageClaim,
@@ -83,12 +85,12 @@ export interface PassageRepository {
     now: Date,
   ): Promise<boolean>
   /**
-   * 失敗回数（generation_attempt_count）を +1 し、maxAttempts に達したら failed、それ以外は collected に戻す（1 文で）。
-   * 戻り値は更新後の状態。claim が古ければ何もせず null
+   * 取得した行の失敗回数（generation_attempt_count）を +1 してエラーを書き、maxAttempts に達したら failed、それ以外は collected に戻して、
+   * 更新後の状態を返す。claim が古ければ何もせず null
    */
   recordGenerationFailure(claim: PassageClaim, input: { error: string; maxAttempts: number }): Promise<"collected" | "failed" | null>
   /**
-   * 失敗回数を増やさずに collected へ戻す（API キーやモデル ID の誤りでタスクを止めるとき）
+   * 取得した行を、失敗回数を増やさずに collected に戻す。claim が古ければ何もしない
    */
   releaseClaim(claim: PassageClaim): Promise<void>
   /**

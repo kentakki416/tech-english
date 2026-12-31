@@ -21,9 +21,6 @@ export type AdminPassageListCursor = Pick<Passage, "id" | "needsAttention" | "up
 
 export type AdminPassageListQuery = {
   cursor: AdminPassageListCursor | null
-  /**
-   * 1 ページの件数。Repository は limit + 1 件まで返す
-   */
   limit: number
   needsAttention?: boolean
   sourceId?: number
@@ -137,9 +134,6 @@ type PassageSourceTags = {
   tags: string[]
 }
 
-/**
- * 取得方法ごとに持つ列が違う
- */
 export type PassageSource =
   | (Pick<
     GitHubRepositorySource,
@@ -181,7 +175,7 @@ export interface PassageRepository {
    */
   findAdminDetail(id: number): Promise<AdminPassageDetail | null>
   /**
-   * admin の問題一覧を、query の状態・ソース・要確認で絞って、cursor の行より後ろから limit + 1 件まで返す（has_more の判定は service）
+   * admin の問題一覧を、query の状態・ソース・要確認で絞って、cursor の行より後ろから limit + 1 件まで返す
    */
   findAdminList(query: AdminPassageListQuery): Promise<AdminPassageListItem[]>
   /**
@@ -203,7 +197,7 @@ export interface PassageRepository {
   findPublishedIds(filter: PublishedPassageFilter): Promise<number[]>
   /**
    * 公開中の問題を sort の順（newest は published_at DESC、easiest は difficulty ASC、shortest は word_count ASC。同じ値の中は published_at DESC, id DESC）に、
-   * cursor の行より後ろから limit 件まで返す（次のページの有無は service が limit + 1 を渡して判定する）
+   * cursor の行より後ろから limit 件まで返す
    */
   findPublishedPage(
     filter: PublishedPassageFilter,
@@ -218,15 +212,13 @@ export interface PassageRepository {
    */
   findRandomPublishedId(filter: PublishedPassageFilter): Promise<number | null>
   /**
-   * 生成した内容（設問・用語集・和訳・難易度・制限時間・生成の記録・却下の理由・確認の記録・要確認）を消して collected に戻し、
-   * generation_attempt_count を 0 にする。英文とタイトルは残す。
-   * 状態が from に無い・挑戦が 1 件でもあるときは何もせず false（同時操作の保護）
+   * 英文とタイトルを残して、生成した内容（設問・用語集・和訳・難易度・制限時間・生成の記録・却下の理由・確認の記録・要確認）を消し、
+   * generation_attempt_count を 0 にして collected に戻す。状態が from に無い・挑戦が 1 件でもあるときは何もせず false（同時操作の保護）
    */
   resetForRegeneration(id: number, from: PassageStatus[]): Promise<boolean>
   /**
-   * 却下（rejected）を取り消す。設問があれば draft に戻して却下の理由を消す（設問・用語集・和訳・要確認・確認の記録は残す）。
-   * 設問が無ければ（LLM が不向きと判定したもの）resetForRegeneration と同じく生成の記録を空にして collected に戻す。
-   * 戻した状態を返す。rejected でなければ何もせず null（同時操作の保護）
+   * 却下（rejected）を取り消し、戻した状態を返す。設問があれば却下の理由だけを消して draft に、設問が無ければ（LLM が不向きと判定したもの）
+   * resetForRegeneration と同じく生成した内容を消して collected に戻す。rejected でなければ何もせず null（同時操作の保護）
    */
   restoreRejected(id: number): Promise<RestoredPassageStatus | null>
   /**
@@ -234,8 +226,8 @@ export interface PassageRepository {
    */
   transitionStatus(id: number, transition: PassageTransition, tx?: TransactionContext): Promise<boolean>
   /**
-   * 下書きの内容（passages の列・用語集・設問）を 1 トランザクションで置き換える。
-   * リクエストに無い用語集・設問は削除し、id のあるものは更新、id が null のものは追加する。draft でなければ何もせず false
+   * 下書きの内容（`passages` テーブルの列・用語集・設問）を 1 トランザクションで置き換える。content に無い用語集・設問は削除し、
+   * id のあるものは更新、id が null のものは追加する。draft でなければ何もせず false
    */
   updateDraftContent(id: number, content: DraftEditContent): Promise<boolean>
 }

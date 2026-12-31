@@ -55,7 +55,7 @@ export function SentenceText({
 
 const styles = StyleSheet.create({
   /**
-   * 本文の根拠の強調と同じ考え方で、紙の上なので少し濃くする
+   * 本文の根拠の強調と同じ琥珀の塗りを、紙の上なので濃くする
    */
   highlight: {
     backgroundColor: "rgba(243, 178, 76, 0.45)",

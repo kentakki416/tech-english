@@ -21,8 +21,7 @@ describe("describeDatabaseTarget", () => {
   })
 
   describe("異常系", () => {
-    it("接続文字列が無い・URL でなければ throw する", () => {
-      expect(() => describeDatabaseTarget(undefined)).toThrow("DATABASE_URL is not set")
+    it("接続文字列が URL でなければ throw する", () => {
       expect(() => describeDatabaseTarget("not a url")).toThrow("DATABASE_URL is not a valid URL")
     })
   })

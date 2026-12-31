@@ -1,4 +1,9 @@
 /**
+ * サインイン画面に失敗の理由を渡す、クエリの名前
+ */
+export const SIGN_IN_ERROR_PARAM = "error"
+
+/**
  * サインイン画面の `?error=` の値と、画面に出す文言
  */
 export const SIGN_IN_ERROR_MESSAGES = {

@@ -1,12 +1,9 @@
-/**
- * この正答率未満の行は棒を淡くする（苦手の目安）
- */
 const WEAK_ACCURACY_PERCENT = 70
 
 export type AccuracyBarItem = { accuracyPercent: number | null, key: string, label: string }
 
 /**
- * 正答率の行（名前・割合の棒・%）を並べ、WEAK_ACCURACY_PERCENT 未満の行は棒を淡くする。gridClassName は行の列の幅（名前・棒・% の 3 列）
+ * 正答率の行（名前・割合の棒・%）を並べ、WEAK_ACCURACY_PERCENT 未満（苦手の目安）の行は棒を淡くする。gridClassName は行の列の幅（名前・棒・% の 3 列）
  */
 export function AccuracyBarList({ gridClassName, items }: { gridClassName: string, items: readonly AccuracyBarItem[] }) {
   return (

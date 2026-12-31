@@ -176,8 +176,8 @@ fi
 # ============================================================================
 # 4. ElastiCache: terraform output から REDIS_URL を構築
 # ============================================================================
-# app が読むのは REDIS_URL の 1 本だけ (packages/redis の createRedisClient が
-# process.env.REDIS_URL を見る)。ホスト名だけ渡しても組み立てるコードが無いので、
+# app が読むのは REDIS_URL の 1 本だけ (各 app の env.ts が REDIS_URL を読んで
+# createRedisClient に渡す)。ホスト名だけ渡しても組み立てるコードが無いので、
 # ここで完全な URL にする。
 #
 # scheme が redis:// なのは module.elasticache が transit_encryption_enabled = false

@@ -29,8 +29,8 @@ const MENU_PATHS = navSections.flatMap((section) =>
 )
 
 /**
- * 今のページ（pathname）で選択中にするメニューのリンク先を返す。下の階層のページ（/sources/new など）は、前方一致するうち最も長いものにする
- * （`/` は `${path}/` の前方一致が `//` になるので、完全一致のときだけ当たる）。MENU_PATH_ALIASES のページはその寄せ先で、当たるものが無ければ null
+ * 今のページ（pathname）で選択中にするメニューのリンク先を返す。MENU_PATH_ALIASES のページはその寄せ先、ほかは pathname そのものか
+ * その上の階層のリンク先のうち最も長いもの（`/` は完全一致のときだけ）で、当たるものが無ければ null
  */
 const findActiveMenuPath = (pathname: string): string | null =>
   MENU_PATH_ALIASES.find((alias) => pathname.startsWith(alias.prefix))?.menuPath
@@ -56,8 +56,7 @@ const findSubmenuByPathname = (pathname: string): SubmenuState => {
 const buildSubmenuKey = (sectionIndex: number, itemIndex: number): string => `${sectionIndex}-${itemIndex}`
 
 /**
- * 左のサイドバー。ロゴと、メニュー・デモのセクションを並べ、今のページのメニューを選択中にする。サブメニューは押して開閉し、ページを移ると今のページのサブメニューを開き直す。
- * 畳んでいるときはマウスを乗せると広げる
+ * 左のサイドバーに、ロゴとメニューのセクションを並べ、今のページのメニューを選択中にする。ページを移ると今のページのサブメニューを開き、畳んでいるときはマウスを乗せると広げる
  */
 export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar()
@@ -190,9 +189,7 @@ export default function AppSidebar() {
   }
 
   useEffect(() => {
-    /**
-     * サブメニューを開いたときに、中身の高さを測って開閉のアニメーションに使う
-     */
+    // サブメニューを開いたときに、中身の高さを測って開閉のアニメーションに使う
     if (openSubmenu !== null) {
       const key = buildSubmenuKey(openSubmenu.sectionIndex, openSubmenu.itemIndex)
       if (subMenuRefs.current[key]) {

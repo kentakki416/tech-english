@@ -15,7 +15,9 @@ const app = createTestApp()
 app.use(
   "/api/user",
   userRouter({
-    attempts: new UserAttemptsController(new DrizzleLearningRecordRepository(testDb), new DrizzleUserRepository(testDb)),
+    attempts: new UserAttemptsController(
+      { learningRecordRepository: new DrizzleLearningRecordRepository(testDb), userRepository: new DrizzleUserRepository(testDb) },
+    ),
   }),
 )
 attachUnhandledExceptionHandler(app)

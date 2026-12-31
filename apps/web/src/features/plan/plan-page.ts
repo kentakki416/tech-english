@@ -101,9 +101,7 @@ export const buildPlanPageHref = (from: PlanPageEntryPoint): string => `${PLAN_P
  * プランの画面の `?from=` の値を、plan_page_viewed の from にする。決まった場所でない値・無いとき（URL を直に開いた）は direct
  */
 export const resolvePlanPageEntryPoint = (from: string | string[] | undefined): PlanPageEntryPoint | "direct" =>
-  /**
-   * URL を書き換えて、決まっていない文字列を記録させないため、決まった場所の値だけを通す
-   */
+  // URL を書き換えて、決まっていない文字列を記録させないため、決まった場所の値だけを通す
   PLAN_PAGE_ENTRY_POINTS.find(entryPoint => entryPoint === from) ?? "direct"
 
 /**
@@ -134,9 +132,7 @@ const describeSubscription = (subscription: Subscription, timeZone: string): str
   const intervalName = BILLING_INTERVAL_NAMES[subscription.interval]
   const periodEndsAt = formatDateTimeInTimeZone(subscription.current_period_ends_at, timeZone)
   if (subscription.status === "trialing") {
-    /**
-     * 体験の途中の解約は、その時点で Free になる（Stripe の購読は体験の終わりまで trialing のまま）
-     */
+    // 体験の途中の解約は、その時点で Free になる（Stripe の購読は体験の終わりまで trialing のまま）
     if (subscription.cancel_at_period_end) return "無料体験を解約しました。料金はかかりません"
     const trialEndsAt = formatDateTimeInTimeZone(subscription.trial_ends_at ?? subscription.current_period_ends_at, timeZone)
     return `${intervalName}・無料体験中。${trialEndsAt} に ${formatYen(BILLING_PRICES_YEN[subscription.interval])}（税込）を請求します`

@@ -94,9 +94,7 @@ const findPassageDifference = (
 ): "content_differs" | "not_published" | "source_differs" | null => {
   if (existing.published === null) return "not_published"
   if (buildSourceOrigin(existing.published.source) !== sourceOrigin) return "source_differs"
-  /**
-   * 置き換えると公開日時を今にするので、公開日時は比べない（比べると、置き換えた後に流すたびに置き換え直す）
-   */
+  // 置き換えると公開日時を今にするので、公開日時は比べない（比べると、置き換えた後に流すたびに置き換え直す）
   return isDeepStrictEqual(omitPublishedAt(existing.published.passage), omitPublishedAt(passage)) ? null : "content_differs"
 }
 
@@ -107,9 +105,7 @@ const planPassage = (passage: TransferPassage, existing: ExistingTransferPassage
   if (existing === undefined) return { action: "insert", existingId: null, passage, reason: null }
   const difference = findPassageDifference(existing, passage, sourceOrigin)
   if (difference === null) return { action: "unchanged", existingId: existing.id, passage, reason: null }
-  /**
-   * 公開をやめたのは移す先の判断なので、中身が違っても公開し直さない
-   */
+  // 公開をやめたのは移す先の判断なので、中身が違っても公開し直さない
   if (existing.status !== "published" && existing.publishedAt !== null) {
     return { action: "skip", existingId: existing.id, passage, reason: "unpublished_in_target" }
   }

@@ -18,10 +18,10 @@ const CHECK_VIOLATION = "23514"
 const UNIQUE_VIOLATION = "23505"
 
 /**
- * 指定した制約で失敗したことを表す matcher。Drizzle は pg のエラーを DrizzleQueryError の cause に入れる。
- * 文言ではなく SQLSTATE と制約名で判定する（別の理由で失敗したのを見逃さないため）
+ * pg のエラーの SQLSTATE（code）と制約名（constraint）が一致する失敗に当たる matcher を作る
  */
 const buildViolationMatcher = (code: string, constraint: string) => ({
+  // Drizzle は pg のエラーを DrizzleQueryError の cause に入れる。message ではなく SQLSTATE と制約名で見て、別の理由の失敗を見逃さない
   cause: expect.objectContaining({ code, constraint }),
 })
 
@@ -53,9 +53,7 @@ describe("UserSubscriptionRepository", () => {
 
         const subscription = await userSubscriptionRepository.findByUserId(user.id)
 
-        /**
-         * Stripe の項目を入れずに作った行（決済をつなぐ前からある行と同じ）は、active・解約の予約なし・Stripe の購読なし・支払いの期間の単位なしになる
-         */
+        // Stripe の項目を入れずに作った行（決済をつなぐ前からある行と同じ）は、active・解約の予約なし・Stripe の購読なし・支払いの期間の単位なしになる
         expect(subscription).toEqual({
           id: expect.any(Number),
           billingInterval: null,

@@ -9,9 +9,7 @@ import { isFetchablePath } from "./url"
  */
 export const isPassageTargetUrl = (url: string, source: WebsiteSource): boolean => {
   const { pathname } = new URL(url)
-  /**
-   * 除外パスへリダイレクトされたページの本文を、元のパスの出典で保存しないため、行き先の pathname でも確かめる
-   */
+  // 除外パスへリダイレクトされたページの本文を、元のパスの出典で保存しないため、行き先の pathname でも確かめる
   return isFetchablePath(pathname) && isTargetPath(pathname, source)
 }
 

@@ -103,9 +103,7 @@ const convertAttemptWordLookupRowToDomain = (row: AttemptWordLookupRow): Attempt
 const buildAliveInProgressCondition = (aliveSince: Date) =>
   and(
     eq(readingAttempts.status, "in_progress"),
-    /**
-     * 日時は列の型で変換させるため、生の SQL に Date を埋め込まない
-     */
+    // 日時は列の型で変換させるため、生の SQL に Date を埋め込まない
     gt(readingAttempts.startedAt, aliveSince),
   )
 
@@ -116,15 +114,11 @@ const UTC_OFFSET_PATTERN = /^[+-]\d{2}:\d{2}$/
  * 名前は Intl の正規の名前に、オフセットは interval（東が正）にして、Intl と同じ地域・向きにそろえる
  */
 const convertTimeZoneForPostgres = (timeZone: string): SQL => {
-  /**
-   * Intl は +0900・+09 も受けて +09:00 にするので、正規の名前にしてからオフセットかを見る。Node 20 の Intl はオフセットを受けないので、オフセットの形はそのまま使う
-   */
+  // Intl は +0900・+09 も受けて +09:00 にするので、正規の名前にしてからオフセットかを見る。Node 20 の Intl はオフセットを受けないので、オフセットの形はそのまま使う
   const canonicalTimeZone = UTC_OFFSET_PATTERN.test(timeZone) ? timeZone : new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone
-  /**
-   * ユーザーのタイムゾーンは Intl が受ける名前で保存していて、ほかの機能は今日を Intl で求める。
-   * Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
-   * Intl の正規の名前と interval にして渡す
-   */
+  // ユーザーのタイムゾーンは Intl が受ける名前で保存していて、ほかの機能は今日を Intl で求める。
+  // Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
+  // Intl の正規の名前と interval にして渡す
   return UTC_OFFSET_PATTERN.test(canonicalTimeZone) ? sql`${canonicalTimeZone}::interval` : sql`${canonicalTimeZone}`
 }
 
@@ -132,9 +126,7 @@ const convertTimeZoneForPostgres = (timeZone: string): SQL => {
  * その地域の date の始まり（最初の 0 時）を、UTC の timestamp without time zone にする SQL を作る
  */
 const convertLocalStartOfDayToUtc = (date: SQL, zone: SQL): SQL =>
-  /**
-   * 0 時が 2 回ある日（America/Havana の 2025-11-02）は Postgres が 0 時を後の方で読むので、前の日の 23 時の 1 時間後にする
-   */
+  // 0 時が 2 回ある日（America/Havana の 2025-11-02）は Postgres が 0 時を後の方で読むので、前の日の 23 時の 1 時間後にする
   sql`((((${date})::timestamp - interval '1 hour') AT TIME ZONE ${zone}) + interval '1 hour') AT TIME ZONE 'UTC'`
 
 /**
@@ -142,9 +134,7 @@ const convertLocalStartOfDayToUtc = (date: SQL, zone: SQL): SQL =>
  */
 const buildLocalDayRange = (now: Date, timeZone: string): { end: SQL, start: SQL } => {
   const zone = convertTimeZoneForPostgres(timeZone)
-  /**
-   * 境目は Postgres の AT TIME ZONE で求める（夏時間の日も 1 日の長さがずれない）
-   */
+  // 境目は Postgres の AT TIME ZONE で求める（夏時間の日も 1 日の長さがずれない）
   const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${zone})::date`
   return {
     end: convertLocalStartOfDayToUtc(sql`${localDate} + 1`, zone),
@@ -165,9 +155,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
     options?: ReadOptions,
   ): Promise<number> {
     const localDayRange = buildLocalDayRange(today.now, today.timeZone)
-    /**
-     * notExists は渡した SQL を括弧で包まないので、括弧を付ける
-     */
+    // notExists は渡した SQL を括弧で包まないので、括弧を付ける
     const previousAttemptQuery = sql`(
       SELECT 1 FROM ${readingAttempts} AS previous_attempts
       WHERE previous_attempts.user_id = ${readingAttempts.userId}
@@ -198,9 +186,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         timeLimitSeconds: input.timeLimitSeconds,
         userId: input.userId,
       })
-      /**
-       * 部分 unique index（(user_id, passage_id) WHERE status = 'in_progress'）を ON CONFLICT の対象にするため、index と同じ条件を付ける
-       */
+      // 部分 unique index（(user_id, passage_id) WHERE status = 'in_progress'）を ON CONFLICT の対象にするため、index と同じ条件を付ける
       .onConflictDoNothing({ target: [readingAttempts.userId, readingAttempts.passageId], where: sql`status = 'in_progress'` })
       .returning()
     return row ? convertReadingAttemptRowToDomain(row) : null
@@ -255,9 +241,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         and(
           eq(readingAttempts.userId, userId),
           buildAliveInProgressCondition(aliveSince),
-          /**
-           * 挑戦の取得は難易度の無い問題で throw するので、再開しても解答の画面を開けない挑戦は返さない
-           */
+          // 挑戦の取得は難易度の無い問題で throw するので、再開しても解答の画面を開けない挑戦は返さない
           isNotNull(passages.difficulty),
         ),
       )
@@ -289,9 +273,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         lookup: attemptWordLookups,
       })
       .from(attemptWordLookups)
-      /**
-       * 意味の出どころは source で決まるので、用語集・辞書の join にそれぞれ source の条件を付ける
-       */
+      // 意味の出どころは source で決まるので、用語集・辞書の join にそれぞれ source の条件を付ける
       .leftJoin(
         passageGlossaryEntries,
         and(eq(attemptWordLookups.source, "glossary"), eq(passageGlossaryEntries.id, attemptWordLookups.glossaryEntryId)),

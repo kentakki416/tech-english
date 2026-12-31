@@ -31,6 +31,6 @@ export const isNavItemActive = (pathname: string, item: NavItem): boolean =>
   item.match === "exact" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
 
 /**
- * 1024px 以上でもナビをアイコンだけにするページなら true を返す。文法の節のページ（`/grammar/{章}/{節}`）が当たり、目次と頁を横に並べるためにナビを狭くする
+ * 1024px 以上でもナビをアイコンだけにするページなら true を返す。文法の節のページ（`/grammar/{章}/{節}`）が当たり、目次と本文を横に並べるためにナビを狭くする
  */
 export const isCompactNavPath = (pathname: string): boolean => /^\/grammar\/[^/]+\/[^/]+$/.test(pathname)

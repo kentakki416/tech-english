@@ -40,15 +40,11 @@ export const measureCorrectChoiceLength = (
  * 語義の設問と、`measureCorrectChoiceLength` が null を返す設問は false
  */
 export const isCorrectChoiceConspicuouslyLong = (question: Pick<Question, "choices" | "correctChoiceIndex" | "type">): boolean => {
-  /**
-   * 語義の設問の選択肢は対象の語句と同じ形の短い語句で、形をそろえる決まりが別にあるので見ない
-   */
+  // 語義の設問の選択肢は対象の語句と同じ形の短い語句で、形をそろえる決まりが別にあるので見ない
   if (question.type === "vocabulary") return false
   const lengths = measureCorrectChoiceLength(question)
   if (lengths === null) return false
-  /**
-   * 割合を小数で掛けると境目で誤差が出る（100 × 1.1 は 110.00000000000001）ので、両辺を 100 倍した整数で比べる
-   */
+  // 割合を小数で掛けると境目で誤差が出る（100 × 1.1 は 110.00000000000001）ので、両辺を 100 倍した整数で比べる
   return lengths.correctLength * 100 >= lengths.longestWrongLength * (100 + CORRECT_CHOICE_LENGTH_MARGIN_PERCENT)
 }
 
@@ -84,9 +80,7 @@ const createSeededRandom = (seed: number): (() => number) => {
 export const shuffleQuestionChoices = (
   question: Pick<Question, "choices" | "choicesJa" | "correctChoiceIndex" | "orderIndex" | "passageId">,
 ): Pick<Question, "choices" | "choicesJa" | "correctChoiceIndex"> => {
-  /**
-   * 種は少しだけ違う文字列（「1:0」「1:1」）から作るので、似た種でも並びが似ないよう、出力のたびに全部のビットを混ぜる mulberry32 を使う
-   */
+  // 種は少しだけ違う文字列（「1:0」「1:1」）から作るので、似た種でも並びが似ないよう、出力のたびに全部のビットを混ぜる mulberry32 を使う
   const random = createSeededRandom(hashText(`${question.passageId}:${question.orderIndex}`))
   const order = question.choices.map((_, index) => index)
   for (let position = order.length - 1; position > 0; position--) {

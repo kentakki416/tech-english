@@ -13,8 +13,8 @@ import { insertAttemptUser } from "../fixture/passage"
 const CHECK_VIOLATION = "23514"
 
 /**
- * 指定した制約で失敗したことを表す matcher。Drizzle は pg のエラーを DrizzleQueryError の cause に入れる。
- * 文言ではなく SQLSTATE と制約名で判定する（別の理由で失敗したのを見逃さないため）
+ * Drizzle が pg のエラーを入れる DrizzleQueryError の cause の SQLSTATE と制約名で、指定した制約で失敗したことを表す matcher を作る。
+ * 文言で判定すると、別の理由で失敗したのを見逃す
  */
 const buildViolationMatcher = (constraint: string) => ({
   cause: expect.objectContaining({ code: CHECK_VIOLATION, constraint }),
@@ -62,9 +62,7 @@ describe("user_goals の予定", () => {
       const user = await insertAttemptUser()
 
       await expect(
-        /**
-         * 型が止める値を DB の制約で止めることを確かめるので、型を外して渡す
-         */
+        // 型が止める値を DB の制約で止めることを確かめるので、型を外して渡す
         testDb.insert(userGoals).values({ dailyMinutes: dailyMinutes as never, studyWeekdays: studyWeekdays as never, userId: user.id }),
       ).rejects.toMatchObject(buildViolationMatcher(constraint))
       expect(await selectGoalRows(user.id)).toHaveLength(0)

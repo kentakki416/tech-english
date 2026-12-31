@@ -27,8 +27,8 @@ const SIZES: ButtonSize[] = ["sm", "md", "lg"]
 const TAGS = ["React", "TypeScript", "Docker"]
 
 const RANGE_OPTIONS = [
-  { label: "1 年", value: "year" },
   { label: "今月", value: "month" },
+  { label: "1 年", value: "year" },
 ] as const
 
 const CHOICE_SAMPLES: { isUserChoice: boolean, label: string, state: ChoiceOptionState }[] = [
@@ -47,7 +47,7 @@ const PLAY_ICON = <svg aria-hidden className="size-3.5 translate-x-px" fill="cur
  */
 export function UiCatalog() {
   const [selectedTags, setSelectedTags] = useState<string[]>(["React"])
-  const [range, setRange] = useState<(typeof RANGE_OPTIONS)[number]["value"]>("year")
+  const [range, setRange] = useState<(typeof RANGE_OPTIONS)[number]["value"]>("month")
 
   /**
    * 見本のチップの選択を付け外しする

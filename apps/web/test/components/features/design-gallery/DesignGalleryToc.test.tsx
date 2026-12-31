@@ -9,10 +9,8 @@ import { GameDepthGallery } from "@/components/features/design-gallery/GameDepth
 import { LumiPoseGallery } from "@/components/features/design-gallery/LumiPoseGallery"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
 
-/**
- * jsdom は matchMedia と Element.animate を持たない。演出の数え上げは動きを減らす設定を読むので、減らさない設定として置く。
- * 節目のバッジの見本は描いたときに光の粒（Element.animate）を出す
- */
+// jsdom は matchMedia と Element.animate を持たない。演出の数え上げは動きを減らす設定を読むので、減らさない設定として置く。
+// 節目のバッジの見本は描いたときに光の粒（Element.animate）を出す
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,
@@ -29,7 +27,7 @@ afterEach(() => {
 })
 
 /**
- * デザインの頁と同じ順に、目次と 4 つの区画を描く
+ * デザインの画面と同じ順に、目次と 4 つの区画を描く
  */
 const renderDesignGallery = () => render(
   <>

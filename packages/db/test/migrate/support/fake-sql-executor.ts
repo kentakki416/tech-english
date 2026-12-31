@@ -23,7 +23,7 @@ type FakeState = {
 const buildIndexKey = (schema: string, indexName: string): string => `${schema}.${indexName}`
 
 /**
- * オンライン操作の実行部が使う SQL にだけ答える executor の偽物。実行した SQL を記録する
+ * runMigrations が流す SQL にだけ答える SqlExecutor の偽物を作る。実行した SQL を記録する
  */
 export const createFakeSqlExecutor = (state: FakeState = {}) => {
   const appliedFolderNames = new Set(state.appliedFolderNames ?? [])
@@ -31,9 +31,7 @@ export const createFakeSqlExecutor = (state: FakeState = {}) => {
   const queries: string[] = []
 
   const executor: SqlExecutor = {
-    /**
-     * 実行した SQL を記録し、index の作成中・有効か・適用済みのフォルダを state から答える。履歴の INSERT と index の作成・削除は state に反映する
-     */
+    // 適用済みのフォルダと index の有無・有効かを appliedFolderNames・indexes から答え、履歴の INSERT と index の作成・削除をそこに反映する
     query: async (sql, params = []) => {
       queries.push(sql)
       if (sql.includes("pg_stat_progress_create_index")) {
@@ -70,9 +68,7 @@ export const createFakeSqlExecutor = (state: FakeState = {}) => {
     appliedFolderNames,
     executor,
     indexes,
-    /**
-     * index を作る・消す文だけを、実行した順に返す
-     */
+    // index を作る・消す文だけを、実行した順に返す
     indexStatements: () => queries.filter((sql) => /^(CREATE|DROP) (UNIQUE )?INDEX/.test(sql)),
   }
 }

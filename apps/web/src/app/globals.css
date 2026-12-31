@@ -13,6 +13,11 @@
 }
 
 /**
+ * 高さ 500px 以下の低い窓（スマホの横向きなど）で効かせるとき
+ */
+@custom-variant short-window (@media (height <= 500px));
+
+/**
  * 書体の変数（`--font-literata` 等）はルートレイアウトの next/font が定義する
  */
 @theme inline {

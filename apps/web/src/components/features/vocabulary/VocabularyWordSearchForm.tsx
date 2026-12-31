@@ -9,7 +9,7 @@ import { buildVocabularyWordListPath, type VocabularyWordStatus } from "@/featur
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * iOS の Safari は 16px より小さい文字の欄に触れると頁を拡大するので、文字は 16px にする。
+ * iOS の Safari は 16px より小さい文字の欄に触れると画面を拡大するので、文字は 16px にする。
  * 探すのをやめるリンクと重ねないよう、ブラウザの消すボタンは出さない
  */
 const SEARCH_INPUT_CLASS = defineClassNames(
@@ -17,13 +17,11 @@ const SEARCH_INPUT_CLASS = defineClassNames(
 )
 
 /**
- * 単語の一覧を見出し語の始まりで探す欄。送ると next/form で、今の区分（status）と探す文字（q）を付けた単語の一覧の頁へ移る。
+ * 単語の一覧を見出し語の始まりで探す欄。送ると next/form で、今の区分（status）と探す文字（q）を付けた単語の一覧の画面へ移る。
  * 探している間は、欄の右に探すのをやめる（q を外した区分の一覧へ移る）リンクを出す
  */
 export function VocabularyWordSearchForm({ searchQuery, status }: { searchQuery: string | null, status: VocabularyWordStatus }) {
-  /**
-   * 探すのをやめて頁が変わったとき、前に入れた文字が欄に残らないよう、探す文字ごとに作り直す
-   */
+  // 探すのをやめたときに前に入れた文字が欄に残らないよう、探す文字ごとに作り直す
   return (
     <Form key={searchQuery ?? ""} action="/vocabulary/words" className="mt-5 flex items-start gap-2" role="search" scroll={false}>
       <input name="status" type="hidden" value={status} />

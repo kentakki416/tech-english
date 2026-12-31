@@ -12,7 +12,7 @@ interface ButtonProps {
 }
 
 /**
- * ボタン。size・variant（primary・outline）で見た目を変え、文字の前後にアイコンを置ける。disabled なら押せない見た目にする
+ * size・variant（primary・outline）で見た目を変えるボタン。文字の前後にアイコンを置け、disabled なら押せない見た目にする
  */
 export default function Button({
   children,

@@ -18,7 +18,7 @@ import {
 import { type ContentIssue, createContentError } from "../builder/content-issue"
 
 /**
- * 変換の間に見つけたエラーと、使った例文・図の ID を集める（関数の戻り値に出さないため）
+ * 本文の変換の間に持ち回る値。参照できる例文・図と場所を持ち、見つけたエラー・使った例文と図の ID・見出しの数を、各関数の戻り値にせずここに集める
  */
 type ConvertContext = {
   examples: ReadonlyMap<string, GrammarCatalogExample>
@@ -35,9 +35,7 @@ type ConvertContext = {
  * 本文の中の行番号から、エラーの場所（`{ファイル}:{行}行`）を作る。行が分からなければファイルだけを返す
  */
 const locateBodyLine = (context: ConvertContext, bodyLineNumber: number | undefined): string =>
-  /**
-   * remark の行は本文の中の行なので、本文の 1 行目のファイルの行を足して、エディタの行番号と合わせる
-   */
+  // remark の行は本文の中の行なので、本文の 1 行目のファイルの行を足して、エディタの行番号と合わせる
   bodyLineNumber === undefined ? context.where : `${context.where}:${bodyLineNumber + context.firstLine - 1}行`
 
 /**
@@ -76,9 +74,7 @@ const convertPhrasing = (nodes: PhrasingContent[], context: ConvertContext, bold
       case "text": {
         const highlightIndex = node.value.indexOf("[[")
         if (highlightIndex >= 0 && node.position) {
-          /**
-           * 段落の text は複数の行にまたがるので、`[[` より前の改行の数を足して、`[[` のある行を指す
-           */
+          // 段落の text は複数の行にまたがるので、`[[` より前の改行の数を足して、`[[` のある行を指す
           const lineNumber = node.position.start.line + node.value.slice(0, highlightIndex).split("\n").length - 1
           context.issues.push(createContentError("highlight_in_body", locateBodyLine(context, lineNumber), "本文に [[ ]] は使えない（例文の en だけ）"))
         }
@@ -194,9 +190,7 @@ const convertNote = (node: ContainerDirective, context: ConvertContext): Grammar
     return []
   }
   const [firstChild] = node.children
-  /**
-   * remark-directive は `:::note[題]` のラベルを、data.directiveLabel の付いた先頭の段落にする
-   */
+  // remark-directive は `:::note[題]` のラベルを、data.directiveLabel の付いた先頭の段落にする
   const hasLabel = firstChild?.type === "paragraph" && firstChild.data?.directiveLabel === true
   if (hasLabel || !hasOnlyAttribute(node, "tone")) {
     reportUnsupported(context, node, ":::note のラベル（[...]）か tone 以外の属性")
@@ -217,9 +211,7 @@ const convertNote = (node: ContainerDirective, context: ConvertContext): Grammar
 const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalogBlock[] => {
   switch (node.type) {
   case "heading": {
-    /**
-     * 段落の次の行に空行を挟まずに `---`・`-` を書くと、remark は段落をまるごと下線の見出しにする。下線の見出しは 2 行以上、`##` の見出しは 1 行になる
-     */
+    // 段落の次の行に空行を挟まずに `---`・`-`・`===` を書くと、remark は段落をまるごと下線の見出しにする。下線の見出しは 2 行以上、`##` の見出しは 1 行になる
     if (node.position && node.position.start.line !== node.position.end.line) {
       reportUnsupported(context, node, "下線（--- や ===）の見出し")
       return []
@@ -283,23 +275,17 @@ const reportMalformedLines = (body: string, root: Root, context: ConvertContext)
   const codeLineNumbers = new Set(
     nodes.flatMap((node) => (node.type === "code" && node.position ? listLineNumbers(node.position.start.line, node.position.end.line) : [])),
   )
-  /**
-   * 行の先頭から見出し・ディレクティブが始まる行は、木の側（`convertNode`・`convertPhrasing`）で検査するので重ねない
-   */
+  // 行の先頭から見出し・ディレクティブが始まる行は、木の側（`convertNode`・`convertPhrasing`）で検査するので重ねない
   const headingDirectiveStartPositions = new Set(
     nodes.flatMap((node) => (HEADING_DIRECTIVE_NODE_TYPES.has(node.type) && node.position ? [`${node.position.start.line}:${node.position.start.column}`] : [])),
   )
-  /**
-   * remark は `##形`・`##　形`（全角の空白）・`＃＃　形`（全角の ＃）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、
-   * 木を見ても見つからない。そのため行で見る
-   */
+  // remark は `##形`・`##　形`（全角の空白）・`＃＃　形`（全角の ＃）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、
+  // 木を見ても見つからない。そのため行で見る
   body.split("\n").forEach((line, index) => {
     const lineNumber = index + 1
     const trimmed = line.trim()
     const firstColumn = line.length - line.trimStart().length + 1
-    /**
-     * 正しい形の見出しとディレクティブはかならず木に入るので、ここに来る正しい行は note を閉じる `:::` だけ
-     */
+    // 正しい形の見出しとディレクティブはかならず木に入るので、ここに来る正しい行は note を閉じる `:::` だけ
     if (codeLineNumbers.has(lineNumber) || headingDirectiveStartPositions.has(`${lineNumber}:${firstColumn}`) || trimmed === ":::") return
     if (HEADING_MARK_PATTERN.test(trimmed)) {
       reportUnsupportedLine(context, lineNumber, "見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）")

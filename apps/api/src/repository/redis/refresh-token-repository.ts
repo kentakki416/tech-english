@@ -10,9 +10,8 @@ const rotatedTokensSchema = z.object({
 })
 
 /**
- * キーは `{keyPrefix}:{jti}` と、ローテーションの猶予の `{keyPrefix}_rotated:{jti}`。
- * 一般ユーザーは既定の `refresh_token`、admin は `admin_refresh_token` で作り、同じ Redis の中で混ざらないようにする
- * （接頭辞は 2 つのキーの両方に掛ける。片方だけだと、猶予の記録が一般ユーザーと admin で同じ空間に入る）
+ * refresh token の持ち主の ID と、ローテーションで旧 jti の代わりに発行したペアを、jti ごとに期限付きで Redis に記録する。
+ * キーは keyPrefix ごとに分かれるので、keyPrefix を変えて作れば同じ Redis の中で記録が混ざらない
  */
 export class IoRedisRefreshTokenRepository implements RefreshTokenRepository {
   private _keyPrefix: string
@@ -34,9 +33,7 @@ export class IoRedisRefreshTokenRepository implements RefreshTokenRepository {
    * ローテーション済みの旧 jti の代わりに発行したペアを記録する Redis のキー（`{keyPrefix}_rotated:{jti}`）を作る
    */
   private _buildRotatedTokensKey(jti: string): string {
-    /**
-     * `{keyPrefix}:*` と混ざらないよう別の接頭辞にする
-     */
+    // `{keyPrefix}:*` と混ざらず、keyPrefix ごとにも分かれるよう、keyPrefix に `_rotated` を足した接頭辞にする
     return `${this._keyPrefix}_rotated:${jti}`
   }
 

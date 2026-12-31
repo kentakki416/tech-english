@@ -1,5 +1,6 @@
 import { authAccounts, createDrizzleClient, eq, users } from "@repo/db"
 
+import { env } from "../../src/env"
 import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../src/repository/drizzle/user-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
@@ -11,7 +12,11 @@ import { buildMissingReplicaUrl } from "../test-connection"
 
 const userRepository = new DrizzleUserRepository(testDb)
 
-const brokenReplicaDb = createDrizzleClient({ onError: () => undefined, replicaUrl: buildMissingReplicaUrl() })
+const brokenReplicaDb = createDrizzleClient({
+  onError: () => undefined,
+  replicaUrl: buildMissingReplicaUrl(env.DATABASE_URL),
+  url: env.DATABASE_URL,
+})
 const brokenReplicaRepository = new DrizzleUserRepository(brokenReplicaDb)
 
 beforeEach(async () => {

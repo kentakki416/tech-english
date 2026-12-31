@@ -23,9 +23,9 @@ export const metadata: Metadata = {
 }
 
 /**
- * 設定の頁。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、効果音のスイッチ、
- * キャラクターの動きを止めるスイッチ（切り替えると updateCharacterMotionAction）、リマインダーの案内、プランの頁へのリンク、
- * ログアウトのボタン（logoutAction）、法務の文書へのリンク、アカウントの削除の頁へのリンクを表示する
+ * 設定の画面。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、効果音のスイッチ、
+ * キャラクターの動きを止めるスイッチ（切り替えると updateCharacterMotionAction）、リマインダーの案内、プランの画面へのリンク、
+ * ログアウトのボタン（logoutAction）、法務の文書へのリンク、アカウントの削除の画面へのリンクを表示する
  */
 export default async function SettingsPage() {
   const [user, { goal }] = await Promise.all([getUser(), learningRecordApi.getGoal()]).catch(redirectIfSessionRejected)

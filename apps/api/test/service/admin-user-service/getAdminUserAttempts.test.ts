@@ -8,7 +8,7 @@ describe("getAdminUserAttempts", () => {
       const repo = createMockAdminUserRepo()
       repo.userRepository.findById.mockResolvedValue(USER)
 
-      expect(await getAdminUserAttempts(USER.id, { limit: 10 }, repo)).toEqual({ ok: true, value: { attempts: [], nextCursor: null } })
+      expect(await getAdminUserAttempts({ limit: 10, userId: USER.id }, repo)).toEqual({ ok: true, value: { attempts: [], nextCursor: null } })
     })
   })
 
@@ -17,14 +17,14 @@ describe("getAdminUserAttempts", () => {
       const repo = createMockAdminUserRepo()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      expect(await getAdminUserAttempts(999, { limit: 10 }, repo)).toMatchObject({ error: { statusCode: 404 }, ok: false })
+      expect(await getAdminUserAttempts({ limit: 10, userId: 999 }, repo)).toMatchObject({ error: { statusCode: 404 }, ok: false })
     })
 
     it("確かめた後に退会してマイページの Service が 401 を返しても、404 にする", async () => {
       const repo = createMockAdminUserRepo()
       repo.userRepository.findById.mockResolvedValueOnce(USER).mockResolvedValueOnce(null)
 
-      expect(await getAdminUserAttempts(USER.id, { limit: 10 }, repo)).toMatchObject({ error: { statusCode: 404 }, ok: false })
+      expect(await getAdminUserAttempts({ limit: 10, userId: USER.id }, repo)).toMatchObject({ error: { statusCode: 404 }, ok: false })
     })
   })
 })

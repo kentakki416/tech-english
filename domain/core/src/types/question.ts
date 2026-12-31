@@ -8,7 +8,7 @@ export type QuestionType = (typeof QUESTION_TYPES)[number]
 export type Question = {
   id: number
   /**
-   * 4 つ。表示順のまま（A〜D）
+   * QUESTION_CHOICE_COUNT 個。表示順のまま
    */
   choices: string[]
   /**

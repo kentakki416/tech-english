@@ -23,7 +23,7 @@ const ENSURE: StarterVocabularySaveInput = {
 const OMIT: StarterVocabularySaveInput = { ...ENSURE, lemma: "omit", position: 1, sentence: "You can omit the slash.", surface: "omit" }
 
 /**
- * 記録したクエリを SQL の文字列にする。接続しない（Pool は最初のクエリまで接続しない）実物の client の toSQL を使う
+ * 記録したクエリを SQL の文字列に組み立て直す、接続しない実物の client（Pool は最初のクエリまで接続しない）
  */
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 

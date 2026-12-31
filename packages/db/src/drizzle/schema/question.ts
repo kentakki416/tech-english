@@ -60,9 +60,7 @@ export const questions = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * 用語集の項目を消したら紐づけだけ外す（公開の検査で「対象語句なし」として検出される）
-     */
+    // 用語集の項目を消したら紐づけだけ外す（公開の検査で「対象語句なし」として検出される）
     foreignKey({
       columns: [table.targetGlossaryEntryId],
       foreignColumns: [passageGlossaryEntries.id],

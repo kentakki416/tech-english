@@ -35,8 +35,7 @@ function PlanItem({ children, label }: { children: ReactNode, label: string }) {
 }
 
 /**
- * ユーザーの詳細のプランと購読のカード。今のプランとその期限、決済の購読（状態・月額か年額か・今の期間の終わり・体験の終わり・解約の予約）と、
- * プランの変更の履歴の新しい順の数件を出す。日時は日本時間
+ * ユーザーの詳細のプランと購読のカード。今のプランとその期限、決済の購読の状態と期間、プランの変更の履歴（新しい順）を、日本時間の日時で出す
  */
 export function UserPlanCard({ plan, planChanges }: { plan: UserPlan, planChanges: GetAdminUserResponse["plan_changes"] }) {
   const { subscription } = plan

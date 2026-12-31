@@ -23,7 +23,9 @@ const NOW = new Date("2026-12-10T03:00:00.000Z")
 
 const ACTIVITY = { attemptId: 301, kind: "reading_submission" } as const
 
-const DEPS = { activity: ACTIVITY, now: NOW, promoProUntil: null, today: TODAY, tx: TX, userId: USER.id }
+const INPUT = { activity: ACTIVITY, now: NOW, today: TODAY, tx: TX, userId: USER.id }
+
+const DEPS = { promoProUntil: null }
 
 /**
  * 毎日 10 分（週 70 分で段 2。課題は読解 2 問・単語 20 枚・文法 2 つ）
@@ -79,7 +81,7 @@ describe("recordWeeklyMission", () => {
     it("最初に users の行をロックし、今週の行と今週の数をトランザクションの中で読む（先週の行は見ない）", async () => {
       const repo = setup()
 
-      await recordWeeklyMission(repo, DEPS)
+      await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, WEEK_START, { tx: TX })
@@ -91,7 +93,7 @@ describe("recordWeeklyMission", () => {
     it("今週の行が無ければ、その時の予定と文法の残りから課題の数を決めて行を作る（未達成ならイベントなし）", async () => {
       const repo = setup()
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [] })
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
@@ -112,7 +114,7 @@ describe("recordWeeklyMission", () => {
         buildProgress({ completedAt: NOW, completedStudyDate: "2026-11-30", sectionKey: "alpha.two" }),
       ])
 
-      await recordWeeklyMission(repo, DEPS)
+      await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
         { targets: { grammar: 1, reading: 2, vocabulary: 20 }, userId: USER.id, weekStart: WEEK_START },
@@ -128,7 +130,7 @@ describe("recordWeeklyMission", () => {
         buildProgress({ sectionKey: "alpha.two" }),
       ])
 
-      await recordWeeklyMission(repo, DEPS)
+      await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
         { targets: { grammar: 1, reading: 2, vocabulary: 20 }, userId: USER.id, weekStart: WEEK_START },
@@ -141,7 +143,7 @@ describe("recordWeeklyMission", () => {
       repo.grammarContentRepository.getCatalog.mockResolvedValue(PRO_ALPHA_CATALOG)
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
 
-      await recordWeeklyMission(repo, DEPS)
+      await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id, { tx: TX })
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
@@ -154,7 +156,7 @@ describe("recordWeeklyMission", () => {
       const repo = setup()
       repo.grammarContentRepository.getCatalog.mockResolvedValue(PRO_ALPHA_CATALOG)
 
-      await recordWeeklyMission(repo, DEPS)
+      await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
         { targets: { grammar: 0, reading: 2, vocabulary: 20 }, userId: USER.id, weekStart: WEEK_START },
@@ -166,7 +168,7 @@ describe("recordWeeklyMission", () => {
       const repo = setup({ counts: { grammar: 2, reading: 2, vocabulary: 20 }, schedule: { dailyMinutes: 30, weekdays: [...STUDY_WEEKDAYS] } })
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission())
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [buildCompletedEvent(true)] })
       expect(repo.userGoalRepository.findByUserId).not.toHaveBeenCalled()
@@ -178,7 +180,7 @@ describe("recordWeeklyMission", () => {
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({ id: 5 }))
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ usedOn: "2026-12-01" })])
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [buildCompletedEvent(true)] })
       expect(repo.streakRescueRepository.findByUserId).toHaveBeenCalledWith(USER.id, { tx: TX })
@@ -196,7 +198,7 @@ describe("recordWeeklyMission", () => {
         ["alpha.one", "alpha.two", "alpha.test"].map((sectionKey) => buildProgress({ completedAt: NOW, completedStudyDate: "2026-11-30", sectionKey })),
       )
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [buildCompletedEvent(true)] })
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
@@ -218,7 +220,7 @@ describe("recordWeeklyMission", () => {
       const repo = setup({ counts: REACHED_COUNTS })
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission())
 
-      await recordWeeklyMission(repo, { ...DEPS, activity })
+      await recordWeeklyMission({ ...INPUT, activity }, repo, DEPS)
 
       expect(repo.weeklyMissionRepository.markCompleted).toHaveBeenCalledWith(1, expect.objectContaining({ completedActivityKey: expectedKey }), TX)
     })
@@ -228,7 +230,7 @@ describe("recordWeeklyMission", () => {
     it("行の無い週に予定が無ければ、今週の数を数えず行も作らず、何も返さない", async () => {
       const repo = setup({ counts: REACHED_COUNTS, schedule: null })
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [] })
       expect(repo.learningRecordRepository.countWeeklyMissionActivities).not.toHaveBeenCalled()
@@ -240,7 +242,7 @@ describe("recordWeeklyMission", () => {
       const repo = setup({ counts: REACHED_COUNTS })
       repo.userGoalRepository.findByUserId.mockResolvedValue(null)
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [] })
       expect(repo.learningRecordRepository.countWeeklyMissionActivities).not.toHaveBeenCalled()
@@ -251,7 +253,7 @@ describe("recordWeeklyMission", () => {
       const repo = setup({ counts: { grammar: 2, reading: 2, vocabulary: 19 } })
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission())
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [] })
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
@@ -266,7 +268,7 @@ describe("recordWeeklyMission", () => {
         rescueEarned: true,
       }))
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [] })
       expect(repo.learningRecordRepository.countWeeklyMissionActivities).not.toHaveBeenCalled()
@@ -282,7 +284,7 @@ describe("recordWeeklyMission", () => {
         buildStreakRescue({ id: 2, earnedOn: "2026-11-27" }),
       ])
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [buildCompletedEvent(false)] })
       expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
@@ -299,7 +301,7 @@ describe("recordWeeklyMission", () => {
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY })])
       repo.streakRescueRepository.insertEarned.mockResolvedValue(false)
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [buildCompletedEvent(false)] })
       expect(repo.streakRescueRepository.insertEarned).toHaveBeenCalledWith(USER.id, TODAY, "weekly_mission", TX)
@@ -310,7 +312,7 @@ describe("recordWeeklyMission", () => {
       const repo = setup({ counts: REACHED_COUNTS })
       repo.userRepository.lockUser.mockResolvedValue(false)
 
-      const result = await recordWeeklyMission(repo, DEPS)
+      const result = await recordWeeklyMission(INPUT, repo, DEPS)
 
       expect(result).toEqual({ events: [] })
       expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
@@ -321,7 +323,7 @@ describe("recordWeeklyMission", () => {
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission())
       repo.streakRescueRepository.insertEarned.mockRejectedValue(new Error("db down"))
 
-      await expect(recordWeeklyMission(repo, DEPS)).rejects.toThrow("db down")
+      await expect(recordWeeklyMission(INPUT, repo, DEPS)).rejects.toThrow("db down")
       expect(repo.weeklyMissionRepository.markCompleted).not.toHaveBeenCalled()
     })
   })

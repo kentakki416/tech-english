@@ -6,7 +6,7 @@ import type { AdminPassageStatsSort, PassageDifficulty, PassageStatus, QuestionT
 export type StatsTimeRange = { from: Date | null; to: Date }
 
 /**
- * 解いた（提出した）挑戦の合計。比率は Service で求める
+ * 解いた（提出した）挑戦の合計
  */
 export type AttemptTotals = {
   correctCount: number

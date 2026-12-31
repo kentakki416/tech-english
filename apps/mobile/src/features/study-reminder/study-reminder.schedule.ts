@@ -65,9 +65,7 @@ export const buildStudyReminderRequests = (setting: GetUserReminderResponse): No
   return [...setting.weekdays]
     .sort((a, b) => a - b)
     .map((isoWeekday, index) => {
-      /**
-       * 設定が同じなら毎週同じ曜日に同じ文言になり、月・木のような選び方でも同じ文言が続かない
-       */
+      // 設定が同じなら毎週同じ曜日に同じ文言になり、月・木のような選び方でも同じ文言が続かない
       const message = STUDY_REMINDER_MESSAGES[index % STUDY_REMINDER_MESSAGES.length]
       return {
         content: {

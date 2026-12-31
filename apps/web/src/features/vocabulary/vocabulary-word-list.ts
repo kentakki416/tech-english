@@ -65,9 +65,7 @@ export const parseVocabularyWordSearchQuery = (value: string | string[] | undefi
  * 区分と探す文字と cursor を API と同じ名前のクエリにする
  */
 export const buildVocabularyWordsSearchParams = (query: VocabularyWordsQuery): URLSearchParams => {
-  /**
-   * 探す文字と cursor は利用者の入れた文字と見出し語で、空白や記号を含むので、文字列をつながずに URLSearchParams で符号化する
-   */
+  // 探す文字と cursor は利用者の入れた文字と見出し語で、空白や記号を含むので、文字列をつながずに URLSearchParams で符号化する
   const params = new URLSearchParams({ status: query.status })
   if (query.q) params.set("q", query.q)
   if (query.cursor) params.set("cursor", query.cursor)
@@ -75,14 +73,14 @@ export const buildVocabularyWordsSearchParams = (query: VocabularyWordsQuery): U
 }
 
 /**
- * 単語の一覧の頁の、status の区分を開く URL を作る。searchQuery があれば、その文字で探したままにする
+ * 単語の一覧の画面の、status の区分を開く URL を作る。searchQuery があれば、その文字で探したままにする
  */
 export const buildVocabularyWordListPath = (status: VocabularyWordStatus, searchQuery: string | null = null): string =>
   `/vocabulary/words?${buildVocabularyWordsSearchParams({ q: searchQuery ?? undefined, status })}`
 
 /**
  * 単語の行に出す段階を返す。filledCount は段階の棒（VOCABULARY_MASTERED_STAGE 本）のうち塗る本数で、
- * まだ出ていない単語は 0 本・「これから」、定着した単語は全部・「定着」、復習中は段階の数・「段階 1/4」にする
+ * まだ出ていない単語は 0 本・「これから」、定着した単語は全部・「定着」、復習中は段階の数・「段階 {stage}/{VOCABULARY_MASTERED_STAGE}」にする
  */
 export const describeVocabularyWordStage = (stage: VocabularyWordResponse["stage"]): { filledCount: number, label: string, totalCount: number } => {
   if (stage === null) return { filledCount: 0, label: "これから", totalCount: VOCABULARY_MASTERED_STAGE }

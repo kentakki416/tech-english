@@ -6,25 +6,20 @@ import {
 } from "@repo/api-schema"
 import { logger } from "@repo/logger"
 
-import { generateAccessToken, generateRefreshToken } from "../../lib/jwt"
+import { userTokenGenerators } from "../../lib/jwt"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { RefreshTokenRepository, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 export class AuthDevLoginController {
-  constructor(
-    private _userRepository: UserRepository,
-    private _refreshTokenRepository: RefreshTokenRepository,
-  ) {}
+  constructor(private _repo: { refreshTokenRepository: RefreshTokenRepository; userRepository: UserRepository }) {}
 
   /**
    * 開発用に、email で選んだユーザーとして OAuth を通さずにログインし、access token・refresh token とユーザーの情報を返す。ユーザーが居なければ 404、production では 404 を返す
    */
   public async execute(req: Request, res: Response) {
-    /**
-     * production では index.ts がこの Controller を生成しないが、誤って登録されても動かないように、ここでも 404 を返す
-     */
+    // production で誤ってルートに登録されても動かないように、ここでも 404 を返す
     if (process.env.NODE_ENV === "production") {
       return res.status(404).json({ error: "Not Found", status_code: 404 })
     }
@@ -35,11 +30,8 @@ export class AuthDevLoginController {
 
     const result = await service.auth.loginAsDevUser(
       { email },
-      {
-        refreshTokenRepository: this._refreshTokenRepository,
-        userRepository: this._userRepository,
-      },
-      { generateAccessToken, generateRefreshToken },
+      this._repo,
+      { tokenGenerators: userTokenGenerators },
     )
 
     if (!result.ok) {

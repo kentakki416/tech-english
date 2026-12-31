@@ -71,9 +71,7 @@ const CHECKLISTS: Record<SourceFetchType, string[]> = {
  * 登録の結果に、「詳細」の中の欄の入力エラー（表示名のほかの欄のエラー）があるかを判定する
  */
 const hasDetailFieldErrors = (state: SourceFormState): boolean =>
-  /**
-   * 「詳細」の外の欄は表示名だけなので、表示名以外の欄の入力エラーは「詳細」の中にある（読み込んだ値のエラーは欄が無いので読み込んだ内容の下に出す）
-   */
+  // 「詳細」の外の欄は表示名だけなので、表示名以外の欄の入力エラーは「詳細」の中にある（読み込んだ値のエラーは欄が無いので読み込んだ内容の下に出す）
   Object.entries(state.errors ?? {}).some(([key, messages]) => key !== "name" && (messages?.length ?? 0) > 0)
 
 /**
@@ -96,14 +94,10 @@ const readFailureReason = async (res: Response): Promise<SourceSuggestionFailure
 const fetchSourceSuggestion = async (fetchType: SourceFetchType, url: string): Promise<SuggestionResult> => {
   const params = new URLSearchParams({ fetch_type: fetchType, url })
   const res = await fetch(`/api/sources/suggestion?${params.toString()}`)
-  /**
-   * 401 は proxy（セッション切れで refresh もできない）が Route Handler より先に返すことがあり、そのボディには reason が無いので status で見分ける
-   */
+  // 401 は proxy（セッション切れで refresh もできない）が Route Handler より先に返すことがあり、そのボディには reason が無いので status で見分ける
   if (res.status === 401) return { ok: false, reason: "unauthorized" }
   if (!res.ok) return { ok: false, reason: await readFailureReason(res) }
-  /**
-   * Route Handler が @repo/api-schema のスキーマで検証済み
-   */
+  // Route Handler が @repo/api-schema のスキーマで検証済み
   return { ok: true, suggestion: (await res.json()) as SuggestSourceResponse }
 }
 
@@ -114,9 +108,7 @@ function SuggestionHiddenFields({ suggestion }: { suggestion: SuggestSourceRespo
   if (suggestion.fetch_type === "website") return <input name="site_url" type="hidden" value={suggestion.site_url} />
   return (
     <>
-      {/**
-        * ライセンスは読み込んだブランチで検出するので、ブランチだけを直せると確かめていないライセンスで登録できてしまう
-        */}
+      {/* ライセンスは読み込んだブランチで検出するので、ブランチだけを直せると確かめていないライセンスで登録できてしまう */}
       <input name="branch" type="hidden" value={suggestion.branch} />
       <input name="license_spdx" type="hidden" value={suggestion.detected_license.license_spdx ?? ""} />
       <input name="license_url" type="hidden" value={suggestion.detected_license.license_url ?? ""} />
@@ -136,12 +128,12 @@ export function SourceCreateForm({
   tags,
 }: {
   /**
-   * ライセンス欄の選択肢（@repo/api-schema の許可リスト）。Client Component で Zod のスキーマを import すると bundle に入るため、Server Component から受け取る
+   * サイトのライセンス欄の選択肢（@repo/api-schema の許可リスト）
    */
   allowedLicenses: readonly string[]
   fetchType: SourceFetchType
   /**
-   * サイトのソースだけが選べる個人の学習用の値。allowedLicenses と同じく Server Component から受け取る
+   * サイトのライセンス欄で選べる個人の学習用の値
    */
   personalUseLicense: string
   tags: GetTagListResponse["tags"]
@@ -158,9 +150,7 @@ export function SourceCreateForm({
   const [licenseSpdx, setLicenseSpdx] = useState("")
   const [licenseUrl, setLicenseUrl] = useState("")
 
-  /**
-   * 入力エラーが「詳細」の欄にあれば開く。useActionState の state が変わったときだけ判定する（描画中に前の値と比べる）
-   */
+  // 入力エラーが「詳細」の欄にあれば開く。useActionState の state が変わったときだけ判定する（描画中に前の値と比べる）
   if (state !== prevState) {
     setPrevState(state)
     if (hasDetailFieldErrors(state)) setIsDetailsOpen(true)
@@ -168,15 +158,11 @@ export function SourceCreateForm({
 
   const suggestion = loadedSuggestion?.suggestion ?? null
   const isLoadedUrl = loadedSuggestion !== null && loadedSuggestion.url === url.trim()
-  /**
-   * ライセンスを確かめられないリポジトリは登録させない。ライセンスを手で選べると、確かめていないライセンスの文章を公開できてしまうため
-   */
+  // ライセンスを確かめられないリポジトリは登録させない。ライセンスを手で選べると、確かめていないライセンスの文章を公開できてしまうため
   const canRegister = isLoadedUrl && suggestion !== null && isLicenseResolved(suggestion)
   const urlFieldTexts = URL_FIELD_TEXTS[fetchType]
-  /**
-   * 登録の結果（入力エラー・重複など）は、いま読み込んでいる内容で送った結果だけを出す。
-   * 読み込み直したら前の結果は合わず、送り直している間の state は前の送信の結果のままなので、どちらも出さない
-   */
+  // 登録の結果（入力エラー・重複など）は、いま読み込んでいる内容で送った結果だけを出す。
+  // 読み込み直したら前の結果は合わず、送り直している間の state は前の送信の結果のままなので、どちらも出さない
   const formState: SourceFormState = submission?.revision === loadRevision && state !== submission.stateAtSubmit ? state : {}
   /**
    * いま出す登録の結果から、key の欄の最初の入力エラーを返す
@@ -188,9 +174,8 @@ export function SourceCreateForm({
     : undefined
 
   /**
-   * URL の欄の URL を読み込み、自動で決めた取得元・対象パス・ライセンスを読み込んだ内容として持つ。空・失敗のときは理由を URL の欄に出し、
-   * 前に読み込んだ内容は消さない（URL の欄が違うので、そのままでは登録できない）。
-   * 読み込み直すと、取得元の欄は key を変えて作り直し、サイトのライセンスの欄は読み込んだ値に置き換える。開いている「詳細」は閉じない
+   * URL の欄の URL を読み込み、自動で決めた取得元・対象パス・ライセンスを読み込んだ内容として持ち、サイトのライセンスの欄も読み込んだ値に置き換える。
+   * 空・失敗のときは理由を URL の欄に出し、前に読み込んだ内容は消さない（URL の欄が違うので、そのままでは登録できない）
    */
   const loadSuggestion = async () => {
     const trimmedUrl = url.trim()
@@ -207,6 +192,7 @@ export function SourceCreateForm({
         return
       }
       setLoadedSuggestion({ suggestion: result.suggestion, url: trimmedUrl })
+      // 取得元の欄は key を変えて、読み込んだ値で作り直す
       setLoadRevision((value) => value + 1)
       if (result.suggestion.fetch_type === "website") {
         setLicenseSpdx(result.suggestion.license_spdx)
@@ -235,9 +221,7 @@ export function SourceCreateForm({
     if (!canRegister) return
     const formData = new FormData(event.currentTarget)
     setSubmission({ revision: loadRevision, stateAtSubmit: state })
-    /**
-     * `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消えるので、onSubmit から Server Action を呼ぶ
-     */
+    // `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消えるので、onSubmit から Server Action を呼ぶ
     startTransition(() => formAction(formData))
   }
 
@@ -287,9 +271,7 @@ export function SourceCreateForm({
           {loadedValueError && <p className={errorHintClass}>{loadedValueError}</p>}
         </Section>
 
-        {/**
-          * 登録できないリポジトリでも unmount しない。読み込み直しても、選んだ技術タグを残すため
-          */}
+        {/* 登録できないリポジトリでも unmount しない。読み込み直しても、選んだ技術タグを残すため */}
         {suggestion && (
           <details className={cardClass} hidden={!isLicenseResolved(suggestion)} open={isDetailsOpen} onToggle={(event) => setIsDetailsOpen(event.currentTarget.open)}>
             <summary className={`cursor-pointer px-6 py-5 ${titleClass}`}>詳細</summary>

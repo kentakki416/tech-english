@@ -27,12 +27,8 @@ export type OAuthSession = {
 }
 
 /**
- * access / refresh token の cookie の属性。ログイン時（setAuthCookies）と proxy の refresh で同じ値を使う
- *
- * sameSite="lax" を使う理由:
- * OAuth コールバック（github.com → /api/auth/callback/github → /）は cross-site 起点の
- * 連鎖ナビゲーションになるため、strict だと最終遷移先で cookie が送信されず
- * proxy が認証無しと判定してしまう。CSRF は state パラメータで対策済み。
+ * access token と refresh token の cookie の属性。sameSite は lax にする。GitHub から callback を経て画面へ移る遷移は外のサイトから始まるので、
+ * strict だと最後の画面で cookie が送られない（ログインの CSRF は state で防ぐ）
  */
 export const AUTH_COOKIE_OPTIONS = {
   access: {
@@ -87,7 +83,7 @@ export const getRefreshToken = async (): Promise<string | null> => {
 }
 
 /**
- * OAuth の認可画面へ行く前に、state・PKCE の code verifier・タイムゾーン・ログインの後に戻るパスを、5 分で切れる cookie に保存する。
+ * OAuth の認可画面へ行く前に、state・PKCE の code verifier・タイムゾーン・ログインの後に戻るパスを、OAUTH_COOKIE_MAX_AGE で切れる cookie に保存する。
  * タイムゾーンと戻るパスが無ければ、前に保存したその cookie を消す
  */
 export const saveOAuthSession = async (session: OAuthSession) => {
@@ -96,9 +92,7 @@ export const saveOAuthSession = async (session: OAuthSession) => {
     httpOnly: true,
     maxAge: OAUTH_COOKIE_MAX_AGE,
     path: "/",
-    /**
-     * GitHub からのトップレベルの戻りで送らせるため lax にする（state 照合と PKCE にだけ使うため攻撃対象は限定的）
-     */
+    // GitHub から callback へ戻る遷移は外のサイトから始まるので、strict だと cookie が送られない
     sameSite: "lax",
     secure: isProduction,
   } as const
@@ -127,9 +121,7 @@ export const takeOAuthSession = async (): Promise<{ codeVerifier?: string, redir
     state: cookieStore.get(OAUTH_STATE_COOKIE)?.value,
     timezone: cookieStore.get(OAUTH_TIMEZONE_COOKIE)?.value,
   }
-  /**
-   * 同じ値で callback を 2 回通させないよう、読んだらすぐに消す
-   */
+  // 同じ値で callback を 2 回通させないよう、読んだらすぐに消す
   cookieStore.delete(OAUTH_STATE_COOKIE)
   cookieStore.delete(OAUTH_CODE_VERIFIER_COOKIE)
   cookieStore.delete(OAUTH_TIMEZONE_COOKIE)

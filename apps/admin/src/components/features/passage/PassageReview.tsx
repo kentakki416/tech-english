@@ -52,7 +52,7 @@ import { TranslationsTab } from "./TranslationsTab"
 type TabKey = "basics" | "body" | "glossary" | "questions" | "translations"
 
 /**
- * error の marks は該当の項目（設問・和訳・語句）に付ける印
+ * 画面に出す操作の結果の知らせ。error の marks は該当の項目（設問・和訳・語句）に付ける印
  */
 type ReviewFeedback =
   | { kind: "saved" }
@@ -61,7 +61,7 @@ type ReviewFeedback =
 type ReviewState = { feedback: ReviewFeedback | null }
 
 /**
- * 保存・公開はリクエストを作ったときのフォームを持つ（エラーの印を付ける項目を決めるため）
+ * 画面の操作。保存・公開・要確認の解除は、リクエストを作ったときのフォームを持つ（エラーの印を付ける項目を決めるため）
  */
 type ReviewCommand =
   | { form: PassageForm, type: "save" }
@@ -183,9 +183,7 @@ function StatusNotice({ detail }: { detail: GetAdminPassageResponse }) {
     return <Notice items={["次回の生成タスク（generate:questions）で設問・和訳・用語集が作られます。"]} title="生成待ちです" tone="info" />
   case "generating":
     return <Notice items={["生成タスクが処理しています。完了すると下書きになります。"]} title="生成中です" tone="info" />
-  /**
-   * 下書きの要確認と公開できない理由は別に出す
-   */
+  // 下書きの要確認と公開できない理由は別に出す
   default:
     return null
   }
@@ -208,9 +206,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
   const [isRestoreOpen, setIsRestoreOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
 
-  /**
-   * 保存・状態の変更の後に詳細が取り直されたら、フォームを新しい詳細に合わせる（追加した設問・語句に id が付く）
-   */
+  // 保存・状態の変更の後に詳細が取り直されたら、フォームを新しい詳細に合わせる（追加した設問・語句に id が付く）
   const detailVersion = `${detail.status}:${detail.updated_at}`
   const [syncedVersion, setSyncedVersion] = useState(detailVersion)
   if (syncedVersion !== detailVersion) {
@@ -224,15 +220,12 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
   const isDraft = detail.status === "draft"
   const isPublished = detail.status === "published"
   const isRejected = detail.status === "rejected"
-  /**
-   * 要確認の囲みと「要確認を解除」は下書きのときだけ出す（一覧の要確認も下書きにだけ出る）
-   */
+  // 要確認の囲みと「要確認を解除」は、一覧の要確認と同じく下書きのときだけ出す
   const needsAttention = isDraft && (detail.needs_attention || detail.attention_reasons.length > 0)
   const canRegenerate = ["draft", "failed", "rejected"].includes(detail.status) && detail.attempt_count === 0
 
   /**
-   * フォームの内容を下書きとして保存する。画面で見つけられる誤り（タイトル・制限時間・空の英文）があれば保存せずにエラーの知らせを返し、
-   * 無ければ Server Action で保存して保存後の詳細を返す
+   * フォームの内容を下書きとして保存し、保存後の詳細を返す。画面で見つけられる入力の誤り（listFormProblems）があれば、保存せずにエラーの知らせを返す
    */
   const saveForm = async (snapshot: PassageForm): Promise<SaveOutcome> => {
     const problems = listFormProblems(snapshot, detail.blocks)
@@ -272,13 +265,11 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
       return { feedback: saved.ok ? { kind: "saved" } : saved.feedback }
     }
     case "publish": {
-      /**
-       * 未保存の修正があれば先に保存する。公開の 400 の位置は保存後の詳細の並び（語句は本文の位置順に並び直る）
-       */
       let snapshot = command.form
       if (command.isDirty) {
         const saved = await saveForm(command.form)
         if (!saved.ok) return { feedback: saved.feedback }
+        // 公開の 400 の位置は保存後の詳細の並び（語句は本文の位置順に並び直る）なので、印は保存後の詳細のフォームに付ける
         snapshot = convertDetailToForm(saved.detail)
       }
       const result = await publishPassageAction(detail.id)
@@ -289,9 +280,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
     case "regenerate":
       return changeStatus(async () => regeneratePassageAction(detail.id))
     case "resolveAttention": {
-      /**
-       * 解除すると更新日時が変わり、取り直した詳細でフォームが作り直される。未保存の修正を失わないよう先に保存する
-       */
+      // 解除すると更新日時が変わり、取り直した詳細でフォームが作り直される。未保存の修正を失わないよう先に保存する
       if (command.isDirty) {
         const saved = await saveForm(command.form)
         if (!saved.ok) return { feedback: saved.feedback }
@@ -324,9 +313,6 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
     translationJa: form.blocks[index]?.translationJa ?? null,
     type: block.type,
   }))
-  /**
-   * 語句の下線の位置。本文が保存済みのままなら API の位置、直したブロック・追加した語句は保存時に API が求める位置
-   */
   const previewGlossary: PreviewGlossaryEntry[] = form.glossary.map((entry) => ({
     ...entry,
     range: locateGlossaryEntry(entry, form.blocks[entry.block_index]?.text ?? "", detail.blocks[entry.block_index]?.text ?? null),
@@ -406,9 +392,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             {(isDraft || detail.status === "failed" || isRejected) && (
               detail.attempt_count > 0
                 ? (
-                  /**
-                   * 押せないボタンにはマウスのイベントが届かないので、外側の span で受ける（Tab でも止まる）
-                   */
+                  // disabled のボタンはフォーカスできず、ブラウザによってはマウスのイベントも届かないので、外側の span で受ける（Tab でも止まる）
                   <Tooltip content="挑戦がある問題は再生成できません">
                     <span className="inline-flex" tabIndex={0}>{regenerateButton}</span>
                   </Tooltip>
@@ -542,9 +526,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             ))}
           </div>
 
-          {/**
-            * 設問のタブは、下書きでなくても設問を開いて見られるよう外す（入力は QuestionsTab が isEditable で止める）
-            */}
+          {/* 設問のタブは、下書きでなくても設問を開いて見られるよう disabled にしない（入力は QuestionsTab が isEditable で止める） */}
           <fieldset className="min-w-0 space-y-4 p-4 sm:p-6" disabled={!isDraft && tab !== "questions"}>
             {tab === "questions" && (
               <QuestionsTab

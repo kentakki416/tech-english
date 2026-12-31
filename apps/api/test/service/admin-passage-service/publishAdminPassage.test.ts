@@ -11,7 +11,7 @@ const passageRepository = createMockPassageRepository()
 const passageAudioRepository = createMockPassageAudioRepository()
 
 /**
- * 目印のトークンを tx として callback を実行する（公開と音声の再試行が同じ tx に乗っているかを確かめるため）
+ * transactionRunner が callback に tx として渡す目印（公開と音声の再試行が同じ tx に乗っているかを確かめるため）
  */
 const TX = { marker: "tx" } as unknown as TransactionContext
 
@@ -32,7 +32,7 @@ describe("publishAdminPassage", () => {
     it("公開の条件を満たす下書きを published にし、publishedAt / reviewedAt に now を渡す", async () => {
       passageRepository.findAdminDetail.mockResolvedValue(buildAdminPassageDetail())
 
-      const result = await publishAdminPassage(1, NOW, repo)
+      const result = await publishAdminPassage(1, repo, { now: NOW })
 
       expect(result).toEqual({ ok: true, value: { id: 1, status: "published" } })
       expect(passageRepository.transitionStatus).toHaveBeenCalledWith(1, {
@@ -47,7 +47,7 @@ describe("publishAdminPassage", () => {
       passageRepository.findAdminDetail.mockResolvedValue(buildAdminPassageDetail())
       passageAudioRepository.resetFailed.mockResolvedValue(true)
 
-      const result = await publishAdminPassage(1, NOW, repo)
+      const result = await publishAdminPassage(1, repo, { now: NOW })
 
       expect(result).toEqual({ ok: true, value: { id: 1, status: "published" } })
       expect(transactionRunner.run).toHaveBeenCalledTimes(1)
@@ -62,7 +62,7 @@ describe("publishAdminPassage", () => {
     it("存在しなければ 404 を返す", async () => {
       passageRepository.findAdminDetail.mockResolvedValue(null)
 
-      const result = await publishAdminPassage(1, NOW, repo)
+      const result = await publishAdminPassage(1, repo, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
     })
@@ -70,7 +70,7 @@ describe("publishAdminPassage", () => {
     it.each<PassageStatus>(["collected", "generating", "published", "rejected", "failed"])("%s なら 409 を返す", async (status) => {
       passageRepository.findAdminDetail.mockResolvedValue(buildAdminPassageDetail({ passage: buildPassage({ status }) }))
 
-      const result = await publishAdminPassage(1, NOW, repo)
+      const result = await publishAdminPassage(1, repo, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(passageRepository.transitionStatus).not.toHaveBeenCalled()
@@ -82,7 +82,7 @@ describe("publishAdminPassage", () => {
         passage: buildPassage({ difficulty: null, timeLimitSeconds: null }),
       }))
 
-      const result = await publishAdminPassage(1, NOW, repo)
+      const result = await publishAdminPassage(1, repo, { now: NOW })
 
       expect(result).toEqual({
         error: {
@@ -103,7 +103,7 @@ describe("publishAdminPassage", () => {
       passageRepository.findAdminDetail.mockResolvedValue(buildAdminPassageDetail())
       passageRepository.transitionStatus.mockResolvedValue(false)
 
-      const result = await publishAdminPassage(1, NOW, repo)
+      const result = await publishAdminPassage(1, repo, { now: NOW })
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(passageAudioRepository.resetFailed).not.toHaveBeenCalled()

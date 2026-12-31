@@ -95,16 +95,13 @@ export type ExerciseInput = z.infer<typeof exerciseUnionSchema>
 const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => {
   switch (exercise.type) {
   case "choice": {
-    /**
-     * 採点と同じならしで比べ、採点で同じ答えになる選択肢・候補を重複として止める
-     */
+    // 4 択は番号で採点するので、同じ語の選択肢が 2 つあると学習者は見分けられず、正解と同じ語を選んでも不正解になることがある。
+    // 大文字小文字・空白などだけが違う選択肢も同じ語に見えるので、穴埋めの採点と同じならしで比べる
     if (hasDuplicates(exercise.choices.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "choices_duplicated", "choices に重複がある", ["choices"])
     }
     const blankCount = countBlanks(exercise.sentence)
-    /**
-     * web は空所が 2 つ以上の 4 択で、選択肢を / で区切った語を空所の順に入れ、数が合わない選択肢はどの空所にも入れないので、書き誤りに気づけない
-     */
+    // web は空所が 2 つ以上の 4 択で、選択肢を / で区切った語を空所の順に入れ、数が合わない選択肢はどの空所にも入れないので、書き誤りに気づけない
     if (blankCount < 2) return
     exercise.choices.forEach((choice, index) => {
       const blankWords = splitChoiceAtSlashes(choice)
@@ -131,13 +128,12 @@ const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => 
     if (countBlanks(exercise.sentence) !== 1) {
       addContentIssue(ctx, "fill_blank_blank_count", "sentence の空所 ____ は 1 つ", ["sentence"])
     }
+    // 採点と同じならしで比べ、採点で同じ答えになる候補を重複として止める
     if (hasDuplicates(exercise.accepted.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "accepted_duplicated", "accepted がならすと重複する", ["accepted"])
     }
     exercise.accepted.forEach((accepted, index) => {
-      /**
-       * web は入力の切り替え忘れを止めるため、かな・漢字・和文の記号を含む答えを送らないので、正解に書くと誰も正解できない
-       */
+      // web は入力の切り替え忘れを止めるため、かな・漢字・和文の記号を含む答えを送らないので、正解に書くと誰も正解できない
       if (GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(normalizeGrammarAnswerText(accepted))) {
         addContentIssue(ctx, "accepted_japanese", `accepted の ${index + 1} つめにかな・漢字・和文の記号がある（英字で書く）`, ["accepted", index])
       }

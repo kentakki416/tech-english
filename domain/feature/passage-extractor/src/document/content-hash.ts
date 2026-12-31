@@ -7,9 +7,7 @@ import type { PassageBlock } from "@repo/domain"
  * 改行でつなぎ、その SHA-256（16 進）を返す
  */
 export const calculateContentHash = (blocks: PassageBlock[]): string => {
-  /**
-   * 見出しを段落から分けただけの切り分け直しも、別の本文として前の本文候補と置き換えるため、ブロックの種類と区切りを含める
-   */
+  // 見出しを段落から分けただけの切り分け直しも、別の本文として前の本文候補と置き換えるため、ブロックの種類と区切りを含める
   const normalizedText = blocks
     .map((block) => `${block.type}:${block.text.replace(/\s+/g, " ").trim().toLowerCase()}`)
     .join("\n")

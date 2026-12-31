@@ -11,7 +11,7 @@ import * as service from "../../service"
 import { convertGrammarTestToResponse } from "./mapper"
 
 export class GrammarTestController {
-  constructor(private _grammarContentRepository: GrammarContentRepository) {}
+  constructor(private _repo: { grammarContentRepository: GrammarContentRepository }) {}
 
   /**
    * 章末テストの問題（正解を除いた確認問題）を返す。章末テストが無ければ 404 を返す
@@ -19,9 +19,7 @@ export class GrammarTestController {
   public async execute(req: AuthRequest, res: Response) {
     const { chapter_key: chapterKey } = parseRequest(getGrammarTestPathParamSchema, req.params)
 
-    const result = await service.grammarContent.getGrammarTest(chapterKey, {
-      grammarContentRepository: this._grammarContentRepository,
-    })
+    const result = await service.grammarContent.getGrammarTest(chapterKey, this._repo)
     if (!result.ok) {
       return sendError(req, res, result.error)
     }

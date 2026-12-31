@@ -14,8 +14,7 @@ const MAX_MIGRATION_VERSION = 4294967295
 const MIGRATION_FILE_NAME_PATTERN = /^(\d+)_.+\.sql$/
 
 /**
- * CDC の対象テーブル名。SQL（CREATE DATABASE の設定値や EXISTS TABLE）に埋め込むため、
- * 引用符が要らない識別子だけを許す。
+ * CDC の対象テーブル名。CREATE DATABASE の SQL の設定値に埋め込むので、引用符が要らない識別子だけを許す
  */
 const cdcTablesSchema = z
   .array(z.string().regex(/^[a-z_][a-z0-9_]*$/, "table name must match /^[a-z_][a-z0-9_]*$/"))
@@ -61,10 +60,7 @@ export const verifyMigrationFileNames = (fileNames: string[]): string[] => {
     fileNamesByVersion.set(version, [...(fileNamesByVersion.get(version) ?? []), fileName])
   }
 
-  /**
-   * clickhouse-migrations は形式の誤りは弾くが、同じ版番号のファイルが 2 つあっても
-   * 検知せずに両方を適用してしまうため、実行前にここで止める。
-   */
+  // clickhouse-migrations は同じ版番号のファイルが 2 つあっても両方を適用するので、流す前にここで止める
   for (const [version, versionFileNames] of fileNamesByVersion) {
     if (versionFileNames.length > 1) {
       problems.push(`duplicate migration version ${version}: ${versionFileNames.join(", ")}`)
@@ -87,14 +83,10 @@ export const verifyViewsMatchCdcTables = (cdcTables: string[], viewTables: strin
 ]
 
 /**
- * pg_cdc を参照する migration を検査し、問題の一覧を返す（問題が無ければ空）。
- * SQL のコメントは除いて見て、CDC のテーブルを消す DROP TABLE IF EXISTS pg_cdc.<table> だけは許す。
+ * pg_cdc を参照する migration を検査し、問題の一覧を返す（問題が無ければ空）。SQL のコメントと `DROP TABLE IF EXISTS pg_cdc.<table>` の参照は数えない
  */
 export const verifyMigrationsDoNotReferenceCdc = (migrations: MigrationDefinition[]): string[] =>
-  /**
-   * CDC の無い環境（DATA_WAREHOUSE_CDC=none）や ClickPipe の初回の取り込みの前には pg_cdc が無く、
-   * 参照する migration は失敗して deploy-worker まで止まるため、実行前にここで止める。
-   */
+  // CDC の無い環境と ClickPipe の初回の取り込みの前には pg_cdc が無く、参照する migration が失敗するので、流す前に止める
   migrations
     .filter(({ sql }) => CDC_REFERENCE.test(sql.replace(SQL_COMMENT, "").replace(ALLOWED_CDC_STATEMENT, "")))
     .map(({ fileName }) => `migration must not reference ${CDC_DATABASE} (except DROP TABLE IF EXISTS ${CDC_DATABASE}.<table>): ${fileName}`)

@@ -21,7 +21,7 @@ describe("getGrammarSectionProgress", () => {
       ])
       repo.grammarProgressRepository.findProgress.mockResolvedValue(buildProgress())
 
-      const result = await getGrammarSectionProgress(USER.id, "alpha.one", repo)
+      const result = await getGrammarSectionProgress({ sectionKey: "alpha.one", userId: USER.id }, repo)
 
       expect(result).toEqual({
         ok: true,
@@ -41,7 +41,7 @@ describe("getGrammarSectionProgress", () => {
     it("何も答えていなければ設問は空で、全部が未回答", async () => {
       const repo = createGrammarProgressRepo()
 
-      const result = await getGrammarSectionProgress(USER.id, "alpha.one", repo)
+      const result = await getGrammarSectionProgress({ sectionKey: "alpha.one", userId: USER.id }, repo)
 
       expect(result).toEqual({
         ok: true,
@@ -58,7 +58,7 @@ describe("getGrammarSectionProgress", () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findProgress.mockResolvedValue(buildProgress({ completedActivityId: 5, completedAt: FIXED_NOW, completedStudyDate: "2026-10-11", correctCount: 3 }))
 
-      const result = await getGrammarSectionProgress(USER.id, "alpha.one", repo)
+      const result = await getGrammarSectionProgress({ sectionKey: "alpha.one", userId: USER.id }, repo)
 
       expect(result.ok && result.value.completedAt).toEqual(FIXED_NOW)
     })
@@ -68,7 +68,7 @@ describe("getGrammarSectionProgress", () => {
     it("節が無ければ NOT_FOUND（404）で、記録を読まない", async () => {
       const repo = createGrammarProgressRepo()
 
-      const result = await getGrammarSectionProgress(USER.id, "beta.one", repo)
+      const result = await getGrammarSectionProgress({ sectionKey: "beta.one", userId: USER.id }, repo)
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
       expect(repo.grammarProgressRepository.findSectionAnswers).not.toHaveBeenCalled()

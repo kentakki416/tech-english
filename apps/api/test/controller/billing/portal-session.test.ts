@@ -21,7 +21,10 @@ const stripeBillingClient = createMockStripeBillingClient()
 const buildPortalApp = (client: IStripeBillingClient | null) => {
   const app = createTestApp()
   app.use("/api/billing", billingRouter({
-    portalSession: new BillingPortalSessionController(new DrizzleStripeCustomerRepository(testDb), { frontendUrl: FRONTEND_URL, stripeBillingClient: client }),
+    portalSession: new BillingPortalSessionController(
+      { stripeCustomerRepository: new DrizzleStripeCustomerRepository(testDb) },
+      { frontendUrl: FRONTEND_URL, stripeBillingClient: client },
+    ),
   }))
   attachUnhandledExceptionHandler(app)
   return app

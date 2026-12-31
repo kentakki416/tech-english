@@ -9,15 +9,11 @@ describe("buildSpeechText", () => {
 
       expect(speech.speechText).toBe("Call useEffect here")
       expect(speech.sourceOffsets).toHaveLength(speech.speechText.length + 1)
-      /**
-       * 読み上げ用テキストの u（5 文字目）は元の本文の開きのバッククォートの次（6）
-       */
+      // 読み上げ用テキストの位置 5 の u は、元の本文の開きのバッククォートの次（位置 6）
       expect(speech.speechText[5]).toBe("u")
       expect(speech.sourceOffsets[5]).toBe(6)
       expect(text[speech.sourceOffsets[5] ?? -1]).toBe("u")
-      /**
-       * 閉じのバッククォートの後ろの空白（読み上げ用 14）は元の本文の 16
-       */
+      // 閉じのバッククォートの後ろの空白（読み上げ用テキストの位置 14）は、元の本文の位置 16
       expect(speech.sourceOffsets[14]).toBe(16)
       expect(speech.sourceOffsets[speech.sourceOffsets.length - 1]).toBe(text.length)
     })

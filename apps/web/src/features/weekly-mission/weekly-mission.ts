@@ -35,9 +35,7 @@ export const describeWeeklyMissionReward = ({
   rescuesMax: number
 }): string => {
   if (mission.is_completed) return mission.rescue_earned ? "救済が 1 つ増えました" : "達成しました"
-  /**
-   * 届いていて達成になっていない週は、次の学習を記録したときに達成になる。週をまたぐと翌週の課題に替わるので、期限を「今週中」と言う
-   */
+  // 届いていて達成になっていない週は、次の学習を記録したときに達成になる。週をまたぐと翌週の課題に替わるので、期限を「今週中」と言う
   if (mission.is_reached) return "今週中の学習で達成"
   return rescuesAvailable >= rescuesMax ? `救済は ${rescuesMax} つまで` : "達成で救済 +1"
 }

@@ -42,7 +42,7 @@ describe("updateUserTimezone", () => {
       mockFindById.mockResolvedValue(buildUser())
       mockUpdateTimezone.mockResolvedValue(updatedUser)
 
-      const result = await updateUserTimezone(1, { timezone: "UTC" }, { userRepository: mockUserRepository })
+      const result = await updateUserTimezone({ timezone: "UTC", userId: 1 }, { userRepository: mockUserRepository })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -57,7 +57,7 @@ describe("updateUserTimezone", () => {
     it("ユーザーが存在しない場合、401 UNAUTHORIZED を返し updateTimezone を呼ばない", async () => {
       mockFindById.mockResolvedValue(null)
 
-      const result = await updateUserTimezone(999, { timezone: "UTC" }, { userRepository: mockUserRepository })
+      const result = await updateUserTimezone({ timezone: "UTC", userId: 999 }, { userRepository: mockUserRepository })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -71,7 +71,7 @@ describe("updateUserTimezone", () => {
       mockFindById.mockRejectedValue(new Error("Database connection failed"))
 
       await expect(
-        updateUserTimezone(1, { timezone: "UTC" }, { userRepository: mockUserRepository }),
+        updateUserTimezone({ timezone: "UTC", userId: 1 }, { userRepository: mockUserRepository }),
       ).rejects.toThrow()
       expect(mockUpdateTimezone).not.toHaveBeenCalled()
     })

@@ -67,18 +67,13 @@ const isIndexBeingBuilt = async (executor: SqlExecutor, qualifiedName: string): 
 }
 
 /**
- * online.sql の CREATE INDEX CONCURRENTLY を流し、作った index が有効かを確かめる。前の失敗で無効な index が残っていれば消してから作り直す。
- * 別のセッションが作成中のとき・作った後も無効なときは throw する
+ * online.sql の CREATE INDEX CONCURRENTLY を流し、作った index が有効かを確かめる。前の失敗で無効な index が残っていれば消してから作り直し、別のセッションが作成中のとき・作った後も無効なときは throw する
  */
 const createIndex = async (executor: SqlExecutor, statement: OnlineStatement, log: (message: string) => void): Promise<void> => {
   const qualifiedName = `${quoteIdentifier(statement.schema)}.${quoteIdentifier(statement.indexName)}`
-  /**
-   * CREATE INDEX CONCURRENTLY が途中で失敗すると無効な index が残り、IF NOT EXISTS はそれを「ある」とみなして何もしない
-   */
+  // CREATE INDEX CONCURRENTLY が途中で失敗すると無効な index が残り、IF NOT EXISTS はそれを「ある」とみなして何もしない
   if (await findIndexValidity(executor, statement) === false) {
-    /**
-     * 作成中の index も無効として見える。別の db:migrate が作成中なら、消さずに止める
-     */
+    // 作成中の index も無効として見える。別のセッションが作成中なら、消さずに止める
     if (await isIndexBeingBuilt(executor, qualifiedName)) {
       throw new Error(`index ${qualifiedName} is being built by another session. Run db:migrate again after it finishes`)
     }
@@ -92,13 +87,7 @@ const createIndex = async (executor: SqlExecutor, statement: OnlineStatement, lo
 }
 
 /**
- * マイグレーションを、フォルダの名前順に適用する。
- *
- * online.sql を持つ未適用のフォルダごとに、そこまでの migration.sql を適用してから、
- * そのフォルダの online.sql をトランザクションの外で 1 文ずつ流す。
- *
- * フォルダの全文が成功したら履歴に記録する。途中で失敗したフォルダは記録されず、次の実行で先頭から流し直す
- * （どの文も何度流しても同じ結果になる）。online.sql を適用したフォルダの名前を返す。
+ * online.sql を持つ未適用のフォルダごとに、そこまでの migration.sql を適用してから online.sql をトランザクションの外で 1 文ずつ流し、流し終えたフォルダを履歴のテーブルに記録する。最後に残りの migration.sql を適用し、今回 online.sql を適用したフォルダの名前を返す
  */
 export const runMigrations = async (executor: SqlExecutor, params: RunMigrationsParams): Promise<string[]> => {
   await createHistoryTable(executor)
@@ -108,10 +97,8 @@ export const runMigrations = async (executor: SqlExecutor, params: RunMigrations
   for (const folder of params.folders) {
     if (folder.onlineSql === undefined || appliedFolderNames.has(folder.name)) continue
 
-    /**
-     * online.sql を、書かれた時点のスキーマに対して流すため（先の migration.sql まで適用してから流すと、
-     * カラムの rename などでスキーマが変わっていて失敗する）
-     */
+    // online.sql を、書かれた時点のスキーマに対して流す。先の migration.sql まで適用してから流すと、
+    // カラムの rename などでスキーマが変わっていて失敗する
     await params.migrateThrough(folder.name)
     for (const statement of parseOnlineSql(folder.onlineSql)) {
       params.log(`running: ${statement.sql}`)
@@ -121,6 +108,7 @@ export const runMigrations = async (executor: SqlExecutor, params: RunMigrations
         await executor.query(statement.sql)
       }
     }
+    // フォルダの全文が成功したときだけ記録する。途中で失敗したフォルダは、次の実行で先頭から流し直す
     await executor.query(`INSERT INTO ${HISTORY_TABLE} ("name") VALUES ($1) ON CONFLICT ("name") DO NOTHING`, [folder.name])
     newlyAppliedFolderNames.push(folder.name)
   }

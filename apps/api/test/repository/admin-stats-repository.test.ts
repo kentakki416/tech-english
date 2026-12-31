@@ -20,7 +20,7 @@ const parseIsoDate = (iso: string): Date => new Date(iso)
 const RANGE = { from: parseIsoDate("2026-10-08T15:00:00.000Z"), to: parseIsoDate("2026-10-15T03:00:00.000Z") }
 
 /**
- * 設問 3 問（test/fixture/passage-content.ts の QUESTION_ITEMS。Q1 の正解は 1、Q2 は 2）つきの問題
+ * 設問 3 問（test/fixture/passage-content.ts の QUESTION_ITEMS。Q1 の正解は 1、Q2 は 2）つきの公開中の問題を入れ、問題・設問・ソースの ID を返す
  */
 const insertPassageWithQuestions = async (overrides: Parameters<typeof insertGeneratedPassage>[0] = {}) => {
   const generated = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-01T03:00:00.000Z"), status: "published", ...overrides })

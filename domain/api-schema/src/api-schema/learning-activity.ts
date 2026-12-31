@@ -2,12 +2,17 @@ import { z } from "zod"
 
 import { XP_BREAKDOWN_KINDS } from "@repo/domain"
 
-// ========================================================
-// 共通: 学習を 1 つ終えたときの報酬（読解の結果・単語帳の答え・文法の節の完了に含める）
-// ========================================================
+// 共通: 学習にかけた秒数（リクエストの active_seconds）
 
 /**
- * XP の内訳の 1 行。count は正解の数・枚数（それ以外は 1）
+ * クライアントの計測値。上限を超えてもサーバーが切り詰めるので 400 にしない
+ */
+export const activeSecondsSchema = z.number().int().min(0)
+
+// 共通: 学習を 1 つ終えたときの報酬
+
+/**
+ * count は正解の数・枚数（それ以外は 1）
  */
 export const xpBreakdownItemSchema = z.object({
   amount: z.number().int(),
@@ -16,7 +21,7 @@ export const xpBreakdownItemSchema = z.object({
 })
 
 /**
- * その活動で埋まった学習パスのマス。ユニットを終えたマスは is_unit_completed が true で、XP の内訳にユニットごとに unit_completed が入る。
+ * ユニットを終えたマスは is_unit_completed が true で、XP の内訳にユニットごとに unit_completed が入る。
  * was_stranded は、活動の前は取り残し（現在地より前のまだのマス）だったか。取り残しのマスを埋めても現在地は進まない
  */
 export const completedPathTileSchema = z.object({
@@ -31,7 +36,7 @@ export const completedPathTileSchema = z.object({
 })
 
 /**
- * その活動で得たもの。保存されなかった単語帳の答え（今日の分でないカード）は xp.earned が 0・breakdown が空・is_first_of_day が false・
+ * 保存されなかった単語帳の答え（今日の分でないカード）は xp.earned が 0・breakdown が空・is_first_of_day が false・
  * path.completed_tiles が空・weekly_mission と level_up が null
  */
 export const learningActivityRewardsSchema = z.object({

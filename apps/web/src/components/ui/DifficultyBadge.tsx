@@ -31,9 +31,7 @@ export function DifficultyBadge({ label, level }: {
 }) {
   return (
     <span className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold ${LEVEL_CLASS[level]}`}>
-      {/**
-        * Normal の琥珀は 2 型の色覚で主色の黄緑と見分けにくいので、色だけに頼らず棒の本数でも示す
-        */}
+      {/* Normal の琥珀は 2 型の色覚で主色の黄緑と見分けにくいので、色だけに頼らず棒の本数でも示す */}
       <span aria-hidden className="flex h-[11px] items-end gap-0.5">
         {LEVEL_STEPS.map(step => (
           <span key={step} className={`w-[3px] rounded-[1px] bg-current ${BAR_HEIGHT_CLASS[step]} ${step <= level ? "" : "opacity-30"}`} />

@@ -7,9 +7,7 @@ import { runTask } from "../run-task"
 import { assertAudioStorageAllowed, createAudioStorage, createTtsClient } from "../runtime/audio-clients"
 import * as service from "../service"
 
-/**
- * generate:audio とは別の task にして独立に起動する（片方の失敗で片方を止めない）
- */
+// generate:audio とは別の task にして独立に起動する（片方の失敗で片方を止めない）
 runTask("generate-word-audio", async ({ db }) => {
   assertAudioStorageAllowed("generate-word-audio")
   const ttsClient = await createTtsClient("generate-word-audio")
@@ -29,14 +27,13 @@ runTask("generate-word-audio", async ({ db }) => {
     {
       maxWordsPerRun: env.WORD_AUDIO_MAX_PER_RUN,
       monthlyCharacterLimit: env.AUDIO_MONTHLY_CHARACTER_LIMIT,
-      now: () => new Date(),
       voiceId,
     },
     {
       audioSynthesisUsageRepository: new DrizzleAudioSynthesisUsageRepository(db),
       wordAudioRepository: new DrizzleWordAudioRepository(db),
     },
-    { audioStorage: createAudioStorage(), ttsClient },
+    { audioStorage: createAudioStorage(), now: () => new Date(), ttsClient },
   )
   logger.info("generate-word-audio completed", wordAudioRunResult)
   if (wordAudioRunResult.isMonthlyLimitReached) {

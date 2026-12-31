@@ -20,7 +20,7 @@ const WEEKDAY_LABELS = ["月", "", "水", "", "金", "", ""]
 const getMondayBasedWeekday = (date: string): number => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7
 
 /**
- * カレンダーの日を、月曜始まりの週ごとの 7 マスの並びに分ける。最初の日の前は空のマス（null）で埋める（API の既定の期間は月曜始まりの 53 列に収まる）
+ * カレンダーの日を、月曜始まりの週ごとの 7 マスの並びに分ける。最初の日の前は空のマス（null）で埋める
  */
 const groupDaysIntoWeeks = (days: CalendarDay[]): (CalendarDay | null)[][] => {
   if (days.length === 0) return []
@@ -32,14 +32,10 @@ const groupDaysIntoWeeks = (days: CalendarDay[]): (CalendarDay | null)[][] => {
  * カレンダーのマスのツールチップの文を返す（「2026-10-15・1 問・12 枚・7 分」）
  */
 const formatDayTitle = (day: CalendarDay): string =>
-  /**
-   * 色の段階は学習時間で決まるので時間も出す
-   */
   `${day.date}・${day.attempt_count} 問・${day.card_count} 枚・${formatStudyTime(day.study_seconds)}`
 
 /**
- * ユーザーの学習カレンダーの草（マイページと同じ範囲・段階。月曜始まり）を admin の色で出し、学習した日数を添える。マスに乗せると日ごとの数字を出す。
- * 月のラベル・今日の強調・日を選ぶ操作は出さない
+ * ユーザーの学習カレンダーを、月曜始まりの週ごとの列に日のマスを並べ、段階（level）の色で出す。学習した日数を添え、マスに乗せると日ごとの数字を出す
  */
 export function UserCalendar({ calendar }: { calendar: GetAdminUserCalendarResponse }) {
   const weeks = groupDaysIntoWeeks(calendar.days)
@@ -53,9 +49,7 @@ export function UserCalendar({ calendar }: { calendar: GetAdminUserCalendarRespo
           直近 1 年で {studiedDayCount} 日
         </span>
       </div>
-      {/**
-       * 幅が足りないときに直近の週が見えるよう、横スクロールの始まりを右端にする（dir="rtl"。中の並びは左から右のまま）
-       */}
+      {/* 幅が足りないときに直近の週が見えるよう、横スクロールの始まりを右端にする（dir="rtl"。中の並びは左から右のまま） */}
       <div className="custom-scrollbar mt-4 overflow-x-auto pb-1" dir="rtl">
         <div className="mr-auto flex w-max gap-[3px]" dir="ltr">
           <div className="mr-1 grid grid-rows-7 gap-[3px] text-[10px] leading-[11px] text-gray-400">

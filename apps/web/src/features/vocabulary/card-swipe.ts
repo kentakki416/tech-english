@@ -67,7 +67,7 @@ export const appendCardSwipeSample = (samples: CardSwipeSample[], sample: CardSw
 ]
 
 /**
- * 指の位置の記録（appendCardSwipeSample で作ったもの）の最初から最後までの、横の速さ（px/ms。右が正）を返す。記録が 1 つか時刻が同じなら 0
+ * 指の位置の記録（appendCardSwipeSample で作ったもの）の最初から最後までの、横の速さ（px/ms。右が正）を返す。記録が 1 つ以下か、最初と最後の時刻が同じなら 0
  */
 export const calculateCardSwipeSpeed = (samples: CardSwipeSample[]): number => {
   const first = samples.at(0)

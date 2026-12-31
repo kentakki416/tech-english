@@ -11,10 +11,7 @@ import * as service from "../../service"
 import { convertUserAttemptsToResponse } from "./learning-record-mapper"
 
 export class UserAttemptsController {
-  constructor(
-    private _learningRecordRepository: LearningRecordRepository,
-    private _userRepository: UserRepository,
-  ) {}
+  constructor(private _repo: { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository }) {}
 
   /**
    * 自分の提出済みの挑戦の記録を、日付で絞り込み、cursor で区切って返す。ユーザーが居なければ 401 を返す
@@ -23,9 +20,8 @@ export class UserAttemptsController {
     const query = parseRequest(getUserAttemptsQueryStringSchema, req.query)
 
     const result = await service.learningRecord.getUserAttempts(
-      req.userId!,
-      { cursor: query.cursor, date: query.date, limit: query.limit },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      { cursor: query.cursor, date: query.date, limit: query.limit, userId: req.userId! },
+      this._repo,
     )
 
     if (!result.ok) {

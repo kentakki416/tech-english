@@ -54,9 +54,7 @@ export default function MockResultScreen() {
   const readingBlockIndex = readAloud.state.blockIndex
   const isReading = readingBlockIndex !== null
 
-  /**
-   * 読み上げ中の段落が変わったら、その段落が見える位置までスクロールする（自動スクロールを止めていない間だけ）
-   */
+  // 読み上げ中の段落が変わったら、その段落が見える位置までスクロールする（自動スクロールを止めていない間だけ）
   useEffect(() => {
     if (readingBlockIndex === null || !isFollowing) return
     scrollRef.current?.scrollTo({ animated: true, y: passageY.current + (blockY.current[readingBlockIndex] ?? 0) - 120 })

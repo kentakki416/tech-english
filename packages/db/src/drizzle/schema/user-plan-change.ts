@@ -7,10 +7,9 @@ import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
 
 /**
- * プランの変更の履歴（追記だけ）。user_subscriptions は上書きするので、いつ Pro になり外れたかはここにしか残らない
- *
+ * プランの変更の履歴（追記だけ）。user_subscriptions は上書きするので、いつ Pro になり外れたかはここにしか残らない。
  * users に外部キーを張らず、アカウントを削除しても行を残す（削除と一緒に消してよいかは帳簿の保存の義務と合わせて確かめる）。
- * 行を足すのは、同じトランザクションで users の行があることを確かめた後だけ。
+ * 行を足すのは、同じトランザクションで users の行があることを確かめた後だけ
  */
 export const userPlanChanges = pgTable(
   "user_plan_changes",
@@ -33,9 +32,6 @@ export const userPlanChanges = pgTable(
   },
   (table) => [
     index("user_plan_changes_user_id_changed_at_idx").on(table.userId, table.changedAt),
-    /**
-     * Free に期限は無い
-     */
     check("user_plan_changes_ends_at_check", sql`${table.toPlan} <> ${"free" satisfies Plan} OR ${table.endsAt} IS NULL`),
     check("user_plan_changes_from_plan_check", sql`${table.fromPlan} IN (${joinSqlValues(PLANS)})`),
     check("user_plan_changes_source_check", sql`${table.source} IN (${joinSqlValues(PLAN_SOURCES)})`),

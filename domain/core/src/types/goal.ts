@@ -12,7 +12,7 @@ export type UserGoal = {
   id: number
   goalText: string | null
   /**
-   * 週の目標はここから出す（calculateWeeklyStudyMinutes）。決めていなければ null
+   * 決めていなければ null
    */
   studySchedule: StudySchedule | null
   /**

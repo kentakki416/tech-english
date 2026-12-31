@@ -57,8 +57,8 @@ export type WordLookupWithMeaning = AttemptWordLookup & { meaningJa: string | nu
 export type AliveInProgressAttempt = Pick<ReadingAttempt, "id" | "passageId" | "startedAt"> & { passageTitle: string; questionCount: number }
 
 /**
- * 挑戦（reading_attempts）のリポジトリ。期限切れ（開始から 24 時間）の判定は aliveSince で受け取り、
- * 「started_at > aliveSince の in_progress」だけを期限内として扱う（expired への更新は書き込み API の前に expireStale で行う）
+ * 挑戦（`reading_attempts` テーブル）のリポジトリ。期限切れ（開始から 24 時間）かは aliveSince で受け取り、
+ * started_at > aliveSince の in_progress だけを期限内として扱う
  */
 export interface ReadingAttemptRepository {
   /**
@@ -108,8 +108,7 @@ export interface ReadingAttemptRepository {
    */
   insertWordLookups(lookups: InsertAttemptWordLookupInput[], tx?: TransactionContext): Promise<void>
   /**
-   * status = 'in_progress' のときだけ submitted にして採点結果と時間を書く（UPDATE ... WHERE status = 'in_progress' RETURNING）。
-   * 同時に提出された・期限切れにされたなどで更新できなければ null
+   * status = 'in_progress' のときだけ submitted にして採点結果と時間を書く。同時に提出された・期限切れにされたなどで更新できなければ null
    */
   markSubmitted(input: SubmitReadingAttemptInput, tx?: TransactionContext): Promise<ReadingAttempt | null>
   /**

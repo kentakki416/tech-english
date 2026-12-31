@@ -37,15 +37,18 @@ export const generateAdminRefreshToken = (adminId: number): { jti: string; token
   return { jti, token }
 }
 
+export const adminTokenGenerators = {
+  generateAccessToken: generateAdminAccessToken,
+  generateRefreshToken: generateAdminRefreshToken,
+}
+
 /**
  * admin の access token を検証して payload を返す。署名・期限が正しくないか、payload の adminId が数値でない・jti を持つときは null を返す
  */
 export const verifyAdminAccessToken = (token: string): AdminAccessTokenPayload | null => {
   try {
     const payload = jwt.verify(token, JWT_ADMIN_ACCESS_SECRET)
-    /**
-     * 鍵を写し間違えて一般ユーザーのトークン（`{ userId }`）や refresh token（`{ adminId, jti }`）が署名を通っても、ここで落とすため
-     */
+    // 鍵を写し間違えて、一般ユーザーのトークン（`{ userId }`）や refresh token（`{ adminId, jti }`）が署名の検証を通っても、ここで落とす
     if (typeof payload !== "object" || typeof payload.adminId !== "number" || "jti" in payload) return null
     return payload as AdminAccessTokenPayload
   } catch {
@@ -66,4 +69,12 @@ export const verifyAdminRefreshToken = (token: string): AdminRefreshTokenPayload
   } catch {
     return null
   }
+}
+
+/**
+ * admin の refresh token を検証し、jti と admin の ID（キーは userId）を返す。検証できなければ null を返す
+ */
+export const adminRefreshVerifier = (token: string): { jti: string; userId: number } | null => {
+  const payload = verifyAdminRefreshToken(token)
+  return payload ? { jti: payload.jti, userId: payload.adminId } : null
 }

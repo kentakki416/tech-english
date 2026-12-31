@@ -97,14 +97,8 @@ const checkExistingIds = (
 }
 
 /**
- * admin の問題の編集の入力から、下書きに保存する内容（ブロック・用語集・設問）を作る。
- * 入力が保存済みの問題と合わない（ブロックの数・保存済みでない id・本文に無い語句・範囲の外の index）ときは、不合格の項目を返す
- *
- * - 用語集：新しい英文に対して findSurfaceRange で位置を求め直す（見つからなければ glossary_surface_not_found）。
- *   code のブロックは指せない（cron の生成と同じく、用語集は文章のブロックだけ）
- * - 設問：配列の順を orderIndex にする。vocabulary 以外の対象の語句は null。根拠は位置を持たない列なので、引用をそのまま保存する（公開時に検査）
- *
- * 途中の状態（空の選択肢・解説・和訳）は不合格にしない。正しさは公開の検査（listPublishViolations）で見る
+ * admin の問題の編集の入力から、下書きに保存する内容（ブロック・用語集・設問）を作る。入力が保存済みの問題と合わない（ブロックの数・保存済みでない id・
+ * 本文に無い語句・範囲の外の index）ときは不合格の項目を返し、途中の状態（空の選択肢・解説・和訳）は不合格にせず公開の検査（listPublishViolations）に任せる
  */
 export const buildDraftEditContent = (
   detail: AdminPassageDetail,
@@ -148,6 +142,7 @@ export const buildDraftEditContent = (
       })
       return
     }
+    // cron の生成と同じく、用語集が指せるのは文章のブロックだけ
     const range = block.type === "code" ? null : findSurfaceRange(block.text, entry.surface)
     if (!range) {
       details.push({
@@ -184,12 +179,11 @@ export const buildDraftEditContent = (
     return {
       id: question.id,
       choices: question.choices,
-      /**
-       * 語義の設問は選択肢の和訳を持たない（DB の questions_choices_ja_check）。種類を語義に変えたときに残った和訳もここで消す
-       */
+      // 語義の設問は選択肢の和訳を持たない（DB の questions_choices_ja_check）。種類を語義に変えたときに残った和訳もここで消す
       choicesJa: question.type === "vocabulary" ? null : convertBlankChoiceTranslationsToNull(question.choicesJa),
       correctChoiceIndex: question.correctChoiceIndex,
       evidenceBlockIndex: question.evidenceBlockIndex,
+      // 根拠は位置を持たない列なので、引用をそのまま保存し、公開の検査で確かめる
       evidenceQuote: question.evidenceQuote,
       explanationJa: question.explanationJa,
       orderIndex: index,

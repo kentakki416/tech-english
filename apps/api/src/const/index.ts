@@ -1,5 +1,6 @@
 /**
- * /media は cron が .storage/audio/ に書いた読み上げの mp3 の配信（<audio> は Authorization ヘッダを付けられないため認証の対象外にする）
+ * production 以外でだけ、access token を求めないパス。/media（cron が .storage/audio/ に書いた読み上げの mp3 の配信）は、
+ * <audio> が Authorization ヘッダを付けられないので含める
  */
 const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
   ? ["/api/auth/dev-login", "/media"]
@@ -35,11 +36,10 @@ const ADMIN_DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
 
 /**
  * admin の API のうち、admin の access token を求めないパス（ADMIN_PATH_PREFIX からの相対）
- *
- * logout は refresh token で本人を確かめるので、access token が切れていても呼べるようにする
  */
 export const ADMIN_PUBLIC_PATHS: readonly string[] = [
   "/auth/google",
+  // logout は refresh token で本人を確かめるので、access token が切れていても呼べるように含める
   "/auth/logout",
   "/auth/refresh",
   ...ADMIN_DEV_ONLY_PUBLIC_PATHS,

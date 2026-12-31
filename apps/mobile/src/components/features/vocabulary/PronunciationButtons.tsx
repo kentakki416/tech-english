@@ -111,10 +111,8 @@ export function WordSoundButton({
       accessibilityRole="button"
       accessibilityState={{ disabled: !isReady, selected: isPlaying }}
       style={[styles.wordTouchArea, { margin: -(MIN_TOUCH_SIZE - buttonSize) / 2 }]}
-      /**
-       * カード（Pressable）の中の Pressable なので、押してもカードの onPress（めくる）は呼ばれない。
-       * 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれてしまうため）。onPress を外して押せなくする
-       */
+      // カード（Pressable）の中の Pressable なので、押してもカードの onPress（めくる）は呼ばれない。
+      // 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれてしまうため）。onPress を外して押せなくする
       onPress={isReady ? () => controls.onToggle("word") : undefined}
     >
       {({ pressed }) => (
@@ -141,9 +139,7 @@ export function SentenceSoundButton({ align, controls }: { align: "center" | "st
   const isPlaying = controls.playing === "sentence"
   return (
     <Pressable
-      /**
-       * 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
-       */
+      // 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
       accessibilityLabel="この文を聞く"
       accessibilityRole="button"
       accessibilityState={{ selected: isPlaying }}

@@ -16,8 +16,7 @@ const SUPPORTED_STRING_FORMATS = new Set([
 ])
 
 /**
- * 変換できないキーワード。zod の union の一部（discriminatedUnion 以外）・intersection・再帰の参照で出る。
- * 黙って捨てると出力の形の制約が緩むので throw する
+ * 変換できないキーワード。zod の intersection（allOf）・never（not）・再帰の参照（$ref）などで出る
  */
 const UNSUPPORTED_COMBINATOR_KEYWORDS = ["$ref", "allOf", "not", "oneOf"]
 
@@ -33,6 +32,7 @@ const isJsonSchemaNode = (value: unknown): value is JsonSchemaNode =>
  */
 const convertToStructuredOutputNode = (node: JsonSchemaNode, path: string): JsonSchemaNode => {
   const combinator = UNSUPPORTED_COMBINATOR_KEYWORDS.find((keyword) => keyword in node)
+  // 黙って捨てると出力の形の制約が緩むので throw する
   if (combinator) throw new Error(`Unsupported JSON Schema keyword for structured output: ${combinator} at ${path}`)
 
   const converted: JsonSchemaNode = {}
@@ -69,23 +69,15 @@ const convertToStructuredOutputNode = (node: JsonSchemaNode, path: string): Json
 }
 
 /**
- * Zod のスキーマ（zod/v4）から、Claude API の structured output（`output_config.format`）に渡す JSON Schema を作る。
- * 受け付けるキーワード（type / properties / required / items / anyOf / enum / const / description / 一部の format）だけを残し、
- * 文字数・数値の範囲・配列の長さ（`minItems` の 0 / 1 以外）の制約は落とす。object でないスキーマは throw する。
- *
- * 落とした制約は出力で守られる保証が無いので、**最終的な正しさは必ず呼び出し側が同じ Zod で検証する**。
- * refine / superRefine は JSON Schema に表せないので、refine を付ける前のオブジェクトのスキーマを渡す。
- * キーの順序を揺らさないよう、モジュールの読み込み時に 1 回だけ呼んで定数にする（プロンプトキャッシュとスキーマのコンパイルのキャッシュのため）
+ * Zod のスキーマ（zod/v4）から、Claude API の structured output（`output_config.format`）に渡す JSON Schema を作る。object でないスキーマは throw する。
+ * 受け付けるキーワード（type / properties / required / items / anyOf / enum / const / description / 一部の format）だけを残すので、
+ * 文字数・数値の範囲・配列の長さ（`minItems` の 0 / 1 以外）の制約と refine / superRefine は、返す JSON Schema に入らない
  */
 export const convertZodToStructuredOutputSchema = (schema: z.ZodType): Record<string, unknown> => {
-  /**
-   * SDK の `zodOutputFormat` は `enum` / `const` も description に移して制約から外すため使わない
-   * （設問の種類・難易度を enum で強制したい）
-   */
+  // SDK の `zodOutputFormat` は `enum` / `const` も description に移して制約から外すため使わない
+  // （設問の種類・難易度を enum で強制したい）
   const jsonSchema = z.toJSONSchema(schema, { io: "output", unrepresentable: "throw" })
   if (jsonSchema.type !== "object") throw new Error("Structured output schema must be an object")
-  /**
-   * API は文字数・数値の範囲・配列の長さ（`minItems` の 0 / 1 以外）を受け付けず、渡すと 400 になるので落とす
-   */
+  // API は文字数・数値の範囲・配列の長さ（`minItems` の 0 / 1 以外）を受け付けず、渡すと 400 になるので落とす
   return convertToStructuredOutputNode(jsonSchema, "$")
 }

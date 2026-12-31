@@ -114,8 +114,8 @@ const PUBLISHED_SUMMARY_COLUMNS = {
 }
 
 /**
- * 生成待ち（collected）に戻すときに書く値。生成の記録・却下の理由・確認の記録・要確認を空にし、失敗の回数を 0 に戻す
- * （英文とタイトルは残す。和訳は blocks から別に外す）
+ * 生成待ち（collected）に戻すときに書く値。難易度・制限時間・生成の記録・却下の理由・確認の記録・要確認を空にし、失敗の回数を 0 に戻す。
+ * 和訳は blocks から別に外す
  */
 const RESET_TO_COLLECTED_VALUES = {
   attentionReasons: [],
@@ -268,9 +268,7 @@ const convertPassageSourceRowToDomain = (row: PassageSourceRow): PassageSource =
     name: row.name,
     tags: row.tags,
   }
-  /**
-   * 取得方法ごとの必須の列は CHECK 制約で保証しているので、NULL なら壊れた行として throw する
-   */
+  // 取得方法ごとの必須の列は CHECK 制約で保証しているので、NULL なら壊れた行として throw する
   if (row.fetchType === "github_repository") {
     const licenseSpdx = row.licenseSpdx
     if (row.repository === null || row.branch === null || !isAllowedLicense(licenseSpdx)) {
@@ -340,9 +338,7 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   public async findAdminDetail(id: number): Promise<AdminPassageDetail | null> {
-    /**
-     * 書き込んだ直後に読んでも古い内容を返さないよう、read replica の遅延を避けて primary から読む
-     */
+    // 書き込んだ直後に読んでも古い内容を返さないよう、read replica の遅延を避けて primary から読む
     const primaryDb = this._db.$primary
     const [passageRow] = await primaryDb
       .select({
@@ -491,9 +487,7 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   public async findPublishedTags(): Promise<string[]> {
-    /**
-     * tags を FROM にするので、タグ 1 行につき 1 回しか出ない（DISTINCT は要らない）
-     */
+    // tags を FROM にするので、タグ 1 行につき 1 回しか出ない（DISTINCT は要らない）
     const rows = await this._db
       .select({ name: tags.name })
       .from(tags)
@@ -535,9 +529,7 @@ export class DrizzlePassageRepository implements PassageRepository {
             notExists(tx.select({ id: readingAttempts.id }).from(readingAttempts).where(eq(readingAttempts.passageId, passages.id))),
           ),
         )
-        /**
-         * 挑戦の insert は FK で同じ行の FOR KEY SHARE を取るので、ここで FOR UPDATE すると同時に始まった挑戦と直列になる
-         */
+        // 挑戦の insert は FK で同じ行の FOR KEY SHARE を取るので、ここで FOR UPDATE すると同時に始まった挑戦と直列になる
         .for("update")
       if (!lockedPassage) return false
 
@@ -557,9 +549,7 @@ export class DrizzlePassageRepository implements PassageRepository {
         .select({ blocks: passages.blocks })
         .from(passages)
         .where(and(eq(passages.id, id), eq(passages.status, "rejected")))
-        /**
-         * 再生成の resetForRegeneration も同じ行を FOR UPDATE するので、設問の有無の確認と書き込みの間に設問が消されない
-         */
+        // 再生成の resetForRegeneration も同じ行を FOR UPDATE するので、設問の有無の確認と書き込みの間に設問が消されない
         .for("update")
       if (!lockedPassage) return null
 
@@ -569,9 +559,7 @@ export class DrizzlePassageRepository implements PassageRepository {
         return "draft"
       }
 
-      /**
-       * collected に戻すときは resetForRegeneration と同じ状態にする（用語集が残っていれば消し、和訳を外す）
-       */
+      // collected に戻すときは resetForRegeneration と同じ状態にする（用語集が残っていれば消し、和訳を外す）
       await tx.delete(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, id))
       await tx
         .update(passages)
@@ -613,10 +601,8 @@ export class DrizzlePassageRepository implements PassageRepository {
       await tx
         .delete(passageGlossaryEntries)
         .where(and(eq(passageGlossaryEntries.passageId, id), notInArray(passageGlossaryEntries.id, keptGlossaryIds)))
-      /**
-       * 設問の targetGlossaryIndex を id に変えるための、リクエストの用語集の index → id。
-       * 新規の行は RETURNING の順序に頼らず id を対応づけるため 1 件ずつ insert する
-       */
+      // 設問の targetGlossaryIndex を id に変えるための、リクエストの用語集の index → id。
+      // 新規の行は RETURNING の順序に頼らず id を対応づけるため 1 件ずつ insert する
       const glossaryIds: number[] = []
       for (const { id: entryId, ...glossaryValues } of content.glossary) {
         if (entryId === null) {
@@ -638,9 +624,7 @@ export class DrizzlePassageRepository implements PassageRepository {
 
       const keptQuestionIds = content.questions.flatMap((question) => (question.id === null ? [] : [question.id]))
       await tx.delete(questions).where(and(eq(questions.passageId, id), notInArray(questions.id, keptQuestionIds)))
-      /**
-       * 残す行の order_index を -(order_index + 1) に退避してから最終値で更新し、(passage_id, order_index) の unique 違反を避ける
-       */
+      // 残す行の order_index を -(order_index + 1) に退避してから最終値で更新し、(passage_id, order_index) の unique 違反を避ける
       if (keptQuestionIds.length > 0) {
         await tx
           .update(questions)
@@ -673,9 +657,7 @@ export class DrizzlePassageRepository implements PassageRepository {
     return and(
       buildPublishedPassageCondition(),
       filter.difficulties.length === 0 ? undefined : inArray(passages.difficulty, filter.difficulties),
-      /**
-       * ソースにどれかのタグ（名前の完全一致）が付いていれば当てはまる
-       */
+      // ソースにどれかのタグ（名前の完全一致）が付いていれば当てはまる
       filter.tags.length === 0
         ? undefined
         : exists(
@@ -703,8 +685,7 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   /**
-   * admin の問題一覧で cursor の行より後ろに当たる条件を作る。並びは draft なら needs_attention DESC → updated_at ASC → id ASC、
-   * それ以外は updated_at DESC → id DESC。cursor が無ければ undefined（絞らない）
+   * admin の問題一覧の並び（AdminPassageListCursor）で、cursor の行より後ろに当たる条件を作る。cursor が無ければ undefined（絞らない）
    */
   private _buildCursorCondition(query: AdminPassageListQuery) {
     const { cursor } = query
@@ -719,9 +700,7 @@ export class DrizzlePassageRepository implements PassageRepository {
       gt(passages.updatedAt, cursor.updatedAt),
       and(eq(passages.updatedAt, cursor.updatedAt), gt(passages.id, cursor.id)),
     )
-    /**
-     * needs_attention は DESC なので、要確認の行の後ろには要確認でない行がすべて続く
-     */
+    // needs_attention は DESC なので、要確認の行の後ろには要確認でない行がすべて続く
     return cursor.needsAttention
       ? or(eq(passages.needsAttention, false), and(eq(passages.needsAttention, true), isAfterInSameGroup))
       : and(eq(passages.needsAttention, false), isAfterInSameGroup)

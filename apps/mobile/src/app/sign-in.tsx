@@ -22,9 +22,8 @@ const DEV_LOGIN_USERS = [
 ] as const
 
 /**
- * ログイン画面。見出し・説明と、単語をタップすると意味が出て段落を長押しすると和訳になる本文を表示し、最初の画面でその体験を試せるようにする。
- * 「GitHub でログイン」でログインし、失敗したらその知らせを出す。ボタンの下に、ログインすると利用規約とプライバシーポリシーに同意したとみなす文を出す。
- * 開発中は dev ユーザーでログインするリンクも出す
+ * ログイン画面。単語をタップすると意味が出て段落を長押しすると和訳になる本文を試せるようにし、「GitHub でログイン」のボタンと、利用規約とプライバシーポリシーへの同意の文を出す。
+ * ログインに失敗したらその知らせを出し、開発中は dev ユーザーでログインするリンクも出す
  */
 export default function SignInScreen() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
@@ -52,9 +51,7 @@ export default function SignInScreen() {
     setIsSigningIn(true)
     setIsFailed(false)
     const signInResult = await signInWithGitHub()
-    /**
-     * 成功したときはこの画面が外れるので、状態を戻すのは失敗・取り消しのときだけ
-     */
+    // 成功したときはこの画面が外れるので、状態を戻すのは失敗・取り消しのときだけ
     if (signInResult === "signedIn") return
     setIsFailed(signInResult === "failed")
     setIsSigningIn(false)
@@ -75,9 +72,7 @@ export default function SignInScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
       <StatusBar style="light" />
-      {/**
-        * 単語のカードを、下のログインの区画の高さに依らずその上に出すため、本文の領域を包んでその中で下に寄せる
-        */}
+      {/* 単語のカードを、下のログインの区画の高さに依らずその上に出すため、本文の領域を包んでその中で下に寄せる */}
       <View style={styles.body}>
         <ScrollView contentContainerStyle={styles.content}>
           <Wordmark />
@@ -89,9 +84,7 @@ export default function SignInScreen() {
               <Text style={appStyles.caption}>React 公式ドキュメント</Text>
             </View>
             <View style={{ paddingRight: 14, paddingTop: 14 }}>
-              {/**
-                * 画面全体の ScrollView の中に置くので、本文の FlatList はスクロールさせない（1 段落だけ）
-                */}
+              {/* 画面全体の ScrollView の中に置くので、本文の FlatList はスクロールさせない（1 段落だけ） */}
               <PassageReader
                 blocks={DEMO_BLOCKS}
                 fontSize={15}

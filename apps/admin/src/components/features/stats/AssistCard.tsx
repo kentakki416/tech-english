@@ -12,7 +12,7 @@ const ASSISTS: { key: keyof AssistRates, label: string }[] = [
 ]
 
 /**
- * ダッシュボードのアシストの利用率のカード。段落の和訳・設問の和訳・単語の意味・読み上げごとに、解いたうち 1 回以上使った割合を数字と横棒で出す
+ * ダッシュボードのアシストの利用率のカード。段落の和訳・設問の和訳・単語の意味・読み上げごとに、rates の利用率を数字と横棒で出す
  */
 export function AssistCard({ rates }: { rates: AssistRates }) {
   return (

@@ -13,8 +13,7 @@ const PRESS_MOTION_CLASS = "cursor-pointer active:translate-y-(--depth) active:s
 const PRESSABLE_TRANSITION_TIMING_CLASS = "transition-[translate,box-shadow,background-color] duration-[180ms,180ms,80ms] motion-reduce:transition-[background-color] motion-reduce:duration-[80ms] motion-reduce:ease-out"
 
 /**
- * 押せる物（厚み 4〜6px）が地の状態へ戻る動き。厚みと影は 180ms で少し行き過ぎてから止め、ホバーなどで替える地の色は 80ms で行き過ぎずに移す。
- * 動きを減らす設定では、厚みと影を動かさずに切り替え、地の色の移りだけを残す
+ * 押せる物（厚み 4〜6px）が地の状態へ戻る動き。PRESSABLE_TRANSITION_TIMING_CLASS の時間で、厚みと影は少し行き過ぎてから止め、ホバーなどで替える地の色は行き過ぎずに移す
  */
 export const PRESSABLE_TRANSITION_CLASS = defineClassNames(`${PRESSABLE_TRANSITION_TIMING_CLASS} ease-[var(--ease-spring),var(--ease-spring),var(--ease-out)]`)
 

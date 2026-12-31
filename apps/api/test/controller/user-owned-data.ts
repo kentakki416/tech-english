@@ -41,10 +41,10 @@ type UserOwnedTable = {
 }
 
 /**
- * 挑戦が参照する問題（passages）を、ソース・取得文書・用語集の項目・設問ごと作る。
- * ユーザーごとに別の問題を作る（sources.repository と passages.content_hash が unique なので userId を含める）
+ * 挑戦が参照する問題（passages）を、ソース・取得文書・用語集の項目・設問ごと、ユーザーごとに別に作り、問題の id を返す
  */
 const insertPassageWithQuestion = async (userId: number): Promise<number> => {
+  // sources.repository と passages.content_hash は unique なので、userId を含めてユーザーごとに別の値にする
   const [source] = await testDb
     .insert(sources)
     .values({
@@ -122,10 +122,8 @@ const selectAttemptIds = (userId: number) =>
   testDb.select({ id: readingAttempts.id }).from(readingAttempts).where(eq(readingAttempts.userId, userId))
 
 /**
- * users に紐づくテーブルの一覧。アカウント削除で cascade して消えることを確かめるのに使う。
- *
- * ユーザーに紐づくテーブルを足したら、ここにも足す（seed は依存する行も含めて作る）。
- * test/repository/user-delete-cascade.test.ts が、この一覧と users から cascade でたどれるテーブルが一致することを確かめている
+ * users に紐づくテーブルの一覧と、テーブルごとのテストデータの入れ方・数え方。
+ * ユーザーに紐づくテーブルを足したら、ここにも足す（seed は依存する行も含めて作る）
  */
 export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
   {
@@ -310,9 +308,7 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
  * USER_OWNED_TABLES のテーブルに、そのユーザーの行を表の順に入れる
  */
 export const seedUserOwnedData = async (userId: number): Promise<void> => {
-  /**
-   * 後のテーブルが前のテーブルの行に依存できるよう、順番に入れる
-   */
+  // 後のテーブルが前のテーブルの行に依存できるよう、順番に入れる
   for (const table of USER_OWNED_TABLES) {
     await table.seed(userId)
   }

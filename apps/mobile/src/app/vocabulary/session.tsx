@@ -59,9 +59,7 @@ export default function VocabularySessionScreen() {
    * 読み込み中の表示に戻して、1 回分のカードを取り直す
    */
   const reloadVocabularySession = () => {
-    /**
-     * 読み込み中は VocabularySession を外すので、前の回の state は持ち越さない
-     */
+    // 読み込み中は VocabularySession を外すので、前の回の state は持ち越さない
     setSessionState({ kind: "loading" })
     void fetchVocabularySession()
   }

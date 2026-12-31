@@ -1,6 +1,5 @@
 /**
- * 取得先の制限（SSRF 対策）に掛かった。https 以外・ソースのサイトと別のオリジン・プライベートなどの IP アドレスへの接続。
- * 登録の誤りか攻撃なので、ページ単位で飛ばさずにソースの失敗にする
+ * 取得先の制限（SSRF 対策）に掛かった。https 以外・ソースのサイトと別のオリジン・プライベートなどの IP アドレスへの接続
  */
 export class BlockedUrlError extends Error {
   public readonly target: string
@@ -13,8 +12,7 @@ export class BlockedUrlError extends Error {
 }
 
 /**
- * robots.txt の Crawl-delay が上限（MAX_CRAWL_DELAY_SECONDS）を超えている。従うと処理が長時間止まるので、
- * そのソースの処理を今回の実行では打ち切る（失敗にはしない）
+ * robots.txt の Crawl-delay が上限（WebPageClientOptions.maxCrawlDelaySeconds）を超えている
  */
 export class CrawlDelayTooLongError extends Error {
   public readonly crawlDelaySeconds: number
@@ -46,7 +44,7 @@ export class WebDeadlineExceededError extends Error {
 }
 
 /**
- * サイトが 429 / 503 を返した。そのソースの処理を打ち切って次回に回す（失敗にはしない）
+ * サイトが 429 / 503 を返した
  */
 export class WebSourceThrottledError extends Error {
   /**

@@ -4,7 +4,7 @@ import { measureMp3DurationMs } from "../../../src/lib/audio"
 const { createSilentMp3 } = forTesting
 
 /**
- * MPEG-2 Layer III・24 kHz・32 kbps・モノラルのフレーム（72 × 32000 ÷ 24000 = 96 バイト、576 サンプル = 24 ms）
+ * MPEG-2 Layer III・24 kHz・32 kbps・モノラルのフレーム（72 × 32000 ÷ 24000 = 96 バイト、576 サンプル = 24 ms）を frameCount 個並べた mp3 を作る
  */
 const createMpeg2Frames = (frameCount: number): Buffer => {
   const frame = Buffer.alloc(96)
@@ -13,7 +13,7 @@ const createMpeg2Frames = (frameCount: number): Buffer => {
 }
 
 /**
- * ID3v2.4 のタグ（ヘッダ 10 バイト + 本体。サイズは syncsafe 整数）
+ * 本体が bodyBytes バイトの ID3v2.4 のタグ（ヘッダ 10 バイト + 本体。サイズは syncsafe 整数）を作る
  */
 const createId3v2Tag = (bodyBytes: number): Buffer => {
   const header = Buffer.from([0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0, 0, (bodyBytes >> 7) & 0x7f, bodyBytes & 0x7f])
@@ -53,9 +53,7 @@ describe("measureMp3DurationMs", () => {
 
     it("先頭の Xing / Info のフレームは長さに数えない", () => {
       const infoFrame = createSilentMp3(1)
-      /**
-       * MPEG-1・モノラルのサイド情報は 17 バイトなので、タグはヘッダ 4 + 17 = 21 バイト目から
-       */
+      // MPEG-1・モノラルのサイド情報は 17 バイトなので、タグはヘッダ 4 + 17 = 21 バイト目から
       infoFrame.write("Info", 21, "latin1")
 
       expect(measureMp3DurationMs(Buffer.concat([infoFrame, createSilentMp3(10)]))).toBe(360)

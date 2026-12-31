@@ -9,15 +9,13 @@ import { ReminderSettingRepository } from "../../repository"
 import * as service from "../../service"
 
 export class UserGetReminderController {
-  constructor(private _reminderSettingRepository: ReminderSettingRepository) {}
+  constructor(private _repo: { reminderSettingRepository: ReminderSettingRepository }) {}
 
   /**
    * 自分のリマインダーの設定（有効か・時刻・曜日）を返す。保存していなければ既定値を返す
    */
   public async execute(req: AuthRequest, res: Response) {
-    const result = await service.reminder.getReminderSetting(req.userId!, {
-      reminderSettingRepository: this._reminderSettingRepository,
-    })
+    const result = await service.reminder.getReminderSetting(req.userId!, this._repo)
 
     if (!result.ok) {
       return sendError(req, res, result.error)

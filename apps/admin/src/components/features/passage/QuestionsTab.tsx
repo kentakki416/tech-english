@@ -17,7 +17,7 @@ import { type AdminQuestionType, CHOICE_LETTERS, QUESTION_TYPE_LABELS, QUESTION_
 import { hintClass, inputClass, labelClass, outlineButtonClass, selectClass, textareaClass } from "@/libs/ui-classes"
 
 /**
- * 1 つの問題の設問数の上限・下限（保存できる範囲。公開には 3〜5 問が必要）
+ * 1 つの問題の設問数の上限・下限（保存の API が受ける範囲）
  */
 const MAX_QUESTIONS = 5
 
@@ -51,7 +51,7 @@ const updateChoiceTranslation = (question: PassageFormQuestion, choiceIndex: num
 
 /**
  * 問題の確認・修正の画面の設問のタブ。設問ごとに開閉する欄で種類・設問文・選択肢と正解・解説・根拠・語義設問の対象を編集し、設問を追加・削除する。
- * 検証モデルの回答が正解と食い違う設問と、根拠の引用が本文に見つからない設問に印を付ける
+ * 検証モデルの回答が正解と食い違う設問（showVerificationMismatch のとき）と、保存・公開で指摘された根拠の引用が本文に見つからない設問に印を付ける
  */
 export function QuestionsTab({
   attemptCount,
@@ -73,7 +73,7 @@ export function QuestionsTab({
   marks: PassageErrorMarks
   openQuestionKey: string | null
   /**
-   * 英単語数から決まる目安の設問数（詳細の recommended_question_count。境界は API の domain が持つ）
+   * 英単語数から API が決めた目安の設問数（詳細の recommended_question_count）
    */
   recommendedQuestionCount: number
   showVerificationMismatch: boolean
@@ -84,13 +84,9 @@ export function QuestionsTab({
    */
   onOpenQuestionChange: (key: string | null, evidenceBlockIndex?: number) => void
 }) {
-  /**
-   * 挑戦がある問題は設問の数を変えられない（API も 409 を返す）
-   */
+  // 挑戦がある問題では、設問の追加と削除のボタンを押せなくする
   const canChangeCount = isEditable && attemptCount === 0
-  /**
-   * 追加する設問の根拠の段落は最初の段落（無ければ先頭のブロック）
-   */
+  // 追加する設問の根拠の段落は最初の段落（無ければ先頭のブロック）
   const defaultEvidenceBlockIndex = Math.max(0, blocks.findIndex((block) => block.type !== "code" && block.type !== "heading"))
 
   /**

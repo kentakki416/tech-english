@@ -32,9 +32,7 @@ export default function DeleteAccountScreen() {
   const isMatched = confirmation.trim() === DELETE_ACCOUNT_CONFIRMATION_TEXT
   const isDeleteDisabled = !isMatched || isSubmitting
 
-  /**
-   * 完了の表示中は Android の戻るボタンでも戻らせない（戻った先の画面はトークンが無く読み込めない）
-   */
+  // 完了の表示中は Android の戻るボタンでも戻らせない（戻った先の画面はトークンが無く読み込めない）
   useFocusEffect(
     useCallback(() => {
       if (!isDone) return undefined
@@ -62,9 +60,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
-      {/**
-        * 完了の表示中は iOS のスワイプでも戻らせない
-        */}
+      {/* 完了の表示中は iOS のスワイプでも戻らせない */}
       <Stack.Screen options={{ gestureEnabled: !isDone }} />
       {!isDone && (
         <View style={styles.header}>
@@ -111,9 +107,7 @@ export default function DeleteAccountScreen() {
           {isFailed && (
             <Text accessibilityLiveRegion="polite" style={styles.error}>削除できませんでした。通信状況を確認して、もう一度お試しください。</Text>
           )}
-          {/**
-            * App Store の要件どおり、web に誘導せずアプリ内で削除まで完結させる
-            */}
+          {/* App Store の要件どおり、web に誘導せずアプリ内で削除まで完結させる */}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ busy: isSubmitting, disabled: isDeleteDisabled }}
