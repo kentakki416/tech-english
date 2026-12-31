@@ -232,14 +232,16 @@ const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolea
 
 /**
  * ボードで、現在地のマスとカードを見せるスクロールの位置を返す。現在地のマスを画面の上から SCROLL_ANCHOR_RATIO の高さに、カードの下端を画面（下のタブの上）に入れる位置にし、
- * 全部は入らないときは、カードの主要ボタン（actionBottom）> ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの高さの順に優先する。
- * マスとカードがもう画面に入っていてもマスをその高さまで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。長いページから戻ってルミが上に隠れているときだけは戻す。
+ * 全部は入らないときは、カードの主要ボタン（action）の上端（上のバーと縮めた帯 actionTopInset に隠さない）> 主要ボタンの下端（下のタブと知らせ bottomInset に隠さない）>
+ * ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの高さの順に優先する。
+ * マスとカードがもう画面に入っていてもマスをその高さまで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。ルミの頭（長いページから戻ったとき）か主要ボタンが上に隠れているときだけは戻す。
  * 送った位置でユニットの帯（unitHeader）が上で途中から切れるなら、帯を丸ごと隠して縮めた帯（stickyBand）を出す位置まで送る。
- * 隠すとルミの頭が隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
+ * 隠すとルミの頭か主要ボタンが隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
  * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする
  */
 export const calculateScrollTarget = ({
-  actionBottom,
+  action,
+  actionTopInset,
   bottomInset,
   cardBottom,
   elementTop,
@@ -251,7 +253,8 @@ export const calculateScrollTarget = ({
   unitHeader,
   viewportHeight,
 }: {
-  actionBottom: number
+  action: VerticalSpan
+  actionTopInset: number
   bottomInset: number
   cardBottom: number
   elementTop: number
@@ -272,11 +275,13 @@ export const calculateScrollTarget = ({
   // 跳ぶ前のルミとカードの両方が 375px の画面に入らないことがあるため
   const lumiLimit = lumiTop === undefined ? Number.POSITIVE_INFINITY : scrollY + lumiTop - topInset
   const cardTarget = calculateTargetShowing(cardBottom)
-  const actionTarget = calculateTargetShowing(actionBottom)
+  const actionTarget = calculateTargetShowing(action.bottom)
+  const actionTopLimit = scrollY + action.top - actionTopInset
   const preferred = Math.min(Math.max(tileTarget, cardTarget, scrollY), lumiLimit)
-  const target = Math.max(preferred, actionTarget)
+  // 低い画面で下の知らせが高いと、主要ボタンが上の帯と知らせの間に入りきらない。閉じられない帯の裏には入れず、閉じられる知らせを主要ボタンに重ねる
+  const target = Math.min(Math.max(preferred, actionTarget), actionTopLimit)
   const snapped = stickyBand && unitHeader
-    ? snapToUnitHeader({ bottomLimit: Math.max(actionTarget, Math.min(cardTarget, target)), hideLimit: Math.min(lumiLimit, maxScrollY), scrollY, stickyBand, target, unitHeader })
+    ? snapToUnitHeader({ bottomLimit: Math.max(actionTarget, Math.min(cardTarget, target)), hideLimit: Math.min(lumiLimit, maxScrollY, actionTopLimit), scrollY, stickyBand, target, unitHeader })
     : target
   const rounded = Math.round(snapped)
   return rounded === Math.round(scrollY) ? null : rounded

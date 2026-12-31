@@ -246,7 +246,7 @@ describe("calculateScrollTarget", () => {
   })
 
   describe("低い画面の下の知らせ", () => {
-    // 375×380 の画面。上のバーと縮めた帯の下端（輪の分を足した scroll-margin-top）が 116px、下の知らせの上端から gap を引いた位置より下を空ける
+    // 375×380 の画面で、上のバーと縮めた帯の下端に輪の 4px を足した scroll-margin-top が 116px
     const LOW_WINDOW = { actionTopInset: 116, scrollY: 0, topInset: 116, viewportHeight: 380 }
 
     it("主要ボタンが上の帯と知らせの間に入るなら、カードの下端を知らせの上に出す位置へ送る", () => {

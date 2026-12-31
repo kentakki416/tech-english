@@ -165,12 +165,14 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       if (!tile) return
       const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
       const lumi = boardRef.current?.querySelector<HTMLElement>("[data-lumi-part=\"mover\"]") ?? tile
-      // 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
+      // 上のバーと縮めた帯、下のタブ（640px 未満）の高さは、AppShell とボードが中身の要素に付ける scroll-margin から読む
       const cardStyle = getComputedStyle(card)
       const cardRect = card.getBoundingClientRect()
+      const stickyTopHeight = Number.parseFloat(cardStyle.scrollMarginTop) || 0
       const anchor = stickyBandRef.current
       const scrollTargetTop = calculateScrollTarget({
-        actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
+        action: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect(),
+        actionTopInset: stickyTopHeight,
         bottomInset: calculateCardBottomInset({
           card: cardRect,
           gap: CARD_BOTTOM_GAP,
@@ -184,7 +186,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
         maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
         scrollY: window.scrollY,
         stickyBand: anchor ? readStuckStickyBandSpan(anchor) : undefined,
-        topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
+        topInset: stickyTopHeight + LUMI_TOP_GAP,
         unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
         viewportHeight: window.innerHeight,
       })
