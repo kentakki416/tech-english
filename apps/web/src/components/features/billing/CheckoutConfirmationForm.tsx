@@ -6,6 +6,7 @@ import { type CheckoutFailure, startCheckoutAction, type StartCheckoutState } fr
 import { Button, ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildCheckoutQuote, buildCheckoutTermsRows, buildCreatedCheckoutQuote, type CheckoutInterval } from "@/features/billing/checkout"
 import { LEGAL_DOCUMENT_BY_SLUG } from "@/features/legal/legal-documents"
 import { defineClassNames } from "@/libs/class-names"
@@ -31,10 +32,10 @@ const INITIAL_STATE: StartCheckoutState = { status: "idle" }
 /**
  * 別のタブで開く法務の文書へのリンク
  */
-function LegalDocumentLink({ slug }: { slug: "commerce-disclosure" | "privacy" | "terms" }) {
+function LegalDocumentLink({ className = "", slug }: { className?: string, slug: "commerce-disclosure" | "privacy" | "terms" }) {
   const document = LEGAL_DOCUMENT_BY_SLUG[slug]
   return (
-    <a className={LINK_CLASS} href={document.href} rel="noopener" target="_blank">
+    <a className={`${LINK_CLASS} ${className}`} href={document.href} rel="noopener" target="_blank">
       {document.title}
       <span className="sr-only">（新しいタブで開く）</span>
     </a>
@@ -116,8 +117,9 @@ export function CheckoutConfirmationForm({
             <LegalDocumentLink slug="terms" />と<LegalDocumentLink slug="privacy" />に同意します
           </span>
         </label>
-        <p className="mt-2 text-sm">
-          <LegalDocumentLink slug="commerce-disclosure" />
+        {/* 文の中に無い 1 つだけのリンクなので、押せる範囲を 44px に広げる。広げた分が上の同意の行に重ならないよう 16px 離す */}
+        <p className="mt-4 text-sm">
+          <LegalDocumentLink className={TAP_TARGET_CLASS} slug="commerce-disclosure" />
         </p>
 
         {state.status === "failed" && <p className="mt-4 text-sm text-pretty text-wrong" role="alert">{FAILURE_MESSAGES[state.failure]}</p>}
@@ -153,7 +155,7 @@ export function CheckoutConfirmationForm({
             )}
           <ButtonLink href="/settings/plan" size="lg" variant="secondary">戻る</ButtonLink>
         </div>
-        <p className="mt-4 text-xs text-pretty text-fg-muted">
+        <p className="mt-4 max-w-[40em] text-xs text-pretty text-fg-muted [word-break:auto-phrase]">
           次の画面（Stripe の支払い画面）でカード情報を入れ、「登録」を押すと申し込みが確定します。カード情報は Stripe が扱い、tech-english には保存されません。
         </p>
       </form>

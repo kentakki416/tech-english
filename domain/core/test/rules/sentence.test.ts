@@ -44,6 +44,33 @@ describe("extractSentence", () => {
       expect(extractSentenceAround(text, "linter").text).toBe(`Use a tool, ${abbreviation} a linter, to check it.`)
     })
 
+    it.each([
+      ["\"", "The client shows a message saying \"Please retry.\" The server accepts it."],
+      ["”", "The client shows a message saying “Please retry.” The server accepts it."],
+      ["’", "The client shows a message saying ‘Please retry.’ The server accepts it."],
+      [")", "The client shows a message (Please retry.) The server accepts it."],
+    ])("文の終わりの記号の後に閉じる記号（%s）が続き、次の語が小文字で始まらなければ、その後の空白で区切り、閉じる記号は前の文に入れる", (_closingMark, text) => {
+      const firstSentence = text.slice(0, text.indexOf(" The server"))
+
+      expect(extractSentenceAround(text, "Please").text).toBe(firstSentence)
+      expect(extractSentenceAround(text, "server").text).toBe("The server accepts it.")
+    })
+
+    it.each([
+      "The button will show \"Reconnecting...\" instead of \"Save\" when it reconnects.",
+      "Check the section \"In a hurry?\" in the docs when you start.",
+      "Remove the node (and their children!) from the tree when it closes.",
+    ])("閉じる記号の後の語が小文字で始まれば、文の途中の引用・括弧なので区切らない：%s", (sentence) => {
+      const text = `${sentence} Next sentence.`
+
+      expect(extractSentenceAround(text, "when").text).toBe(sentence)
+    })
+
+    it("略語の後に閉じる記号が続き、次の語が大文字でも区切らない", () => {
+      const text = "Tools (ESLint, Prettier, etc.) VS Code can run are listed here. Next sentence."
+      expect(extractSentenceAround(text, "listed").text).toBe("Tools (ESLint, Prettier, etc.) VS Code can run are listed here.")
+    })
+
     it("文の前後の空白（改行を含む）を除く。ブロック上の位置も除いた後の文を指す", () => {
       const block = "First line.\n  Second line is here.  \n"
       const result = extractSentenceAround(block, "Second")
@@ -132,6 +159,11 @@ describe("calculateAverageSentenceLength", () => {
 
     it("インラインコードは中身によらず 1 語と数える", () => {
       expect(calculateAverageSentenceLength([{ text: "Call `client.retry({ attempts: 3 })` now. Then stop.", type: "paragraph" }])).toBe(2.5)
+    })
+
+    it("閉じ引用符の後の文末でも文を区切る（8 語の文が 2 つなら 8）", () => {
+      const text = "The client shows a message saying \"Please retry.\" The server will accept another request very soon."
+      expect(calculateAverageSentenceLength([{ text, type: "paragraph" }])).toBe(8)
     })
 
     it("小数第 1 位に丸める", () => {

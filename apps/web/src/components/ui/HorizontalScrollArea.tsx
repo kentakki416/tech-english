@@ -4,18 +4,19 @@ import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import { defineClassNames } from "@/libs/class-names"
 
-import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
+import { CHILD_FOCUS_RING_CLASS, FOCUS_RING_CLASS } from "./focus-ring-class-name"
 import { resolveHorizontalScrollState } from "./horizontal-scroll-state"
 
 /**
- * 区画を置く地の色（枠に地の色を付けたときは、その色）。paper：生成りの紙、canvas：ページの地、surface：カード・パネルの地
+ * 区画を置く地の色（枠に地の色を付けたときは、その色）。paper：生成りの紙、canvas：ページの地、surface：カード・パネルの地、
+ * backdrop：枠に地の色を付けずにページの背景（1 色でない）にじかに置く
  */
-export type HorizontalScrollGround = "canvas" | "paper" | "surface"
+export type HorizontalScrollGround = "backdrop" | "canvas" | "paper" | "surface"
 
 /**
  * 隠れた中身のある端は、影ではなく、置いた地と同じ色の淡い地で溶かす
  */
-const FADE_GROUND_CLASS: Record<HorizontalScrollGround, string> = defineClassNames({
+const FADE_GROUND_CLASS: Record<Exclude<HorizontalScrollGround, "backdrop">, string> = defineClassNames({
   canvas: "from-canvas/0 to-canvas/95",
   paper: "from-paper/0 to-paper/95",
   surface: "from-surface/0 to-surface/95",
@@ -24,8 +25,19 @@ const FADE_GROUND_CLASS: Record<HorizontalScrollGround, string> = defineClassNam
 const FADE_TRANSITION_CLASS = defineClassNames("motion-safe:transition-opacity motion-safe:duration-[160ms] motion-safe:ease-out")
 
 /**
+ * ground が backdrop のときの枠。1 色でない地に地の色を重ねると周りより暗い塊に見えるので、重ねずに、隠れた中身のある端の中身を
+ * 重ねる地（w-6）と同じ 24px で透かす。mask は枠の外に描く輪も切るので、枠には輪を出さず、包みに CHILD_FOCUS_RING_CLASS で出す
+ */
+const BACKDROP_FRAME_CLASS = defineClassNames({
+  base: "focus-visible:outline-none",
+  left: "mask-l-from-[calc(100%-24px)]",
+  right: "mask-r-from-[calc(100%-24px)]",
+})
+
+/**
  * 中身（表・コード）を枠で包み、中身が枠より広いとき（375px など）は枠の中だけを横に動かす。左・右に隠れた中身がある間だけ、その側の端を ground の地に
- * 溶かして続きを示し、動かせる間は label を名前にした区画にして、Tab で移って矢印キーでも動かせるようにする。startAtEnd なら、最初は右端まで動かしておく
+ * 溶かして（backdrop なら中身を透かして）続きを示し、動かせる間は label を名前にした区画にして、Tab で移って矢印キーでも動かせるようにする。
+ * startAtEnd なら、最初は右端まで動かしておく
  */
 export function HorizontalScrollArea({ children, className = "", frameClassName = "", ground, label, startAtEnd = false }: {
   children: ReactNode
@@ -71,26 +83,34 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
     }
   }, [startAtEnd])
 
+  const frameEdgeClassName = ground === "backdrop"
+    ? `${BACKDROP_FRAME_CLASS.base} ${hasMoreOnLeft ? BACKDROP_FRAME_CLASS.left : ""} ${hasMoreOnRight ? BACKDROP_FRAME_CLASS.right : ""}`
+    : FOCUS_RING_CLASS
+
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${ground === "backdrop" ? CHILD_FOCUS_RING_CLASS : ""} ${className}`}>
       <div
         ref={scrollAreaRef}
         aria-label={canScroll ? label : undefined}
-        className={`overflow-x-auto ${FOCUS_RING_CLASS} ${frameClassName}`}
+        className={`overflow-x-auto ${frameEdgeClassName} ${frameClassName}`}
         role={canScroll ? "region" : undefined}
         tabIndex={canScroll ? 0 : undefined}
       >
         {children}
       </div>
-      {/* 幅 24px は本文の 1 文字（15px）が丸ごと淡くなる幅 */}
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute inset-y-px left-px w-6 rounded-l-control bg-linear-to-l ${FADE_TRANSITION_CLASS} ${FADE_GROUND_CLASS[ground]} ${hasMoreOnLeft ? "opacity-100" : "opacity-0"}`}
-      />
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute inset-y-px right-px w-6 rounded-r-control bg-linear-to-r ${FADE_TRANSITION_CLASS} ${FADE_GROUND_CLASS[ground]} ${hasMoreOnRight ? "opacity-100" : "opacity-0"}`}
-      />
+      {ground !== "backdrop" && (
+        <>
+          {/* 幅 24px は本文の 1 文字（15px）が丸ごと淡くなる幅 */}
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute inset-y-px left-px w-6 rounded-l-control bg-linear-to-l ${FADE_TRANSITION_CLASS} ${FADE_GROUND_CLASS[ground]} ${hasMoreOnLeft ? "opacity-100" : "opacity-0"}`}
+          />
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute inset-y-px right-px w-6 rounded-r-control bg-linear-to-r ${FADE_TRANSITION_CLASS} ${FADE_GROUND_CLASS[ground]} ${hasMoreOnRight ? "opacity-100" : "opacity-0"}`}
+          />
+        </>
+      )}
     </div>
   )
 }

@@ -54,6 +54,14 @@ describe("buildChoiceOptionClassName", () => {
       }
     })
 
+    it("どの組み合わせでも、高さ 500px 以下の低い窓では上下の余白を詰め、押せる高さを 48px（44px 以上）残す", () => {
+      for (const style of ALL_STYLES) {
+        const shortWindowClasses = pickClasses(buildChoiceOptionClassName(style), "short-window:")
+
+        expect(shortWindowClasses.toSorted()).toEqual(["short-window:min-h-12", "short-window:py-2"])
+      }
+    })
+
     it("押せる選択肢は、選んだものだけを沈めたままにし、ほかは押すと沈む立体にする", () => {
       expect(resolveRestingShape(buildClassName({ isInteractive: true, state: "selected" }))).toBe("pressed")
       expect(resolveRestingShape(buildClassName({ isInteractive: true, state: "default" }))).toBe("raised")

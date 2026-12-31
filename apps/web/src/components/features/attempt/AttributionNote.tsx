@@ -32,7 +32,7 @@ export function AttributionNote({ attribution }: { attribution: PassageAttributi
   return (
     <p className="mt-10 border-t border-line pt-4 pl-11 text-xs leading-relaxed text-fg-faint sm:pl-14">
       出典：<ExternalLink href={attribution.page_url}>{attribution.source_name}</ExternalLink>
-      （<ExternalLink href={attribution.license_url}>{attribution.license_spdx}</ExternalLink>、
+      （<ExternalLink href={attribution.license_url}><span className="whitespace-nowrap">{attribution.license_spdx}</span></ExternalLink>、
       {commitSha !== null && permalinkUrl !== null ? (
         <>コミット <ExternalLink href={permalinkUrl}><span className="font-code">{commitSha.slice(0, SHORT_SHA_LENGTH)}</span></ExternalLink> 時点</>
       ) : (

@@ -5,7 +5,8 @@ import { splitInlineCode } from "@/libs/inline-code"
 import { InkCode } from "./GrammarRuns"
 
 /**
- * 教材の文（説明・和訳など）を描き、バッククォートで囲んだ英語だけを、行の途中で折り返さないコードの見た目にする。isOnPaper なら紙の上の墨色のコードにする
+ * 教材の文（説明・和訳など）を描き、バッククォートで囲んだ英語をコードの見た目にする。コードは行に入らなければ丸ごと次の行へ送り、
+ * 空白を含む語句が 1 行より長いときだけ語の間で折り返す（折り返した各行にも地の色と余白を付ける）。isOnPaper なら紙の上の墨色のコードにする
  */
 export function GrammarInlineText({ isOnPaper = false, text }: { isOnPaper?: boolean, text: string }) {
   /**
@@ -13,15 +14,12 @@ export function GrammarInlineText({ isOnPaper = false, text }: { isOnPaper?: boo
    */
   return splitInlineCode(text).map((part, index) => {
     if (!part.isCode) return <Fragment key={index}>{part.text}</Fragment>
-    /**
-     * `was rejected` のような 2〜3 語の語句が行の途中で切れると、別々の 2 つのコードに見えるので折り返さない
-     */
-    return (
-      <span key={index} className="whitespace-nowrap">
-        {isOnPaper
-          ? <InkCode>{part.text}</InkCode>
-          : <code className="rounded-[3px] bg-overlay px-1 py-px font-code text-[0.88em] text-fg">{part.text}</code>}
-      </span>
-    )
+    const code = isOnPaper
+      ? <InkCode className="box-decoration-clone">{part.text}</InkCode>
+      : <code className="box-decoration-clone rounded-[3px] bg-overlay px-1 py-px font-code text-[0.88em] text-fg">{part.text}</code>
+    // `was rejected` のような語句が行末で分かれると別々の 2 つのコードに見えるので、inline-block で丸ごと次の行へ送る。
+    // whitespace-nowrap にすると行より長い語句が枠の縁で切れるので、max-w-full で行の幅の中で折り返す
+    if (/\s/.test(part.text)) return <span key={index} className="inline-block max-w-full">{code}</span>
+    return <span key={index} className="whitespace-nowrap">{code}</span>
   })
 }

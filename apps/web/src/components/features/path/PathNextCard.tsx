@@ -51,7 +51,7 @@ export function PathNextCard({
     // 縦の余白を詰め、マスの下に出したときに札の厚みが 2 つ先のマスの縁にかからないようにする
     <Panel aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]}`} data-next-card-side={side} padding="compact" style={style} variant="slab">
       <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
-      <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-balance text-fg [word-break:auto-phrase]" id="next-tile-heading">{action.heading}</h2>
+      <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-fg" id="next-tile-heading">{action.heading}</h2>
       <p className="mt-0.5 mb-2 text-xs text-balance text-fg-muted [word-break:auto-phrase]">{action.caption}</p>
       <ButtonLink isBlock data-next-card-action="" href={action.href} size="lg">{action.label}</ButtonLink>
       {footer && <div className="-mx-5 mt-3.5 -mb-3.5 lg:hidden">{footer}</div>}

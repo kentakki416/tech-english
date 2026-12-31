@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation"
 import { useOptimistic, useTransition } from "react"
 
 import { Chip } from "@/components/ui/Chip"
+import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { buildPassageListPath, type PassageListCondition, type PassageListSort } from "@/features/passage/passage-query"
 
@@ -103,13 +105,15 @@ export function PassageFilters({
           /**
            * 横にスクロールする枠は縦にはみ出した分も切るので、札の押せる範囲の分だけ内側に余白を取り、同じだけ外へ戻す
            */
-          <div aria-label="技術タグ" className="-mx-1 -my-2 flex gap-2 overflow-x-auto px-1 py-2" role="group">
-            {tagOptions.map(tag => (
-              <Chip key={tag} isSelected={optimisticCondition.tag.includes(tag)} onClick={() => toggleTag(tag)}>
-                {tag}
-              </Chip>
-            ))}
-          </div>
+          <HorizontalScrollArea className="-mx-1 -my-2" ground="backdrop" label="技術タグ">
+            <div aria-label="技術タグ" className={`flex gap-2 px-1 py-2 ${HORIZONTAL_SCROLL_CONTENT_CLASS}`} role="group">
+              {tagOptions.map(tag => (
+                <Chip key={tag} isSelected={optimisticCondition.tag.includes(tag)} onClick={() => toggleTag(tag)}>
+                  {tag}
+                </Chip>
+              ))}
+            </div>
+          </HorizontalScrollArea>
         )}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">

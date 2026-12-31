@@ -10,14 +10,18 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { UnresolvedMark } from "./UnresolvedMark"
 
-const LINK_CLASS = `${defineClassNames("rounded-sm text-primary underline underline-offset-4 hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
+/**
+ * 文書の名前のリンク（「外部送信について」）が行の途中で 2 つに分かれないよう、和文の字の間では折らない。
+ * 空白では折れるので、空白を含むリンクの文字は行からはみ出さない
+ */
+const LINK_CLASS = `${defineClassNames("rounded-sm text-primary underline underline-offset-4 break-keep hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
 
 const COMPONENTS: Components = {
   a: ({ children, href = "" }) => href.startsWith("/")
     ? <Link className={LINK_CLASS} href={href}>{children}</Link>
     : <a className={LINK_CLASS} href={href}>{children}</a>,
-  h1: ({ children }) => <h1 className="text-2xl leading-[1.5] font-semibold [word-break:auto-phrase]">{children}</h1>,
-  h2: ({ children }) => <h2 className="mt-10 text-lg leading-[1.6] font-semibold [word-break:auto-phrase]">{children}</h2>,
+  h1: ({ children }) => <h1 className="text-2xl leading-[1.5] font-semibold">{children}</h1>,
+  h2: ({ children }) => <h2 className="mt-10 text-lg leading-[1.6] font-semibold">{children}</h2>,
   hr: () => <hr className="my-10 border-line" />,
   li: ({ children }) => <li className="pl-1">{children}</li>,
   mark: ({ children }) => <UnresolvedMark>{children}</UnresolvedMark>,
