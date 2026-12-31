@@ -18,17 +18,13 @@ export function StreakIndicator({
   rescues?: StreakRescueCount
 }) {
   const hasRescues = rescues !== undefined && rescues.max > 0
-  /**
-   * ナビの HUD の札（高さ 36px）に日数と救済の印を縦に収めるため、isRescueBelow では行の高さと間を詰める
-   */
+  // ナビの HUD の札（高さ 36px）に日数と救済の印を縦に収めるため、isRescueBelow では行の高さと間を詰める
   return (
     <span className={isRescueBelow ? "inline-flex flex-col items-center gap-1" : "inline-flex items-center gap-1.5"}>
       <span className="inline-flex items-center gap-1.5">
-        {/**
-          * 炎は Duolingo の印として知られているので使わず、明かりの点で示す
-          */}
+        {/* 炎は Duolingo の印として知られているので使わず、明かりの点で示す */}
         <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${hasStudiedToday ? "bg-primary shadow-glow-primary-sm" : "bg-line-strong"}`} />
-        {/**
+        {/*
           * 数字は Rubik（font-display）にしない。ナビは全ページに出るので、Rubik を使わないページでも字形のファイルを読み込み、
           * 最初の表示が遅れる（Lighthouse のモバイルで Performance が 3 点ほど下がる）
           */}
@@ -36,9 +32,7 @@ export function StreakIndicator({
         <span aria-hidden className="text-xs text-fg-muted">日</span>
       </span>
       {hasRescues && <RescuePips available={rescues.available} max={rescues.max} />}
-      {/**
-        * aria-label でなく読み上げだけの文で伝える。role の無い span の aria-label は ARIA 1.2 で禁止されていて、読まれないことがあるため
-        */}
+      {/* aria-label でなく読み上げだけの文で伝える。role の無い span の aria-label は ARIA 1.2 で禁止されていて、読まれないことがあるため */}
       <span className="sr-only">
         連続学習 {current} 日。{hasStudiedToday ? "今日は学習済み" : "今日はまだ学習していません"}{hasRescues ? `。${describeRescuesLeft(rescues.available)}` : ""}
       </span>

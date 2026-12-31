@@ -23,9 +23,7 @@ const doNothing = () => undefined
  */
 function AnsweredExercise({ choiceOrder, exercise, feedback }: { choiceOrder: readonly number[], exercise: GrammarPublicExercise, feedback: ExerciseFeedback }) {
   const { answer } = feedback
-  /**
-   * 今の問題の形に合わない答えは、部品に戻すと一部が消えるので、文で出す
-   */
+  // 今の問題の形に合わない答えは、部品に戻すと一部が消える
   if (!isAnswerForExercise(exercise, answer)) {
     return (
       <p className="mt-4 text-sm text-fg">

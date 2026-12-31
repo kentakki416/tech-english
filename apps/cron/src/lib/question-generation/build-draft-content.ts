@@ -15,7 +15,7 @@ import type { DraftContent, DraftGlossaryEntry, DraftQuestion } from "../../repo
 import { findUntranslatedEnglish, joinSourceWords } from "./find-untranslated-english"
 
 /**
- * 生成の記録（モデル・プロンプトの版）は service が足す
+ * LLM の出力から作る下書きの中身。生成の記録（モデル・プロンプトの版）は含まない
  */
 export type GeneratedDraft = Omit<DraftContent, "generationModel" | "generationPromptVersion">
 
@@ -52,9 +52,7 @@ const joinLabel = (label: string, rest: string): string => (/\d$/.test(label) ? 
  * api の formatBlockLabel（公開の条件のメッセージ）と同じ規則
  */
 const createBlockLabeler = (blocks: PassageBlock[]): ((blockIndex: number) => string) => {
-  /**
-   * 見出しにも番号を付け、和訳の無い見出しが複数あっても理由を区別できるようにする
-   */
+  // 見出しにも番号を付け、和訳の無い見出しが複数あっても理由を区別できるようにする
   const headingNumbers = numberHeadings(blocks)
   const paragraphNumbers = numberParagraphs(blocks)
   return (blockIndex) => {
@@ -154,9 +152,7 @@ const listUntranslatedEnglishReasons = (
   questionLabel: string,
   passageTexts: string[],
 ): string[] => {
-  /**
-   * 語義の設問は選択肢を訳さず、解説が英語の選択肢を引いて説明するため
-   */
+  // 語義の設問は選択肢を訳さず、解説が英語の選択肢を引いて説明するため
   const sourceWords = joinSourceWords(question.type === "vocabulary" ? [...passageTexts, ...question.choices] : passageTexts)
   const fields: { label: string; texts: string[] }[] = [
     { label: "設問文の和訳", texts: [question.promptJa] },
@@ -170,17 +166,8 @@ const listUntranslatedEnglishReasons = (
 }
 
 /**
- * LLM の出力（`validateGeneratedOutput` に合格したもの）を保存する形に加工し、要確認の理由を集める。
- *
- * 1. 和訳を code 以外のブロックに入れる。和訳の無いブロックは要確認
- * 2. 用語集の位置を `findSurfaceRange` で本文から求める。見つからない語句は捨てて droppedGlossary に入れる
- * 3. 根拠の引用が本文に無ければ要確認（保存はする）
- * 4. 語義設問の対象を用語集の項目に紐づける。用語集に無ければ意味が空の項目を足して紐づけ、本文に無ければ紐づけない（どちらも要確認）
- * 5. 設問文・選択肢の和訳と解説に英語の地の文が残っていれば要確認
- * 6. 選択肢と選択肢の和訳を、本文と設問の番号で決まる順に並べ替えて、正解の位置を散らす
- * 7. 制限時間を計算式で求める
- *
- * 用語集は位置の順に並べ、設問は glossary の index で指す
+ * LLM の出力を、保存する下書きの中身（和訳を入れたブロック・位置の順の用語集・選択肢を並べ替えた設問・制限時間）にし、本文に見つからず捨てた用語集の語句を添えて返す。
+ * 和訳の欠け・本文に無い根拠の引用・語義の設問の対象の追加と不在・和訳に残った英語は、要確認の理由に入れる
  */
 export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftContentResult => {
   const { output } = input
@@ -239,9 +226,7 @@ export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftCont
 
     attentionReasons.push(...listUntranslatedEnglishReasons(question, questionLabel, passageTexts))
 
-    /**
-     * 生成のモデルは正解を特定の位置に置きがちなので、保存の前に並べ替える
-     */
+    // 生成のモデルは正解を特定の位置に置きがちなので、保存の前に並べ替える
     const shuffledChoices = shuffleQuestionChoices({
       choices: question.choices,
       choicesJa: question.choicesJa,

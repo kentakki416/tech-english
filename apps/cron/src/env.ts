@@ -5,11 +5,29 @@ const cronEnvSchema = z
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-    DATABASE_URL: z.string().url().optional(),
+    DATABASE_REPLICA_URL: z.string().url().optional(),
+    DATABASE_URL: z.string().url(),
     LOGGER_TYPE: z
       .enum(["pino", "winston", "console", "silent"])
       .default("pino"),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+    /**
+     * OpenTelemetry の送り先（OTLP）。無ければ SDK を起動しない。空文字は未設定と同じ
+     */
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess((value) => (value === "" ? undefined : value), z.string().url().optional()),
+    OTEL_SDK_DISABLED: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default("false"),
+    /**
+     * デプロイしたイメージのタグ。OTel の resource の `service.version` に入れる。
+     * build arg を渡さずにビルドしたイメージでは空文字になるので、空文字は未設定と同じ
+     */
+    SERVICE_VERSION: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+    /**
+     * OTLP で送るアプリのログの最低のレベル。stdout に出すログと、SDK 自身のログ（`OTEL_LOG_LEVEL`）には効かない
+     */
+    TELEMETRY_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("warn"),
     /**
      * generate-questions が Claude API に使うキー。他のタスクでは不要なので任意にし、必須かどうかは task の起動時に検査する。
      * 空文字は未設定と同じ扱いにする（`.env.local` に `ANTHROPIC_API_KEY=` だけ書かれていても他のタスクを止めない）
@@ -85,13 +103,6 @@ const cronEnvSchema = z
       .optional(),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "DATABASE_URL is required when NODE_ENV is not 'test'",
-        path: ["DATABASE_URL"],
-      })
-    }
     if (env.AUDIO_STORAGE_TYPE === "s3" && !env.AUDIO_STORAGE_S3_BUCKET) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

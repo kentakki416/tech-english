@@ -35,7 +35,7 @@ export const rehypeLegalTableHeading = () => (tree: Root): void => {
 
 /**
  * 法務の文書の表を読み上げで見分ける名前を、直前の見出し（rehypeLegalTableHeading が付けた属性）と見出しの行（th）の文字から
- * 「表：1. 運営者・項目・内容」の形で作る。表の節が渡されないときは「表」にする
+ * 「表：1. 運営者・項目・内容」の形で作る。表の節が渡されないときと、見出しの文字がどれも空のときは「表」にする
  */
 export const buildLegalTableLabel = (table: Element | undefined): string => {
   if (table === undefined) return formatScrollRegionLabel("表", [])

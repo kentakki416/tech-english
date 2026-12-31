@@ -5,7 +5,7 @@ import { LEGAL_DOCUMENT_BY_SLUG, type LegalDocument } from "@/features/legal/leg
 import { openInAppBrowser } from "@/libs/in-app-browser"
 
 /**
- * 同意の文の中の文書の名前を、押すとその文書の web の頁をアプリの中のブラウザで開くリンクで表示する
+ * 同意の文の中の文書の名前を、押すとその文書の web の画面をアプリの中のブラウザで開くリンクで表示する
  */
 function ConsentLink({ document }: { document: LegalDocument }) {
   return (
@@ -16,12 +16,10 @@ function ConsentLink({ document }: { document: LegalDocument }) {
 }
 
 /**
- * ログインすると利用規約とプライバシーポリシーに同意したものとみなす文を表示する。2 つの文書の名前は、押すとその web の頁をアプリの中のブラウザで開くリンクにする
+ * ログインすると利用規約とプライバシーポリシーに同意したものとみなす文を表示する。2 つの文書の名前は、押すとその web の画面をアプリの中のブラウザで開くリンクにする
  */
 export function SignInConsentNote() {
-  /**
-   * 文の中のリンクを Text の入れ子にすると押せる範囲が 1 行の高さに縮むので、文を区切りごとに並べ、リンクだけを MIN_TOUCH_SIZE の高さにする
-   */
+  // 文の中のリンクを Text の入れ子にすると押せる範囲が 1 行の高さに縮むので、文を区切りごとに並べ、リンクだけを MIN_TOUCH_SIZE の高さにする
   return (
     <View style={styles.sentence}>
       <Text style={styles.text}>ログインすると</Text>

@@ -35,7 +35,7 @@ export const MIN_PROSE_LIST_ITEM_WORDS = 12
 export const PROSE_CHARS_PER_LINE = 80
 
 /**
- * 節の区切りにする見出しの深さの上限。h1〜h3 で区切り、h4 以下では区切らない
+ * 節の区切りにする見出しの深さの上限。これより深い見出しでは区切らない
  */
 export const SECTION_HEADING_MAX_DEPTH = 3
 
@@ -63,8 +63,7 @@ export const PROSE_COMPONENT_NAMES: ReadonlySet<string> = new Set([
 ])
 
 /**
- * 抽出の版。`source_documents.extraction_version` と、GitHub のソースの `last_collected_extraction_version` に記録する。
- * src/document の変更のうち、ブロック・切り分け・本文候補の条件が変わるものをしたら上げる（実装した日の日付）。
+ * 抽出の版。ブロック・切り分け・本文候補の条件が変わる変更をしたら上げる（値は実装した日の日付）。
  * 上げると、取得済みの文書を次の収集で切り分け直す（URL から追加で取り込んだサイトのページは、取り込み直したとき）
  */
 export const EXTRACTION_VERSION = "2026-12-27.2"

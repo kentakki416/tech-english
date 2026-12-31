@@ -46,9 +46,7 @@ const errorTextClass = "mt-1 text-theme-xs text-error-600 dark:text-error-500"
  * 語句のダイアログの入力が、追加・変更できるだけそろっているかを判定する。語句・見出し語・文脈での意味が空白だけでなければ true
  */
 const isCompleteDraft = (draft: GlossaryDraft): boolean =>
-  /**
-   * 本文に無い語句はここでは止めない（保存の API が 400 にする）
-   */
+  // 本文に無い語句はここでは止めない（保存の API が 400 にする）
   draft.surface.trim().length > 0 && draft.lemma.trim().length > 0 && draft.meaningJa.trim().length > 0
 
 /**
@@ -64,8 +62,7 @@ const convertEntryToDraft = (entry: PassageFormGlossaryEntry | null, defaultBloc
 })
 
 /**
- * 用語集の語句を追加・編集するダイアログ。語句・段落・見出し語・品詞・意味・補足を入力し、語句が選んだ段落の本文に見つからなければ警告を出す。
- * 語句・見出し語・意味がそろっていれば、送信で入力を onSubmit に渡す
+ * 用語集の語句を追加・編集するダイアログ。語句が選んだ段落の本文に見つからなければ警告を出し、語句・見出し語・意味がそろっていれば送信で入力を onSubmit に渡す
  */
 function GlossaryEntryModal({
   blocks,
@@ -81,15 +78,11 @@ function GlossaryEntryModal({
   onSubmit: (draft: GlossaryDraft) => void
 }) {
   const blockOptions = blocks.flatMap((block, index) => (block.type === "code" ? [] : [index]))
-  /**
-   * 追加のときは最初の段落（見出ししか無ければ見出し）を選んでおく
-   */
+  // 追加のときは最初の段落（見出ししか無ければ見出し）を選んでおく
   const defaultBlockIndex = blockOptions.find((index) => blocks[index]?.type !== "heading") ?? blockOptions[0] ?? 0
   const [draft, setDraft] = useState<GlossaryDraft>(() => convertEntryToDraft(editing.entry, defaultBlockIndex))
   const blockText = form.blocks[draft.blockIndex]?.text ?? ""
-  /**
-   * 保存時の API と同じ規則（findSurfaceRange。単語の途中の出現は数えない）で探す。"cached" しか無い本文に "cache" は見つからない
-   */
+  // 保存時の API と同じ規則（findSurfaceRange）で探す
   const isSurfaceMissing = draft.surface.length > 0 && findSurfaceRange(blockText, draft.surface) === null
 
   /**
@@ -154,7 +147,7 @@ function GlossaryEntryModal({
 }
 
 /**
- * 問題の確認・修正の画面の用語集のタブ。フォームの語句を表に並べ、保存・公開のエラー（details の ["glossary", i, ...]）と語義設問の対象の印を語句の行に出す。
+ * 問題の確認・修正の画面の用語集のタブ。フォームの語句を表に並べ、保存・公開のエラーと語義設問の対象の印を語句の行に出す。
  * 語句の追加・編集はダイアログで行い、削除は行のボタンで行う
  */
 export function GlossaryTab({
@@ -203,9 +196,7 @@ export function GlossaryTab({
         surface: draft.surface,
       }
       if (editingEntry) {
-        /**
-         * 語句か段落を変えたら、保存済みの位置はもう指していないので捨てる（プレビューは保存時と同じ規則で探し直す）
-         */
+        // 語句か段落を変えたら、保存済みの位置はもう指していないので捨てる（プレビューは保存時と同じ規則で探し直す）
         const isMoved = entryFields.surface !== editingEntry.surface || entryFields.block_index !== editingEntry.block_index
         return {
           ...current,

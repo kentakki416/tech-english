@@ -8,8 +8,7 @@ import { buildStudyReminderRequests, isStudyReminderIdentifier, STUDY_REMINDER_C
 export type NotificationPermission = Pick<Notifications.NotificationPermissionsStatus, "canAskAgain" | "status">
 
 /**
- * web 表示（開発時の確認用）ではローカル通知を予約できない（expo-notifications が UnavailabilityError を投げる）。
- * web では OS の通知に触れず、設定の保存だけを行う（権限は null として扱い、案内も出さない）
+ * ローカル通知を予約できるか。web 表示（開発時の確認用）では expo-notifications が UnavailabilityError を投げるので、OS の通知に触れず、権限は null として扱う
  */
 const IS_LOCAL_NOTIFICATION_SUPPORTED = Platform.OS !== "web"
 
@@ -18,9 +17,7 @@ const IS_LOCAL_NOTIFICATION_SUPPORTED = Platform.OS !== "web"
  */
 const convertToNotificationPermission = (result: Notifications.NotificationPermissionsStatus): NotificationPermission => ({
   canAskAgain: result.canAskAgain,
-  /**
-   * iOS の provisional（通知センターにだけ静かに届く）も届くので許可とみなす。この app からは provisional を求めない
-   */
+  // iOS の provisional（通知センターにだけ静かに届く）も届くので許可とみなす。この app からは provisional を求めない
   status: result.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL ? Notifications.PermissionStatus.GRANTED : result.status,
 })
 
@@ -71,12 +68,12 @@ export const cancelScheduledStudyReminders = async (): Promise<void> => {
 }
 
 /**
- * 通知センターに届いている study-reminder-* の通知をすべて消す（他の通知には触れない）。
- * 届いた通知の識別子は予約したときの識別子のまま（iOS は UNNotificationRequest、Android は通知の tag）
+ * 通知センターに届いている study-reminder-* の通知をすべて消す（他の通知には触れない）
  */
 export const dismissPresentedStudyReminders = async (): Promise<void> => {
   if (!IS_LOCAL_NOTIFICATION_SUPPORTED) return
   const notifications = await Notifications.getPresentedNotificationsAsync()
+  // 届いた通知の識別子は予約したときの識別子のまま（iOS は UNNotificationRequest、Android は通知の tag）なので、予約と同じ判定で選べる
   await Promise.all(
     notifications
       .filter(notification => isStudyReminderIdentifier(notification.request.identifier))
@@ -90,9 +87,7 @@ export const dismissPresentedStudyReminders = async (): Promise<void> => {
  */
 export const rescheduleStudyReminders = async (setting: GetUserReminderResponse, permission: NotificationPermission | null): Promise<void> => {
   await cancelScheduledStudyReminders()
-  /**
-   * オフ、または許可されていなければ作らない。あとから許可されたら、前面に戻したときの同期で作られる
-   */
+  // オフ、または許可されていなければ作らない。あとから許可されたら、前面に戻したときの同期で作られる
   if (!setting.is_enabled || !isNotificationPermissionGranted(permission)) return
   for (const request of buildStudyReminderRequests(setting)) {
     await Notifications.scheduleNotificationAsync(request)

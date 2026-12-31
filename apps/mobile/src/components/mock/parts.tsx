@@ -10,9 +10,7 @@ import { DIFFICULTY_LABELS, type MockDifficulty, type MockSourceKind, SOURCE_KIN
 export function Wordmark() {
   return (
     <View style={styles.wordmark}>
-      {/**
-        * 学習した日を表す「灯ったマス」をブランドの印にする
-        */}
+      {/* 学習した日を表す「灯ったマス」をブランドの印にする */}
       <View style={styles.wordmarkLamp} />
       <Text style={styles.wordmarkText}>tech-english</Text>
     </View>

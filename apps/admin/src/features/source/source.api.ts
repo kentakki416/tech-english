@@ -22,9 +22,6 @@ import { apiClient } from "@/libs/api-client"
 
 const BASE_PATH = "/api/admin/source"
 
-/**
- * 404 / 409 は apiClient の ApiClientError（status）で呼び出し側が見分ける
- */
 export const sourceApi = {
   /**
    * ソースを登録し、登録したソースを返す
@@ -42,7 +39,7 @@ export const sourceApi = {
   },
 
   /**
-   * ソースの詳細（編集の画面に出す設定と、最後の収集の状態）を取得する
+   * ソースの詳細（設定・本文候補の件数・最後の収集の状態）を取得する
    */
   getDetail: async (id: number): Promise<GetSourceResponse> => {
     const raw = await apiClient.get<unknown>(`${BASE_PATH}/${id}`)
@@ -66,7 +63,7 @@ export const sourceApi = {
   },
 
   /**
-   * 登録の画面の取得方法と URL から登録の初期値を取る。401 は redirect せずに ApiClientError で投げる（ブラウザの fetch から呼ぶ Route Handler が 401 を返すため）
+   * 取得方法と URL から、ソースの登録の初期値を取る。401 は redirect せずに ApiClientError で投げる
    */
   suggest: async (query: SuggestSourceQueryString): Promise<SuggestSourceResponse> => {
     const params = new URLSearchParams({ fetch_type: query.fetch_type, url: query.url })

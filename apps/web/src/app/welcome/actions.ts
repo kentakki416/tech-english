@@ -21,9 +21,7 @@ const saveStudyScheduleAndRedirect = async (studySchedule: StudyScheduleFormValu
 
   try {
     const { goal } = await learningRecordApi.getGoal()
-    /**
-     * 目標の文と目標日を空で送るので、別のタブで済ませた・戻るで開き直した人の目標を消さないため
-     */
+    // 目標の文と目標日を空で送るので、目標が無いときだけ保存し、別のタブで済ませた・戻るで開き直した人の目標を消さない
     if (goal === null) await learningRecordApi.saveGoal(parsed.data)
   } catch {
     return { message: "保存に失敗しました。時間をおいて再度お試しください。" }
@@ -31,9 +29,7 @@ const saveStudyScheduleAndRedirect = async (studySchedule: StudyScheduleFormValu
   revalidatePath("/")
   revalidatePath("/progress")
   revalidatePath("/settings")
-  /**
-   * Server Action は誰でも任意の引数で呼べるので、bind した値もここで同じオリジンのパスかを確かめる
-   */
+  // Server Action は誰でも任意の引数で呼べるので、bind した値もここで同じオリジンのパスかを確かめる
   redirect(resolveSafeRedirectPath(redirectPath) ?? "/")
 }
 

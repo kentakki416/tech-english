@@ -6,8 +6,6 @@ import { users } from "./user"
 /**
  * ユーザーの Stripe の顧客（1 ユーザー 1 行）。初めて申し込みを始めたときに作る。
  * 顧客 ID を users に置かないのは、ユーザーの基本情報と課金の情報を混ぜないため
- *
- * users の削除で cascade する。
  */
 export const stripeCustomers = pgTable(
   "stripe_customers",

@@ -78,9 +78,7 @@ const acknowledgedTileKeys = new Set<string>()
 const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumiPose => {
   const cageSide = board.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)?.dataset.cageSide
   if (cageSide === undefined) return "celebrate"
-  /**
-   * 籠を見上げる絵は左右反転で作らず、籠の側で選ぶ
-   */
+  // 籠を見上げる絵は左右反転で作らず、籠の側で選ぶ
   return cageSide === "right" ? "look-up-right" : "look-up-left"
 }
 
@@ -88,7 +86,7 @@ const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumi
  * ボードの跳ぶ演出を進め、ボードに描く状態（マスの状態・ルミのマスと絵・塗っているマス・開く籠・読み上げの文）を返す。
  * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に 1 マスずつ跳ばせて（取り残しを埋めたマスはルミを動かさずにその場で塗り）
  * api の状態にそろえ、キーか画面を押すと飛ばす。
- * 最後まで見たとき・飛ばしたときに演出待ちのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する
+ * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する
  */
 export function useJumpCelebration({
   acknowledgeAction,
@@ -115,9 +113,7 @@ export function useJumpCelebration({
   )
   const settledDisplay = useMemo(() => buildSettledDisplay({ currentTileKey, units }), [currentTileKey, units])
   const hasCelebration = plan.steps.length > 0
-  /**
-   * サーバーで描く HTML も演出の前の状態にして、完了の色から灰色へ戻るちらつきを出さない
-   */
+  // サーバーで描く HTML も演出の前の状態にして、完了の色から灰色へ戻るちらつきを出さない
   const [playingDisplay, setPlayingDisplay] = useState<PathDisplayState>(() => rewindPendingTiles({ currentTileKey, plan, units }))
   const [playingLumiTileKey, setPlayingLumiTileKey] = useState(playingDisplay.currentTileKey)
   const [isPlaying, setIsPlaying] = useState(hasCelebration)
@@ -161,9 +157,7 @@ export function useJumpCelebration({
      * ms だけ待つ。飛ばしたら、待っている途中でもすぐに戻る
      */
     const waitUnlessSkipped = async (ms: number) => Promise.race([new Promise<void>(resolve => window.setTimeout(resolve, ms)), skipped])
-    /**
-     * 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置。送っていなければ null
-     */
+    // 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置。送っていなければ null
     let scrollYBeforeReveal: number | null = null
     /**
      * 1 歩で塗るマス・跳ぶところ・籠を見せるために送った画面を、送る前の位置（ルミのいるマスとカードが入る位置）へ戻す。動きを減らす設定では REDUCED_HOLD_MS 止めてからすぐに戻し、
@@ -193,14 +187,10 @@ export function useJumpCelebration({
      * 終わったら最後の状態に描き直し、演出したマスを記録する（跳んでユニットを終えて止まったときは、喜ぶ絵をしばらく残してから待機の絵に替える）
      */
     const playCelebration = async () => {
-      /**
-       * jump の絵は最初の HTML に入れず、ここで置いて読み始める（最初の表示の画像と取り合わない）
-       */
+      // jump の絵は最初の HTML に入れず、ここで置いて読み始める（最初の表示の画像と取り合わない）
       if (!isReduced && plan.steps.some(step => !step.isInPlace)) setHasJumpPose(true)
       setIsPreloadingPoses(true)
-      /**
-       * 動きの途中で初めて AudioContext を作ると、作る間はコマが止まるので、跳び始める前に作っておく
-       */
+      // 動きの途中で初めて AudioContext を作ると、作る間はコマが止まるので、跳び始める前に作っておく
       soundRef.current.prepareAudioContext()
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return
@@ -211,13 +201,9 @@ export function useJumpCelebration({
         if (isCancelled || isSkipping) break
         const isPathEnd = step.toTileKey === null
         const completesUnit = step.completesUnitKey !== null
-        /**
-         * その場で塗る歩ではルミは跳ばないので、ルミの絵は変えない
-         */
+        // その場で塗る歩ではルミは跳ばないので、ルミの絵は変えない
         const isLumiCelebrating = completesUnit && !step.isInPlace
-        /**
-         * まとめて塗る取り残しのマスは、その場で塗る歩と同じ画面で塗る（取り残しが溜まったときは、その場で塗る歩は最後の 1 つだけ）
-         */
+        // まとめて塗る取り残しのマスは、その場で塗る歩と同じ画面で塗る（取り残しが溜まったときは、その場で塗る歩は最後の 1 つだけ）
         const instantStrandedTileKeys = step.isInPlace ? plan.instantStrandedTileKeys : []
         const revealTarget = readStepRevealTarget({
           board,
@@ -228,9 +214,7 @@ export function useJumpCelebration({
           tileKey: step.fromTileKey,
         })
         if (revealTarget !== null) {
-          /**
-           * 動きを減らす設定では画面がすぐに移るので、前の歩のために送った画面を送り直す前に止め、前の歩で塗ったマスを見せる
-           */
+          // 動きを減らす設定では画面がすぐに移るので、前の歩のために送った画面を送り直す前に止め、前の歩で塗ったマスを見せる
           if (isReduced && scrollYBeforeReveal !== null) await waitUnlessSkipped(REDUCED_HOLD_MS)
           scrollYBeforeReveal ??= window.scrollY
           await Promise.race([scrollWindowTo({ isInstant: isReduced, top: revealTarget }), skipped])
@@ -241,9 +225,7 @@ export function useJumpCelebration({
           if (isCancelled || isSkipping) break
         }
         let cageOpened = Promise.resolve()
-        /**
-         * 部品が外れても動きは時計どおりに進み、finished で呼ばれるので、画面を離れた後は音も状態も変えない
-         */
+        // 部品が外れても動きは時計どおりに進み、finished で呼ばれるので、画面を離れた後は音も状態も変えない
         const callbacks: JumpCallbacks = {
           onLand: () => {
             if (isCancelled) return
@@ -273,9 +255,7 @@ export function useJumpCelebration({
         else await playJumpStep({ board, callbacks, step })
         if (!completesUnit || isCancelled || isSkipping) continue
         if (isReduced) {
-          /**
-           * 画面を戻すときは、restoreScrollAfterReveal が戻す前に止まる
-           */
+          // 画面を戻すときは、restoreScrollAfterReveal が戻す前に止まる
           await (scrollYBeforeReveal === null ? waitUnlessSkipped(REDUCED_HOLD_MS) : restoreScrollAfterReveal())
           continue
         }
@@ -304,9 +284,7 @@ export function useJumpCelebration({
         setOpeningUnitKey(null)
         setAnnouncement(buildCelebrationAnnouncement({ plan, units }))
       })
-      /**
-       * 失敗しても画面は変えない（次にホームを開いたときにもう一度演出するだけ）
-       */
+      // 失敗しても画面は変えない（次にホームを開いたときにもう一度演出するだけ）
       const savingAcknowledgement = acknowledgeAction(unacknowledgedTileKeys).catch(() => null).then((result) => {
         if (result?.status === "saved") for (const key of unacknowledgedTileKeys) acknowledgedTileKeys.add(key)
       })

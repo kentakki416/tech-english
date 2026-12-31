@@ -16,9 +16,7 @@ import { passageApi } from "@/features/passage/passage.api"
 export function ResultBottomBar({ passageId }: { passageId: number }) {
   const router = useRouter()
   const [isPicking, setIsPicking] = useState(false)
-  /**
-   * 再描画を待たずに二重に押せないようにする
-   */
+  // 再描画を待たずに二重に押せないようにする
   const isPickingRef = useRef(false)
 
   /**
@@ -41,9 +39,7 @@ export function ResultBottomBar({ passageId }: { passageId: number }) {
       console.warn("Failed to pick a random passage:", error)
       Alert.alert("問題を選べませんでした", "時間をおいて再度お試しください。")
     }
-    /**
-     * finally を使わない（React Compiler が try / finally の関数を含むコンポーネントを最適化しないため）
-     */
+    // finally を使わない（React Compiler が try / finally の関数を含むコンポーネントを最適化しないため）
     isPickingRef.current = false
     setIsPicking(false)
   }

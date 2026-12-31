@@ -31,9 +31,7 @@ export const saveIsCharacterMotionStopped = async (isStopped: boolean): Promise<
     cookieStore.delete(CHARACTER_MOTION_COOKIE)
     return
   }
-  /**
-   * 画面に出す値はサーバーが読んで渡すので、ブラウザの JS からは読ませない
-   */
+  // 画面に出す値はサーバーが読んで渡すので、ブラウザの JS からは読ませない
   cookieStore.set(CHARACTER_MOTION_COOKIE, CHARACTER_MOTION_STOPPED_VALUE, {
     httpOnly: true,
     maxAge: CHARACTER_MOTION_COOKIE_MAX_AGE,

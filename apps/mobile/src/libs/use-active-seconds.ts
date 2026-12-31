@@ -12,23 +12,17 @@ const TICK_INTERVAL_MS = 250
 const MAX_TICK_MS = 2000
 
 /**
- * 画面を見ていた秒数を数える。アプリが前面（AppState.currentState === "active"）かつ isRunning の間だけ進む。
- * 戻り値は initialSeconds（端末に保存していた経過）にこの画面で数えた秒数を足したもの。
- * 1 秒ごとに足すのではなく実際の経過時間を積算するので、一時停止やアプリの切り替えで端数を失わない
+ * 画面を見ていた秒数を数え、initialSeconds（端末に保存していた経過）に足して返す。アプリが前面（AppState が active）にあり、isRunning の間だけ進む
  */
 export function useActiveSeconds({ initialSeconds, isRunning }: { initialSeconds: number, isRunning: boolean }): number {
   const [countedSeconds, setCountedSeconds] = useState(0)
-  /**
-   * この画面で数えたミリ秒（端数を含む）。描画には使わない
-   */
+  // この画面で数えたミリ秒。1 秒ずつ足さずに実際の経過を端数ごと積むので、一時停止やアプリの切り替えで端数を失わない。描画には使わない
   const countedMsRef = useRef(0)
 
   useEffect(() => {
     if (!isRunning) return
 
-    /**
-     * 最後に数えた時刻。アプリが前面にない間は null（その間は数えない）
-     */
+    // 最後に数えた時刻。アプリが前面にない間は null（その間は数えない）
     let lastCountedAt: number | null = AppState.currentState === "active" ? performance.now() : null
 
     /**
@@ -47,9 +41,7 @@ export function useActiveSeconds({ initialSeconds, isRunning }: { initialSeconds
     const timer = setInterval(accumulateElapsedTime, TICK_INTERVAL_MS)
     const subscription = AppState.addEventListener("change", accumulateElapsedTime)
     return () => {
-      /**
-       * 止める直前までの端数を足しておく（表示は再開後の次の確かめで追いつく）
-       */
+      // 止める直前までの端数を足しておく（表示は再開後の次の確かめで追いつく）
       if (lastCountedAt !== null) countedMsRef.current += Math.min(performance.now() - lastCountedAt, MAX_TICK_MS)
       clearInterval(timer)
       subscription.remove()

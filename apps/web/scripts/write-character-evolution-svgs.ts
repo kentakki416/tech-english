@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 import { buildCharacterSvg, COLOR, drawCelebrateEffects, drawSparkle, drawThinkBubble } from "./character-proposal-svg-parts"
 
 /**
- * 学びに合わせて育つキャラクターの案（デジタルの相棒）の SVG を書き出す。案ごとに最初の段階の 4 ポーズを、
+ * 学びに合わせて育つキャラクターの案（デジタルの相棒）の SVG を書き出す。案ごとに最初の段階の全部のポーズを、
  * 段階の絵を描いた案は成長の段階 2・3 の待機も、静止画と動く版の組で作る。`apps/web` で `pnpm character:evolution` を手で流す
  */
 
@@ -18,7 +18,7 @@ type EvolutionProposal = {
   defs: string
   drawBody: (stage: EvolutionStage, pose: EvolutionPose) => string
   /**
-   * 待機の絵を書き出す段階。1 は 4 ポーズとも書き出す
+   * 待機の絵を書き出す段階。1 は全部のポーズを書き出す
    */
   exportedStages: readonly EvolutionStage[]
   label: string
@@ -69,7 +69,7 @@ const drawRimLight = (id: string, cx: number, cy: number, rx: number, ry: number
   `<path d="M${cx + rx * 0.2} ${cy + ry * 0.97}Q${cx + rx * 0.92} ${cy + ry * 0.78} ${cx + rx * 0.97} ${cy + ry * 0.05}" fill="none" stroke="${COLOR.bright}" stroke-width="3.2" stroke-linecap="round" opacity=".6" filter="url(#${id}-blur)"/>`
 
 /**
- * 白目・黒目・光の目を描く。黒目は (dx, dy) だけずらして視線を向ける。白目の下に落ちる陰で、目を顔から浮かせる
+ * 白目・黒目・黒目の上の光を描く。黒目は (dx, dy) だけずらして視線を向ける。白目の下に落ちる陰で、目を顔から浮かせる
  */
 const drawRoundEye = ({ cx, cy, dx = 0, dy = 0, pupil, rx, ry, white }: {
   cx: number
@@ -96,7 +96,7 @@ const drawOpenMouth = (cx: number, top: number, width: number, color: string): s
   `<path d="M${cx - width / 2} ${top}Q${cx} ${top + width * 0.95} ${cx + width / 2} ${top}Z" fill="${color}"/><path d="M${cx - width * 0.26} ${top + width * 0.42}Q${cx} ${top + width * 0.28} ${cx + width * 0.26} ${top + width * 0.42}Q${cx} ${top + width * 0.68} ${cx - width * 0.26} ${top + width * 0.42}Z" fill="${CHEEK}"/>`
 
 /**
- * 左右のほおを描く
+ * 左右のほおの赤み（薄いピンクの横長の楕円）を、高さ cy の cxLeft と cxRight に、横の半径 rx で描く
  */
 const drawCheeks = (cxLeft: number, cxRight: number, cy: number, rx: number): string =>
   `<g fill="${CHEEK}" opacity=".45"><ellipse cx="${cxLeft}" cy="${cy}" rx="${rx}" ry="${rx * 0.55}"/><ellipse cx="${cxRight}" cy="${cy}" rx="${rx}" ry="${rx * 0.55}"/></g>`
@@ -167,7 +167,7 @@ const BASH_SHELLS: Record<EvolutionStage, () => string> = {
 
 /**
  * バッシュのはさみを、肩 (sx, sy) から手 (cx, cy) へ伸ばした腕の先に、半径 r で描く。
- * angle ははさみの開く向き（0 で外向き、-90 で上向き）。動く版では肩を支点に振る。段階 3 は、はさみに黄緑の線の入った装甲を付ける
+ * angle ははさみの開く向き（0 で外向き、-90 で上向き）。動く版では肩を支点に振る。isArmored なら、はさみに黄緑の線の入った装甲を付ける
  */
 const drawBashClaw = ({ angle, cls, cx, cy, isArmored, r, side, sx, sy }: {
   angle: number
@@ -205,16 +205,14 @@ const drawBashBody = (stage: EvolutionStage, pose: EvolutionPose): string => {
    */
   const drawStalk = (baseX: number, eyeX: number) => `<path d="M${baseX} ${shape.stalkBaseY}Q${(baseX + eyeX) / 2} ${shape.eye.cy + 18} ${eyeX} ${shape.eye.cy + 4}" fill="none" stroke="url(#bash-stalk)" stroke-width="6.5" stroke-linecap="round"/>`
   /**
-   * 柄の先の目を eyeX に描く。喜ぶは笑って閉じた目、考え中は黒目を右上に向ける。段階 3 は目の上に眉を描き、柄と一緒に揺らす
+   * 柄の先の目を eyeX に描く。喜ぶは笑って閉じた目、考え中は黒目を右上に向ける。段階 3 は、喜ぶのほかで目の上に眉を描き、柄と一緒に揺らす
    */
   const drawEye = (eyeX: number) => {
     if (pose === "celebrate") return `<ellipse cx="${eyeX}" cy="${shape.eye.cy}" rx="${shape.eye.rx}" ry="${shape.eye.ry}" fill="url(#bash-body)"/>${drawHappyEye(eyeX, shape.eye.cy, shape.eye.rx * 1.4, INK)}`
     const look = pose === "think" ? { dx: 3, dy: -5 } : { dx: 0, dy: 0 }
     const outward = eyeX < cx ? -1 : 1
     const browPath = `M${eyeX + outward * 10} ${shape.eye.cy - 21}L${eyeX - outward * 8} ${shape.eye.cy - 18}`
-    /**
-     * 暗いサーバーの前でも眉と読めるように、暗い縁の上に体の明るい色の線を重ねる
-     */
+    // 暗いサーバーの前でも眉と読めるように、暗い縁の上に体の明るい色の線を重ねる
     const brow = stage === 3
       ? `<path d="${browPath}" stroke="${BASH_COLOR.darkest}" stroke-width="7" stroke-linecap="round"/><path d="${browPath}" stroke="${BASH_COLOR.light}" stroke-width="3.6" stroke-linecap="round"/>`
       : ""
@@ -473,7 +471,7 @@ const drawByteGrooves = ({ depth, radius, size, x, y }: BitStageShape): string =
 }
 
 /**
- * 段階 3 の体の周りを回るデータの輪の、half（奥の半分か手前の半分）を描く。奥の半分は薄くし、輪の上を黄緑の粒が流れる
+ * 体の周りを回るデータの輪の、half（奥の半分か手前の半分）を描く。奥の半分は薄くし、輪の上を黄緑の粒が流れる
  */
 const drawBitRing = (half: "back" | "front"): string => {
   const d = half === "back" ? "M226 158A106 20 0 0 0 14 158" : "M14 158A106 20 0 0 0 226 158"

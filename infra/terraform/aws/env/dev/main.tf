@@ -603,6 +603,12 @@ locals {
     subnets            = [for k in local.private_subnet_keys : module.vpc.subnets[k].id]
     security_groups    = [module.vpc.security_groups["ecs"].id]
     secrets_arn        = module.app_secrets.secret_arn
+    otel_collector = {
+      enabled                    = false
+      environment_name           = var.environment
+      traces_sampling_percentage = 100
+      memory_limit_mib           = 100
+    }
   }
 
   # Secrets Manager のキーを workload ごとに宣言する。
@@ -661,6 +667,7 @@ module "ecs_api" {
   target_group_arn  = module.alb.target_group_a_arn
   enable_blue_green = false
 
+  otel_collector        = local.ecs_common.otel_collector
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
 }
@@ -697,6 +704,7 @@ module "ecs_worker" {
   # 失敗するが、deploy workflow から image を push + task definition 更新すれば
   # ECS が自動で再 pull して正常化するため、運用上は問題にしない。
   desired_count         = 1
+  otel_collector        = local.ecs_common.otel_collector
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
 }
@@ -789,6 +797,7 @@ module "ecs_cron" {
   secret_keys = local.secret_keys.cron
 
   create_service        = false
+  otel_collector        = local.ecs_common.otel_collector
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
 }

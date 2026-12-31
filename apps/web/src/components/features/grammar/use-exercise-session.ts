@@ -39,7 +39,7 @@ export type SendStatus = "failed" | "idle" | "sending"
 export type CompleteStatus = "failed" | "idle" | "not_ready" | "sending"
 
 /**
- * activeSeconds は節を開いてから完了までに数えた秒数（完了の区画の「時間」の札）
+ * activeSeconds は、節を開いてから完了までに数えた秒数
  */
 export type CompletedResult = Extract<CompleteGrammarSectionActionResult, { status: "completed" }> & { activeSeconds: number }
 
@@ -71,15 +71,11 @@ export function useExerciseSession({
   const [pendingComplete, setPendingComplete] = useState<PendingComplete | null>(null)
   const [completeStatus, setCompleteStatus] = useState<CompleteStatus>("idle")
   const [completedResult, setCompletedResult] = useState<CompletedResult | null>(null)
-  /**
-   * 次の問題へ進んだか。進んだ後だけ問いにフォーカスを移す（開いた直後に移すと、本文を読む前にページが確認問題まで飛ぶ）
-   */
+  // 次の問題へ進んだか。進んだ後だけ問いにフォーカスを移す（開いた直後に移すと、本文を読む前にページが確認問題まで飛ぶ）
   const [hasAdvanced, setHasAdvanced] = useState(false)
   const activeSeconds = useActiveSeconds({ initialSeconds: 0, isRunning: completedResult === null })
   const sentSecondsRef = useRef(0)
-  /**
-   * 送信の返事を待つ間に Enter を続けて押しても、描き直す前の state では止められないので ref で止める
-   */
+  // 送信の返事を待つ間に Enter を続けて押しても、描き直す前の state では止められないので ref で止める
   const isSendingRef = useRef(false)
 
   const flow = resolveExerciseFlowState({ completedAt, completion, exerciseKeys, feedback, records, reviewIndex })

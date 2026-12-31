@@ -16,7 +16,7 @@ export const USER: User = {
 }
 
 /**
- * 既定は期限なしの Pro（FIXED_NOW より前に始まった）
+ * USER のプランの行を作る。既定は手で付けた期限なしの Pro（FIXED_NOW より前に始まった）で、overrides の項目で上書きする
  */
 export const buildUserSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
@@ -37,7 +37,7 @@ export const buildUserSubscription = (overrides: Partial<UserSubscription> = {})
 })
 
 /**
- * USER の Stripe の顧客（体験をまだ使っていない）
+ * USER の Stripe の顧客の行を作る。既定は体験をまだ使っていない顧客で、overrides の項目で上書きする
  */
 export const buildStripeCustomer = (overrides: Partial<StripeCustomer> = {}): StripeCustomer => ({
   id: 1,

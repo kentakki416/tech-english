@@ -22,11 +22,15 @@ app.use(
   "/api/user",
   userRouter({
     calendar: new UserCalendarController(
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzleUserGoalRepository(testDb),
-      new DrizzleUserRepository(testDb),
+      {
+        learningRecordRepository: new DrizzleLearningRecordRepository(testDb),
+        userGoalRepository: new DrizzleUserGoalRepository(testDb),
+        userRepository: new DrizzleUserRepository(testDb),
+      },
     ),
-    putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)),
+    putGoal: new UserPutGoalController(
+      { userGoalRepository: new DrizzleUserGoalRepository(testDb), userRepository: new DrizzleUserRepository(testDb) },
+    ),
   }),
 )
 attachUnhandledExceptionHandler(app)
@@ -194,9 +198,7 @@ describe("GET /api/user/calendar", () => {
 
     it("予定があれば、予定を最後に変えた週の月曜から先の予定の曜日を is_planned にし、それより前の日は予定の曜日でも false", async () => {
       const { token, user } = await createTestUser()
-      /**
-       * 月・水・金に 30 分ずつ（週の目標の列も 90 分でそろう）
-       */
+      // 月・水・金に 30 分ずつ（週の目標の列も 90 分でそろう）
       await insertUserGoal(user.id)
       const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
       const from = addDaysToDate(weekStart, -7)
@@ -217,9 +219,7 @@ describe("GET /api/user/calendar", () => {
       const { token, user } = await createTestUser()
       const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
       const range = { from: addDaysToDate(weekStart, -14), to: addDaysToDate(weekStart, 6) }
-      /**
-       * 月・水・金に 30 分ずつの予定を、2 週前の月曜（東京の 12 時）に決めた
-       */
+      // 月・水・金に 30 分ずつの予定を、2 週前の月曜（東京の 12 時）に決めた
       await insertUserGoal(user.id, { studyScheduleUpdatedAt: new Date(`${range.from}T03:00:00.000Z`) })
 
       const textOnlyRes = await request(app)

@@ -30,7 +30,7 @@ const UNSTUDIED_USER_STATS = {
 }
 
 /**
- * 週の目標の単位（GOAL_METRICS：解いた問題の数 / 学習した分）
+ * 週の目標の数に付ける単位を、目標の種類（解いた問題の数・学習した分）ごとに持つ
  */
 const GOAL_METRIC_UNITS = { minutes: "分", passages: "問" }
 
@@ -69,9 +69,7 @@ export default async function MockUserDetailPage({ params, searchParams }: { par
   const mockState = state === "unstudied" || state === "not-found" ? state : "normal"
   const user = MOCK_USERS.find(item => item.id === Number(id))
   const isStudied = mockState === "normal" && user !== undefined && user.solvedAttempts > 0
-  /**
-   * 学習のまとめはどのユーザーも alice の数字を使い、解いた回数だけ一覧の値に合わせる
-   */
+  // 学習のまとめはどのユーザーも alice の数字を使い、解いた回数だけ一覧の値に合わせる
   const stats = isStudied
     ? {
       ...MOCK_USER_STATS,

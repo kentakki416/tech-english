@@ -13,7 +13,7 @@ const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/user", userRouter({ update: new UserUpdateController(userRepository) }))
+app.use("/api/user", userRouter({ update: new UserUpdateController({ userRepository }) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

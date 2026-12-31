@@ -114,9 +114,7 @@ const createFilters = (status: AdminPassageStatus): FilterConfig<PassageTableRow
 export function PassageTable({ initialStatus, isEmpty }: { initialStatus: AdminPassageStatus, isEmpty: boolean }) {
   const [status, setStatus] = useState<AdminPassageStatus>(initialStatus)
 
-  /**
-   * 下書きは要確認 → 古い順、それ以外は新しい順
-   */
+  // 下書きは要確認のある問題を先にして古い順に、ほかの状態は新しい順に並べる
   const rows: PassageTableRow[] = isEmpty
     ? []
     : MOCK_PASSAGE_ROWS

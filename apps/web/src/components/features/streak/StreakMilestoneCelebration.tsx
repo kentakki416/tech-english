@@ -10,14 +10,12 @@ import { useIsClient } from "@/libs/use-is-client"
 import { MilestoneBadgeReveal } from "./MilestoneBadgeReveal"
 
 /**
- * ユニットの完了と同じ長さ（C8 の 2 秒）
+ * お祝いを閉じるまでの時間。画面全体の幕の動き（globals.css の milestone-veil）と同じ長さにする
  */
 const MILESTONE_CELEBRATION_MS = 2000
 
 /**
- * 連続日数の節目のお祝い。画面全体に重ね、ルミと回って出る節目のバッジを見せて 2 秒で閉じる。押す・キーの 1 回目で動きを最後の形まで飛ばし、2 回目で先に閉じる。
- * 同じことは連続日数の下の 1 行に残すので、読み上げず（aria-hidden）、フォーカスも入力も止めない。
- * 祖先の transform の動きに fixed が閉じ込められないよう、body に出す
+ * 連続日数の節目のお祝い。body に画面全体の幕を重ねてルミと回って出る節目のバッジを見せ、MILESTONE_CELEBRATION_MS で閉じる。押す・キーの 1 回目で動きを最後の形まで飛ばし、2 回目で先に閉じる
  */
 export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: number, onClose: () => void }) {
   const isClient = useIsClient()
@@ -54,12 +52,12 @@ export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: 
 
   if (!isClient) return null
 
+  // 祖先の transform の動きに fixed が閉じ込められないよう、body に出す
   return createPortal(
+    // 同じことは連続日数の下の 1 行に残すので、読み上げず（aria-hidden）、フォーカスも入力も止めない
     <div aria-hidden className="pointer-events-none fixed inset-0 z-50 grid animate-milestone-veil place-items-center bg-canvas/85 px-4 backdrop-blur-sm">
       <div className="flex flex-col items-center text-center">
-        {/**
-          * 素材が読めなかったときもバッジと文の位置を変えないよう、ルミの場所の大きさを決めておく
-          */}
+        {/* 素材が読めなかったときもバッジと文の位置を変えないよう、ルミの場所の大きさを決めておく */}
         <div className={`size-40 ${isStill ? "" : "motion-safe:animate-milestone-rise"}`}>
           <MotionSettingLumi isEager pose="proud" size={160} />
         </div>

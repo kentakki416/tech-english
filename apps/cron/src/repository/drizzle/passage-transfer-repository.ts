@@ -38,9 +38,6 @@ type SourceRow = typeof sources.$inferSelect
 type QuestionRow = typeof questions.$inferSelect
 type GlossaryRow = typeof passageGlossaryEntries.$inferSelect
 
-/**
- * 公開中の問題に当てはまる条件（状態が公開中で、公開日時・難易度・制限時間がどれも NULL でない）
- */
 const PUBLISHED_PASSAGE_CONDITION = and(
   eq(passages.status, "published"),
   isNotNull(passages.publishedAt),
@@ -240,7 +237,7 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
 
   /**
    * 公開中の問題のうち condition に当てはまるものを、ソース・タグ・取得文書・設問・用語集と一緒に、公開日時と id の古い順に返す。
-   * 用語集は位置の順、設問は表示の順に並べる（移す元と移す先で同じ並びにして、中身を比べられるようにする）
+   * 用語集は位置の順、設問は表示の順に並べる
    */
   private async _findPublished(condition: SQL | undefined): Promise<StoredTransferPassage[]> {
     const rows = await this._db.$primary
@@ -253,6 +250,7 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
     if (rows.length === 0) return []
 
     const passageIds = rows.map((row) => row.passage.id)
+    // 移す元と移す先で同じ並びにして中身を比べられるよう、設問と用語集の順を決めて読む
     const [questionRows, glossaryRows, tagsBySourceId] = await Promise.all([
       this._db.$primary
         .select()
@@ -405,8 +403,8 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
   }
 
   /**
-   * 置き換える問題（replace）を、挑戦が無いことを確かめながら 1 件ずつ中身を入れ直し、公開日時を now にして公開し直す。
-   * 設問と用語集は消すだけで、入れ直さない。計画の後で挑戦が入っていたら throw する。置き換えた問題と、その id を返す
+   * 置き換える問題（replace）の中身を、挑戦が無いことを確かめながら入れ直し、公開日時を now にして公開し直して、置き換えた問題と id を返す。
+   * 設問と用語集は消すだけで入れ直さず、計画の後で挑戦が入っていたら throw する
    */
   private async _replacePassages(
     tx: DrizzleTransaction,
@@ -415,17 +413,13 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
     now: Date,
   ): Promise<WrittenPassage[]> {
     const replacedPassages: WrittenPassage[] = []
-    /**
-     * 行のロックと挑戦の確かめが 1 件ずつ要り、件数も少ない（直した問題だけ）ので、まとめずに 1 件ずつ書く
-     */
+    // 行のロックと挑戦の確かめが 1 件ずつ要り、件数も少ない（直した問題だけ）ので、まとめずに 1 件ずつ書く
     for (const write of passageWrites) {
       const passageId = write.passageStep.existingId
       if (passageId === null) throw new Error(`passage ${write.passageStep.passage.contentHash} has no row to replace`)
       const { document, glossary, publishedAt, questions: transferQuestions, ...passageColumns } = write.passageStep.passage
-      /**
-       * 挑戦の insert は外部キーの確かめで問題の行を FOR KEY SHARE で読むので、FOR UPDATE で取ると、コミットまで新しい挑戦が入らない。
-       * 取らないと、次の UPDATE で挑戦が無いと確かめた後に始まった挑戦が、消す設問に答えを書こうとして失敗する
-       */
+      // 挑戦の insert は外部キーの確かめで問題の行を FOR KEY SHARE で読むので、FOR UPDATE で取ると、コミットまで新しい挑戦が入らない。
+      // 取らないと、次の UPDATE で挑戦が無いと確かめた後に始まった挑戦が、消す設問に答えを書こうとして失敗する
       await tx.select({ id: passages.id }).from(passages).where(eq(passages.id, passageId)).for("update")
       const updatedRows = await tx
         .update(passages)
@@ -434,9 +428,7 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
           generationAttemptCount: 0,
           generationError: null,
           generationStartedAt: null,
-          /**
-           * 公開し直した問題として扱い、読み上げの音声を作るタスクに本文が変わったかを確かめさせる
-           */
+          // 公開し直した問題として扱い、読み上げの音声を作るタスクに本文が変わったかを確かめさせる
           publishedAt: now,
           rejectReason: null,
           sourceDocumentId: getDocumentId(documentIdByKey, write),
@@ -473,9 +465,7 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
       .insert(sourceDocuments)
       .values(documentValues)
       .onConflictDoNothing({ target: [sourceDocuments.sourceId, sourceDocuments.path] })
-    /**
-     * (ソース, パス) の組で絞れないので、ソースとパスのそれぞれで絞り、余分に取れた組はキーで引かない
-     */
+    // (ソース, パス) の組で絞れないので、ソースとパスのそれぞれで絞り、余分に取れた組はキーで引かない
     const documentRows = await tx
       .select({ id: sourceDocuments.id, path: sourceDocuments.path, sourceId: sourceDocuments.sourceId })
       .from(sourceDocuments)

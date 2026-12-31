@@ -26,7 +26,7 @@ const TWO_BLANKS: ChoiceData = {
 const ORDER = [0, 1, 2, 3]
 
 /**
- * 正解が 1 番目の 4 択に choiceIndex で答えたときの、答えの帯の内容を作る
+ * 正解が 2 番目の選択肢（choice_index 1）の 4 択に choiceIndex で答えたときの、答えの帯の内容を作る
  */
 const buildFeedback = (choiceIndex: number): ExerciseFeedback => ({
   answer: { choice_index: choiceIndex, type: "choice" },

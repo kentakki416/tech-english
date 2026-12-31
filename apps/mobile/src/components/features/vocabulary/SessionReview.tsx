@@ -54,11 +54,8 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 }
 
 /**
- * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、今日の残りの枚数、保存できなかったカードの数、まだの単語の一覧を表示する。
- * 「もう一度送る」で onRetrySave、「次の N 枚へ」で onNextSession を呼び、「単語帳のトップへ」で前の画面に戻る。
- * 答えの保存が終わるたびに api の summary で今日の残りを数え直し、残りの文と次の行き先はその数で出す（数え直せなければ todayRemainingCount）。
- * 今日の残りが 0 枚で保存と数え直しも終わっていれば、「次の N 枚へ」の代わりにマイページのタブへ戻るボタンを出す。保存中・数え直し中は次へ進めない。
- * 出たときに読み上げのフォーカスを見出しへ移し、保存できなかったカードが増えたら iOS でも読み上げる（Android は accessibilityLiveRegion）
+ * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、今日の残りの枚数、保存できなかったカードの数、まだの単語の一覧と、次の行き先のボタンを表示する。
+ * 今日の残りは答えの保存が終わるたびに api の summary で数え直し、数え直せなければ todayRemainingCount で出す
  */
 export function SessionReview({
   answers,
@@ -100,10 +97,8 @@ export function SessionReview({
         if (!isStale) setCheckedTodayRemaining({ count: null, saveStatusKey })
       }
     }
-    /**
-     * 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
-     * 保存が終わるたびに（送り直しの後も）数え直す
-     */
+    // 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
+    // 保存が終わるたびに（送り直しの後も）数え直す
     void recountTodayRemaining()
     return () => {
       isStale = true
@@ -115,13 +110,12 @@ export function SessionReview({
   const latestTodayRemainingCount = checkedTodayRemainingCount ?? todayRemainingCount
   const isRemainingPending = isSaving || isCheckingRemaining
 
-  /**
-   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
-   */
+  // 出たときに読み上げのフォーカスを見出しへ移す。react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
   useEffect(() => {
     if (Platform.OS !== "web" && titleRef.current) AccessibilityInfo.sendAccessibilityEvent(titleRef.current, "focus")
   }, [])
 
+  // Android は失敗の区画の accessibilityLiveRegion が読み上げるので、iOS だけ読み上げる
   useEffect(() => {
     if (failedCount > 0 && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(`保存できなかったカードが ${failedCount} 枚あります。`)
   }, [failedCount])
@@ -137,9 +131,7 @@ export function SessionReview({
         <Text style={appStyles.caption}>  まだ</Text>
       </Text>
       <View style={styles.squaresRow}><ProgressSquares answers={answers} total={answers.length} /></View>
-      {/**
-        * 数え直す前の数で「これで終わりです」と出してから残りの枚数に変わらないよう、保存と数え直しが終わるまで見せない（高さは残す）
-        */}
+      {/* 数え直す前の数で「これで終わりです」と出してから残りの枚数に変わらないよう、保存と数え直しが終わるまで見せない（高さは残す） */}
       <Text
         accessibilityElementsHidden={isRemainingPending}
         importantForAccessibility={isRemainingPending ? "no-hide-descendants" : "auto"}
@@ -175,7 +167,7 @@ export function SessionReview({
       )}
 
       <View style={styles.actions}>
-        {/**
+        {/*
           * 保存中は押せなくする（取り直した 1 回分に、保存前のカードがまた出ないように）。
           * 残りが 0 枚でも、保存の途中で離れると最後の答えの保存の失敗を見ないまま終わるので、保存の後まで次の行き先を出さない。
           * 数え直し中も、始めた時点の数で行き先（マイページか次の 1 回分か）を決めないよう押せなくする

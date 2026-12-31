@@ -2,8 +2,8 @@ import { Queue, UnrecoverableError } from "bullmq"
 
 import type { Redis } from "@repo/redis"
 
-import { BullMQJobQueue, startBullMQWorker } from "../src/bullmq-queue"
-import type { JobConsumer } from "../src/types"
+import { BullMQJobQueue, startBullMQWorker } from "../src/bullmq/queue"
+import type { JobConsumer } from "../src/types/job-consumer"
 
 import { cleanupQueueKeys, createTestRedis, waitUntil } from "./helper"
 
@@ -86,10 +86,7 @@ describe("BullMQJobQueue / startBullMQWorker", () => {
         queueName: QUEUE_NAME,
       })
 
-      /**
-       * BullMQJobQueue を使わず生の BullMQ Queue で enqueue する。BullMQJobQueue の既定の backoff は
-       * 5 秒の exponential でテストが遅くなるが、`EnqueueOptions` では attempts / backoff を渡せない。
-       */
+      // BullMQJobQueue の既定の backoff（5 秒から）ではテストが遅く、EnqueueOptions では backoff を変えられないので、BullMQ の Queue で直接積む
       const rawQueue = new Queue(QUEUE_NAME, { connection: redis })
       await rawQueue.add(QUEUE_NAME, { value: "retry-me" }, {
         attempts: 3,
@@ -102,12 +99,6 @@ describe("BullMQJobQueue / startBullMQWorker", () => {
       expect(calls).toBe(3)
     })
 
-    /**
-     * UnrecoverableError は attempts の上限を待たず即 failed に入る。
-     *
-     * これが `isTerminalJobFailure` が試行回数だけで判定してはいけない理由で、
-     * 回数で見ると初回失敗が「まだリトライされる」に誤判定される。
-     */
     it("UnrecoverableError はリトライされず 1 回で failed に入る", async () => {
       let calls = 0
       consumer = startBullMQWorker<TestJobData>(redis, {

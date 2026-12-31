@@ -1,6 +1,4 @@
-/**
- * Client Component からも使うので `server-only` を付けない
- */
+// Client Component からも使うので `server-only` を付けない
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 

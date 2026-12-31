@@ -35,9 +35,7 @@ function WeeklyPlanColumn({ day, label, plan, scaleMinutes, today }: {
   today: string
 }) {
   const isToday = day.date === today
-  /**
-   * 予定した日は、今日までなら学んでいなくても 0 を出す（予定したのに学ばなかったことを数字でも分かるようにする）
-   */
+  // 予定した日は、今日までなら学んでいなくても 0 を出す（予定したのに学ばなかったことを数字でも分かるようにする）
   const shouldShowMinutes = day.has_studied || (day.is_planned && day.date <= today)
   const planPercent = (plan.daily_minutes / scaleMinutes) * 100
   const studyPercent = Math.max((Math.min(day.study_minutes, scaleMinutes) / scaleMinutes) * 100, MIN_STUDY_BAR_PERCENT)

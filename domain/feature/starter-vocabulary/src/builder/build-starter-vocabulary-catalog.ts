@@ -72,9 +72,7 @@ const findEntryIssues = (input: StarterVocabularyEntryInput, category: string, w
   if (!range) {
     issues.push(createContentError("surface_not_found", where, `surface「${input.surface}」が sentence に語として無い（大文字小文字も区別する）`))
   }
-  /**
-   * カードは例文の中の最初の出現を強調し、インラインコードの中は強調できない
-   */
+  // カードは例文の中の最初の出現を強調し、インラインコードの中は強調できない
   if (range && !hasBalancedBackquotes(input.sentence.slice(0, range.startOffset))) {
     issues.push(createContentError("surface_in_code", where, `surface「${input.surface}」の最初の出現がインラインコードの中にある`))
   }

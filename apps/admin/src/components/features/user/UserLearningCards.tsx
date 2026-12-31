@@ -40,7 +40,7 @@ function SectionCard({ children, title }: { children: ReactNode, title: string }
 }
 
 /**
- * ユーザーの学習のまとめの数字（連続学習日数・解いた回数・正答率・学習時間）のカード 4 枚を並べる。数字はユーザーのマイページと同じ
+ * ユーザーの学習のまとめの数字（連続学習日数・解いた回数・正答率・学習時間）のカードを並べる
  */
 export function UserStatCards({ stats }: { stats: UserStats }) {
   return (
@@ -75,7 +75,7 @@ export function UserTypeAccuracyCard({ typeAccuracy }: { typeAccuracy: UserStats
 }
 
 /**
- * ユーザーの週の目標と今週の進み具合のカード。単位は目標の種類で「問」か「分」、棒は 100% で止め、達成していれば印を付ける。目標が無ければ設定されていないと出す
+ * ユーザーの週の目標と今週の進み具合を、目標の種類の単位と横棒（100% で止める）で出すカード。達成していれば印を付け、目標が無ければ設定されていないと出す
  */
 export function UserGoalCard({ goal }: { goal: UserStats["goal"] }) {
   const weeklyMetric = goal?.weekly_metric ?? null

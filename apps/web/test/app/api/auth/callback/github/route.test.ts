@@ -112,5 +112,53 @@ describe("GET /api/auth/callback/github", () => {
 
       expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=auth_failed")
     })
+
+    it.each([
+      ["GitHub で拒否された", "?error=access_denied&state=state-1", "oauth_denied"],
+      ["code が無い", "?state=state-1", "invalid_request"],
+      ["state が保存したものと違う", "?code=code-1&state=state-2", "state_mismatch"],
+    ])("%sときは、保存した戻るパスも redirect のクエリに付けてログイン画面へ戻す", async (_, query, error) => {
+      takeOAuthSession.mockResolvedValueOnce({ codeVerifier: "verifier-1", redirectPath: "/progress/history?filter=vocabulary", state: "state-1", timezone: "Asia/Tokyo" })
+      const fetchMock = vi.fn()
+      vi.stubGlobal("fetch", fetchMock)
+
+      const res = await GET(new NextRequest(`http://localhost:3000/api/auth/callback/github${query}`))
+
+      expect(res.headers.get("location")).toBe(`http://localhost:3000/sign-in?error=${error}&redirect=%2Fprogress%2Fhistory%3Ffilter%3Dvocabulary`)
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(setAuthCookies).not.toHaveBeenCalled()
+    })
+
+    it("api が失敗したときも、保存した戻るパスを redirect のクエリに付けてログイン画面へ戻す", async () => {
+      takeOAuthSession.mockResolvedValueOnce({ codeVerifier: "verifier-1", redirectPath: "/grammar/passive-voice/basics", state: "state-1", timezone: "Asia/Tokyo" })
+      vi.stubGlobal("fetch", vi.fn(async () => {
+        throw new TypeError("fetch failed")
+      }))
+
+      const res = await requestCallback()
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=auth_failed&redirect=%2Fgrammar%2Fpassive-voice%2Fbasics")
+    })
+
+    it("api の応答の形が違うときも、token を cookie に保存せず、保存した戻るパスを redirect のクエリに付けてログイン画面へ戻す", async () => {
+      takeOAuthSession.mockResolvedValueOnce({ codeVerifier: "verifier-1", redirectPath: "/grammar/passive-voice/basics", state: "state-1", timezone: "Asia/Tokyo" })
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ access_token: "access-1" })))
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined)
+
+      const res = await requestCallback()
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=auth_failed&redirect=%2Fgrammar%2Fpassive-voice%2Fbasics")
+      expect(setAuthCookies).not.toHaveBeenCalled()
+      expect(consoleError).toHaveBeenCalledWith("Web GitHub sign-in failed", { error: "ZodError" })
+      consoleError.mockRestore()
+    })
+
+    it("保存した戻るパスがほかのサイトを指すときは、redirect のクエリを付けずにログイン画面へ戻す", async () => {
+      takeOAuthSession.mockResolvedValueOnce({ codeVerifier: "verifier-1", redirectPath: "/\\evil.example", state: "state-1", timezone: "Asia/Tokyo" })
+
+      const res = await GET(new NextRequest("http://localhost:3000/api/auth/callback/github?error=access_denied"))
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/sign-in?error=oauth_denied")
+    })
   })
 })

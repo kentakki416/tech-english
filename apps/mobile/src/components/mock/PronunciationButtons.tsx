@@ -5,9 +5,7 @@ import Svg, { Path } from "react-native-svg"
 
 import { MOCK_COLORS } from "@/const/mock-theme"
 
-/**
- * 本番は mp3 を鳴らすが、モックは音を出さずに再生中の見た目だけを出す
- */
+// 本番は mp3 を鳴らすが、モックは音を出さずに再生中の見た目だけを出す
 
 export type PronunciationTarget = "sentence" | "word"
 
@@ -110,9 +108,7 @@ export function WordSoundButton({ lemma, pronunciation, size }: { lemma: string,
         isPlaying && styles.wordButtonPlaying,
         pressed && pronunciation.isWordReady && !isPlaying && { backgroundColor: PRESSED_BACKGROUND },
       ]}
-      /**
-       * 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれるため）。onPress を外して押せなくする
-       */
+      // 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれるため）。onPress を外して押せなくする
       onPress={pronunciation.isWordReady ? () => pronunciation.onToggle("word") : undefined}
     >
       <SpeakerIcon color={iconColor} isPlaying={isPlaying} size={size === "lg" ? 20 : 16} />

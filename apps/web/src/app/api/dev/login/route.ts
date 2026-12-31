@@ -5,7 +5,7 @@ import { authDevLoginResponseSchema } from "@repo/api-schema"
 import { env } from "@/env"
 import { ApiClientError, fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies } from "@/libs/auth"
-import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
+import { REDIRECT_PARAM, resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 /**
  * packages/db/drizzle/seed.ts の dev ユーザーと一致させる
@@ -16,20 +16,18 @@ const DEV_USERS: Record<string, string> = {
 }
 
 /**
- * 開発環境専用のログイン。`?as=alice` のように DEV_USERS のキーを渡すと、そのユーザーで
- * api の dev-login を呼び、access / refresh token を cookie に保存して、`redirect` のクエリ（同じオリジンのパスだけ。無ければ /）へ移す
+ * 開発用に、`?as=alice` のように渡した DEV_USERS のキーのユーザーで api の dev-login を呼び、access token と refresh token を cookie に保存して、
+ * `redirect` のクエリ（同じオリジンのパスだけ。無ければ /）へ移す。production では 404 を返す
  */
 export const GET = async (req: NextRequest) => {
-  /**
-   * proxy（production では公開パスに含めない）と api（production では dev-login が無い）でも
-   * 塞いでいるが、どちらかの設定を誤っても開かないように、ここでも 404 を返す
-   */
+  // production では proxy が公開のパスに含めず、api にも dev-login が無いが、どちらかの設定を誤っても開かないように、ここでも 404 を返す
   if (env.NODE_ENV === "production") {
     return new NextResponse("Not Found", { status: 404 })
   }
 
   const devUserName = req.nextUrl.searchParams.get("as")
-  if (!devUserName || !(devUserName in DEV_USERS)) {
+  // `?as=toString` のような Object.prototype のプロパティの名前で、メールアドレスでない値を api に送らないよう、in ではなく Object.hasOwn で確かめる
+  if (!devUserName || !Object.hasOwn(DEV_USERS, devUserName)) {
     const usage = `Usage: /api/dev/login?as=${Object.keys(DEV_USERS).join("|")}`
     return new NextResponse(usage, { status: 400 })
   }
@@ -54,5 +52,5 @@ export const GET = async (req: NextRequest) => {
   const tokens = authDevLoginResponseSchema.parse(responseBody)
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
-  return NextResponse.redirect(new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get("redirect")) ?? "/", req.url))
+  return NextResponse.redirect(new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get(REDIRECT_PARAM)) ?? "/", req.url))
 }

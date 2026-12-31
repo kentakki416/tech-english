@@ -45,7 +45,7 @@ export const getStudyHistoryEntrySeconds = (entry: StudyHistoryEntryResponse): n
   entry.kind === "reading" ? entry.elapsed_seconds : entry.study_seconds
 
 /**
- * 学習履歴の行の題名を返す。今は見えない章の文法の行は、題名の代わりに種類だけを書く
+ * 学習履歴の行の題名を返す。今は見えない章の文法の行（title が null）は、題名の代わりに公開を終えた節・章末テストであることを書く
  */
 export const getStudyHistoryEntryTitle = (entry: StudyHistoryEntryResponse): string => {
   switch (entry.kind) {

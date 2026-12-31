@@ -15,31 +15,14 @@ pnpm dev          # Watch モード
 
 API（エンドポイント）と1対1でファイルを作成する。アプリ固有のスキーマはサブディレクトリに分割する。
 
-- 例: `api-schema/category.ts`, `api-schema/admin/stats.ts`, `api-schema/admin/user.ts`
+- 例: `api-schema/passage.ts`, `api-schema/admin/stats.ts`, `api-schema/admin/user.ts`
 - Admin とアプリケーションでリクエスト・レスポンスが異なるため、同じドメインでもアプリごとにファイルを分ける
 
 各エンドポイントは: リクエストスキーマ + レスポンススキーマ + `z.infer` で生成した TypeScript 型 をセットで定義する。
 
-## コメントルール
-
-このパッケージのコメントは、以下の形にそろえる。エンドポイントの区切りには、ルートの CLAUDE.md の「`//` を使わない」の例外として `// ===...` を使う。スキーマの説明は、名前と同じ内容でも `/** */` で付ける。
-
-`// ===...` でエンドポイントのセクション区切り + `/** */` でスキーマ説明:
-
-```typescript
-// ========================================================
-// GET /api/categories - カテゴリー一覧取得
-// ========================================================
-
-/**
- * カテゴリー一覧取得のレスポンススキーマ
- */
-export const getCategoryListResponseSchema = z.object({ ... })
-```
-
 ## スキーマの命名規則
 
-**パラメータ種別ごとに個別のスキーマを定義する**（共通スキーマは作らない。AI の観点からも例外を作らず、エンドポイントごとに独立した検証を行うため）。
+**パラメータ種別ごとに個別のスキーマを定義する**。共通スキーマは作らない（理由は [README](./README.md#設計の意図)）。
 
 | 種類 | 命名 | 例 |
 |---|---|---|
@@ -67,9 +50,6 @@ export const getCategoryListResponseSchema = z.object({ ... })
 ```typescript
 import { PLANS } from "@repo/domain"
 
-/**
- * プランのスキーマ
- */
 export const planSchema = z.enum(PLANS)
 ```
 

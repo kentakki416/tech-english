@@ -89,7 +89,7 @@ type PathTileProps = {
   ariaLabel: string
   hasLumi: boolean
   /**
-   * null なら押しても開かないマス（未到達・鍵）。何も起きないボタンにせず、押すと理由を出す
+   * null なら押しても開かないマス（未到達・鍵）
    */
   href: string | null
   icon: PathTileIconName
@@ -111,9 +111,7 @@ export function PathTile({ ariaLabel, hasLumi, href, icon, isLighting, isReward,
   const style = { left: buildTileLeft(offset), top }
   const stand = resolveLumiStand({ isReward, offset })
   const cageSide = resolveCageSide(offset)
-  /**
-   * ルミの足のずれと籠の側は、ジャンプの演出が跳ぶ距離を測れるように data 属性にも書く
-   */
+  // ルミの足のずれと籠の側は、ジャンプの演出が跳ぶ距離を測れるように data 属性にも書く
   const dataProps = {
     "data-cage-side": isReward ? cageSide : undefined,
     "data-has-lumi": hasLumi || undefined,
@@ -129,9 +127,7 @@ export function PathTile({ ariaLabel, hasLumi, href, icon, isLighting, isReward,
       <PathTileIcon className={state === "current" && !isLighting ? "-translate-y-1" : ""} name={icon} />
       {isReward && state === "completed" && <span aria-hidden className={`${REWARD_DONE_BADGE_CLASS} ${REWARD_DONE_BADGE_SIDE_CLASS[cageSide]}`}>✓</span>}
       {(state === "locked" || state === "stranded") && (
-        /**
-          * 報酬のマスは右上に籠が載るとき印が隠れるので、そのときだけ左上に置く
-          */
+        // 報酬のマスは右上に籠が載るとき印が隠れるので、そのときだけ左上に置く
         <span aria-hidden className={`${CORNER_BADGE_CLASS} ${CORNER_BADGE_COLOR_CLASS[state]} ${isReward && cageSide === "right" ? "-left-1.5" : "-right-1.5"}`} data-tile-badge={state}>
           {state === "locked"
             ? <svg className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><rect height="10" rx="2" width="14" x="5" y="11" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>

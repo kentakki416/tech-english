@@ -20,11 +20,13 @@ model: opus
 ### モックは `jest.fn()` を優先（`jest.mock()` は非推奨）
 ```typescript
 // ✅ 推奨：interfaceに沿った jest.fn() オブジェクトを引数で注入
-const mockRepo: FooRepository = {
-  findById: jest.fn().mockResolvedValue(null),
-  create: jest.fn(),
+const repo: { fooRepository: FooRepository } = {
+  fooRepository: {
+    findById: jest.fn().mockResolvedValue(null),
+    create: jest.fn(),
+  },
 }
-const result = await service.foo.create(input, mockRepo)
+const result = await service.foo.create(input, repo)
 
 // ❌ 非推奨：jest.mock() は import パスに結合してリファクタ耐性が低い
 jest.mock("../repository/prisma/foo-repository")
@@ -61,11 +63,13 @@ expect(result.error.type).toBe("CONFLICT")
 ```typescript
 describe("createFoo", () => {
   it("既存のFooがあるときは CONFLICT を返す", async () => {
-    const mockRepo: FooRepository = {
-      findByName: jest.fn().mockResolvedValue({ id: 1, name: "x" }),
-      create: jest.fn(),
+    const repo: { fooRepository: FooRepository } = {
+      fooRepository: {
+        findByName: jest.fn().mockResolvedValue({ id: 1, name: "x" }),
+        create: jest.fn(),
+      },
     }
-    const result = await service.foo.createFoo({ name: "x" }, mockRepo)
+    const result = await service.foo.createFoo({ name: "x" }, repo)
 
     expect(result.ok).toBe(false)
     if (!result.ok) {

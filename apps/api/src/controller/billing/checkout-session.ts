@@ -11,11 +11,13 @@ import * as service from "../../service"
 
 export class BillingCheckoutSessionController {
   constructor(
-    private _stripeCustomerRepository: StripeCustomerRepository,
-    private _transactionRunner: TransactionRunner,
-    private _userRepository: UserRepository,
-    private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _deps: { frontendUrl: string, promoProUntil: Date | null, stripeBillingClient: IStripeBillingClient | null },
+    private _repo: {
+      stripeCustomerRepository: StripeCustomerRepository
+      transactionRunner: TransactionRunner
+      userRepository: UserRepository
+      userSubscriptionRepository: UserSubscriptionRepository
+    },
+    private _deps: { frontendUrl: string; promoProUntil: Date | null; stripeBillingClient: IStripeBillingClient | null },
   ) {}
 
   /**
@@ -25,14 +27,8 @@ export class BillingCheckoutSessionController {
     const body = parseRequest(createCheckoutSessionRequestSchema, req.body)
 
     const result = await service.billing.createCheckoutSession(
-      req.userId!,
-      { interval: body.interval },
-      {
-        stripeCustomerRepository: this._stripeCustomerRepository,
-        transactionRunner: this._transactionRunner,
-        userRepository: this._userRepository,
-        userSubscriptionRepository: this._userSubscriptionRepository,
-      },
+      { interval: body.interval, userId: req.userId! },
+      this._repo,
       { ...this._deps, now: new Date() },
     )
 

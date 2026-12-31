@@ -34,9 +34,6 @@ export default function PieChartThree() {
           size: "70%",
           labels: {
             show: true,
-            /**
-             * ホバー時はそのセグメントの名前・値、非ホバー時は total を中央に表示する（demo と同じ挙動）
-             */
             name: {
               show: true,
               fontFamily: "Outfit, sans-serif",
@@ -53,6 +50,7 @@ export default function PieChartThree() {
             },
             total: {
               show: true,
+              // ホバーしている間はその部分の名前と値を、していないときは total を真ん中に出す
               showAlways: false,
               label: "Total API Token used",
               fontFamily: "Outfit, sans-serif",

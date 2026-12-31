@@ -46,17 +46,14 @@ function UserAvatar({ user }: { user: GetUserResponse | null }) {
 
 /**
  * マイページ。名前・アバター、読解の一覧とランダムに 1 問解くボタン（まだ何も学んでいなければ、代わりに単語帳から始める案内）、連続学習日数・目標・直近の挑戦のパネル、
- * 学習カレンダー・到達度（読解とこれまでの学習時間）・種類別の正答率を縦に並べて表示する。直近の挑戦と種類別の正答率は読解を提出した人だけに出す。
- * 直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
+ * 学習カレンダー・到達度・種類別の正答率を縦に並べ、引っ張ると取り直す。直近の挑戦と種類別の正答率は読解を提出した人だけに出す
  */
 export default function HomeScreen() {
   const router = useRouter()
   const [homeData, setHomeData] = useState<HomeData | null>(null)
   const [hasError, setHasError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  /**
-   * 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる
-   */
+  // 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる
   const requestSeqRef = useRef(0)
 
   /**
@@ -72,9 +69,7 @@ export default function HomeScreen() {
       setHasError(false)
     } catch (error) {
       if (requestSeq !== requestSeqRef.current) return
-      /**
-       * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
-       */
+      // 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
       console.warn("Failed to fetch my page:", error)
       setHasError(true)
     } finally {
@@ -82,10 +77,8 @@ export default function HomeScreen() {
     }
   }, [])
 
-  /**
-   * 問題を解いて戻ったときに反映させるため、フォーカスのたびに取り直す。フォーカス中にアプリが前面に戻ったときにも取り直す
-   * （タブの画面はアンマウントされないので、バックグラウンドのまま日付をまたいで戻ったときに古い「今日」のままにしない）
-   */
+  // 問題を解いて戻ったときに反映させるため、フォーカスのたびに取り直す。フォーカス中にアプリが前面に戻ったときにも取り直す
+  // （タブの画面はアンマウントされないので、バックグラウンドのまま日付をまたいで戻ったときに古い「今日」のままにしない）
   useFocusEffect(
     useCallback(() => {
       void fetchMyPage()
@@ -121,9 +114,7 @@ export default function HomeScreen() {
    */
   const openVocabulary = () => router.navigate("/vocabulary")
 
-  /**
-   * 読解・単語帳・文法のどれもまだ学んでいない
-   */
+  // 読解・単語帳・文法のどれもまだ学んでいない
   const isFirstTime = homeData?.stats.has_study_record === false
   const hasReadingRecord = (homeData?.stats.totals.attempt_count ?? 0) > 0
 
@@ -180,9 +171,7 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/**
-            * 続ける動機になる連続日数と目標のパネルを、カレンダー・到達度・種類別より先に置く
-            */}
+          {/* 続ける動機になる連続日数と目標のパネルを、カレンダー・到達度・種類別より先に置く */}
           <View style={[appStyles.card, styles.panel]}>
             <StreakPanel isEmpty={isFirstTime} streak={homeData.stats.streak} />
             <View style={appStyles.divider} />
@@ -203,9 +192,7 @@ export default function HomeScreen() {
             <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={openVocabulary} />
           </View>
 
-          {/**
-            * 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す
-            */}
+          {/* 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す */}
           {(hasReadingRecord || homeData.stats.totals.study_seconds > 0) && (
             <View style={styles.section}>
               <MasterySummary noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />

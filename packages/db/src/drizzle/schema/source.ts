@@ -7,9 +7,7 @@ import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
 
 /**
- * 英文の取得元（ソース）。管理者が登録する
- *
- * 取得方法（fetch_type）ごとの列は 1 テーブルに nullable で並べ、必須は CHECK 制約で保証する。
+ * 英文の取得元（ソース）。管理者が登録する。取得方法（fetch_type）ごとの列は 1 テーブルに nullable で並べ、必須は CHECK 制約で保証する
  */
 export const sources = pgTable(
   "sources",
@@ -66,9 +64,7 @@ export const sources = pgTable(
     check("sources_kind_check", sql`${table.kind} IN (${joinSqlValues(SOURCE_KINDS)})`),
     check("sources_fetch_type_check", sql`${table.fetchType} IN (${joinSqlValues(SOURCE_FETCH_TYPES)})`),
     check("sources_license_spdx_check", sql`${table.licenseSpdx} IN (${joinSqlValues(SOURCE_LICENSES)})`),
-    /**
-     * 個人の学習用はサイトのソースだけ（GitHub のソースは公開してよいライセンスに限る）
-     */
+    // 個人の学習用はサイトのソースだけ（GitHub のソースは公開してよいライセンスに限る）
     check(
       "sources_personal_use_license_check",
       sql`${table.fetchType} = 'website' OR ${table.licenseSpdx} <> ${PERSONAL_USE_LICENSE}`,
@@ -81,13 +77,9 @@ export const sources = pgTable(
       "sources_website_check",
       sql`${table.fetchType} <> 'website' OR ${table.siteUrl} IS NOT NULL`,
     ),
-    /**
-     * サイトのソースは収集しないので有効にしない（URL から追加は有効・無効を見ない）
-     */
+    // サイトのソースは収集しないので有効にしない（URL から追加は有効・無効を見ない）
     check("sources_website_disabled_check", sql`${table.fetchType} <> 'website' OR ${table.isEnabled} = false`),
-    /**
-     * NULL 同士は重複しないので、取得方法が違うソースの NULL は unique に掛からない
-     */
+    // NULL 同士は重複しないので、取得方法が違うソースの NULL は unique に掛からない
     uniqueIndex("sources_repository_key").on(table.repository),
     uniqueIndex("sources_site_url_key").on(table.siteUrl),
   ],

@@ -6,7 +6,7 @@ import { EMPTY_VALUE, formatRate } from "../../../_components/stats-format"
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
 /**
- * 設問の解答の数（期間内）がこれより少ないと「要確認」の印を付けない（本実装は ADMIN_QUESTION_REVIEW_MIN_ATTEMPTS）
+ * 期間内の解答の数がこれより少ない設問には、「要確認」の印を付けない
  */
 export const REVIEW_MIN_ATTEMPTS = 5
 
@@ -42,8 +42,8 @@ function ChoiceRow({ isCorrect, isMisleading, label, rate, text }: { isCorrect: 
 }
 
 /**
- * 問題の分析の設問 1 つのカードを表示する。設問の番号・種類・正答率・設問文と、選択肢ごとの選ばれた割合・未回答の割合を出す。
- * 正解でない選択肢が正解と同じかそれ以上選ばれていれば要確認の印を付ける（期間内の解答の数 answerCount が REVIEW_MIN_ATTEMPTS より少なければ付けない）
+ * 問題の分析の設問 1 つのカードを表示する。設問の番号・種類・正答率・設問文と、選択肢ごとの選ばれた割合・未回答の割合を出し、
+ * isMisleadingChoice に当たる選択肢があれば、設問とその選択肢に要確認の印を付ける（解かれていないときと、answerCount が REVIEW_MIN_ATTEMPTS より少ないときは付けない）
  */
 export function QuestionStatsCard({ isSolved, answerCount, question }: { isSolved: boolean, answerCount: number, question: QuestionStats }) {
   const needsReview = isSolved && answerCount >= REVIEW_MIN_ATTEMPTS && question.choices.some((_, index) => isMisleadingChoice(question, index))

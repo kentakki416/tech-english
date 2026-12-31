@@ -91,9 +91,7 @@ describe("getLearningProgress", () => {
       expect(result.ok).toBe(true)
       if (!result.ok) return
       expect(result.value).toEqual({
-        /**
-         * beta の残り 19 分を毎日 10 分で、明日（10-12）から 2 日。gamma は Free では鍵なので飛ばす
-         */
+        // beta の残り 19 分を毎日 10 分で、明日（10-12）から 2 日。gamma は Free では鍵なので飛ばす
         forecast: {
           dailyMinutes: 10,
           lockedUnitCount: 1,
@@ -122,9 +120,7 @@ describe("getLearningProgress", () => {
       })
       expect(result.value.xpWeeks).toHaveLength(12)
       expect(result.value.xpWeeks[0]).toEqual({ end: "2026-07-26", start: "2026-07-20", xp: 0 })
-      /**
-       * 今週は読解の初めての提出（10 + 5 × 2）と、月曜に終えた alpha のユニット（20）
-       */
+      // 今週は読解の初めての提出（10 + 5 × 2）と、月曜に終えた alpha のユニット（20）
       expect(result.value.xpWeeks.slice(-2)).toEqual([
         { end: "2026-10-04", start: "2026-09-28", xp: 3 },
         { end: "2026-10-11", start: "2026-10-05", xp: 10 + 10 + 20 },

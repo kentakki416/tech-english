@@ -25,13 +25,11 @@ import { PassageStatsStatusBadge } from "./PassageStatsStatusBadge"
 const LOW_CORRECT_RATE_PERCENT = 50
 
 /**
- * 問題の正答率が低いかを判定する。丸めた整数の % が LOW_CORRECT_RATE_PERCENT 未満なら true（49.5% は 50% として扱う）で、正答率が無ければ false
+ * 表で橙にする、正答率が低い問題かを返す。丸めた整数の % が LOW_CORRECT_RATE_PERCENT 未満なら true、正答率が無ければ false
  */
 const isLowCorrectRate = (rate: number | null): boolean =>
   rate !== null
-  /**
-   * 色分けの判定も、表示（formatRate）と同じ丸めた値でする。丸める前の比率で比べると、50% と表示した問題が橙になるため
-   */
+  // 表示（formatRate）と同じ丸めた値で比べる。丸める前の比率で比べると、50% と表示した問題が橙になるため
   && convertRateToPercent(rate) < LOW_CORRECT_RATE_PERCENT
 
 /**
@@ -55,8 +53,8 @@ const buildEmptyMessage = (total: number, q: string | undefined): { description:
 }
 
 /**
- * ダッシュボードの問題ごとの成績の表。並べ替え・絞り込み・ページ送りは URL のクエリを変えるリンクで行い、API が返した 1 ページ分を出す。
- * タイトルを押すと、同じ期間の問題の分析を開く
+ * ダッシュボードの、API が返した 1 ページ分の問題ごとの成績の表。並べ替え・絞り込み・ページ送りは URL のクエリを変えるリンクで行い、
+ * タイトルを押すと同じ期間の問題の分析を開く
  */
 export function PassageStatsTable({ list, query }: { list: GetAdminPassageStatsListResponse, query: DashboardQuery }) {
   const totalPages = Math.max(1, Math.ceil(list.total / list.limit))

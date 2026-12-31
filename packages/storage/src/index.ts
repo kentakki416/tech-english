@@ -1,8 +1,4 @@
 export { createStorage } from "./create-storage"
 export type { StorageConfig } from "./create-storage"
 
-export { LocalStorage } from "./local-storage"
-
-export { S3Storage } from "./s3-storage"
-
-export type { Storage } from "./storage"
+export type { Storage } from "./types/storage"

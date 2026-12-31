@@ -44,7 +44,7 @@ export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSamplePr
 
   return (
     <figure aria-labelledby={isBoardOnly ? undefined : CAPTION_ID}>
-      {/**
+      {/*
         * 見本の中身は押せず、意味は下の説明で伝えるので、読み上げない飾りにする。
         * マスの位置は 320px の幅で決めてあり、左右の余白を含めると幅が 352px 要るので、360px より狭い画面では全体を 3/4 に縮めて描く
         */}
@@ -60,9 +60,7 @@ export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSamplePr
           </div>
         )}
         <div className="relative mt-4" style={{ height: layout.height }}>
-          {/**
-            * 見本は画面の端まで届かず、光の輪が見本の端で切れた線が見えるので、端に向けて薄めて消す
-            */}
+          {/* 見本は画面の端まで届かず、光の輪が見本の端で切れた線が見えるので、端に向けて薄めて消す */}
           <div className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_right,transparent,#000_48px,#000_calc(100%-48px),transparent)]">
             <PathFloorGlow left={layout.lumiStand.x} top={layout.lumiStand.y} />
           </div>

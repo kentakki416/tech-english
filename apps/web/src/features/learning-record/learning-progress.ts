@@ -49,7 +49,7 @@ const countDaysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MILLISECONDS_PER_DAY)
 
 /**
- * 見通しの帯と一覧に出すユニットを返す。目標日までに終わるユニットがあれば、その次のユニットまで、無ければ先頭から 3 つ（どちらも 6 つまで）
+ * 見通しの帯と一覧に出すユニットを返す。目標日までに終わるユニットがあれば、その次のユニットまで、無ければ先頭から DEFAULT_FORECAST_UNIT_COUNT 個（どちらも MAX_FORECAST_UNIT_COUNT 個まで）
  */
 export const listForecastUnitsToShow = (forecast: PathForecast): PathForecastUnit[] => {
   const targetIndex = forecast.units.findIndex(unit => unit.unit_number === forecast.target_unit_number)
@@ -88,7 +88,7 @@ export type ForecastTimeline = {
    */
   markers: { percent: number; unitNumber: number }[]
   /**
-   * 目標日の位置（%）。目標日が無い・今日より前なら null
+   * 目標日の位置（%）。目標日が無い・今日以前なら null
    */
   targetPercent: number | null
 }
@@ -122,7 +122,7 @@ export type XpTrendBar = {
   heightPercent: number
   isThisWeek: boolean
   /**
-   * 棒の下に添える文字。今週は `今週`、4 週おきに週の始まりの日（`9/21`）、ほかは null
+   * 棒の下に添える文字。添えない棒は null
    */
   label: string | null
   start: string
@@ -130,7 +130,7 @@ export type XpTrendBar = {
 }
 
 /**
- * 週ごとの推移（古い順に weekCount 週。最後が今週）の index 番目の棒の下に添える文字を返す。今週は `今週`、4 週おきに週の始まりの日（`9/21`）、ほかは null
+ * 週ごとの推移（古い順に weekCount 週。最後が今週）の index 番目の棒の下に添える文字を返す。今週は `今週`、TREND_LABEL_INTERVAL_WEEKS 週おきに週の始まりの日（`9/21`）、ほかは null
  */
 export const formatTrendBarLabel = ({ index, start, weekCount }: { index: number, start: string, weekCount: number }): string | null => {
   if (index === weekCount - 1) return "今週"
@@ -169,7 +169,7 @@ export const hasAnyXp = (weeks: readonly XpWeek[]): boolean => weeks.some(week =
 /**
  * 学習パスの到達度の大きな数字（value）と後ろの言葉（suffix）を返す。現在地のユニットがあれば `ユニット 2` と `を学習中`（マスを 1 つも埋めていなければ `はこれから`）、
  * 全部のユニットを終えていれば `すべて` と `終えました`、進めるマスが無く取り残しのあるユニットがあればその数と `ユニットに残りのマスあり`、
- * それ以外（残りが鍵だけ）は `—` と空
+ * それ以外（残りが鍵だけ・ユニットが無い）は `—` と空
  */
 export const describePathReachFigure = (path: LearningProgress["mastery"]["path"]): { suffix: string; value: string } => {
   if (path.current_unit_number !== null) {

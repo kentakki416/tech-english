@@ -19,14 +19,14 @@ export const dynamic = "force-static"
 export const dynamicParams = false
 
 /**
- * ビルドのときに作る頁の slug を、法務の文書の一覧から返す
+ * ビルドのときに作る画面の slug を、法務の文書の一覧から返す
  */
 export function generateStaticParams(): Array<{ slug: string }> {
   return LEGAL_DOCUMENTS.map(({ slug }) => ({ slug }))
 }
 
 /**
- * 頁の題名を、slug の文書の名前にする
+ * 画面の題名を、slug の文書の名前にする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 法務の文書の頁。文面の Markdown と、制定日・改定日を表示する。本番のデプロイのビルドで【】の印が残っていたら、ビルドを落とす
+ * 法務の文書の画面。文面の Markdown と、制定日・改定日を表示する。本番のデプロイのビルドで【】の印が残っていたら、ビルドを落とす
  */
 export default async function LegalDocumentPage({ params }: Props) {
   const { slug } = await params

@@ -53,19 +53,19 @@ export const EASE_OUT_SOFT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
 const EASE_RISE = "cubic-bezier(0.2, 0.6, 0.35, 1)"
 
 /**
- * ルミの横の動き。光る点線も同じ曲線で手前から延ばす
+ * ルミの横の動きの曲線
  */
 export const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
 
 /**
- * globals.css の --ease-spring と同じ値（Web Animations の easing は var() を読めない）。着地で 4px 沈んだマスの戻りでも約 1px はねて見えるよう、ease-back（0.4px）でなくこちらを使う
+ * globals.css の --ease-spring と同じ値（Web Animations の easing は var() を読めない）。着地で TILE_LANDING_SINK_PX 沈んだマスの戻りでもはねて見えるよう、行き過ぎが小さい ease-back（約 10%）でなく、約 25% 行き過ぎるこちらを使う
  */
 const EASE_SPRING = "cubic-bezier(0.34, 2, 0.64, 1)"
 
 const TILE_LANDING_SINK_PX = 4
 
 /**
- * 押したマスと同じく、80ms で沈んで 180ms で戻る
+ * 沈む時間と戻る時間（TILE_LANDING_SINK_RETURN_MS）は、押したマスと同じにする
  */
 const TILE_LANDING_SINK_DOWN_MS = 80
 
@@ -126,12 +126,8 @@ const buildPoseOpacity = (isJumpPose: boolean): Keyframe[] => {
  */
 export const calculateJumpVector = ({ from, to }: { from: TilePoint, to: TilePoint }): JumpVector => {
   const dy = to.y - from.y
-  /**
-   * 弧の箱は直線からの持ち上げなので、頂点と、直線の上で頂点の時刻にいる点との差を持ち上げる
-   */
-  /**
-   * 見出しの分だけ遠い跳びで持ち上げを距離に比例して増やすと、頂点が 1 つ前のマスの横まで戻って見えるので、下りの長さは直線の縦の移動で受け持つ
-   */
+  // 弧の箱は直線からの持ち上げなので、頂点と、直線の上で頂点の時刻にいる点との差を持ち上げる
+  // 見出しの分だけ遠い跳びで持ち上げを距離に比例して増やすと、頂点が 1 つ前のマスの横まで戻って見えるので、下りの長さは直線の縦の移動で受け持つ
   const liftDy = Math.min(dy, HIGHEST_JUMP_DY)
   return { dx: to.x - from.x, dy, lift: liftDy * APEX_RATIO + Math.max(0, -dy) + JUMP_APEX_MARGIN }
 }
@@ -233,12 +229,8 @@ const sampleTransformY = (frames: Keyframe[], offset: number): number => {
 export const calculateLumiJumpRise = ({ headHeight, keyframes }: { headHeight: number, keyframes: LumiJumpKeyframes }): number =>
   Math.max(...Array.from({ length: LUMI_JUMP_MS + 1 }, (_, index) => {
     const offset = index / LUMI_JUMP_MS
-    /**
-     * 上がり（EASE_RISE）が横と縦の移動（EASE_TRAVEL）より先に進み、下のマスへ跳ぶと頂点の時刻の高さより上がるので、頂点の時刻だけでなく全部の時刻を見る
-     */
+    // 上がり（EASE_RISE）が横と縦の移動（EASE_TRAVEL）より先に進み、下のマスへ跳ぶと頂点の時刻の高さより上がるので、頂点の時刻だけでなく全部の時刻を見る
     const footRise = -(sampleTransformY(keyframes.mover, offset) + sampleTransformY(keyframes.hop, offset))
-    /**
-     * 伸びると足を支点に上端が上がるので、支点から上端までの高さを掛けて足す
-     */
+    // 伸びると足を支点に上端が上がるので、支点から上端までの高さを掛けて足す
     return footRise + (sampleTransformY(keyframes.squash, offset) - 1) * headHeight
   }))

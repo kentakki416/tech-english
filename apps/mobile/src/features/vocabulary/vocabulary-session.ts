@@ -3,7 +3,7 @@ import type { GetVocabularySessionResponse, GetVocabularySummaryResponse } from 
 type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
 /**
- * 1 回の最大枚数（API の VOCABULARY_SESSION_SIZE と同じ値。mobile は @repo/domain に依存しないので、表示の目安としてここに置く。web と同じ）
+ * 1 回の最大枚数。api の VOCABULARY_SESSION_SIZE と同じ値（mobile は @repo/domain を import できないので、表示の目安としてここに写す。web と同じ）
  */
 export const VOCABULARY_SESSION_SIZE = 10
 
@@ -25,9 +25,7 @@ export const describeRemainingCards = (remainingCount: number): string =>
  * 単語帳の次の 1 回分を始めるボタンの文を「次の N 枚へ」にする。N は今日の残りと 1 回の最大枚数の小さいほう
  */
 export const describeNextSessionLabel = (remainingCount: number): string => {
-  /**
-   * 押すと「まだ」の語ではなく次のカードが始まるので、「もう 1 回」と書かない
-   */
+  // 押すと「まだ」の語ではなく次のカードが始まるので、「もう 1 回」と書かない
   return `次の ${Math.min(remainingCount, VOCABULARY_SESSION_SIZE)} 枚へ`
 }
 
@@ -43,9 +41,7 @@ const SELF_WRITTEN_CITATION = "自作"
 export const describeCardSource = (card: Pick<VocabularyCard, "citation" | "passage">): string | null => {
   if (card.passage) return `${card.passage.title} より`
   if (card.citation === null) return null
-  /**
-   * 「自作」のまま出すと、学ぶ人が自分の作った例文と読み違えるので言い換える
-   */
+  // 「自作」のまま出すと、学ぶ人が自分の作った例文と読み違えるので言い換える
   return card.citation === SELF_WRITTEN_CITATION ? "オリジナルの例文" : `例文：${card.citation}`
 }
 

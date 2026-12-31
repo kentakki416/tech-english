@@ -1,8 +1,7 @@
 "use client"
 
 /**
- * root layout 自体が落ちたときに、500 とサーバーエラーの知らせ・エラー ID・「再読み込み」ボタンを表示する。ボタンを押すと reset で描き直す。
- * root layout を置き換えるので <html>・<body> を自前で持ち、globals.css・フォントが効かない前提でスタイルはインラインにする
+ * root layout 自体が落ちたときに、500 とサーバーエラーの知らせ・エラー ID・「再読み込み」ボタンを表示する。ボタンを押すと reset で描き直す
  */
 export default function GlobalError({
   error,
@@ -11,6 +10,7 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  // root layout の代わりに描くので <html> と <body> を自分で持ち、globals.css とフォントは効かないのでスタイルをインラインで書く
   return (
     <html lang="ja">
       <body

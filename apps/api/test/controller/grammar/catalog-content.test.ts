@@ -19,9 +19,9 @@ const app = createTestApp()
 app.use(
   "/api/grammar",
   grammarRouter({
-    catalog: new GrammarCatalogController(grammarContentRepository),
-    section: new GrammarSectionController(grammarContentRepository),
-    test: new GrammarTestController(grammarContentRepository),
+    catalog: new GrammarCatalogController({ grammarContentRepository }),
+    section: new GrammarSectionController({ grammarContentRepository }),
+    test: new GrammarTestController({ grammarContentRepository }),
   }),
 )
 attachUnhandledExceptionHandler(app)

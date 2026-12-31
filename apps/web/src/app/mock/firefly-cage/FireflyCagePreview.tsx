@@ -11,7 +11,7 @@ import {
 } from "@/components/features/path/FireflyCage"
 import { Button } from "@/components/ui/Button"
 import { Lumi } from "@/components/ui/Lumi"
-import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
+import { LUMI_GROUND_RATIO } from "@/features/path/path-layout"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 const CAGE_HEIGHT = 52
@@ -68,13 +68,11 @@ export function FireflyCagePreview() {
 
   /**
    * 籠の開く動きを最初から流し直す。前の再生の open への切り替え（timerRef）を取り消して閉じた形に戻し、次の描画で opening にして、
-   * FIREFLY_CAGE_OPEN_MS 後に open にする。動きを減らす設定では、ボードと同じく closed から直接 open にする（屋根と胴が 200ms で消える）
+   * FIREFLY_CAGE_OPEN_MS 後に open にする。動きを減らす設定では、ボードと同じく closed から直接 open にする（屋根と胴は CSS の transition で消える）
    */
   const replayOpening = () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
-    /**
-     * 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す
-     */
+    // 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す
     setState("closed")
     requestAnimationFrame(() => {
       if (readPrefersReducedMotion()) {

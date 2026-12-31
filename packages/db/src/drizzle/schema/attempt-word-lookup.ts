@@ -11,7 +11,7 @@ import { joinSqlValues } from "./sql-values"
 import { users } from "./user"
 
 /**
- * 調べた単語。結果画面の一覧と、将来の単語帳・単語問題に使う
+ * 調べた単語。結果画面の一覧と単語帳に使う（将来は単語問題にも使う）
  */
 export const attemptWordLookups = pgTable(
   "attempt_word_lookups",
@@ -22,9 +22,6 @@ export const attemptWordLookups = pgTable(
      * 用語集から引いた場合だけ
      */
     glossaryEntryId: integer("glossary_entry_id"),
-    /**
-     * 見出し語
-     */
     lemma: text("lemma").notNull(),
     passageId: integer("passage_id").notNull(),
     source: text("source", { enum: WORD_LOOKUP_SOURCES }).notNull(),
@@ -50,9 +47,7 @@ export const attemptWordLookups = pgTable(
     })
       .onDelete("cascade")
       .onUpdate("cascade"),
-    /**
-     * 問題と一緒に気づかず消えないよう restrict（ソースの削除は挑戦記録ごと先に消す）
-     */
+    // 問題と一緒に気づかず消えないよう restrict（ソースの削除は挑戦記録ごと先に消す）
     foreignKey({
       columns: [table.passageId],
       foreignColumns: [passages.id],
@@ -60,9 +55,7 @@ export const attemptWordLookups = pgTable(
     })
       .onDelete("restrict")
       .onUpdate("cascade"),
-    /**
-     * 非公開に戻した問題の用語集を管理者が消しても、調べた記録は語句と見出し語で残す
-     */
+    // 非公開に戻した問題の用語集を管理者が消しても、調べた記録は語句と見出し語で残す
     foreignKey({
       columns: [table.glossaryEntryId],
       foreignColumns: [passageGlossaryEntries.id],

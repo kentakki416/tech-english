@@ -16,7 +16,7 @@ export type PreviewBlock = {
 }
 
 /**
- * 下線を引く語句。range は生の本文（バッククォートを含む）上の位置で、本文に見つからなければ null（locateGlossaryEntry で求める）
+ * 下線を引く語句。range は生の本文（バッククォートを含む）上の位置で、本文に見つからなければ null
  */
 export type PreviewGlossaryEntry = Pick<PassageFormGlossaryEntry, "block_index" | "clientKey" | "lemma" | "meaning_ja" | "surface"> & {
   range: SurfaceRange | null
@@ -34,10 +34,8 @@ type Run = {
  * 区間の文字からバッククォートは除く
  */
 const buildRuns = (text: string, entries: PreviewGlossaryEntry[], quote: string | null): Run[] => {
-  /**
-   * 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字（UTF-16 の 1 単位）ずつ属性を付けてからまとめる。
-   * 用語集の位置は保存される位置と同じく生の本文（バッククォートを含む）上で付けてからバッククォートを除く
-   */
+  // 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字（UTF-16 の 1 単位）ずつ属性を付けてからまとめる。
+  // 用語集の位置は保存される位置と同じく生の本文（バッククォートを含む）上で付けてからバッククォートを除く
   const rawGlossaryKeys: (string | null)[] = Array.from({ length: text.length }, () => null)
   for (const entry of entries) {
     if (!entry.range) continue
@@ -62,9 +60,7 @@ const buildRuns = (text: string, entries: PreviewGlossaryEntry[], quote: string 
   }
 
   const highlightFlags: boolean[] = Array.from({ length: plain.length }, () => false)
-  /**
-   * 根拠の引用は API の hasQuote と同じくバッククォートを除いた本文で探す
-   */
+  // 根拠の引用は API の hasQuote と同じくバッククォートを除いた本文で探す
   const normalizedQuote = quote?.replaceAll("`", "") ?? ""
   const quoteStart = normalizedQuote.length > 0 ? plain.indexOf(normalizedQuote) : -1
   if (quoteStart >= 0) {

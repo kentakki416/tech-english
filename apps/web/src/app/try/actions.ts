@@ -25,9 +25,7 @@ export type GradeTrialPassageActionResult = { error: GradeTrialPassageError } | 
  * 試せる問題のキャッシュを捨てて replaced を返す。api のレート制限に当たれば busy、入力が不正なとき・ほかの失敗は failed を返す
  */
 export const gradeTrialPassageAction = async (passageId: number, input: GradeTrialPassageRequest): Promise<GradeTrialPassageActionResult> => {
-  /**
-   * 問題の ID も回答もクライアントを経由するので検証する
-   */
+  // 問題の ID も回答もクライアントを経由するので検証する
   const parsedId = gradeTrialPassagePathParamSchema.safeParse({ id: passageId })
   const parsedInput = gradeTrialPassageRequestSchema.safeParse(input)
   if (!parsedId.success || !parsedInput.success) return { error: "failed" }
@@ -36,9 +34,7 @@ export const gradeTrialPassageAction = async (passageId: number, input: GradeTri
     return { result: await trialApi.grade(parsedId.data.id, parsedInput.data) }
   } catch (error) {
     if (error instanceof ApiClientError && error.status === 404) {
-      /**
-       * 捨てると、この action の応答と一緒に頁が今の試せる問題で描き直される。捨てないと、キャッシュの期限まで入れ替わる前の問題が出続ける
-       */
+      // 捨てると、この action の応答と一緒に画面が今の試せる問題で描き直される。捨てないと、キャッシュの期限まで入れ替わる前の問題が出続ける
       updateTag(TRIAL_PASSAGE_CACHE_TAG)
       return { error: "replaced" }
     }

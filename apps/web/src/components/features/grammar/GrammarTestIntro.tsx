@@ -111,9 +111,7 @@ export function GrammarTestIntro({
   const lastSubmission = progress.last_submission
   const exerciseKeys = test.exercises.map(exercise => exercise.key)
 
-  /**
-   * 一覧はカードの下に出て画面の外になりやすいので、開いたら一覧の上端まで送る
-   */
+  // 一覧はカードの下に出て画面の外になりやすいので、開いたら一覧の上端まで送る
   useEffect(() => {
     if (isLastShown) lastResultsRef.current?.scrollIntoView({ block: "start" })
   }, [isLastShown])

@@ -2,9 +2,7 @@ import { z } from "zod"
 
 import { GRAMMAR_SECTION_KINDS, PATH_TILE_KINDS, PATH_TILE_STATES } from "@repo/domain"
 
-// ========================================================
 // GET /api/path - 学習パスのボード
-// ========================================================
 
 /**
  * マスを押したときの行き先。section_type は節の種類（読む節・解く節）
@@ -15,7 +13,7 @@ export const pathTileTargetSchema = z.discriminatedUnion("type", [
 ])
 
 /**
- * マス。completed_at は埋まった時刻（まだなら null）
+ * completed_at は埋まった時刻（まだなら null）
  */
 export const pathTileSchema = z.object({
   completed_at: z.string().nullable(),
@@ -42,7 +40,7 @@ export const pathUnitSchema = z.object({
 })
 
 /**
- * ボードのレスポンススキーマ。current_tile_key は現在地が無ければ（全部完了・ユニットが無い）null。
+ * current_tile_key は現在地が無ければ（全部完了・ユニットが無い）null。
  * is_completed はマスが 1 つも無ければ false。
  * pending_celebration_tile_keys は演出をまだ見せていないマスを埋まった順に並べる（今のユニットに無いキーは入れない）
  */
@@ -58,14 +56,12 @@ export type PathTile = z.infer<typeof pathTileSchema>
 export type PathUnit = z.infer<typeof pathUnitSchema>
 export type GetLearningPathResponse = z.infer<typeof getLearningPathResponseSchema>
 
-// ========================================================
 // POST /api/path/celebrations - マスの演出を見せたことの記録
-// ========================================================
 
 export const ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES = 50
 
 /**
- * 演出を見せたことの記録のリクエストスキーマ。知らないキー・埋まっていないキー・演出済みのキーが混じっていてもよい（204）
+ * 知らないキー・埋まっていないキー・演出済みのキーが混じっていてもよい（204）
  */
 export const acknowledgePathCelebrationsRequestSchema = z.object({
   tile_keys: z.array(z.string().min(1).max(200)).min(1).max(ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES),

@@ -133,9 +133,7 @@ describe("verifyQuestionsOutputSchema", () => {
 
 describe("解答キーを見ない検証のプロンプトの組み立て結果", () => {
   it("fixture の本文で、API に送る system prompt・user message・出力のスキーマを書き出す", async () => {
-    /**
-     * プロンプトを変えるとこのファイルの差分が出る（`pnpm test -u` で更新）
-     */
+    // プロンプトを変えるとこのファイルの差分が出る（`pnpm test -u` で更新）
     const rendered = [
       `=== system ===\n${VERIFY_QUESTIONS_SYSTEM_PROMPT}`,
       `=== user ===\n${buildVerifyQuestionsUserContent(buildInput())}`,

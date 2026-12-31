@@ -37,9 +37,6 @@ describe("splitSpeechText", () => {
       expect(parts.length).toBeGreaterThanOrEqual(3)
       expectValidParts(speechText, parts, MAX_LENGTH)
       for (const part of parts) expect(part.text.endsWith("work.")).toBe(true)
-      /**
-       * 区切りの空白のほかは何も落とさない
-       */
       expect(parts.map((part) => part.text).join(" ")).toBe(speechText)
     })
 

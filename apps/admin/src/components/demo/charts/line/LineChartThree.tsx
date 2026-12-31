@@ -66,9 +66,6 @@ export default function LineChartThree() {
       },
     },
     xaxis: {
-      /**
-       * Line Chart 1 / 2 との違い: 月カテゴリではなく日付軸（datetime）で時系列を描画する
-       */
       type: "datetime",
       axisBorder: {
         show: false,

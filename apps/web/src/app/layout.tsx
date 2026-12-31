@@ -35,10 +35,8 @@ const plexMono = IBM_Plex_Mono({
  * 本文の書体と帯域を取り合って最初の描画を遅らせないよう preload しない
  */
 const rubik = localFont({
-  /**
-   * 日本語だけの文で Rubik のファイルを読まないよう、切り出した字（`RUBIK_SUBSET_TEXT`）の範囲だけに当てる。
-   * next/font の設定には式を書けないので値を書き写し、切り出した字と同じかをテストで確かめる
-   */
+  // 日本語だけの文で Rubik のファイルを読まないよう、切り出した字（`RUBIK_SUBSET_TEXT`）の範囲だけに当てる。
+  // next/font の設定には式を書けないので値を書き写し、切り出した字と同じかをテストで確かめる
   declarations: [{ prop: "unicode-range", value: "U+0020-007E, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2039-203A, U+2212" }],
   display: "swap",
   preload: false,
@@ -59,8 +57,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * 全部の頁の共通の枠。本文・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読と、
- * 頁を移ったら上から開く処理を置く
+ * すべての画面に共通の枠。本文・コード・数字の書体を CSS 変数で渡した body の中に画面を表示し、タブが隠れたときに分析イベントを送る購読と、
+ * 画面を移ったら上から開く処理を置く
  */
 export default function RootLayout({
   children,
@@ -73,9 +71,7 @@ export default function RootLayout({
         className={`${literata.variable} ${plexMono.variable} ${rubik.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
       >
         <EventFlushOnHide />
-        {/**
-          * 頁の中の layout effect（Next.js が # の先へ送るなど）より先に動き、その位置を上へ戻さないよう、頁より前に置く
-          */}
+        {/* 画面の中の layout effect（Next.js が # の先へ送るなど）より先に動き、その位置を上へ戻さないよう、画面より前に置く */}
         <ScrollToTopOnPathChange />
         {children}
       </body>

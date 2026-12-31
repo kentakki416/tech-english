@@ -12,7 +12,7 @@ import { PassageRepository } from "../../../repository"
 import * as service from "../../../service"
 
 export class AdminPassageRejectController {
-  constructor(private _passageRepository: PassageRepository) {}
+  constructor(private _repo: { passageRepository: PassageRepository }) {}
 
   /**
    * 下書きの問題を、送られた理由を付けて却下する。下書きでなければ 409 を返す
@@ -21,9 +21,7 @@ export class AdminPassageRejectController {
     const { id } = parseRequest(rejectAdminPassagePathParamSchema, req.params)
     const { reason } = parseRequest(rejectAdminPassageRequestSchema, req.body)
 
-    const result = await service.adminPassage.rejectAdminPassage(id, reason, new Date(), {
-      passageRepository: this._passageRepository,
-    })
+    const result = await service.adminPassage.rejectAdminPassage(id, reason, this._repo, { now: new Date() })
 
     if (!result.ok) {
       return sendError(req, res, result.error)

@@ -779,9 +779,7 @@ describe("calculateTodayVocabularyCounts", () => {
   })
 
   describe("1 日の新しい単語の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）と両方が効く", () => {
-    /**
-     * 新しい単語は、1 日の新しい単語の上限の残りと、カードの数の上限の残りの少ない方まで出す
-     */
+    // 新しい単語は、1 日の新しい単語の上限の残りと、カードの数の上限の残りの少ない方まで出す
     it.each([
       ["カードの残り（5 枚）の方が少なければカードの残りまで", CARD_LIMIT - 5, 3, 5],
       ["1 日の新しい単語の残り（2 語）の方が少なければその残りまで", CARD_LIMIT - 10, VOCABULARY_DAILY_NEW_WORD_LIMIT - 2, 2],

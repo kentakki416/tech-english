@@ -3,11 +3,8 @@ import { sql } from "@repo/db"
 import { disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
 import { USER_OWNED_TABLES } from "../controller/user-owned-data"
 
-/**
- * アカウント削除は users の行を物理削除し、関連テーブルは外部キーの ON DELETE CASCADE で消す。
- * そのため、users（とその子孫）を参照する外部キーがすべて cascade であることを DB のカタログから確かめる。
- * テーブルが増えても、外部キーを張れば自動でこのテストの対象になる
- */
+// アカウントの削除は `users` テーブルの行を物理削除し、関連テーブルの行は外部キーの ON DELETE CASCADE で消すので、
+// users（とその子孫）を参照する外部キーがすべて cascade であることを、テーブルを足しても漏れないよう DB のカタログから確かめる
 
 /**
  * users から cascade でたどれるテーブル（users 自身を含む）
@@ -41,7 +38,7 @@ const NON_CASCADING_FOREIGN_KEYS_QUERY = sql`
 type NonCascadingForeignKey = { constraint_name: string; table_name: string }
 
 /**
- * カタログのクエリが検出できることを確かめるために、トランザクション内で一時的に作って rollback する
+ * カタログのクエリを確かめるために一時的に作ったテーブルを残さないよう、トランザクションの中で投げて rollback させるエラー
  */
 class RollbackForTest extends Error {}
 
@@ -55,18 +52,14 @@ describe("users の削除の cascade", () => {
     it("users（とその子孫）を参照する外部キーはすべて ON DELETE CASCADE である", async () => {
       const result = await testDb.execute<NonCascadingForeignKey>(NON_CASCADING_FOREIGN_KEYS_QUERY)
 
-      /**
-       * cascade しない外部キーがあると、ユーザーを削除できないかデータが残る
-       */
+      // cascade しない外部キーがあると、ユーザーを削除できないかデータが残る
       expect(result.rows).toEqual([])
     })
 
     it("users から cascade でたどれるテーブルが一覧と一致する", async () => {
       const result = await testDb.execute<{ table_name: string }>(USER_OWNED_TABLES_QUERY)
 
-      /**
-       * テーブルを足したら、この一覧と test/controller/user-owned-data.ts の USER_OWNED_TABLES を更新する
-       */
+      // テーブルを足したら、この一覧と test/controller/user-owned-data.ts の USER_OWNED_TABLES を更新する
       expect(result.rows.map((row) => row.table_name)).toEqual([
         "attempt_answers",
         "attempt_word_lookups",
@@ -91,9 +84,7 @@ describe("users の削除の cascade", () => {
       const result = await testDb.execute<{ table_name: string }>(USER_OWNED_TABLES_QUERY)
       const ownedTableNames = result.rows.map((row) => row.table_name).filter((name) => name !== "users")
 
-      /**
-       * 網羅していないと、アカウント削除のデータのテスト（test/controller/user/delete.test.ts）で消えることを確かめられない
-       */
+      // 網羅していないと、アカウント削除のデータのテスト（test/controller/user/delete.test.ts）で消えることを確かめられない
       expect(USER_OWNED_TABLES.map((table) => table.tableName).sort()).toEqual(ownedTableNames)
     })
   })

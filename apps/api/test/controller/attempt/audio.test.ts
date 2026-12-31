@@ -20,7 +20,10 @@ const app = createTestApp()
 
 app.use(
   "/api/attempt",
-  attemptRouter({ audio: new AttemptAudioController(passageAudioRepository, readingAttemptRepository, AUDIO_PUBLIC_URL_BASE) }),
+  attemptRouter({ audio: new AttemptAudioController(
+    { passageAudioRepository, readingAttemptRepository },
+    { audioPublicUrlBase: AUDIO_PUBLIC_URL_BASE },
+  ) }),
 )
 attachUnhandledExceptionHandler(app)
 
@@ -29,7 +32,10 @@ attachUnhandledExceptionHandler(app)
  */
 const appWithoutBase = createTestApp()
 
-appWithoutBase.use("/api/attempt", attemptRouter({ audio: new AttemptAudioController(passageAudioRepository, readingAttemptRepository, null) }))
+appWithoutBase.use("/api/attempt", attemptRouter({ audio: new AttemptAudioController(
+  { passageAudioRepository, readingAttemptRepository },
+  { audioPublicUrlBase: null },
+) }))
 attachUnhandledExceptionHandler(appWithoutBase)
 
 const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")

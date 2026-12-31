@@ -12,7 +12,7 @@ const STATES = [
 ]
 
 /**
- * 開始確認のモックの頁。本文はまだ見せず、出典・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（?state=resume なら再開の知らせ）、
+ * 開始確認の画面のモック。本文はまだ見せず、出典・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（?state=resume なら再開の知らせ）、
  * 開始（再開）のリンクを表示する
  */
 export default async function MockPassageStartPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {

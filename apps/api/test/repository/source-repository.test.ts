@@ -168,9 +168,7 @@ let passageSequence = 0
  */
 const insertPassages = async (sourceDocumentId: number, status: PassageStatus, times: number) => {
   for (let index = 0; index < times; index++) {
-    /**
-     * content_hash は unique なので連番にする
-     */
+    // content_hash は unique なので連番にする
     passageSequence++
     await testDb.insert(passages).values({
       blocks: [{ text: "Body", type: "paragraph" }],

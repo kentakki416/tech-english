@@ -38,16 +38,16 @@ describe("DataWarehouseEventRepository", () => {
       const row = insertAll.mock.calls[0]?.[1][0] ?? {}
       expect(row.schema_version).toBe(1)
       expect(row.properties).toBe(JSON.stringify({ tile_key: "alpha.one" }))
-      expect(row.received_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$/)
+      expect(row.received_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
     })
 
-    it("occurred_at を ClickHouse の DateTime64 形式に変換する", async () => {
+    it("occurred_at を、末尾に Z の付いた UTC の ISO 8601 の文字列にする", async () => {
       const insertAll = vi.fn<DataWarehouse["insertAll"]>(async () => undefined)
       const repo = new DataWarehouseEventRepository({ close: vi.fn(), insertAll })
 
-      await repo.insertAll([buildRow()])
+      await repo.insertAll([buildRow({ occurredAt: "2026-01-01T21:34:56.789+09:00" })])
 
-      expect(insertAll.mock.calls[0]?.[1][0]?.occurred_at).toBe("2026-01-01 12:34:56.789")
+      expect(insertAll.mock.calls[0]?.[1][0]?.occurred_at).toBe("2026-01-01T12:34:56.789Z")
     })
   })
 

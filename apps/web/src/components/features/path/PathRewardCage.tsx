@@ -28,10 +28,8 @@ export function PathRewardCage({
   const cagePoint = resolveCagePoint(offset)
 
   return (
-    /**
-     * 台の底を置き場所に合わせるため、台の底の高さの分だけ上げる。ルミ（z-10）より奥に描く。
-     * 開く間は屋根と光の柱が枠の上にはみ出すので、包む要素で切らない
-     */
+    // 台の底を置き場所に合わせるため、台の底の高さの分だけ上げる。ルミ（z-10）より奥に描く。
+    // 開く間は屋根と光の柱が枠の上にはみ出すので、包む要素で切らない
     <div
       aria-hidden
       className="pointer-events-none absolute z-5 -translate-x-1/2"

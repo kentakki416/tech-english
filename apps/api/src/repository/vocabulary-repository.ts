@@ -65,9 +65,6 @@ export type VocabularyCounts = {
   nextDueDate: string | null
 }
 
-/**
- * カードは (user_id, lemma) で upsert する
- */
 export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" | "clientReviewId" | "grade" | "stageAfter" | "stageBefore" | "studyDate" | "userId"> & {
   /**
    * 答えた後の次に出す日。覚えた単語は null
@@ -84,7 +81,7 @@ export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" |
 export interface VocabularyRepository {
   /**
    * カードの数と今日答えた復習の数を返す。カードの数は、意味が用意できるかを問わず、覚えた単語を除いた行。
-   * 今日答えた復習の数は、study_date が today の答えのうち作ってあるカードへの答え（stage_before が NULL でない）。tx を渡すとそのトランザクションで数える
+   * 今日答えた復習の数は、study_date が today の答えのうち作ってあるカードへの答え（stage_before が NULL でない）
    */
   countCardsAndTodayReviews(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyUsage>
   /**
@@ -115,12 +112,12 @@ export interface VocabularyRepository {
    */
   hasEncounter(userId: number, lemma: string, tx: TransactionContext): Promise<boolean>
   /**
-   * カードを upsert し、答えを 1 行足す（同じ tx の中で呼ぶ）。保存後のカードを返す
+   * カードを (user_id, lemma) で upsert し、答えを 1 行足して、保存後のカードを返す
    */
   saveReview(input: SaveVocabularyReviewInput, tx: TransactionContext): Promise<VocabularyCard>
   /**
-   * 単語帳の数（今日の復習・新しい単語・今日始めた新しい単語・覚えている途中・覚えた）と、今日より後で一番近い次に出す日を返す。
-   * 今日始めた新しい単語のほかの数と次に出す日は、意味が用意できる見出し語のカード・候補だけで出す。今日始めた新しい単語は、study_date が today の答えのうちカードを作ったもの（stage_before が NULL）を数える。
+   * 単語帳の数（今日の復習・新しい単語・今日始めた新しい単語・覚えている途中・覚えた）と、今日より後で一番近い次に出す日を返す。今日始めた新しい単語は
+   * study_date が today の答えのうちカードを作ったもの（stage_before が NULL）を数え、ほかの数と次に出す日は意味が用意できる見出し語のカード・候補だけで出す。
    * tx を渡すと、そのトランザクションで保存したばかりの答え・提出（新しい単語の候補）も数える
    */
   summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts>

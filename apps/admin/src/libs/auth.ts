@@ -19,7 +19,7 @@ export const setAuthCookies = async (accessToken: string, refreshToken: string) 
 }
 
 /**
- * admin の access token と refresh token の cookie を消す。setAuthCookies と同じく、Server Action と Route Handler の中でだけ動く
+ * admin の access token と refresh token の cookie を消し、ログインしていない状態にする
  */
 export const clearAuthCookies = async () => {
   const store = await cookies()
@@ -28,7 +28,7 @@ export const clearAuthCookies = async () => {
 }
 
 /**
- * cookie にある admin の access token を返す。無ければ null
+ * cookie に保存した admin の access token を返す。無ければ null
  */
 export const getAccessToken = async (): Promise<string | null> => {
   const store = await cookies()
@@ -36,7 +36,7 @@ export const getAccessToken = async (): Promise<string | null> => {
 }
 
 /**
- * cookie にある admin の refresh token を返す。無ければ null
+ * cookie に保存した admin の refresh token を返す。無ければ null
  */
 export const getRefreshToken = async (): Promise<string | null> => {
   const store = await cookies()

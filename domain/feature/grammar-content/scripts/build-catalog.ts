@@ -17,9 +17,7 @@ const PACKAGE_DIR = path.join(__dirname, "..")
 const buildCatalogJson = (): void => {
   const isCheckOnly = process.argv.includes("--check")
   const { catalog, issues } = buildGrammarCatalog({ files: readContentFiles(path.join(PACKAGE_DIR, "content")) })
-  /**
-   * api の Docker の build（turbo prune api の出力）には web の public が無いので、build では挿絵を読まない
-   */
+  // api の Docker の build（turbo prune api の出力）には web の public が無いので、build では挿絵を読まない
   const illustrationIssues = catalog && isCheckOnly
     ? findGrammarIllustrationIssues({ catalog, illustrationSizes: readIllustrationSizes(WEB_PUBLIC_DIR) })
     : []

@@ -9,13 +9,11 @@ export const metadata: Metadata = {
 }
 
 /**
- * 単語帳のトップの頁。見出しと説明、今日の復習と単語の数、今日の 1 枚目の表を見本にしたカードの束を表示する
+ * 単語帳のトップの画面。見出しと説明、今日の復習と単語の数、今日の 1 枚目の表を見本にしたカードの束を表示する
  */
 export default async function VocabularyPage() {
-  /**
-   * カードの束の見本に今日の 1 枚目の表を出すため、1 回分も一緒に取る（読み取りだけで何も書き込まない）。
-   * 1 回分の取得に失敗しても、見本の 1 枚目を出さないだけでトップは出す
-   */
+  // カードの束の見本に今日の 1 枚目の表を出すため、1 回分も一緒に取る（読み取りだけで何も書き込まない）。
+  // 1 回分の取得に失敗しても、見本の 1 枚目を出さないだけでトップは出す
   const [summary, vocabularySession] = await Promise.all([
     vocabularyApi.getSummary().catch(redirectIfSessionRejected),
     vocabularyApi.getSession().catch(() => null),

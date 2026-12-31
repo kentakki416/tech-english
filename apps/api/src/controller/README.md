@@ -18,7 +18,7 @@
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
 | POST | `/api/auth/github` | 不要 | GitHub でログインする。初めてのアカウントならユーザーを作る |
-| POST | `/api/auth/google` | 不要 | Google でログインする。初めてのアカウントならユーザーを作る |
+| POST | `/api/auth/google` | 不要 | Google でログインする。初めてのアカウントならユーザーを作る。認可 code が期限切れ・使用済み・不正なときは 401 |
 | POST | `/api/auth/dev-login` | 不要 | email で選んだユーザーとして OAuth を通さずにログインする。ローカルだけ |
 | POST | `/api/auth/refresh` | 不要 | refresh token を新しい access token・refresh token に取り替える |
 | POST | `/api/auth/logout` | ユーザー | refresh token を失効させる |
@@ -135,7 +135,7 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| POST | `/api/admin/auth/google` | 不要 | Google で admin としてログインする。登録済みの admin でなければ 403 |
+| POST | `/api/admin/auth/google` | 不要 | Google で admin としてログインする。認可 code が期限切れ・使用済み・不正なときは 401、email が Google で確認されていないか、`admins` テーブルに無いときは 403 |
 | POST | `/api/admin/auth/dev-login` | 不要 | `@dev.local` の admin として Google を通さずにログインする。ローカルだけ |
 | POST | `/api/admin/auth/refresh` | 不要 | admin の refresh token を新しい access token・refresh token に取り替える |
 | POST | `/api/admin/auth/logout` | 不要 | admin の refresh token を失効させる（refresh token で本人を確かめる） |

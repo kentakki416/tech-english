@@ -13,9 +13,6 @@ import { PAPER_MAX_FONT_SCALE, SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
-/**
- * 「全部の意味」のボタンの高さ
- */
 const ALL_MEANINGS_BUTTON_HEIGHT = 26
 
 /**
@@ -42,15 +39,11 @@ function PunchHole() {
  * 読書灯が上から当たっているように上ほど明るくし、tone で表と裏の紙の色を変える
  */
 export function PaperSheet({ children, style, tone = "front" }: { children: React.ReactNode, style?: StyleProp<ViewStyle>, tone?: "back" | "front" }) {
-  /**
-   * グラデーションの id は 1 枚ごとに変える（web 表示では同じ DOM に複数の紙が並ぶため）
-   */
+  // グラデーションの id は 1 枚ごとに変える（web 表示では同じ DOM に複数の紙が並ぶため）
   const gradientId = `paper-${tone}-${useId().replace(/[^\w-]/g, "")}`
   return (
     <View style={[styles.sheet, style]}>
-      {/**
-        * 影は外側、角の切り取りは内側の View に分ける（同じ View に overflow: hidden と影を付けると、iOS では影も切られる）
-        */}
+      {/* 影は外側、角の切り取りは内側の View に分ける（同じ View に overflow: hidden と影を付けると、iOS では影も切られる） */}
       <View style={styles.sheetClip}>
         <Svg height="100%" pointerEvents="none" style={StyleSheet.absoluteFill} width="100%">
           <Defs>
@@ -82,9 +75,7 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
     <View style={size === "lg" ? styles.headingLarge : [styles.headingSmall, pronunciation && styles.headingSmallWithSound]}>
       {size === "lg" ? (
         <View style={styles.surfaceRow}>
-          {/**
-            * 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
-            */}
+          {/* 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す） */}
           {pronunciation && <View style={styles.surfaceSpacer} />}
           <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.surfaceLarge}>{card.surface}</Text>
           {wordButton}
@@ -446,7 +437,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   /**
-   * 発音のボタン（36）と同じ幅。語句を中央に保つ
+   * 発音のボタン（36）と同じ幅
    */
   surfaceSpacer: {
     width: 36,

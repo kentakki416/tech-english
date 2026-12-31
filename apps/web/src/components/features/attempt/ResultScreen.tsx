@@ -51,15 +51,18 @@ const LINK_CLASS = defineClassNames(`text-fg underline decoration-line-strong un
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 
 /**
- * 出典の文字を、別のタブで開くリンクとして表示する
+ * 出典の文字を、別のタブで開くリンクとして表示する。入れ物より長い文字は末尾を「…」で省く
  */
 function ExternalLink({ children, href }: { children: React.ReactNode, href: string }) {
   /**
    * 結果画面を離れないよう別のタブで開く
    */
   return (
-    <a className={LINK_CLASS} href={href} rel="noopener noreferrer" target="_blank">
-      {children}
+    <a className={`inline-flex max-w-full ${LINK_CLASS} ${TAP_TARGET_CLASS}`} href={href} rel="noopener noreferrer" target="_blank">
+      {/**
+        * 「…」で省くための切り取りをリンクに付けると、リンクの外へ広げた押せる範囲も切れるので、中の文字に付ける
+        */}
+      <span className="truncate">{children}</span>
     </a>
   )
 }
@@ -75,16 +78,19 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
       <div className="mt-2">
         <SourceMeta name={attribution.source_name} />
       </div>
-      <dl className="mt-3 space-y-1.5">
-        <div className="flex gap-3">
+      {/**
+        * 行の高さをリンクの押せる範囲（44px）にそろえ、上下の行のリンクの範囲と重ならないようにする。行の中の上下に間ができるので、区画の前後の間は詰める
+        */}
+      <dl className="mt-1">
+        <div className="flex min-h-11 items-center gap-3">
           <dt className="w-20 shrink-0 text-fg-faint">ページ</dt>
-          <dd className="min-w-0 truncate">
+          <dd className="min-w-0">
             <ExternalLink href={attribution.page_url}>{attribution.page_url.replace(/^https?:\/\//, "")}</ExternalLink>
           </dd>
         </div>
-        <div className="flex gap-3">
+        <div className="flex min-h-11 items-center gap-3">
           <dt className="w-20 shrink-0 text-fg-faint">取得時点</dt>
-          <dd className="min-w-0 truncate">
+          <dd className="min-w-0">
             {commitSha !== null && permalinkUrl !== null ? (
               <ExternalLink href={permalinkUrl}>
                 コミット <span className="font-code">{commitSha.slice(0, SHORT_SHA_LENGTH)}</span>
@@ -97,14 +103,14 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
             )}
           </dd>
         </div>
-        <div className="flex gap-3">
+        <div className="flex min-h-11 items-center gap-3">
           <dt className="w-20 shrink-0 text-fg-faint">ライセンス</dt>
-          <dd className="min-w-0 truncate">
+          <dd className="min-w-0">
             <ExternalLink href={attribution.license_url}>{attribution.license_spdx}</ExternalLink>
           </dd>
         </div>
       </dl>
-      <p className="mt-3 text-fg-faint">一部を抜粋・改変しています。</p>
+      <p className="mt-1 text-fg-faint">一部を抜粋・改変しています。</p>
     </section>
   )
 }
@@ -298,9 +304,10 @@ export function ResultScreen({
             />
           </div>
           {/**
-            * 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px）
+            * 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px）。
+            * 1024px 未満の高さ 500px 以下（スマホの横向き）は、上のバー・下の区画と合わせて張り付く所が高さの半分近くになり本文が読みにくいので、張り付かせず本文の後に置く
             */}
-          <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0">
+          <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 max-lg:short-window:static">
             <div className="pointer-events-auto">
               {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
@@ -463,7 +470,7 @@ export function ResultScreen({
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold text-fg">調べた単語</h2>
               {result.word_lookups.length > 0 && (
-                <Link className={`text-xs ${LINK_CLASS}`} href="/vocabulary">単語帳で復習する</Link>
+                <Link className={`text-xs ${LINK_CLASS} ${TAP_TARGET_CLASS}`} href="/vocabulary">単語帳で復習する</Link>
               )}
             </div>
             {result.word_lookups.length === 0 ? (

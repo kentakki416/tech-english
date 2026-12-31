@@ -40,9 +40,7 @@ export function MilestoneBadge({ className, isAchieved = true, milestone }: { cl
     <span className={`@container ${isAchieved ? ACHIEVED_FACE_CLASS : LOCKED_FACE_CLASS} ${className}`}>
       <span className="grid justify-items-center leading-none">
         <span className={`font-display font-extrabold tabular-nums ${NUMBER_SIZE_CLASS[hasLongMilestoneNumber(milestone) ? "long" : "short"]}`}>{milestone}</span>
-        {/**
-          * 小さなコインでも「日」を読めるよう、9px より小さくしない
-          */}
+        {/* 小さなコインでも「日」を読めるよう、9px より小さくしない */}
         <span className="mt-0.5 text-[length:max(11cqi,9px)] font-bold">日</span>
       </span>
     </span>

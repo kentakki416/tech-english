@@ -20,9 +20,7 @@ const VERCEL_CLIENT_IP_HEADER = "x-vercel-forwarded-for"
 export const buildWebClientIpHeaders = async (): Promise<Record<string, string>> => {
   if (env.WEB_CLIENT_IP_SECRET === undefined) return {}
   const clientIp = (await headers()).get(VERCEL_CLIENT_IP_HEADER)?.trim()
-  /**
-   * Vercel は上書きして 1 つの IP にする。一覧のときは先頭が利用者の書ける側なので、どれも信じずに渡さない
-   */
+  // Vercel は上書きして 1 つの IP にする。一覧のときは先頭が利用者の書ける側なので、どれも信じずに渡さない
   if (!clientIp || clientIp.includes(",")) return {}
   return { [WEB_CLIENT_IP_HEADER]: clientIp, [WEB_CLIENT_IP_SECRET_HEADER]: env.WEB_CLIENT_IP_SECRET }
 }

@@ -11,7 +11,7 @@ import { tagApi } from "@/features/tag/tag.api"
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * errors はリクエストのフィールド名ごと
+ * タグの Server Action の結果。失敗の errors はリクエストのフィールド名ごとの入力の誤り
  */
 export type TagActionResult =
   | { ok: true }
@@ -38,9 +38,7 @@ const convertApiErrorToResult = (error: unknown, fallbackMessage: string): TagAc
  */
 const revalidateTagPaths = () => {
   revalidatePath("/tags")
-  /**
-   * タグの名前・色はソースの一覧・登録・編集にも出るので、ソースの画面もまとめて作り直す
-   */
+  // タグの名前・色はソースの一覧・登録・編集にも出るので、ソースの画面もまとめて作り直す
   revalidatePath("/sources", "layout")
 }
 
@@ -48,9 +46,7 @@ const revalidateTagPaths = () => {
  * タグを追加し、結果を返す。color が null（「自動」）なら送らず、api に割り当てさせる。名前が不正なら名前の欄のエラーを返す
  */
 export const createTagAction = async (input: { color: string | null, name: string }): Promise<TagActionResult> => {
-  /**
-   * Server Action の引数はブラウザから届くので、形が不正でも例外にせず検証エラーにする
-   */
+  // Server Action の引数はブラウザから届くので、形が不正でも例外にせず検証エラーにする
   const isObject = typeof input === "object" && input !== null
   const parsedInput = createTagRequestSchema.safeParse(isObject && input.color === null ? { name: input.name } : input)
   if (!parsedInput.success) return { errors: { name: [NAME_ERROR] }, ok: false }
@@ -69,9 +65,7 @@ export const createTagAction = async (input: { color: string | null, name: strin
  * タグの名前と色を更新し、結果を返す。id が不正なら見つからない文言、名前が不正なら名前の欄のエラーを返す
  */
 export const updateTagAction = async (id: number, input: { color: string, name: string }): Promise<TagActionResult> => {
-  /**
-   * Server Action の引数はブラウザから届くので、id も検証する
-   */
+  // Server Action の引数はブラウザから届くので、id も検証する
   const parsedPathParams = updateTagPathParamSchema.safeParse({ id })
   if (!parsedPathParams.success) return { message: NOT_FOUND_MESSAGE, ok: false }
   const parsedInput = updateTagRequestSchema.safeParse(input)
@@ -88,7 +82,7 @@ export const updateTagAction = async (id: number, input: { color: string, name: 
 }
 
 /**
- * タグを削除し、結果を返す。紐付いたソースからも外れる（api の ON DELETE CASCADE）。id が不正なら見つからない文言を返す
+ * タグを削除し、結果を返す。id が不正なら見つからない文言を返す
  */
 export const deleteTagAction = async (id: number): Promise<TagActionResult> => {
   const parsedPathParams = deleteTagPathParamSchema.safeParse({ id })

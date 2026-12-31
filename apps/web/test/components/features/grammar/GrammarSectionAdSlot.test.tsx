@@ -10,7 +10,7 @@ vi.mock("@/components/features/ad/AdSlot", () => ({ AdSlot: ({ placement }: { pl
 vi.mock("@/features/grammar/load-section-learner", () => ({ loadSectionLearnerState: vi.fn() }))
 
 /**
- * locked_chapter_keys（今のプランで問題に鍵がかかる章）と、節を完了した日時（completedAt）だけを決めた、ログインしている人の節の頁の状態を作る
+ * locked_chapter_keys（今のプランで問題に鍵がかかる章）と、節を完了した日時（completedAt）だけを決めた、ログインしている人の節の画面の状態を作る
  */
 const buildSignedInLearner = ({ completedAt = "2026-12-01T00:00:00.000Z", lockedChapterKeys }: {
   completedAt?: string | null
@@ -25,7 +25,7 @@ const buildSignedInLearner = ({ completedAt = "2026-12-01T00:00:00.000Z", locked
 })
 
 /**
- * 確認問題の区画の代わりに、解いている最中か（isSolving）を頁に知らせる
+ * 確認問題の区画の代わりに、解いている最中か（isSolving）を画面に知らせる
  */
 function SolvingReporter({ isSolving }: { isSolving: boolean }) {
   useReportGrammarSolving(isSolving)

@@ -12,9 +12,7 @@ export const resolveLoadedPageTitle = async <T>(
     const data = await loading
     return data === null ? notFoundTitle : buildTitle(data)
   } catch {
-    /**
-     * reject したときは見つからないのかどうかが分からないので、「見つかりません」にせず読み込めなかったことを題名にする
-     */
+    // reject したときは見つからないのかどうかが分からないので、「見つかりません」にせず読み込めなかったことを題名にする
     return LOAD_ERROR_TITLE
   }
 }

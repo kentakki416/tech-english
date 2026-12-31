@@ -4,12 +4,10 @@ import { PATH_TILE_STATES } from "@repo/domain"
 
 import { passageDifficultySchema } from "./passage"
 
-// ========================================================
 // GET /api/user/progress - XP の推移・4 機能の到達度・学習パスの見通し
-// ========================================================
 
 /**
- * 読解の正答率。設問が 0 問なら accuracy_percent は null（四捨五入した整数 %）
+ * accuracy_percent は四捨五入した整数の %。設問が 0 問なら null
  */
 const readingAccuracySchema = z.object({
   accuracy_percent: z.number().int().nullable(),
@@ -22,7 +20,7 @@ const readingAccuracySchema = z.object({
 })
 
 /**
- * 進捗の XP の推移・4 機能の到達度・学習パスの見通しのレスポンススキーマ。today と週はユーザーのタイムゾーンで決める
+ * today と週はユーザーのタイムゾーンで決める
  */
 export const getUserProgressResponseSchema = z.object({
   /**

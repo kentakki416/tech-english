@@ -294,6 +294,10 @@ locals {
     subnets            = [for k in local.public_subnet_keys : module.vpc.subnets[k].id]
     security_groups    = [module.vpc.security_groups["ecs"].id]
     secrets_arn        = module.app_secrets.secret_arn
+    otel_collector = {
+      enabled          = false
+      environment_name = var.environment
+    }
   }
 
   # **ここに足すキーは Secrets Manager 側に値が存在していること** (理由は env/prd/main.tf)。
@@ -341,6 +345,7 @@ module "ecs_worker" {
   }
 
   desired_count         = 1
+  otel_collector        = local.ecs_common.otel_collector
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
 
@@ -420,6 +425,7 @@ module "ecs_cron" {
   secret_keys = local.secret_keys.cron
 
   create_service        = false
+  otel_collector        = local.ecs_common.otel_collector
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
 }

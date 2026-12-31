@@ -29,9 +29,7 @@ export function DropdownItem({
    * 項目を押したことを onClick と onItemClick に伝える。ボタンのときはクリックの既定の動作を止める
    */
   const notifyItemClick = (event: React.MouseEvent) => {
-    /**
-     * button は既定の動作を止めるので、form の submit には使えない（submit は素の button にする）
-     */
+    // 既定の動作を止めるので、tag が button の項目は form の submit に使えない
     if (tag === "button") {
       event.preventDefault()
     }

@@ -52,9 +52,7 @@ const convertToSpellingKey = (word: string): string => word.toLowerCase().replac
  */
 const extractPartsWithUppercase = (word: string): string[] => {
   const parts = word.match(WORD_PART_PATTERN) ?? []
-  /**
-   * 小文字だけの部分はパスのことが多いので除く（`vuejs/rfcs` の `rfcs` で `RFCS` を崩さないため）
-   */
+  // 小文字だけの部分はパスのことが多いので除く（`vuejs/rfcs` の `rfcs` で `RFCS` を崩さないため）
   return parts.length > 1 ? parts.filter((part) => /\p{Lu}/u.test(part)) : []
 }
 
@@ -107,9 +105,7 @@ const findWordSpelling = (word: string, spellings: Map<string, string>): string 
 const isUppercaseHeading = (block: DocumentBlock): boolean => {
   if (block.type !== "heading") return false
   const [text = ""] = extractProseTexts([block])
-  /**
-   * 定数名（`MAX_RETRIES`）の見出しは大文字が正しいので除く
-   */
+  // 定数名（`MAX_RETRIES`）の見出しは大文字が正しいので除く
   return hasOnlyUppercaseLetters(text) && !text.includes("_")
 }
 
@@ -134,9 +130,7 @@ const resolveWordSpelling = (word: string, spellings: Map<string, string>, canKe
   const letterCount = word.match(/\p{L}/gu)?.length ?? 0
   const isShortAcronym = letterCount <= ACRONYM_MAX_LETTERS && (canKeepShortWord || ACRONYM_SYMBOL_PATTERN.test(word))
   if (letterCount <= 1 || isShortAcronym) return word
-  /**
-   * 部分ごとに合わせるのは、`API-FIRST` の `API` を残すため
-   */
+  // 部分ごとに合わせるのは、`API-FIRST` の `API` を残すため
   return word.replace(WORD_PART_PATTERN, (part) => findWordSpelling(part, spellings) ?? part.toLowerCase())
 }
 
@@ -154,10 +148,8 @@ const convertHeadingText = (text: string, spellings: Map<string, string>): strin
  * 大文字だけで書かれた見出し（`EVAL DESIGN`）を、文頭だけ大文字の書き方（`Eval design`）にする。語の書き方は、その文書の本文の書き方に合わせる
  */
 export const convertUppercaseHeadings = (blocks: DocumentBlock[]): DocumentBlock[] => {
-  /**
-   * 見出しの文字列だけでは略語（`HTTPS`）・固有名（`GitHub`）・コマンド名（`/claude-api`）と見分けられないので、
-   * 辞書を持たず、その文書の本文の書き方に合わせる
-   */
+  // 見出しの文字列だけでは略語（`HTTPS`）・固有名（`GitHub`）・コマンド名（`/claude-api`）と見分けられないので、
+  // 辞書を持たず、その文書の本文の書き方に合わせる
   const spellings = buildWordSpellings(blocks)
   return blocks.map((block) => (isUppercaseHeading(block) ? { ...block, text: convertHeadingText(block.text, spellings) } : block))
 }

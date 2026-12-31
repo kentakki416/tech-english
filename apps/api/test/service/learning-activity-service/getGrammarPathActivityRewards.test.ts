@@ -48,7 +48,8 @@ const buildCompletion = (tileKey: string, grammarActivityId: number | null, comp
   buildPathCompletion({ id, completedAt, grammarActivityId, tileKey, tileKind: tileKey.endsWith(".test") ? "grammar_test" : "grammar_section" })
 
 /**
- * カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）。活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
+ * getGrammarPathActivityRewards に渡す repo の mock を、埋まったマスを completions にして作る。カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）で、
+ * 活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
  */
 const setup = (completions: LearningPathCompletion[] = []) => {
   const learningRecordRepository = createMockLearningRecordRepository()
@@ -80,7 +81,7 @@ describe("getGrammarPathActivityRewards", () => {
     it("活動で埋めたマスが 1 つなら、そのマスを返し、XP は getLearningActivityRewards のまま。マスを primary から読む", async () => {
       const repo = setup([buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1)])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -102,7 +103,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.two", ACTIVITY_ID, ACTIVITY_AT, 2),
       ])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前"), buildTile("alpha.two", "alpha.two の名前")])
     })
@@ -110,7 +111,7 @@ describe("getGrammarPathActivityRewards", () => {
     it("活動のマスが無くても、活動の created_at に続けて埋めたマスを返す", async () => {
       const repo = setup([buildCompletion("alpha.one", null, ACTIVITY_AT, 1)])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前")])
     })
@@ -138,7 +139,7 @@ describe("getGrammarPathActivityRewards", () => {
         createdAt: ACTIVITY_AT,
       })
 
-      const result = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: TEST_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -166,7 +167,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.test", null, ACTIVITY_AT, 3),
       ])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value).toMatchObject({
         path: {
@@ -186,7 +187,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 2),
       ])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前", { wasStranded: true })])
     })
@@ -197,7 +198,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.two", 12, LATER, 2),
       ])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前")])
     })
@@ -209,9 +210,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.test", 41, EARLIER_ACTIVITY_AT, 3),
         buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 4),
       ])
-      /**
-       * 下書きの章 beta も出し、alpha を飛ばして beta を進めた後の学習パスにする
-       */
+      // 下書きの章 beta も出し、alpha を飛ばして beta を進めた後の学習パスにする
       repo.grammarContentRepository.getCatalog.mockResolvedValue(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: true }))
       repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValueOnce({
         activityId: 41,
@@ -230,8 +229,8 @@ describe("getGrammarPathActivityRewards", () => {
         createdAt: EARLIER_ACTIVITY_AT,
       })
 
-      const testResult = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
-      const sectionResult = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const testResult = await getGrammarPathActivityRewards({ activity: TEST_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
+      const sectionResult = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(testResult.ok && testResult.value).toMatchObject({
         path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", { wasStranded: true })] },
@@ -251,7 +250,7 @@ describe("getGrammarPathActivityRewards", () => {
         rescueEarned: true,
       }))
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
     })
@@ -288,11 +287,9 @@ describe("getGrammarPathActivityRewards", () => {
       })
       repo.learningRecordRepository.findPathCompletions.mockResolvedValue(completions)
 
-      const result = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: TEST_SUBMISSION, userId: USER.id }, repo, { now: FIXED_NOW })
 
-      /**
-       * 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 3）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）で、2 つ上がる
-       */
+      // 累計は節 18 + 章末テスト 16 + ユニット 20 = 54 XP（Lv 3）。この活動の XP（36）はユニットの完了を含むので、活動の前は 18 XP（Lv 1）で、2 つ上がる
       expect(result.ok && result.value).toMatchObject({ levelUp: 3, xp: { earned: 36 } })
       expect(repo.learningRecordRepository.countXpActivitiesUntil).toHaveBeenCalledWith(USER.id, ACTIVITY_AT, { fromPrimary: true })
     })
@@ -305,7 +302,7 @@ describe("getGrammarPathActivityRewards", () => {
         buildCompletion("alpha.two", 99, ACTIVITY_AT, 2),
       ])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.path.completedTiles).toEqual([])
     })
@@ -313,7 +310,7 @@ describe("getGrammarPathActivityRewards", () => {
     it("今のユニットに無いキーのマスは返さず、ユニットの完了も付けない", async () => {
       const repo = setup([buildCompletion("removed.section", ACTIVITY_ID, ACTIVITY_AT, 1)])
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value).toMatchObject({ path: { completedTiles: [] }, xp: { breakdown: SECTION_XP, earned: 11 } })
     })
@@ -325,7 +322,7 @@ describe("getGrammarPathActivityRewards", () => {
       const repo = setup([buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1)])
       arrange(repo)
 
-      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getGrammarPathActivityRewards({ activity: SECTION_COMPLETION, userId: USER.id }, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ error: { statusCode }, ok: false })
       expect(repo.learningPathRepository.findCompletions).not.toHaveBeenCalled()

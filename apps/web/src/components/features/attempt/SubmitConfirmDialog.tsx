@@ -23,9 +23,7 @@ export function SubmitConfirmDialog({
   const hasUnanswered = unansweredCount > 0
   const submitButtonRef = useRef<HTMLButtonElement>(null)
 
-  /**
-   * 提出中の「提出する」は押せずフォーカスを置けないので、開いたときだけ効く autoFocus ではなく、押せるようになったときに移す
-   */
+  // 提出中の「提出する」は押せずフォーカスを置けないので、開いたときだけ効く autoFocus ではなく、押せるようになったときに移す
   useEffect(() => {
     if (!isSubmitting) submitButtonRef.current?.focus()
   }, [isSubmitting])
@@ -38,9 +36,7 @@ export function SubmitConfirmDialog({
       <p className="mt-2 text-sm leading-relaxed text-fg-muted">
         {hasUnanswered ? "未回答の設問は不正解として採点されます。" : ""}提出すると回答は変更できません。
       </p>
-      {/**
-        * 失敗しても回答は端末に残っていて送り直せるので、ダイアログを閉じずに中に理由を出す
-        */}
+      {/* 失敗しても回答は端末に残っていて送り直せるので、ダイアログを閉じずに中に理由を出す */}
       {errorMessage && <p className="mt-3 text-sm text-wrong" role="alert">{errorMessage}</p>}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button disabled={isSubmitting} variant="secondary" onClick={onCancel}>

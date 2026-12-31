@@ -23,9 +23,7 @@ import { GrammarChapterCard } from "./GrammarChapterCard"
 export function GrammarChapterList({ parts }: { parts: GrammarPartValue[] }) {
   const pathname = usePathname()
   const stateFilter = parseGrammarChapterStateFilter(useSearchParams().get("state"))
-  /**
-   * 章は多くても 30 ほどで、全部を描いても重くないので、手元で絞る
-   */
+  // 章は多くても 30 ほどで、全部を描いても重くないので、手元で絞る
   const visibleParts = parts
     .map(part => ({ ...part, chapters: filterGrammarChapters(part.chapters, stateFilter) }))
     .filter(part => part.chapters.length > 0)
@@ -36,10 +34,8 @@ export function GrammarChapterList({ parts }: { parts: GrammarPartValue[] }) {
    */
   const changeStateFilter = (next: GrammarChapterStateFilter) => {
     if (next === stateFilter) return
-    /**
-     * router.push は Server Component を取り直すので、履歴だけを積む（Next.js は history.pushState を useSearchParams に映す）。
-     * 戻るボタンで前の絞り込みに戻れるよう、replaceState でなく pushState にする
-     */
+    // router.push は Server Component を取り直すので、履歴だけを積む（Next.js は history.pushState を useSearchParams に映す）。
+    // 戻るボタンで前の絞り込みに戻れるよう、replaceState でなく pushState にする
     window.history.pushState(null, "", next === "all" ? pathname : `${pathname}?state=${next}`)
   }
 
@@ -51,9 +47,7 @@ export function GrammarChapterList({ parts }: { parts: GrammarPartValue[] }) {
       </div>
       {visibleChapterCount === 0
         ? (
-      /**
-             * 640px 未満はルミを文の左に置いて高さを詰め、375×667 でも「続きから」の下で解除のボタンを最初の画面に入れる
-             */
+      // 640px 未満はルミを文の左に置いて高さを詰め、375×667 でも「続きから」の下で解除のボタンを最初の画面に入れる
           <div className="mt-4 flex items-center gap-4 rounded-xl border border-dashed border-line-strong p-4 sm:mt-6 sm:flex-col sm:gap-0 sm:py-12 sm:text-center">
             <EmptyStateLumi pose="think" />
             <div>

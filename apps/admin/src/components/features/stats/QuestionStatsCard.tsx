@@ -32,9 +32,6 @@ function ChoiceRow({ isCorrect, isMisleading, label, rate, text }: { isCorrect: 
  * 問題の分析の設問 1 問のカード。設問文・正答率・選択肢ごとの選んだ割合・未回答の割合を出し、要確認の設問は枠を橙にして見直しを促す
  */
 export function QuestionStatsCard({ question }: { question: QuestionStats }) {
-  /**
-   * 要確認と橙にする選択肢の判定は API（needs_review・misleading_choice_indexes。ルールは domain）で、ここでは書き直さない
-   */
   return (
     <section className={`rounded-2xl border bg-white p-5 sm:p-6 dark:bg-white/3 ${question.needs_review ? "border-warning-300 dark:border-warning-500/40" : "border-gray-200 dark:border-gray-800"}`}>
       <div className="flex flex-wrap items-center gap-2">

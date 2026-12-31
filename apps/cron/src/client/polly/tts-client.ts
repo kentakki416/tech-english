@@ -2,8 +2,8 @@ import type { SpeechMark } from "../../lib/audio"
 
 export type SynthesizeInput = {
   /**
-   * 課金された文字数を記録する（月の上限の集計用）。課金されるリクエスト（Polly の音声と単語の時刻）が成功するたびに、その文字数で呼ぶ。
-   * 片方だけが成功して失敗に終わるときも、成功した方の分を記録してから throw する
+   * 課金された文字数を記録する（月の上限の集計用）。課金されるリクエスト（Polly の音声と単語の時刻）が成功するたびにその文字数で呼び、
+   * ほかのリクエストが失敗して throw するときも、成功した分は先に記録する
    */
   recordBilledCharacters: (characters: number) => Promise<void>
   /**
@@ -46,8 +46,7 @@ export interface TtsClient {
    */
   synthesize(input: SynthesizeInput): Promise<SynthesizeResult>
   /**
-   * mp3 だけを作る（単語の発音。単語の時刻は要らないのでリクエストは 1 回）。成功したら課金文字数で recordBilledCharacters を呼ぶ。
-   * エラーの伝播は synthesize と同じ
+   * 単語の時刻を作らずに mp3 だけを作り、成功したら課金文字数で recordBilledCharacters を呼ぶ。エラーの伝播は synthesize と同じ
    */
   synthesizeAudio(input: SynthesizeInput): Promise<SynthesizeAudioResult>
 }

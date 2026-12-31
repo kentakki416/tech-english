@@ -20,18 +20,18 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
  */
 const createPathController = (catalog = buildGrammarCatalogFixture()) =>
   new PathGetController(
-    new PackageGrammarContentRepository({ catalog, includeDrafts: false }),
-    new DrizzleLearningPathRepository(testDb),
-    new DrizzleUserSubscriptionRepository(testDb),
-    null,
+    {
+      grammarContentRepository: new PackageGrammarContentRepository({ catalog, includeDrafts: false }),
+      learningPathRepository: new DrizzleLearningPathRepository(testDb),
+      userSubscriptionRepository: new DrizzleUserSubscriptionRepository(testDb),
+    },
+    { promoProUntil: null },
   )
 
 const app = createTestApp()
 
 app.use("/api/path", pathRouter({ get: createPathController() }))
-/**
- * 読解の提出でパスが変わらないことを確かめる
- */
+// 読解の提出でパスが変わらないことを確かめる
 app.use(
   "/api/attempt",
   attemptRouter({

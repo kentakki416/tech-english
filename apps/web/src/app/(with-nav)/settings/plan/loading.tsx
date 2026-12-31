@@ -2,15 +2,13 @@ import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * プランの頁を読み込む間に出す骨組み。見出し、今のプランの区画、比較の表、申し込みの文の形を灰色で並べ、待ちの明かりの点を出す
+ * プランの画面を読み込む間に出す骨組み。見出し、今のプランの区画、比較の表、申し込みの文の形を灰色で並べ、待ちの明かりの点を出す
  */
 export default function PlanLoading() {
   return (
     <main className="relative mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
-      {/**
-        * 設定の頁にはキャラクターを出さないので、ルミではなく明かりの点で待つ
-        */}
+      {/* 設定の画面にはキャラクターを出さないので、ルミではなく明かりの点で待つ */}
       <LoadingWait placement="card" position="upper" variant="lights" />
       <Skeleton className="h-7 w-20" />
       <div className="mt-8 space-y-10">

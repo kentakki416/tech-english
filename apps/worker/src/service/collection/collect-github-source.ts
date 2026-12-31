@@ -3,13 +3,14 @@ import { convertErrorToMessage } from "@repo/errors"
 import { logger } from "@repo/logger"
 import { type ExtractedDocument, EXTRACTION_VERSION, isTargetPath } from "@repo/passage-extractor"
 
-import type { GitHubTreeEntry } from "../../client/github"
+import type { GitHubTreeEntry, IGitHubContentClient } from "../../client/github"
+import type { PassageRepository, SourceDocumentRepository, SourceRepository } from "../../repository"
 
 import { extractGitHubFile } from "./extract-github-file"
 import { listGitHubTargetFiles } from "./list-github-target-files"
 import { rejectOutOfTargetPassages } from "./reject-out-of-target-passages"
 import { replacePassageCandidates } from "./replace-passage-candidates"
-import type { CollectionDeps, CollectionRepo, SourceCollectionResult, SourceCollectionStatus } from "./types"
+import type { SourceCollectionResult, SourceCollectionStatus } from "./types"
 
 export type CollectGitHubSourceInput = {
   maxDocuments: number
@@ -26,11 +27,9 @@ export type CollectGitHubSourceInput = {
 const findStopStatus = (
   progress: { createdPassageCount: number; fetchedDocumentCount: number },
   input: CollectGitHubSourceInput,
-  deps: CollectionDeps,
+  deps: { githubContentClient: IGitHubContentClient },
 ): Exclude<SourceCollectionStatus, "completed" | "up_to_date"> | null => {
-  /**
-   * 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
-   */
+  // 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
   if (progress.fetchedDocumentCount >= input.maxDocuments || progress.createdPassageCount >= input.maxPassages) {
     return "limit_reached"
   }
@@ -67,8 +66,8 @@ const shouldExtractFile = (file: GitHubTreeEntry, document: SourceDocument | und
  */
 const collectFile = async (
   input: { commitSha: string; file: GitHubTreeEntry; now: Date; source: GitHubRepositorySource },
-  repo: CollectionRepo,
-  deps: CollectionDeps,
+  repo: { passageRepository: PassageRepository; sourceDocumentRepository: SourceDocumentRepository },
+  deps: { githubContentClient: IGitHubContentClient },
 ): Promise<number> => {
   const { commitSha, file, now, source } = input
   const fileContent = await deps.githubContentClient.getFileContent(source.repository, file.path, commitSha)
@@ -84,11 +83,9 @@ const collectFile = async (
       sourceCommitSha: commitSha,
       sourceId: source.id,
       sourcePath: file.path,
-    }, repo)
-  /**
-   * 本文候補の保存の後に記録する。途中で落ちても blob SHA・版が古いままなので次回やり直され、
-   * 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）
-   */
+    }, { passageRepository: repo.passageRepository })
+  // 本文候補の保存の後に記録する。途中で落ちても blob SHA・版が古いままなので次回やり直され、
+  // 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）
   await repo.sourceDocumentRepository.markFetched(document.id, {
     blobSha: file.sha,
     commitSha,
@@ -101,20 +98,18 @@ const collectFile = async (
 }
 
 /**
- * GitHub リポジトリのソースを 1 つ収集する。
- *
- * 1. 最新コミットの SHA と抽出の版が前回（last_collected_commit_sha・last_collected_extraction_version）と同じなら up_to_date で終える
- * 2. コミットのツリーから対象のファイルを列挙し、列挙に無い文書（取得元から消えた・対象パスから外れた）の collected を却下する
- * 3. source_documents の blob SHA・抽出の版と比べて、新規・変更されたものと版が古いものだけ残す
- * 4. 上限・rate limit に掛かるまで、ファイルごとに本文を取得して本文候補を保存する
- * 5. 全件処理でき、ツリーも完全なら completed として commit SHA と抽出の版を記録する（それ以外は記録せず、次回に続きから処理する）
- *
- * 取得元から消えたファイルの source_documents と、下書き・公開済みの本文候補は残す（公開済みの問題は残す）
+ * GitHub リポジトリのソースを 1 つ収集し、取得した文書数・作った本文候補の数と終わり方を返す。
+ * 最新コミットと抽出の版が前回の収集と同じなら、ファイルを取らずに収集した時刻だけを記録し、up_to_date を返す。
+ * 全件を処理できてツリーも完全なときだけ、completed として commit SHA と抽出の版を記録する（それ以外は記録せず、次回に続きから処理する）
  */
 export const collectGitHubSource = async (
   input: CollectGitHubSourceInput,
-  repo: CollectionRepo,
-  deps: CollectionDeps,
+  repo: {
+    passageRepository: PassageRepository
+    sourceDocumentRepository: SourceDocumentRepository
+    sourceRepository: SourceRepository
+  },
+  deps: { githubContentClient: IGitHubContentClient },
 ): Promise<SourceCollectionResult> => {
   const { now, source } = input
   const commitSha = await deps.githubContentClient.getLatestCommitSha(source.repository, source.branch)
@@ -125,13 +120,11 @@ export const collectGitHubSource = async (
 
   const { files, isComplete } = await listGitHubTargetFiles({ commitSha, source }, deps)
   const listedPaths = new Set(files.map((file) => file.path))
-  /**
-   * ツリーが切り詰められていたら、列挙できなかっただけのファイルを消えたとみなさないよう、対象パスから外れた文書だけを却下する
-   */
+  // ツリーが切り詰められていたら、列挙できなかっただけのファイルを消えたとみなさないよう、対象パスから外れた文書だけを却下する
   await rejectOutOfTargetPassages({
     isOutOfTarget: (document) => !listedPaths.has(document.path) && (isComplete || !isTargetPath(document.path, source)),
     sourceId: source.id,
-  }, repo)
+  }, { passageRepository: repo.passageRepository, sourceDocumentRepository: repo.sourceDocumentRepository })
   const documents = await repo.sourceDocumentRepository.findBySourceId(source.id)
   const documentByPath = new Map(documents.map((document) => [document.path, document]))
   const changedFiles = files.filter((file) => shouldExtractFile(file, documentByPath.get(file.path)))
@@ -149,13 +142,15 @@ export const collectGitHubSource = async (
   for (const file of changedFiles) {
     stopStatus = findStopStatus(progress, input, deps)
     if (stopStatus !== null) break
-    progress.createdPassageCount += await collectFile({ commitSha, file, now, source }, repo, deps)
+    progress.createdPassageCount += await collectFile(
+      { commitSha, file, now, source },
+      { passageRepository: repo.passageRepository, sourceDocumentRepository: repo.sourceDocumentRepository },
+      deps,
+    )
     progress.fetchedDocumentCount += 1
   }
 
-  /**
-   * ツリーが切り詰められていた場合は、列挙できなかったファイルが残っているので打ち切りと同じに扱う
-   */
+  // ツリーが切り詰められていた場合は、列挙できなかったファイルが残っているので打ち切りと同じに扱う
   const status = stopStatus ?? (isComplete ? "completed" : "limit_reached")
   const isRecorded = await repo.sourceRepository.markCollected(
     source.id,

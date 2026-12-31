@@ -25,8 +25,7 @@ let queue: Promise<void> = Promise.resolve()
 let pendingSave: UpdateUserReminderRequest | null = null
 
 /**
- * オンにして通知の許可を待っている間。編集中として扱い、取得・保存の結果で画面の値を戻さない
- * （Android は許可のダイアログで AppState が background → active になり、待っている間に前面復帰の同期が走る）
+ * オンにして通知の許可を待っている間。編集中として扱い、取得・保存の結果で画面の値を戻さない（Android では、許可を待っている間に前面に戻ったときの同期が走る）
  */
 let isAwaitingPermission = false
 
@@ -76,17 +75,13 @@ export const refreshStudyReminders = async (): Promise<void> => {
   const isCurrent = captureGeneration()
   return runSerially(async () => {
     if (!isCurrent()) return
-    /**
-     * 権限は取得より先に読んで反映する（オフラインで取得に失敗しても、OS の設定で許可したら案内を消す）
-     */
+    // 権限は取得より先に読んで反映する（オフラインで取得に失敗しても、OS の設定で許可したら案内を消す）
     const permission = await fetchNotificationPermission()
     if (!isCurrent()) return
     useStudyReminderStore.getState().setPermission(permission)
     const setting = await studyReminderApi.get().catch(async (error: unknown) => {
-      /**
-       * 拒否中（予約 0 件）に OS の設定で許可し、オフライン（または取得の timeout）で前面に戻したとき、
-       * 案内は消えたのに予約が 0 件のままにならないようにするため（許可済みで予約がある場合も同じ値で作り直すだけ）
-       */
+      // 拒否中（予約 0 件）に OS の設定で許可し、オフライン（または取得の timeout）で前面に戻したとき、
+      // 案内は消えたのに予約が 0 件のままにならないようにするため（許可済みで予約がある場合も同じ値で作り直すだけ）
       if (isCurrent()) await rescheduleWithSavedSetting(permission)
       throw error
     })
@@ -112,14 +107,10 @@ export const saveStudyReminder = async (setting: UpdateUserReminderRequest): Pro
       console.warn("Failed to save study reminder:", error)
       return null
     })
-    /**
-     * 送っている間にログアウトした・ログインが切れたなら、結果も「保存できませんでした」も出さない
-     */
+    // 送っている間にログアウトした・ログインが切れたなら、結果も「保存できませんでした」も出さない
     if (!isCurrent()) return
-    /**
-     * 送っている間に次の変更が来ていれば、画面の値はそのまま（古い値に戻すと連打の途中で表示が巻き戻り、
-     * 次の「＋」がその値から計算される）。失敗の扱いも次の保存の結果に任せる
-     */
+    // 送っている間に次の変更が来ていれば、画面の値はそのまま（古い値に戻すと連打の途中で表示が巻き戻り、
+    // 次の「＋」がその値から計算される）。失敗の扱いも次の保存の結果に任せる
     const isEditingNext = isEditing()
     if (!savedSetting) {
       if (isEditingNext) return
@@ -153,18 +144,12 @@ export const runWhileAwaitingPermission = async <T>(task: () => Promise<T>): Pro
 export const clearStudyReminders = async (): Promise<void> => {
   generation += 1
   pendingSave = null
-  /**
-   * 取り消しに失敗しても前のユーザーの設定を画面に残さない
-   */
+  // 取り消しに失敗しても前のユーザーの設定を画面に残さない
   useStudyReminderStore.getState().reset()
-  /**
-   * 前の処理は世代が変わるので結果を反映しないが、予約し直している途中だった処理が後から足した予約も消えるよう、
-   * キューの最後でももう一度取り消す（こちらは待たない）
-   */
+  // 前の処理は世代が変わるので結果を反映しないが、予約し直している途中だった処理が後から足した予約も消えるよう、
+  // キューの最後でももう一度取り消す（こちらは待たない）
   runSerially(cancelScheduledStudyReminders).catch((error: unknown) => console.warn("Failed to cancel study reminders:", error))
-  /**
-   * キューの前の処理は待たない（応答の無い通信の後ろで待つと、ログアウト・アカウント削除が終わらない）
-   */
+  // キューの前の処理は待たない（応答の無い通信の後ろで待つと、ログアウト・アカウント削除が終わらない）
   await Promise.all([cancelScheduledStudyReminders(), dismissPresentedStudyReminders()])
 }
 
@@ -173,11 +158,9 @@ export const clearStudyReminders = async (): Promise<void> => {
  * キューの最後でももう一度取り消す。store には触れない
  */
 export const cancelStudyRemindersOnSignIn = async (): Promise<void> => {
-  /**
-   * 強制ログアウトでは予約を残すので、そのあと別のユーザーがログインして最初の取得に失敗すると、前のユーザーの予約が残るため取り消す。
-   * 同じユーザーでも次の同期（取得の成功）で作り直される。ログイン後の同期はキューのこの取り消しの後ろに積まれる。
-   * store はログインしていない間に discardStudyReminderSetting で空にしてあるので触れない
-   */
+  // 強制ログアウトでは予約を残すので、そのあと別のユーザーがログインして最初の取得に失敗すると、前のユーザーの予約が残るため取り消す。
+  // 同じユーザーでも次の同期（取得の成功）で作り直される。ログイン後の同期はキューのこの取り消しの後ろに積まれる。
+  // store はログインしていない間に discardStudyReminderSetting で空にしてあるので触れない
   runSerially(cancelScheduledStudyReminders).catch((error: unknown) => console.warn("Failed to cancel study reminders:", error))
   await cancelScheduledStudyReminders()
 }
@@ -187,14 +170,10 @@ export const cancelStudyRemindersOnSignIn = async (): Promise<void> => {
  * この端末の予約と、通知のタップの遷移待ち（pendingHref）は残す
  */
 export const discardStudyReminderSetting = (): void => {
-  /**
-   * 次のユーザーの取得に失敗したときに前のユーザーの値が出たり、その値で PUT したりしないよう、前のユーザーの処理の結果を反映しない
-   */
+  // 次のユーザーの取得に失敗したときに前のユーザーの値が出たり、その値で PUT したりしないよう、前のユーザーの処理の結果を反映しない
   generation += 1
   pendingSave = null
-  /**
-   * 予約は取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
-   * 通知のタップの遷移待ち（pendingHref）は、ログイン後に開始確認を開くため残す
-   */
+  // 予約は取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
+  // 通知のタップの遷移待ち（pendingHref）は、ログイン後に開始確認を開くため残す
   useStudyReminderStore.getState().clearSetting()
 }

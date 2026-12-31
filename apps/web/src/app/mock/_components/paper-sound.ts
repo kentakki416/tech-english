@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 
 /**
- * 「シュッ」の長さ。めくる動き（animate-card-flip の 440ms）の前半で鳴り終わる短さにする
+ * 「シュッ」の長さ。めくる動き（animate-card-flip）の前半で鳴り終わる短さにする
  */
 const SWISH_SECONDS = 0.14
 
@@ -59,9 +59,7 @@ export function usePaperSound() {
    */
   const play = () => {
     if (!isEnabled) return
-    /**
-     * 自動再生の制限があるので、AudioContext は最初にめくったとき（利用者の操作の中）に作る
-     */
+    // 自動再生の制限があるので、AudioContext は最初にめくったとき（利用者の操作の中）に作る
     const context = contextRef.current ?? new AudioContext()
     contextRef.current = context
     if (context.state === "suspended") void context.resume()

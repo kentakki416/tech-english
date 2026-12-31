@@ -9,9 +9,7 @@ interface AvatarTextProps {
  * 画像の無いアイコン。名前の単語ごとの頭文字（2 文字まで）を、名前から決まる淡い色の丸に出す
  */
 export default function AvatarText({ name, className = "" }: AvatarTextProps) {
-  /**
-   * 単語ごとの最初の文字（記号は飛ばす。「Admin (dev)」は「AD」）。文字が取れなければ「?」
-   */
+  // 記号は飛ばして、単語ごとの最初の文字か数字を取る（「Admin (dev)」は「AD」）
   const initials = Array.from(
     name
       .split(/\s+/)

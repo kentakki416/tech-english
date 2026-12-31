@@ -7,15 +7,11 @@ import { DETAILED_ANALYTICS_UPSELL } from "@/features/plan/pro-upsell"
 export function DetailedAnalyticsTeaser({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
-      {/**
-        * 見本は本人の記録ではないので、読み上げにも Tab にも出さない
-        */}
+      {/* 見本は本人の記録ではないので、読み上げにも Tab にも出さない */}
       <div aria-hidden inert className="pointer-events-none blur-sm select-none">
         {children}
       </div>
-      {/**
-        * 見本であることは案内のカードの文で伝わるので、札は読み上げない
-        */}
+      {/* 見本であることは案内のカードの文で伝わるので、札は読み上げない */}
       <span aria-hidden className="absolute top-0 left-0 rounded-sm border border-line-strong bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">見本</span>
       <div className="absolute inset-x-0 top-0 flex justify-center pt-6 sm:pt-12">
         <div className="w-full max-w-sm rounded-card border border-line bg-surface px-5 py-5 text-center shadow-lg">

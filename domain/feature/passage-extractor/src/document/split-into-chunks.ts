@@ -33,7 +33,7 @@ const buildUnit = (blocks: DocumentBlock[], sectionTitle: string | null, partNum
 })
 
 /**
- * h1〜h3 の見出しの前で区切って節の列にする。最初の見出しより前のブロックも 1 つの節にする
+ * 節の区切りにする見出し（isSectionHeading）の前で区切って節の列にする。最初の見出しより前のブロックも 1 つの節にする
  */
 const groupIntoSections = (blocks: DocumentBlock[]): Unit[] => {
   const sections: DocumentBlock[][] = []
@@ -96,7 +96,7 @@ const mergeShortUnits = (units: Unit[]): Unit[] => {
 }
 
 /**
- * 切り分けと跡の判定にだけ使う見出しの深さと項目の見出しの印を除いて、保存する形のブロックにする
+ * ブロックから見出しの深さと項目の見出しの印を除き、PassageBlock の形にする
  */
 const convertToPassageBlock = ({ headingDepth: _headingDepth, isListItemLabel: _isListItemLabel, ...block }: DocumentBlock): PassageBlock => block
 
@@ -107,21 +107,17 @@ const convertToPassageBlock = ({ headingDepth: _headingDepth, isListItemLabel: _
 const buildChunkTitle = (unit: Unit, firstHeadingText: string | undefined, documentTitle: string): string => {
   if (firstHeadingText !== undefined) return firstHeadingText
   const title = unit.sectionTitle ?? documentTitle
-  /**
-   * 同じ見出しの本文候補が並ばないように番号を付ける。収集では、下書き・公開済みと同じ見出しの塊を作らないため、
-   * 番号が無いと前の塊に下書きがあるときに後ろの塊が作られない
-   */
+  // 同じ見出しの本文候補が並ばないように番号を付ける。収集では、下書き・公開済みと同じ見出しの塊を作らないため、
+  // 番号が無いと前の塊に下書きがあるときに後ろの塊が作られない
   return unit.partNumber > 1 ? `${title} (${unit.partNumber})` : title
 }
 
 /**
- * 切り分けの途中の塊を本文候補の形にする。ブロックから見出しの深さを除き、ハッシュ・条件を満たさない理由・タイトルを付ける
+ * 切り分けの途中の塊を本文候補の形にする。ブロックを PassageBlock の形にし、ハッシュ・条件を満たさない理由・タイトルを付ける
  */
 const buildChunk = (unit: Unit, documentTitle: string): PassageChunk => {
   const blocks = unit.blocks.map(convertToPassageBlock)
-  /**
-   * 項目の見出し（「Details」など）は同じ文書に何度も出て、題にすると同じ題の塊が並ぶため、題に使わない
-   */
+  // 項目の見出し（「Details」など）は同じ文書に何度も出て、題にすると同じ題の塊が並ぶため、題に使わない
   const firstHeading = unit.blocks.find((block) => block.type === "heading" && block.isListItemLabel !== true)
   return {
     blocks,
@@ -133,7 +129,7 @@ const buildChunk = (unit: Unit, documentTitle: string): PassageChunk => {
 }
 
 /**
- * 文書のブロック列を、見出し単位で区切って 200〜600 語の塊に切り分ける。条件を満たさない塊も rejectReasons つきで返す
+ * 文書のブロック列を、見出し単位で区切って PASSAGE_MIN_WORDS〜PASSAGE_MAX_WORDS 語を目安に塊に切り分ける。条件を満たさない塊も rejectReasons つきで返す
  */
 export const splitIntoChunks = (blocks: DocumentBlock[], documentTitle: string): PassageChunk[] => {
   const sections = groupIntoSections(blocks)

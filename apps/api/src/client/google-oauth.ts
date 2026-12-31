@@ -1,5 +1,7 @@
-import { OAuth2Client } from "google-auth-library"
+import { type Credentials, OAuth2Client } from "google-auth-library"
 import { z } from "zod"
+
+import { logger } from "@repo/logger"
 
 export type GoogleUserInfo = {
   email: string
@@ -28,15 +30,24 @@ const googleUserInfoResponseSchema = z.object({
 })
 
 /**
- * Google OAuth は、code を token に交換するときの redirect_uri が認証時の URL と完全に一致することを
- * 求めるので、getUserInfo の引数で受け取る
+ * getToken が投げる GaxiosError のうち、Google が code を invalid_grant で拒んだもの（期限切れ・使用済み・不正な code）。
+ * GaxiosError は google-auth-library から export されていないので、instanceof ではなく形で見分ける
  */
+const googleInvalidGrantErrorSchema = z.object({
+  response: z.object({
+    data: z.object({
+      error: z.literal("invalid_grant"),
+    }),
+  }),
+})
+
 export interface IGoogleOAuthClient {
   /**
    * 認可の code を、redirectUri を付けて Google の token に交換し、Google のユーザー情報（id・メール・メールが確認済みか・名前・画像）を返す。
-   * 交換・取得に失敗したときと、ユーザー情報が想定外の形のときは throw する
+   * Google が code を invalid_grant で拒んだとき（期限切れ・使用済み・不正な code）は null を返す。
+   * ほかの交換・取得の失敗と、ユーザー情報が想定外の形のときは throw する
    */
-  getUserInfo(code: string, redirectUri: string): Promise<GoogleUserInfo>
+  getUserInfo(code: string, redirectUri: string): Promise<GoogleUserInfo | null>
 }
 
 export class GoogleOAuthClient implements IGoogleOAuthClient {
@@ -48,12 +59,23 @@ export class GoogleOAuthClient implements IGoogleOAuthClient {
     this._clientSecret = clientSecret
   }
 
-  public async getUserInfo(code: string, redirectUri: string): Promise<GoogleUserInfo> {
-    /**
-     * redirect_uri がリクエストごとに変わるので、OAuth2Client はリクエストごとに作る
-     */
+  public async getUserInfo(code: string, redirectUri: string): Promise<GoogleUserInfo | null> {
+    // code を token に交換するときの redirect_uri は、認証のときの URL と一致させる必要があり、呼び出しごとに違いうるので、
+    // OAuth2Client は呼び出しごとに作る
     const oauth2Client = new OAuth2Client(this._clientId, this._clientSecret, redirectUri)
-    const { tokens } = await oauth2Client.getToken(code)
+    let tokens: Credentials
+    try {
+      const tokenResponse = await oauth2Client.getToken(code)
+      tokens = tokenResponse.tokens
+    } catch (error) {
+      const invalidGrantParseResult = googleInvalidGrantErrorSchema.safeParse(error)
+      // 期限切れ・使い回しの code は障害ではなく利用者の操作で起きるので、投げずに null を返す。code は秘密情報なので出さず、Google のエラー種別だけを残す
+      if (invalidGrantParseResult.success) {
+        logger.info("GoogleOAuthClient: Authorization code was rejected", { error: invalidGrantParseResult.data.response.data.error })
+        return null
+      }
+      throw error
+    }
     oauth2Client.setCredentials(tokens)
 
     const response = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {

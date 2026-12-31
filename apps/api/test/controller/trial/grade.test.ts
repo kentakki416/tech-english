@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { readingAttempts } from "@repo/db"
 import type { PassageDifficulty } from "@repo/domain"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import { TrialGradeController } from "../../../src/controller/trial/grade"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
@@ -15,7 +15,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/trial", trialRouter({ grade: new TrialGradeController(passageRepository) }))
+app.use("/api/trial", trialRouter({ grade: new TrialGradeController({ passageRepository }) }))
 attachUnhandledExceptionHandler(app)
 
 /**
@@ -123,7 +123,7 @@ describe("POST /api/trial/passage/:id/grade", () => {
       ["JSON として読めない", 400, "{\"answers\":"],
       ["100KB を超える", 413, JSON.stringify({ answers: [], padding: "a".repeat(101 * 1024) })],
     ])("body が %s なら %i を返し、error のログに出さない", async (_label, status, body) => {
-      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
+      const error = vi.spyOn(logger, "error")
 
       const res = await request(app).post("/api/trial/passage/1/grade").set("Content-Type", "application/json").send(body)
 

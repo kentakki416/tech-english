@@ -13,7 +13,7 @@ type SolvingState = {
 const SolvingContext = createContext<SolvingState | null>(null)
 
 /**
- * 節の頁で、確認問題を解いている最中かを、確認問題の区画から頁のほかの部品へ渡す
+ * 節の画面で、確認問題を解いている最中かを、確認問題の区画から画面のほかの部品へ渡す
  */
 export function GrammarSolvingScope({ children }: { children: React.ReactNode }) {
   const [isSolving, setIsSolving] = useState<boolean | null>(null)

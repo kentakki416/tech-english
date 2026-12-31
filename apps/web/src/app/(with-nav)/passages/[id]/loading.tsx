@@ -32,9 +32,7 @@ export default function PassageStartLoading() {
           </div>
           <Skeleton className="mt-3 h-[70px] w-4/5 sm:h-[35px]" />
         </div>
-        {/**
-          * 罫線は読み込み後の数の表と同じ所に引く（罫線の 1px も高さに入るため）
-          */}
+        {/* 罫線は読み込み後の数の表と同じ所に引く（罫線の 1px も高さに入るため） */}
         <div className="grid grid-cols-2 border-y border-line sm:grid-cols-4">
           <StatCellSkeleton className="border-r border-line" />
           <StatCellSkeleton className="sm:border-r sm:border-line" />
@@ -49,9 +47,7 @@ export default function PassageStartLoading() {
             </li>
           ))}
         </ul>
-        {/**
-          * 640px 未満で、読み込みの瞬間に主要ボタンが画面の下から飛んでこないよう、読み込み後と同じ張り付く区画に置く
-          */}
+        {/* 640px 未満で、読み込みの瞬間に主要ボタンが画面の下から飛んでこないよう、読み込み後と同じ張り付く区画に置く */}
         <BottomActionBar className="px-6 pb-6 sm:px-8">
           <Skeleton className="mb-[6px] h-[54px] w-full" radius="control" />
         </BottomActionBar>

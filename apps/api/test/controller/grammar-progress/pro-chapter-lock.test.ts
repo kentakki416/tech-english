@@ -195,9 +195,7 @@ describe("Pro の章の鍵", () => {
       const { token, user } = await createTestUser()
       await insertProSubscription(user.id)
       await answerSectionCorrectly(app, token, "alpha.one")
-      /**
-       * 答えた後に Pro が外れた
-       */
+      // 答えた後に Pro が外れた
       await testDb.delete(userSubscriptions).where(eq(userSubscriptions.userId, user.id))
 
       const res = await request(app)

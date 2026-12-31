@@ -20,7 +20,13 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(testDb)
 const app = createTestApp()
 
 mountAdminApi(app, adminRouter({
-  passage: { publish: new AdminPassagePublishController(passageRepository, passageAudioRepository, new DrizzleTransactionRunner(testDb)) },
+  passage: {
+    publish: new AdminPassagePublishController({
+      passageAudioRepository,
+      passageRepository,
+      transactionRunner: new DrizzleTransactionRunner(testDb),
+    }),
+  },
 }))
 attachUnhandledExceptionHandler(app)
 

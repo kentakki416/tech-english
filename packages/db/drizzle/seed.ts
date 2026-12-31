@@ -1,10 +1,11 @@
 /* eslint-disable no-console */
 import type { Plan } from "@repo/domain"
 
+import { env } from "../migrate/env"
 import { createDrizzleClient } from "../src/drizzle/client"
 import { admins, authAccounts, userPlanChanges, users, userSubscriptions } from "../src/drizzle/schema"
 
-const db = createDrizzleClient()
+const db = createDrizzleClient({ url: env.DATABASE_URL })
 
 type DevUserSeed = {
   email: string
@@ -23,8 +24,7 @@ const devUsers: DevUserSeed[] = [
 const SEED_PLAN_NOTE = "seed"
 
 /**
- * 開発用ユーザーに、plan の購読の行と、free から変えた履歴を足す。free なら何もしない。
- * 行があれば何もしない（何度流しても行が増えない）。コマンドで Free に戻した（行を消した）後に流すと Pro に戻る
+ * 開発用ユーザーに、plan の購読の行と、free から変えた履歴を足す。plan が free のときと、購読の行が既にあるときは何もしない
  */
 const seedDevPlan = async (userId: number, plan: Plan) => {
   if (plan === "free") return
@@ -62,9 +62,7 @@ const seedDevUsers = async () => {
       .returning()
     if (!user) throw new Error(`Failed to upsert dev user: ${devUser.email}`)
 
-    /**
-     * provider を "dev" にして、Google・GitHub のアカウントと衝突させずに dev ユーザーを識別する
-     */
+    // provider を "dev" にして、Google・GitHub のアカウントと衝突させずに dev ユーザーを識別する
     await db
       .insert(authAccounts)
       .values({ provider: "dev", providerAccountId: devUser.email, userId: user.id })
@@ -94,7 +92,7 @@ const seedDevAdmin = async () => {
  * NODE_ENV が production なら何もせず、それ以外は開発用ユーザーと admin を投入する
  */
 const seedDevData = async () => {
-  if (process.env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production") {
     console.log("Skip seeding: NODE_ENV=production")
     return
   }

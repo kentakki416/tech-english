@@ -53,9 +53,7 @@ export function StudyWeekdayPicker({
 }) {
   return (
     <fieldset aria-labelledby={labelledBy} className="min-w-0">
-      {/**
-        * 左右に 6px はみ出させ、幅 300px の枠の中でも 1 マスの幅を 44px 以上にする。丸の見た目は本文の端にそろう
-        */}
+      {/* 左右に 6px はみ出させ、幅 300px の枠の中でも 1 マスの幅を 44px 以上にする。丸の見た目は本文の端にそろう */}
       <div className="-mx-1.5 grid max-w-[23rem] grid-cols-7">
         {STUDY_WEEKDAYS.map(weekday => (
           <label key={weekday} className="group/weekday relative grid h-12 cursor-pointer place-items-center">
@@ -105,9 +103,7 @@ export function StudyDailyMinutesPicker({
               value={minutes}
               onChange={() => onChange(minutes)}
             />
-            {/**
-              * 選んだカードは枠と地の色に加えて ✓ を出し、色だけで伝えない
-              */}
+            {/* 選んだカードは枠と地の色に加えて ✓ を出し、色だけで伝えない */}
             <svg aria-hidden className="absolute top-2 right-2 hidden size-4 text-select group-has-checked/minutes:block" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" viewBox="0 0 16 16">
               <path d="m3 8.5 3.2 3L13 4.5" />
             </svg>

@@ -29,12 +29,8 @@ export class DrizzlePassageRepository implements PassageRepository {
     this._db = db
   }
 
-  /**
-   * collected の本文候補（passageId があればその行だけ）を、生成を優先したもの → 古いものの順に 1 行選んで generating にし
-   * （`generation_started_at` カラムは now）、返す。
-   * 候補の select に行ロック（FOR UPDATE SKIP LOCKED）を付けて、同じ UPDATE 文で generating にする。取れる行が無ければ null
-   */
   public async claimNextCollected(input: { now: Date; passageId?: number }): Promise<ClaimedPassage | null> {
+    // 実行が重なっても同じ行を二重に取らないよう、候補の select に行ロック（FOR UPDATE SKIP LOCKED）を付けて、同じ UPDATE 文で generating にする
     const candidate = this._db
       .select({ id: passages.id })
       .from(passages)
@@ -70,25 +66,16 @@ export class DrizzlePassageRepository implements PassageRepository {
     }
   }
 
-  /**
-   * `passages` テーブルの、status の行の件数を返す
-   */
   public async countByStatus(status: PassageStatus): Promise<number> {
     const [row] = await this._db.select({ count: count() }).from(passages).where(eq(passages.status, status))
     return row?.count ?? 0
   }
 
-  /**
-   * 本文候補の status を ID で読む。行が無いか、status が domain の値でなければ null
-   */
   public async findStatusById(id: number): Promise<PassageStatus | null> {
     const [row] = await this._db.select({ status: passages.status }).from(passages).where(eq(passages.id, id))
     return row && isPassageStatus(row.status) ? row.status : null
   }
 
-  /**
-   * 確保した行を rejected にし、却下の理由と生成のモデル・プロンプトの版・時刻を書く。確保が古く書けなければ false
-   */
   public async markRejectedByLlm(
     claim: PassageClaim,
     input: { generationModel: string; generationPromptVersion: string; reason: string },
@@ -109,10 +96,6 @@ export class DrizzlePassageRepository implements PassageRepository {
     return rows.length > 0
   }
 
-  /**
-   * 確保した行の失敗回数を +1 してエラーを書き、上限（maxAttempts）に達したら failed、それ以外は collected にして、更新後の状態を返す。
-   * 確保が古く書けなければ null
-   */
   public async recordGenerationFailure(
     claim: PassageClaim,
     input: { error: string; maxAttempts: number },
@@ -122,9 +105,7 @@ export class DrizzlePassageRepository implements PassageRepository {
       .set({
         generationAttemptCount: sql`${passages.generationAttemptCount} + 1`,
         generationError: input.error,
-        /**
-         * SET の右辺の列は更新前の値なので、CASE は「更新前の回数 + 1」で判定する
-         */
+        // SET の右辺の列は更新前の値なので、CASE は「更新前の回数 + 1」で判定する
         status: sql`CASE WHEN ${passages.generationAttemptCount} + 1 >= ${input.maxAttempts} THEN 'failed' ELSE 'collected' END`,
       })
       .where(this._buildClaimCondition(claim))
@@ -133,16 +114,10 @@ export class DrizzlePassageRepository implements PassageRepository {
     return row.status === "failed" ? "failed" : "collected"
   }
 
-  /**
-   * 確保した行を、失敗回数を増やさずに collected に戻す。確保が古ければ何もしない
-   */
   public async releaseClaim(claim: PassageClaim): Promise<void> {
     await this._db.update(passages).set({ status: "collected" }).where(this._buildClaimCondition(claim))
   }
 
-  /**
-   * generating のまま `generation_started_at` カラムが startedBefore より前の行を collected に戻し、件数を返す
-   */
   public async releaseStaleGenerating(startedBefore: Date): Promise<number> {
     const rows = await this._db
       .update(passages)
@@ -152,10 +127,6 @@ export class DrizzlePassageRepository implements PassageRepository {
     return rows.length
   }
 
-  /**
-   * 1 トランザクションで ① passages を claim のガード付きで draft に更新（0 行なら false で終える）② 残っている設問・用語集を消す
-   * ③ 用語集を insert して位置で id を引けるようにする ④ 設問を insert（targetGlossaryIndex → 用語集の id）
-   */
   public async saveDraft(claim: PassageClaim, content: DraftContent, now: Date): Promise<boolean> {
     return this._db.transaction(async (tx) => {
       const updatedPassages = await tx
@@ -222,7 +193,7 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   /**
-   * 確保した行を指す WHERE の条件（id がトークンと同じで、generating のまま `generation_started_at` カラムが確保の時刻と同じ）を作る
+   * claim が指す行（generating のまま、確保の時刻が変わっていない行）を選ぶ WHERE の条件を作る
    */
   private _buildClaimCondition(claim: PassageClaim) {
     return and(

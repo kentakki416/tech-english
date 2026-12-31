@@ -10,7 +10,7 @@ const STATES = [
 ]
 
 /**
- * 結果・解説のモックの頁。?state= で時間内か時間超過の結果を表示し、状態を切り替える札を出す
+ * 結果・解説の画面のモック。?state= で時間内か時間超過の結果を表示し、状態を切り替える札を出す
  */
 export default async function MockResultPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams

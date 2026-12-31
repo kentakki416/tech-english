@@ -6,7 +6,7 @@ import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * 単語の一覧の続き（区分 status の cursor より後。q があればその文字で始まる見出し語）を、api から取って返す BFF。件数は api の既定（20 語）に任せる。
+ * 単語の一覧の続き（区分 status の cursor より後。q があればその文字で始まる見出し語）を、api から取って返す BFF。件数は api の既定に任せる。
  * クエリが不正なら 400、api の失敗はその status（api に届かなければ 500）で返す
  */
 export const GET = async (req: NextRequest) => {

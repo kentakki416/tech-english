@@ -26,9 +26,7 @@ const eslintConfig = defineConfig([
       },
     },
   },
-  /**
-   * eslint-config-next の既定の ignore を上書きする
-   */
+  // eslint-config-next の既定の ignores と同じパス。ignores は足し合わされるので、既定のパスを lint するときは消さずに `!build/**` のように ! を付けて足す
   globalIgnores([
     ".next/**",
     "out/**",
@@ -69,12 +67,9 @@ const eslintConfig = defineConfig([
       "tailwindcss/classnames-order": "off",
     },
   },
+  // 土台はデモを import しない（デモの部品に寄りかからないように）。サイドバーのデモの項目（demo-nav-items.tsx）は土台の AppSidebar が読むので除く。
+  // frontend-boundary の no-restricted-imports に足すと設定が上書きし合うので、別のルール（import/no-restricted-paths）で止める
   {
-    /**
-     * 土台はデモを import しない（デモの部品に寄りかからないように）。
-     * デモの画面と部品自身は対象外。サイドバーのデモの項目（demo-nav-items.tsx）だけは土台の AppSidebar から読むので例外。
-     * frontend-boundary の no-restricted-imports とは別のルールなので、設定が上書きし合わない
-     */
     files: ["src/**/*.ts", "src/**/*.tsx"],
     ignores: ["src/app/(dashboard)/demo/**", "src/app/(auth)/demo/**", "src/components/demo/**"],
     rules: {
@@ -92,15 +87,7 @@ const eslintConfig = defineConfig([
       }],
     },
   },
-  /**
-   * フロントが import してよい @repo パッケージの制限。
-   * 詳細は packages/eslint-config/frontend-boundary.js を参照。
-   */
   ...frontendBoundary,
-  /**
-   * テストからだけ使う export（forTesting）をテスト以外から使わせない。
-   * 詳細は packages/eslint-config/test-only-exports.js を参照。
-   */
   ...testOnlyExports,
 ])
 

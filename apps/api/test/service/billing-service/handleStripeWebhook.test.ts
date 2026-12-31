@@ -1,5 +1,5 @@
 import { SUBSCRIPTION_RENEWAL_GRACE_DAYS } from "@repo/domain"
-import { LoggerFactory } from "@repo/logger"
+import { logger } from "@repo/logger"
 
 import type { StripeWebhookEvent } from "../../../src/client/stripe-billing"
 import type { StripeWebhookEventRepository, TransactionContext, TransactionRunner, UserPlanChangeRepository } from "../../../src/repository"
@@ -59,7 +59,7 @@ const setup = () => {
   const stripeBillingClient = createMockStripeBillingClient()
   stripeBillingClient.parseWebhookEvent.mockReturnValue(SUBSCRIPTION_EVENT)
   stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(PERIOD))
-  return { deps: { getNow: () => FIXED_NOW, stripeBillingClient }, repo, stripeBillingClient }
+  return { deps: { now: () => FIXED_NOW, stripeBillingClient }, repo, stripeBillingClient }
 }
 
 describe("handleStripeWebhook", () => {
@@ -205,7 +205,7 @@ describe("handleStripeWebhook", () => {
       const { deps, repo, stripeBillingClient } = setup()
       arrange(repo)
       stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...PERIOD, status: "canceled" }))
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const result = await handleStripeWebhook(INPUT, repo, deps)
 
@@ -220,7 +220,7 @@ describe("handleStripeWebhook", () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.stripeCustomerRepository.findByStripeCustomerId.mockResolvedValue(null)
       stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...PERIOD, status }))
-      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      const warn = vi.spyOn(logger, "warn")
 
       const result = await handleStripeWebhook(INPUT, repo, deps)
 
@@ -242,9 +242,9 @@ describe("handleStripeWebhook", () => {
       stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(nextPeriod))
       const receivedAt = new Date(PERIOD.currentPeriodEnd.getTime() - 100)
       const syncedAt = new Date(PERIOD.currentPeriodEnd.getTime() + 1_000)
-      const getNow = vi.fn<() => Date>().mockReturnValueOnce(receivedAt).mockReturnValue(syncedAt)
+      const now = vi.fn<() => Date>().mockReturnValueOnce(receivedAt).mockReturnValue(syncedAt)
 
-      await handleStripeWebhook(INPUT, repo, { ...deps, getNow })
+      await handleStripeWebhook(INPUT, repo, { ...deps, now })
 
       expect(repo.stripeWebhookEventRepository.record).toHaveBeenCalledWith(expect.anything(), receivedAt, TX)
       expect(repo.userPlanChangeRepository.create).toHaveBeenCalledWith(expect.objectContaining({

@@ -28,17 +28,13 @@ export function PathUnitStickyBand({
   const tileCount = unit.tiles.length
 
   return (
-    /**
-     * 見た目の複製なので読み上げから外し、キーボードと読み上げは元の帯のボタンを使う
-     */
+    // 見た目の複製なので読み上げから外し、キーボードと読み上げは元の帯のボタンを使う
     <div aria-hidden className={`${BAND_CLASS} ${isShown ? "" : HIDDEN_CLASS} ${isCelebrating ? "ring-primary after:opacity-100" : "ring-select/25 after:opacity-0"}`} inert={!isShown}>
       <p className="shrink-0 font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">
         ユニット {unit.order}
       </p>
       <p className="min-w-0 flex-1 truncate text-sm leading-normal font-bold text-fg">{unit.title}</p>
-      {/**
-        * 進みの数はバーの上に重ねて、375px でも章の名前に 80px を残す
-        */}
+      {/* 進みの数はバーの上に重ねて、375px でも章の名前に 80px を残す */}
       <div className="grid w-13.5 shrink-0 gap-1 text-center text-xs leading-none text-fg-muted sm:w-20">
         <span className="tabular-nums">{completedTileCount} / {tileCount}</span>
         <PathUnitProgressBar completedTileCount={completedTileCount} isCelebrating={isCelebrating} unit={unit} />

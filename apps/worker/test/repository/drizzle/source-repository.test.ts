@@ -39,9 +39,7 @@ const buildRow = (overrides: Partial<SourceRow> = {}): SourceRow => ({
  */
 const createFakeDb = (rows: SourceRow[], updatedCount = 1) => {
   const orderBy = vi.fn(async (..._columns: unknown[]) => rows)
-  /**
-   * Drizzle のクエリと同じく、where の戻り値は orderBy を続けても、そのまま await してもよい（thenable）
-   */
+  // Drizzle のクエリと同じく、where の戻り値は orderBy を続けても、そのまま await してもよい（thenable）
   const selectWhere = vi.fn((_condition: unknown) => ({
     orderBy,
     then: (resolve: (value: SourceRow[]) => void) => resolve(rows),

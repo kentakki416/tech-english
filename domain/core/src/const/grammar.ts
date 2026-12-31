@@ -63,7 +63,7 @@ export const GRAMMAR_KEY_MAX_LENGTH = 100
 export const GRAMMAR_LEVELS = ["basic", "intermediate"] as const
 
 /**
- * 答え・完了・採点のたびに、前に送ってからの秒数を受ける。本文を読んでいた時間も入るので、単語帳の 1 枚（60 秒）より長くする
+ * 答え・完了・採点の 1 回に数える秒数（前に送ってからの秒数）の上限。本文を読んでいた時間も入るので、単語帳の 1 枚の上限（VOCABULARY_MAX_CARD_SECONDS）より長くする
  */
 export const GRAMMAR_MAX_ACTIVITY_SECONDS = 1800
 

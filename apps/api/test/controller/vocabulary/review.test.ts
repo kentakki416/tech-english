@@ -3,7 +3,6 @@ import request from "supertest"
 import { reviewVocabularyCardLimitErrorDetailSchema } from "@repo/api-schema"
 import { eq, learningPathCompletions, streakRescues, userSubscriptions, vocabularyCards, vocabularyReviews } from "@repo/db"
 import { addDaysToDate, getWeekRange, PLAN_LIMITS } from "@repo/domain"
-import { FakeEventTracker } from "@repo/events"
 
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { VocabularyReviewController } from "../../../src/controller/vocabulary/review"
@@ -24,6 +23,7 @@ import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
 import { userRouter } from "../../../src/routes/user-router"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { FakeEventTracker } from "../../fixture/fake-event-tracker"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { insertUserGoal } from "../../fixture/learning-record"
@@ -49,49 +49,51 @@ app.use(
   "/api/vocabulary",
   vocabularyRouter({
     review: new VocabularyReviewController(
-      grammarContentRepository,
-      grammarProgressRepository,
-      learningRecordRepository,
-      streakRescueRepository,
-      new DrizzleTransactionRunner(testDb),
-      userGoalRepository,
-      userRepository,
-      vocabularyRepository,
-      userSubscriptionRepository,
-      weeklyMissionRepository,
-      eventTracker,
-      null,
+      {
+        grammarContentRepository,
+        grammarProgressRepository,
+        learningRecordRepository,
+        streakRescueRepository,
+        transactionRunner: new DrizzleTransactionRunner(testDb),
+        userGoalRepository,
+        userRepository,
+        userSubscriptionRepository,
+        vocabularyRepository,
+        weeklyMissionRepository,
+      },
+      { eventTracker, promoProUntil: null },
     ),
     /**
      * 発音の音声は使わない（AUDIO_PUBLIC_URL_BASE が無いのと同じ）
      */
     session: new VocabularySessionController(
-      userRepository,
-      vocabularyRepository,
-      new DrizzlePassageAudioRepository(testDb),
-      new DrizzleWordAudioRepository(testDb),
-      userSubscriptionRepository,
-      null,
-      null,
+      {
+        passageAudioRepository: new DrizzlePassageAudioRepository(testDb),
+        userRepository,
+        userSubscriptionRepository,
+        vocabularyRepository,
+        wordAudioRepository: new DrizzleWordAudioRepository(testDb),
+      },
+      { audioPublicUrlBase: null, promoProUntil: null },
     ),
-    summary: new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, null),
+    summary: new VocabularySummaryController({ userRepository, userSubscriptionRepository, vocabularyRepository }, { promoProUntil: null }),
   }),
 )
-/**
- * 答えを 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
- */
+// 答えを 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
 app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
-    grammarContentRepository,
-    grammarProgressRepository,
-    learningRecordRepository,
-    streakRescueRepository,
-    userGoalRepository,
-    userRepository,
-    userSubscriptionRepository,
-    weeklyMissionRepository,
-    null,
+    {
+      grammarContentRepository,
+      grammarProgressRepository,
+      learningRecordRepository,
+      streakRescueRepository,
+      userGoalRepository,
+      userRepository,
+      userSubscriptionRepository,
+      weeklyMissionRepository,
+    },
+    { promoProUntil: null },
   ) }),
 )
 attachUnhandledExceptionHandler(app)
@@ -332,9 +334,7 @@ describe("POST /api/vocabulary/review", () => {
 })
 
 describe("POST /api/vocabulary/review（Free の単語帳の上限）", () => {
-  /**
-   * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15 00:30、UTC では 2026-10-14
-   */
+  // テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15 00:30、UTC では 2026-10-14
   const NOW = new Date("2026-10-14T15:30:00.000Z")
 
   /**

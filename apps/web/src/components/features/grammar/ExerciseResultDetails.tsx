@@ -33,9 +33,7 @@ export function ExerciseResultDetails({
       <div>
         <p className={`flex items-center gap-2 text-base font-bold ${result.is_correct ? "text-correct" : "text-wrong"}`}>
           <span aria-hidden>{result.is_correct ? "✓" : "✕"}</span>
-          {/**
-            * 不正解は責める言葉にせず、正しい答えと理由で学べるようにする
-            */}
+          {/* 不正解は責める言葉にせず、正しい答えと理由で学べるようにする */}
           {result.is_correct ? "正解" : "もう一度見てみましょう"}
         </p>
         <p className="mt-2 text-sm text-fg">

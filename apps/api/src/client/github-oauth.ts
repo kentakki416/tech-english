@@ -75,9 +75,7 @@ export class GitHubOAuthClient implements IGitHubOAuthClient {
     const accessToken = await this._exchangeCodeForAccessToken(input)
     if (!accessToken) return null
 
-    /**
-     * GitHub の access token はユーザー情報の取得にだけ使い、保存せず捨てる（以降の認証はアプリの JWT で行う）
-     */
+    // GitHub の access token はユーザー情報の取得にだけ使い、保存せず捨てる（以降の認証はアプリの JWT で行う）
     const headers = {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${accessToken}`,
@@ -104,9 +102,7 @@ export class GitHubOAuthClient implements IGitHubOAuthClient {
       avatarUrl: user.avatar_url,
       email: emails.find((item) => item.primary && item.verified)?.email ?? null,
       login: user.login,
-      /**
-       * 空文字は未設定として扱う（呼び出し側で login にフォールバックさせるため）
-       */
+      // 空文字は未設定として扱う（呼び出し側で login にフォールバックさせるため）
       name: user.name || null,
     }
   }
@@ -138,9 +134,7 @@ export class GitHubOAuthClient implements IGitHubOAuthClient {
       if (accessTokenResponse.error === INCORRECT_CLIENT_CREDENTIALS_ERROR) {
         throw new Error("GitHub OAuth client credentials are incorrect")
       }
-      /**
-       * bad_verification_code など。code は秘密情報なので出さず、GitHub のエラー種別だけを残す
-       */
+      // bad_verification_code など。code は秘密情報なので出さず、GitHub のエラー種別だけを残す
       logger.info("GitHubOAuthClient: Authorization code was rejected", { error: accessTokenResponse.error })
       return null
     }

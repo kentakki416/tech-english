@@ -24,9 +24,10 @@ function LabeledPreview({ children, isSpaced = false, label }: { children: React
 }
 
 /**
- * 見本（children）を、ホームのボードと同じページの地（canvas）の上に置く。足元の影（-z-10）が地の下に回らないよう、ここで重なりの層を作る
+ * 見本（children）を、ホームのボードと同じページの地（canvas）の上に置く
  */
 function CanvasStage({ children }: { children: ReactNode }) {
+  // 足元の影（-z-10）が地の下に回らないよう、ここで重なりの層を作る
   return <div className="isolate rounded-card bg-canvas px-4 pt-6 pb-4">{children}</div>
 }
 

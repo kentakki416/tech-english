@@ -1,6 +1,6 @@
 import { LocalStorage } from "./local-storage"
 import { S3Storage } from "./s3-storage"
-import type { Storage } from "./storage"
+import type { Storage } from "./types/storage"
 
 export type StorageConfig =
   | {

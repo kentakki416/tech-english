@@ -466,9 +466,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
         const passage = await insertPassageWithQuestions()
         const otherPassage = await insertPassageWithQuestions("Pod Lifecycle")
         const user = await insertAttemptUser()
-        /**
-         * id の順と submitted_at の順を逆にして、id ではなく submitted_at で初めてを決めることを確かめる
-         */
+        // id の順と submitted_at の順を逆にして、id ではなく submitted_at で初めてを決めることを確かめる
         await createSubmittedAttempt({ correctness: [false, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-08", userId: user.id })
         await createSubmittedAttempt({ correctness: [true, true, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
         await createSubmittedAttempt({ correctness: [true, false, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-06", userId: user.id })
@@ -1231,9 +1229,7 @@ describe("LearningRecordRepository.countXpActivitiesByDate", () => {
       const passage = await insertPassageWithQuestions()
       const otherPassage = await insertPassageWithQuestions("Pod Lifecycle")
       const user = await insertAttemptUser()
-      /**
-       * 範囲の前日に初めて解いた問題を初日に解き直す（解き直しに数える）。範囲の最終日に別の問題を初めて解き、翌日にまた解き直す
-       */
+      // 範囲の前日に初めて解いた問題を初日に解き直す（解き直しに数える）。範囲の最終日に別の問題を初めて解き、翌日にまた解き直す
       await createSubmittedAttempt({ correctness: [true, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-04", userId: user.id })
       await createSubmittedAttempt({ correctness: [true, true, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-05", userId: user.id })
       await createSubmittedAttempt({ correctness: [true, true, true], passageId: otherPassage.id, questionIds: otherPassage.questionIds, studyDate: "2026-10-11", userId: user.id })
@@ -1245,9 +1241,7 @@ describe("LearningRecordRepository.countXpActivitiesByDate", () => {
       for (const [sectionKey, completedStudyDate, correctCount] of [["alpha.one", "2026-10-04", 3], ["alpha.two", "2026-10-07", 2]] as const) {
         await insertGrammarProgress(user.id, { completedActivityId: 1, completedAt: parseIsoDate(`${completedStudyDate}T03:00:00.000Z`), completedStudyDate, correctCount, sectionKey })
       }
-      /**
-       * 章末テストは、範囲の前の初めての採点（5 点）の後に範囲の中で 7 点（伸び 2）、別の章を範囲の最終日に初めて 4 点
-       */
+      // 章末テストは、範囲の前の初めての採点（5 点）の後に範囲の中で 7 点（伸び 2）、別の章を範囲の最終日に初めて 4 点
       for (const [sectionKey, studyDate, correctCount] of [["alpha.test", "2026-10-04", 5], ["alpha.test", "2026-10-06", 7], ["beta.test", "2026-10-11", 4]] as const) {
         await insertGrammarActivity(user.id, { correctCount, exerciseCount: 10, kind: "test", sectionKey, studyDate })
       }

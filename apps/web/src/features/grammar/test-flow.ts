@@ -11,7 +11,7 @@ import type { LumiReactionContent } from "@/features/learning-reward/completion-
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
 
 /**
- * 読解の解答の途中経過と同じ 24 時間。翌日に続きから受けても、前日に読んだ内容を忘れていない長さ
+ * 翌日に続きから受けても、前日に読んだ内容を忘れていない長さにする
  */
 const GRAMMAR_TEST_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -27,10 +27,10 @@ export type TestResultActions = {
 export type GrammarTestChapter = Pick<GrammarChapter, "number" | "title">
 
 /**
- * 章末テストの答えから、問題（exerciseKey）の答えを返す。答えていなければ undefined。
- * 問題のキーは教材が決める任意の文字列なので、`constructor` のような継承した名前を答えと取り違えないよう、自分の値だけを見る
+ * 章末テストの答えから、問題（exerciseKey）の答えを返す。答えていなければ undefined
  */
 export const findTestAnswer = (answers: GrammarTestAnswers, exerciseKey: string): GrammarAnswerResponse | undefined =>
+  // 問題のキーは教材が決める任意の文字列なので、`constructor` のような継承した名前を答えと取り違えないよう、自分の値だけを見る
   Object.hasOwn(answers, exerciseKey) ? answers[exerciseKey] : undefined
 
 /**
@@ -54,7 +54,7 @@ export const describeTestSubmitBlocker = (exerciseKeys: readonly string[], answe
 }
 
 /**
- * 章末テストの今の問題の番号を、0 から最後の問題までに収める。端末に保存した番号は、教材が直って問題が減っていると範囲の外になる
+ * 章末テストの今の問題の番号を、整数にして 0 から最後の問題までに収める。端末に保存した番号は、教材が直って問題が減っていると範囲の外になる
  */
 export const clampTestIndex = (index: number, exerciseCount: number): number =>
   Math.min(Math.max(0, Math.trunc(index)), Math.max(0, exerciseCount - 1))
@@ -145,16 +145,14 @@ export const resolveGrammarTestReaction = ({
  */
 export const describeNextChapterUp = (nextChapter: GrammarTestChapter | null): string | null => {
   if (nextChapter === null) return null
-  /**
-   * 「3-1 から」を途中で折り返さないよう、「から」の前は改行しない空白にし、「-」の前後には幅の無い WORD JOINER（U+2060）を挟む。
-   * Chrome は数の間の「-」の後ろでも折り返し、狭い幅で「3- / 1 から」になるため
-   */
+  // 「3-1 から」を途中で折り返さないよう、「から」の前は改行しない空白にし、「-」の前後には幅の無い WORD JOINER（U+2060）を挟む。
+  // Chrome は数の間の「-」の後ろでも折り返し、狭い幅で「3- / 1 から」になるため
   return `次は ${nextChapter.number} 章 ${nextChapter.title} の ${nextChapter.number}\u2060-\u20601\u00a0から`
 }
 
 /**
  * 章末テストの結果の画面のリンクを決める。学習パスのマスが埋まったらボードに戻るのを主にして、次の章（無ければ章のトップ）を補助に回し、
- * 埋まっていなければ次の章（無ければ章のトップ）を主にする。「もう一度受ける」はリンクではなく状態を戻すボタンなので入れない
+ * 埋まっていなければ次の章を主にして章のトップを補助に回す（次の章が無ければ章のトップだけ）。「もう一度受ける」はリンクではなく状態を戻すボタンなので入れない
  */
 export const resolveTestResultActions = ({
   chapterHref,

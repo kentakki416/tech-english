@@ -5,9 +5,6 @@ import { timestamps } from "./columns"
 
 /**
  * 英和辞書（EJDict-hand）。用語集に無い単語の意味を引く。drizzle/seed-dictionary.ts で投入する
- *
- * このファイルは @repo/domain を import しない（seed-dictionary.ts が migration イメージで
- * @repo/domain のビルド無しに読み込むため）。
  */
 export const dictionaryEntries = pgTable(
   "dictionary_entries",

@@ -28,6 +28,19 @@ describe("HorizontalScrollArea", () => {
 
       expect(screen.getByRole("region", { name: "表：能動態・受動態" }).getAttribute("tabindex")).toBe("0")
     })
+
+    it("startAtEnd なら、最初に右端まで動かしておく", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      const setScrollLeft = vi.spyOn(Element.prototype, "scrollLeft", "set")
+
+      render(
+        <HorizontalScrollArea startAtEnd ground="canvas" label="1 年の学習カレンダー">
+          <div>週の列</div>
+        </HorizontalScrollArea>,
+      )
+
+      expect(setScrollLeft).toHaveBeenCalledWith(480)
+    })
   })
 
   describe("異常系", () => {

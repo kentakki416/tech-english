@@ -10,14 +10,14 @@
 export const URL_IMPORT_CHUNK_STATUSES = ["duplicated", "existing", "generated_section", "new", "not_candidate"] as const
 
 /**
- * URL から取り込めない理由（400 の details[0].code）
+ * URL から取り込めない理由。値は API の応答に出るので変えない
  *
  * - blocked_url: サイトの外を指す・正規化できない URL（SSRF 対策で弾くアドレスを含む）
- * - crawl_delay_too_long: robots.txt の Crawl-delay が api の上限を超える
- * - deadline_exceeded: 取得が期限（始めてから 15 秒）までに終わらない
+ * - crawl_delay_too_long: robots.txt の Crawl-delay が待てる上限を超える
+ * - deadline_exceeded: 取得が期限までに終わらない
  * - extraction_failed: 本文を抽出できない（ソースの CSS セレクタが不正）
  * - github_source: GitHub のソースで収集しているサイトのページ
- * - http_error: ページが HTTP エラーを返した（details の message に status）
+ * - http_error: ページが HTTP エラーを返した
  * - network_error: タイムアウト・接続エラー
  * - not_html: HTML のページではない
  * - out_of_target_path: ソースの対象パス・除外パス・拡張子に合わない

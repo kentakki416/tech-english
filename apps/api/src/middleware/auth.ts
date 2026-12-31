@@ -26,25 +26,17 @@ const findAccessTokenUserId = (authHeader: string | undefined): number | undefin
 }
 
 /**
- * 一般ユーザーのリクエストを access token（Bearer）で認証し、`req.userId` を埋める。`/api/admin` の下は見ずに通し、
- * 公開のパス（PUBLIC_PATHS）はトークンがあれば userId を埋めて、無くても通す。それ以外のパスは、トークンが無い・検証できなければ 401、
- * 検証で throw したら 500 を返す
+ * 一般ユーザーのリクエストを Bearer の access token で認証し、`req.userId` に入れる。`/api/admin` の下は見ずに通し、PUBLIC_PATHS はトークンが無くても通し、
+ * ほかのパスはトークンが無い・検証できなければ 401、検証で throw したら 500 を返す
  */
 export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
-  /**
-   * admin の API は、/api/admin の mount の中の adminAuthMiddleware が認証する。
-   * ここで一般ユーザーのトークンとして検証すると、admin のトークンが 401 になる。
-   * 大文字小文字の違うパス（/API/ADMIN/...）もここで素通りするが、admin の Router に届く前に
-   * mount の中の adminAuthMiddleware を必ず通るので、一般ユーザーのトークンでは入れない
-   */
+  // admin の API は mount の中の adminAuthMiddleware が認証するので、ここで検証すると admin のトークンが 401 になる。
+  // 大文字小文字の違う /API/ADMIN/... もここは通るが、admin の Router に届く前に adminAuthMiddleware を必ず通る
   if (isPathUnderPrefix(req.path, ADMIN_PATH_PREFIX)) {
     return next()
   }
 
-  /**
-   * 公開パスでも、トークンが付いていれば `req.userId` を埋める（無くても 401 にしない）。
-   * ここで早期 return すると、有効なトークンを渡しても userId が入らず、行動イベントが記録されない
-   */
+  // 公開のパスでもトークンを見る。見ずに通すと、有効なトークンを渡しても userId が入らず、行動イベントが記録されない
   if (PUBLIC_PATHS.some(p => isPathUnderPrefix(req.path, p))) {
     const optionalUserId = findAccessTokenUserId(req.headers.authorization)
     if (optionalUserId !== undefined) {

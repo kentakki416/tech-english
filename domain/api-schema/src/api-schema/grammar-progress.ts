@@ -9,20 +9,18 @@ import {
   GRAMMAR_SECTION_KEY_PATTERN,
 } from "@repo/domain"
 
-import { learningActivityRewardsSchema } from "./learning-activity"
+import { activeSecondsSchema, learningActivityRewardsSchema } from "./learning-activity"
 
 export { GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN } from "@repo/domain"
 
-// ========================================================
 // 共通: 文法の確認問題の答えと結果
-// ========================================================
 
 const grammarSectionKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_SECTION_KEY_PATTERN)
 
 const grammarChapterKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_CHAPTER_KEY_PATTERN)
 
 /**
- * 1 問の答え。4 択の choice_index は教材の元の番号（表示の並べ替えは web が行う）。
+ * 4 択の choice_index は、表示の並べ替えの後ではなく教材の元の番号。
  * 穴埋めの NUL 文字は jsonb に入らない（INSERT が落ちる）ので、受け付けない。
  * 日本語の文字を含む穴埋めは受け付ける（400 にすると、日本語の文字を止める前の web から送った答えが記録されなくなる）
  */
@@ -39,7 +37,7 @@ export const grammarAnswerSchema = z.discriminatedUnion("type", [
 ])
 
 /**
- * 答えた設問の結果。正しい答え・ほかの答え方・解説・よくある間違いは答えた後にだけ返す。
+ * 正しい答え・ほかの答え方・解説・よくある間違いは答えた後にだけ返す。
  * correct_answer は、別解で正解した答えなら合った候補、それ以外は最初の候補。other_answers は残りの候補を教材の順に（選択は空）
  */
 export const grammarAnswerResultSchema = z.object({
@@ -51,7 +49,7 @@ export const grammarAnswerResultSchema = z.object({
 })
 
 /**
- * 節を完了できるか。retry_exercise_keys は 1 回目に間違えて、まだ解き直していない設問
+ * retry_exercise_keys は 1 回目に間違えて、まだ解き直していない設問
  */
 export const grammarSectionCompletionStateSchema = z.object({
   can_complete: z.boolean(),
@@ -60,7 +58,7 @@ export const grammarSectionCompletionStateSchema = z.object({
 })
 
 /**
- * 章末テストの 1 問の答えと結果。正誤は採点の時点で固定した値
+ * 正誤は採点の時点で固定した値
  */
 export const grammarTestResultItemSchema = z.object({
   answer: grammarAnswerSchema,
@@ -68,12 +66,10 @@ export const grammarTestResultItemSchema = z.object({
   result: grammarAnswerResultSchema,
 })
 
-// ========================================================
 // GET /api/grammar-progress - 自分の文法の進み
-// ========================================================
 
 /**
- * 自分の文法の進みのレスポンススキーマ。sections は始めた節（行のある節）のうち今の中身に見えるものを section_key の昇順に、
+ * sections は始めた節（行のある節）のうち今の中身に見えるものを section_key の昇順に、
  * tests は章末テストを採点した章、locked_chapter_keys は今のプランでは確認問題と章末テストに鍵がかかる章（解説は読める）を目次の順に
  */
 export const getGrammarProgressResponseSchema = z.object({
@@ -98,17 +94,12 @@ export const getGrammarProgressResponseSchema = z.object({
   ),
 })
 
-// ========================================================
 // GET /api/grammar-progress/sections/:section_key - 節の自分の状態
-// ========================================================
 
-/**
- * 節の自分の状態のパスパラメータスキーマ
- */
 export const getGrammarSectionProgressPathParamSchema = z.object({ section_key: grammarSectionKeySchema })
 
 /**
- * 節の自分の状態のレスポンススキーマ。exercises は答えた設問だけを今の中身の設問の順に
+ * exercises は答えた設問だけを今の中身の設問の順に
  */
 export const getGrammarSectionProgressResponseSchema = z.object({
   completed_at: z.string().nullable(),
@@ -125,69 +116,45 @@ export const getGrammarSectionProgressResponseSchema = z.object({
   section_key: z.string(),
 })
 
-// ========================================================
 // POST /api/grammar-progress/sections/:section_key/answers - 1 問の答え
-// ========================================================
 
-/**
- * 1 問の答えのパスパラメータスキーマ
- */
 export const answerGrammarExercisePathParamSchema = z.object({ section_key: grammarSectionKeySchema })
 
-/**
- * 1 問の答えのリクエストスキーマ。active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
- */
 export const answerGrammarExerciseRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   answer: grammarAnswerSchema,
   client_activity_id: z.string().uuid(),
   exercise_key: z.string().min(1).max(GRAMMAR_KEY_MAX_LENGTH),
 })
 
-/**
- * 1 問の答えのレスポンススキーマ。報酬（XP・連続日数）は載せない（確認問題の回答中に XP を出さない）
- */
 export const answerGrammarExerciseResponseSchema = z.object({
   completion: grammarSectionCompletionStateSchema,
   result: grammarAnswerResultSchema,
 })
 
-// ========================================================
 // POST /api/grammar-progress/sections/:section_key/complete - 節の完了
-// ========================================================
 
-/**
- * 節の完了のパスパラメータスキーマ
- */
 export const completeGrammarSectionPathParamSchema = z.object({ section_key: grammarSectionKeySchema })
 
-/**
- * 節の完了のリクエストスキーマ。active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない
- */
 export const completeGrammarSectionRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   client_activity_id: z.string().uuid(),
 })
 
 /**
- * 節の完了のレスポンススキーマ。完了済みの節をもう一度完了すると is_first_completion が false で XP は 0
+ * 完了済みの節をもう一度完了すると is_first_completion が false で XP は 0
  */
 export const completeGrammarSectionResponseSchema = z.object({
   is_first_completion: z.boolean(),
   rewards: learningActivityRewardsSchema,
 })
 
-// ========================================================
 // GET /api/grammar-progress/tests/:chapter_key - 章末テストの自分の状態
-// ========================================================
 
-/**
- * 章末テストの自分の状態のパスパラメータスキーマ
- */
 export const getGrammarTestProgressPathParamSchema = z.object({ chapter_key: grammarChapterKeySchema })
 
 /**
- * 章末テストの自分の状態のレスポンススキーマ。採点が無ければ best_correct_count は null で、exercise_count は今の問題の数。
+ * 採点が無ければ best_correct_count は null で、exercise_count は今の問題の数。
  * is_passed は最高点の合格。last_submission の exercise_count・is_passed はその採点の時点の問題の数と合格で、
  * results は今の中身にある設問だけを中身の順に
  */
@@ -208,21 +175,15 @@ export const getGrammarTestProgressResponseSchema = z.object({
   submission_count: z.number().int(),
 })
 
-// ========================================================
 // POST /api/grammar-progress/tests/:chapter_key - 章末テストの採点
-// ========================================================
 
-/**
- * 章末テストの採点のパスパラメータスキーマ
- */
 export const submitGrammarTestPathParamSchema = z.object({ chapter_key: grammarChapterKeySchema })
 
 /**
- * 章末テストの採点のリクエストスキーマ。active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない。
  * answers の上限 30 は大きすぎる body を早く止めるためで、中身の設問とそろうかは api が確かめる（章末テストは 8〜10 問）
  */
 export const submitGrammarTestRequestSchema = z.object({
-  active_seconds: z.number().int().min(0),
+  active_seconds: activeSecondsSchema,
   answers: z
     .array(z.object({ answer: grammarAnswerSchema, exercise_key: z.string().min(1).max(GRAMMAR_KEY_MAX_LENGTH) }))
     .min(1)
@@ -231,7 +192,7 @@ export const submitGrammarTestRequestSchema = z.object({
 })
 
 /**
- * 章末テストの採点のレスポンススキーマ。is_passed はこの採点の合格、best_correct_count と is_best_passed はこの採点を含めた最高点とその合格
+ * is_passed はこの採点の合格、best_correct_count と is_best_passed はこの採点を含めた最高点とその合格
  * （受け直して下回っても、最高点で合格していれば合格の印は残る）
  */
 export const submitGrammarTestResponseSchema = z.object({

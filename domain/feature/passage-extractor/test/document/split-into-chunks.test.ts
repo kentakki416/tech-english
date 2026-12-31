@@ -79,9 +79,7 @@ describe("splitIntoChunks", () => {
     })
 
     it("分けた後ろの塊に h4 の見出しがあれば、番号を付けずにその見出しをタイトルにする", () => {
-      /**
-       * 見出し 1 語 + 599 語でちょうど 600 語になり、h4 の前で分かれる
-       */
+      // 見出し 1 語 + 599 語でちょうど 600 語になり、h4 の前で分かれる
       const blocks = [buildHeading("Long", 2), buildParagraph(599), buildHeading("Detail", 4), buildParagraph(100)]
 
       const chunks = splitIntoChunks(blocks, DOCUMENT_TITLE)

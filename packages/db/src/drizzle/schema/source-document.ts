@@ -5,8 +5,6 @@ import { sources } from "./source"
 
 /**
  * 取得した文書（GitHub のファイル / URL から追加で取り込んだサイトのページ）。差分検出・出典の組み立てに使う
- *
- * 取得方法ごとの列は nullable。
  */
 export const sourceDocuments = pgTable(
   "source_documents",
@@ -41,9 +39,7 @@ export const sourceDocuments = pgTable(
     ...timestamps,
   },
   (table) => [
-    /**
-     * 問題が出典として参照するので、気づかず消えないよう restrict（ソースの削除は文書を先に消す）
-     */
+    // 問題が出典として参照するので、気づかず消えないよう restrict（ソースの削除は文書を先に消す）
     foreignKey({
       columns: [table.sourceId],
       foreignColumns: [sources.id],

@@ -32,7 +32,7 @@ export type PassageActionFailure = {
 export type PassageActionResult = { ok: true } | PassageActionFailure
 
 /**
- * 保存は、保存後の詳細も返す（追加した設問・語句の id が決まるので、続けて公開するときにエラーの印を正しい項目に付けられる）
+ * 保存の結果。成功したときは、追加した設問・語句の id が決まった保存後の詳細も持つ
  */
 export type SavePassageActionResult = { detail: GetAdminPassageResponse, ok: true } | PassageActionFailure
 
@@ -45,8 +45,7 @@ const AUDIO_CONFLICT_MESSAGE = "音声の状態が変わりました。画面を
 const INVALID_ID_FAILURE: PassageActionFailure = { details: undefined, error: NOT_FOUND_MESSAGE, ok: false, status: 404 }
 
 /**
- * 画面で扱う API の失敗（400 / 404 / 409）を失敗の結果にする。badRequestMessage は 400 の見出し（操作ごと）。
- * それ以外の失敗は throw して global-error.tsx に任せる
+ * 画面で扱う API の失敗（400 / 404 / 409）を失敗の結果にし、400 の見出しには操作ごとの badRequestMessage を使う。ほかの失敗は投げ直す
  */
 const convertApiErrorToFailure = (error: unknown, badRequestMessage: string): PassageActionFailure => {
   if (!(error instanceof ApiClientError) || ![400, 404, 409].includes(error.status)) throw error
@@ -60,9 +59,7 @@ const convertApiErrorToFailure = (error: unknown, badRequestMessage: string): Pa
  * Server Action の引数の id を問題の ID の数値にする。正の整数でないか DB の ID の上限を超えれば null
  */
 const parsePassageId = (id: unknown): number | null => {
-  /**
-   * Server Action の引数はブラウザから届くので、id を検証する（API のパスに文字列を混ぜない）
-   */
+  // Server Action の引数はブラウザから届くので、id を検証する（API のパスに文字列を混ぜない）
   const parsed = getAdminPassagePathParamSchema.safeParse({ id })
   return parsed.success ? parsed.data.id : null
 }
@@ -73,9 +70,7 @@ const parsePassageId = (id: unknown): number | null => {
  */
 const convertIssueToDetail = (issue: ZodIssue): ErrorDetail => {
   const [field] = issue.path
-  /**
-   * タイトル・制限時間・空の英文は画面が先に検査するので、ここは文字数の上限などの保険
-   */
+  // タイトル・制限時間・空の英文は画面が先に検査するので、ここは文字数の上限などの保険
   const message = field === "title"
     ? "タイトルは 1〜255 文字で入力してください"
     : field === "time_limit_seconds"
@@ -193,7 +188,7 @@ export const regeneratePassageAction = async (id: number): Promise<PassageAction
 }
 
 /**
- * 却下した問題の却下を取り消す（設問があれば下書き、無ければ生成待ちに戻る）
+ * 却下した問題の却下を取り消す
  */
 export const restorePassageAction = async (id: number): Promise<PassageActionResult> => {
   const passageId = parsePassageId(id)
@@ -227,7 +222,7 @@ export const resolvePassageAttentionAction = async (id: number): Promise<Passage
 }
 
 /**
- * 音声の操作の 404 と 409（別のタブで先に操作した・状態が変わった）を失敗の結果にする。それ以外は throw して global-error.tsx に任せる
+ * 音声の操作の 404 と 409（別のタブで先に操作した・状態が変わった）を失敗の結果にする。ほかの失敗は投げ直す
  */
 const convertAudioApiErrorToFailure = (error: unknown): PassageActionFailure => {
   if (!(error instanceof ApiClientError) || ![404, 409].includes(error.status)) throw error

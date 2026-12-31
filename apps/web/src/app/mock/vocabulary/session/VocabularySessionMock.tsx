@@ -48,7 +48,7 @@ const buildInitialProgress = (state: VocabularySessionMockState): { answers: Gra
 }
 
 /**
- * 入力欄・ボタン・リンクにフォーカスがあるときは、Space / Enter をその要素の操作に任せる
+ * キーを押した先がリンク・ボタン・入力欄（a・button・input・select・textarea）なら true を返す
  */
 const isInteractiveTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && ["A", "BUTTON", "INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)
@@ -103,8 +103,7 @@ function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
 }
 
 /**
- * 単語帳のカード 1 枚。押すと onFlip を呼び、めくると横に回る。表と裏のどちらを出すかは shownFlipped で決まり、親が真横を向いた瞬間（FLIP_HALF_MS 後）に差し替える。
- * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
+ * 単語帳のカード 1 枚。押すと onFlip を呼び、flipCount が増えるたびに横に回る動きを流す。shownFlipped なら裏を、でなければ表を表示する
  */
 function FlipCard({
   card,
@@ -203,7 +202,8 @@ export function VocabularySessionMock({ initialState }: { initialState: Vocabula
 
   useEffect(() => {
     /**
-     * キーでカードを操作する。Space / Enter でめくり（入力欄・ボタン・リンクにフォーカスがあるときはその要素に任せる）、→ で覚えた、← でまだを付ける
+     * キーでカードを操作する。Space / Enter でめくり（入力欄・ボタン・リンクにフォーカスがあるときはその要素に任せる）、→ で覚えた、← でまだを付ける。
+     * 変換中と、⌘・Ctrl・Alt を押しているとき、カードが無いときは何もしない
      */
     const handleKeydown = (event: KeyboardEvent) => {
       if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || !currentCard) return

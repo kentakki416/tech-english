@@ -14,12 +14,10 @@ import {
 
 export { GRAMMAR_NOTE_TONE_TITLES } from "@repo/domain"
 
-// ========================================================
 // 共通: 文法の解説書の中身
-// ========================================================
 
 /**
- * 本文の文字のひとかたまり（太字・コードの印つき）
+ * 本文の文字のひとかたまり
  */
 export const grammarRunSchema = z.object({
   bold: z.boolean(),
@@ -28,7 +26,7 @@ export const grammarRunSchema = z.object({
 })
 
 /**
- * 見出しのブロック。anchor は目次から飛ぶための id
+ * anchor は目次から飛ぶための id
  */
 const grammarHeadingBlockSchema = z.object({
   anchor: z.string(),
@@ -37,35 +35,23 @@ const grammarHeadingBlockSchema = z.object({
   type: z.literal("heading"),
 })
 
-/**
- * 段落のブロック
- */
 const grammarParagraphBlockSchema = z.object({
   runs: z.array(grammarRunSchema),
   type: z.literal("paragraph"),
 })
 
-/**
- * 箇条書きのブロック
- */
 const grammarListBlockSchema = z.object({
   items: z.array(z.array(grammarRunSchema)),
   ordered: z.boolean(),
   type: z.literal("list"),
 })
 
-/**
- * 表のブロック
- */
 const grammarTableBlockSchema = z.object({
   header: z.array(z.array(grammarRunSchema)),
   rows: z.array(z.array(z.array(grammarRunSchema))),
   type: z.literal("table"),
 })
 
-/**
- * コードのブロック
- */
 const grammarCodeBlockSchema = z.object({
   lang: z.string().nullable(),
   text: z.string(),
@@ -73,7 +59,7 @@ const grammarCodeBlockSchema = z.object({
 })
 
 /**
- * 例文。en_segments は学ぶ部分（highlight）とそれ以外に分けた英文
+ * en_segments は学ぶ部分（highlight）とそれ以外に分けた英文
  */
 export const grammarExampleSchema = z.object({
   id: z.string(),
@@ -84,9 +70,6 @@ export const grammarExampleSchema = z.object({
   source: z.enum(GRAMMAR_EXAMPLE_SOURCES),
 })
 
-/**
- * 図（挿絵か構文図）
- */
 export const grammarFigureSchema = z.discriminatedUnion("kind", [
   z.object({
     id: z.string(),
@@ -106,28 +89,16 @@ export const grammarFigureSchema = z.discriminatedUnion("kind", [
   }),
 ])
 
-/**
- * 例文のブロック
- */
 const grammarExampleBlockSchema = z.object({ example: grammarExampleSchema, type: z.literal("example") })
 
-/**
- * 図のブロック
- */
 const grammarFigureBlockSchema = z.object({ figure: grammarFigureSchema, type: z.literal("figure") })
 
-/**
- * 注意・こつの囲み。中に置けるのは段落と箇条書きだけ
- */
 const grammarNoteBlockSchema = z.object({
   blocks: z.array(z.discriminatedUnion("type", [grammarListBlockSchema, grammarParagraphBlockSchema])),
   tone: z.enum(GRAMMAR_NOTE_TONES),
   type: z.literal("note"),
 })
 
-/**
- * 節の本文のブロック
- */
 export const grammarBlockSchema = z.discriminatedUnion("type", [
   grammarCodeBlockSchema,
   grammarExampleBlockSchema,
@@ -139,9 +110,6 @@ export const grammarBlockSchema = z.discriminatedUnion("type", [
   grammarTableBlockSchema,
 ])
 
-/**
- * 設問の形式に共通の項目
- */
 const grammarPublicExerciseBaseSchema = z.object({
   context_ja: z.string().nullable(),
   hint_ja: z.string().nullable(),
@@ -151,7 +119,7 @@ const grammarPublicExerciseBaseSchema = z.object({
 })
 
 /**
- * 公開の設問。正解・解説・よくある間違いは持たない（答えた後に記録の API が返す）。4 択の choices は教材の順
+ * 4 択の choices は教材の順
  */
 export const grammarPublicExerciseSchema = z.discriminatedUnion("type", [
   grammarPublicExerciseBaseSchema.extend({
@@ -169,12 +137,10 @@ export const grammarPublicExerciseSchema = z.discriminatedUnion("type", [
   }),
 ])
 
-// ========================================================
 // GET /api/grammar - 解説書の目次
-// ========================================================
 
 /**
- * 目次の節。number は章の中の 1 から、name は節のキーの「.」の後ろ（URL の節の部分）
+ * number は章の中の 1 から、name は節のキーの「.」の後ろ（URL の節の部分）
  */
 const grammarSectionSummarySchema = z.object({
   exercise_count: z.number().int(),
@@ -187,9 +153,6 @@ const grammarSectionSummarySchema = z.object({
   title: z.string(),
 })
 
-/**
- * 目次の章末テスト
- */
 const grammarTestSummarySchema = z.object({
   exercise_count: z.number().int(),
   key: z.string(),
@@ -198,7 +161,7 @@ const grammarTestSummarySchema = z.object({
 })
 
 /**
- * 目次の章。number は部をまたぐ本の通し番号。minutes と exercise_count は節の合計（章末テストを含めない）。
+ * number は部をまたぐ本の通し番号。minutes と exercise_count は節の合計（章末テストを含めない）。
  * top_sources は章の例文の出どころを多い順に 2 つまで
  */
 const grammarChapterSchema = z.object({
@@ -216,7 +179,7 @@ const grammarChapterSchema = z.object({
 })
 
 /**
- * 解説書の目次のレスポンススキーマ。見える章（本番は公開した章だけ）を本の順に並べる
+ * 見える章（本番は公開した章だけ）を本の順に並べる
  */
 export const getGrammarCatalogResponseSchema = z.object({
   parts: z.array(
@@ -229,20 +192,12 @@ export const getGrammarCatalogResponseSchema = z.object({
   ),
 })
 
-// ========================================================
 // GET /api/grammar/sections/:section_key - 節の中身
-// ========================================================
 
-/**
- * 節の中身のパスパラメータスキーマ
- */
 export const getGrammarSectionPathParamSchema = z.object({
   section_key: z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_SECTION_KEY_PATTERN),
 })
 
-/**
- * 節の中身のレスポンススキーマ
- */
 export const getGrammarSectionResponseSchema = z.object({
   blocks: z.array(grammarBlockSchema),
   chapter_key: z.string(),
@@ -256,20 +211,12 @@ export const getGrammarSectionResponseSchema = z.object({
   title: z.string(),
 })
 
-// ========================================================
 // GET /api/grammar/tests/:chapter_key - 章末テストの問題
-// ========================================================
 
-/**
- * 章末テストの問題のパスパラメータスキーマ
- */
 export const getGrammarTestPathParamSchema = z.object({
   chapter_key: z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_CHAPTER_KEY_PATTERN),
 })
 
-/**
- * 章末テストの問題のレスポンススキーマ
- */
 export const getGrammarTestResponseSchema = z.object({
   chapter_key: z.string(),
   exercises: z.array(grammarPublicExerciseSchema),
@@ -278,12 +225,10 @@ export const getGrammarTestResponseSchema = z.object({
   title: z.string(),
 })
 
-// ========================================================
 // web の章のトップ（/grammar/:chapter_key）- api のエンドポイントは無い
-// ========================================================
 
 /**
- * 章のトップの URL のパスパラメータスキーマ。章の中身は目次（GET /api/grammar）から取るので、api はこのパラメータを受けない
+ * 章の中身は目次（GET /api/grammar）から取るので、api はこのパラメータを受けない
  */
 export const getGrammarChapterPathParamSchema = z.object({
   chapter_key: z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_CHAPTER_KEY_PATTERN),
