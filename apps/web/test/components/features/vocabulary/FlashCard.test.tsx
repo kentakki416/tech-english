@@ -124,6 +124,22 @@ describe("FlashCard", () => {
       expect(onAnswer).toHaveBeenCalledWith("forgot", expect.any(Number))
     })
 
+    it.each([
+      { buttonName: /覚えた/, flyClass: "translate-x-[max(115%,100vw)]", grade: "remembered" },
+      { buttonName: /まだ/, flyClass: "translate-x-[min(-115%,-100vw)]", grade: "forgot" },
+    ])("動きを減らす設定でなければ、ボタンで答えたカードを、広い幅でも画面の外まで（カードの幅の 115% と画面の幅の長い方）飛ばしてから $grade を渡す", ({ buttonName, flyClass, grade }) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: () => undefined, matches: false, media: query, removeEventListener: () => undefined }))
+      const onAnswer = renderFlashCard()
+      fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
+      fireEvent.click(screen.getByRole("button", { name: buttonName }))
+
+      // jsdom はスタイルを計算しないので、飛ぶ先を決めるクラスで確かめる
+      expect(getSwipeElement().classList.contains(flyClass)).toBe(true)
+      expect(onAnswer).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(300))
+      expect(onAnswer).toHaveBeenCalledWith(grade, expect.any(Number))
+    })
+
     it("めくった後に発音のボタン（押せる範囲を 44px に広げる）を押すと音を鳴らし、カードはめくれず動かない", () => {
       const toggle = vi.fn()
       const onAnswer = vi.fn()
