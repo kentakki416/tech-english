@@ -35,9 +35,7 @@ export const flyXpParticles = ({ from, onLand, to }: { from: Element, onLand: ()
     element.style.left = `${start.x}px`
     element.style.top = `${start.y}px`
     element.setAttribute("aria-hidden", "true")
-    /**
-     * 区画の中に置くと、出る動きの transform を持つ祖先が fixed の基準になって、位置がずれたり overflow のある祖先で切れたりするので、body に足す
-     */
+    // 区画の中に置くと、出る動きの transform を持つ祖先が fixed の基準になって、位置がずれたり overflow のある祖先で切れたりするので、body に足す
     document.body.append(element)
     const animation = element.animate(
       buildXpFlightKeyframes({ index, x: end.x - start.x, y: end.y - start.y }),

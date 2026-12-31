@@ -34,7 +34,7 @@ export const createHudHold = () => {
       notifyListeners()
     },
     /**
-     * 止めているかを返す
+     * hold を呼んでから release を呼ぶまでの間は true を返す
      */
     readIsHeld: () => isHeld,
     /**

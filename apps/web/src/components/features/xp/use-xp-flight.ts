@@ -37,16 +37,12 @@ export function useXpFlight({
   const shownAtRef = useRef<number | null>(null)
   const isFlying = isMoving && !isReducedMotion && earned > 0 && target !== null && !isLanded
 
-  /**
-   * 得た XP が区画を出した後に分かる（earned が後から 0 でなくなる）ときも、飛ばし始める時刻を区画を出した時刻から数える
-   */
+  // 得た XP が区画を出した後に分かる（earned が後から 0 でなくなる）ときも、飛ばし始める時刻を区画を出した時刻から数える
   useEffect(() => {
     shownAtRef.current = performance.now()
   }, [])
 
-  /**
-   * 完了の後の描き直しでナビの札が新しい値を受け取っても、粒が着くまで前の値のまま出す
-   */
+  // 完了の後の描き直しでナビの札が新しい値を受け取っても、粒が着くまで前の値のまま出す
   useEffect(() => {
     if (!isFlying || target !== "hud") return
     xpHudHold.hold()
@@ -60,9 +56,7 @@ export function useXpFlight({
     const timer = window.setTimeout(() => {
       const source = sectionRef.current?.querySelector(`[${XP_FLIGHT_SOURCE_ATTRIBUTE}]`)
       const chip = target === "hud" ? xpHudHold.findShownChip() : chipRef.current
-      /**
-       * 飛ばし始める時刻を過ぎてから飛ばすと区画の出る順の 1.5 秒のうちに着かないので、飛ばさずに札を最後の値にする
-       */
+      // 飛ばし始める時刻を過ぎてから飛ばすと区画の出る順の 1.5 秒のうちに着かないので、飛ばす元か先が無いときと同じく、飛ばさずに札を最後の値にする
       if (delayMs === null || !source || !chip) {
         setIsLanded(true)
         return

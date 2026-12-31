@@ -83,9 +83,6 @@ const renderHeroWithXp = (xpFlight: XpFlight) => render(
   </CompletionHero>,
 )
 
-/**
- * テストの後にナビの札の代わりを外す関数
- */
 const unregisterHudChips: (() => void)[] = []
 
 /**

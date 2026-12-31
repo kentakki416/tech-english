@@ -130,9 +130,7 @@ export function SessionReview({
   const limitedCount = answers.filter(item => item.saveStatus === "limited").length
   const isSaving = answers.some(item => item.saveStatus === "saving")
   const sessionXp = summarizeSessionXp(answers)
-  /**
-   * 保存中は得た XP がまだ決まらないので 0 として扱い、粒を飛ばさない
-   */
+  // 保存中は得た XP がまだ決まらないので 0 として扱い、粒を飛ばさない
   const savedSessionXpEarned = isSaving ? 0 : sessionXp.earned
   const reaction = resolveSessionReaction({ answerCount: answers.length, rememberedCount })
   /**

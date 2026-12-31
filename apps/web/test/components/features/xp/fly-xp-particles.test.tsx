@@ -25,9 +25,7 @@ const buildPlacedElement = ({ height, left, top, width }: { height: number, left
  */
 const queryParticles = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("body > i")]
 
-/**
- * jsdom に Web Animations が無いので、終わらない動きに差し替え、作った動き（どの要素に・どの keyframes で・どの時刻で）を記録する
- */
+// jsdom に Web Animations が無いので、終わらない動きに差し替え、作った動き（どの要素に・どの keyframes で・どの時刻で）を記録する
 beforeEach(() => {
   animateCalls.length = 0
   Object.defineProperty(Element.prototype, "animate", {

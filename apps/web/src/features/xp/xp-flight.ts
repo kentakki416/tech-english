@@ -27,9 +27,13 @@ export const XP_LANDING_BUMP_MS = 180
 const BURST_DISTANCE_PX = 26
 
 /**
- * はじける動きは速く出て止まり、札へ向かう動きは吸い込まれるように速くなる
+ * はじける動きの緩急。速く出て止まる
  */
 const BURST_EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)"
+
+/**
+ * 札へ向かう動きの緩急。吸い込まれるように速くなる
+ */
 const TRAVEL_EASING = "cubic-bezier(0.55, 0, 0.75, 0.2)"
 
 /**

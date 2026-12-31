@@ -137,10 +137,7 @@ export function CompletionHero({
   return (
     <CompletionMotionContext value={isMoving}>
       <section ref={sectionRef} aria-labelledby={headingId} className="relative text-center" data-completion-still={isMoving ? undefined : ""}>
-        {/**
-          * 累計はこの区画の XP の内訳の 1 行でも読み上げるので、札は読み上げない。
-          * 札の行を足すと狭い窓で得たものと主要ボタンが下へ押し出されるので、中央のルミと重ならない右上に重ねる
-          */}
+        {/* 累計は XP の内訳の 1 行でも読み上げるので、札は読み上げない。札の行を足すと狭い窓で得たものと主要ボタンが下へ押し出されるので、中央のルミと重ならない右上に重ねる */}
         {xpFlight?.target === "chip" && (
           <div aria-hidden className="absolute top-0 right-0">
             <XpChip ref={xpChipRef} level={null} total={isXpFlying ? xpFlight.totalAfter - xpFlight.earned : xpFlight.totalAfter} />
