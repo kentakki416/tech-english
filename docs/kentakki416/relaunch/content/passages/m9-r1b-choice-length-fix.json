@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-31T04:19:49.368Z",
+  "exportedAt": "2026-12-31T04:31:03.078Z",
   "formatVersion": 1,
   "sources": [
     {
@@ -2441,13 +2441,13 @@
                 "Its engineers replaced Backbone with React in every existing page.",
                 "Its engineers used React only for brand-new applications built from scratch.",
                 "Its engineers avoided using React together with server technologies like Rails.",
-                "React was mostly added to parts of existing pages, not whole pages."
+                "Its engineers mostly added React to parts of existing pages, not whole pages."
               ],
               "choicesJa": [
                 "エンジニアは、すべての既存ページでBackboneをReactに置き換えていた。",
                 "エンジニアは、ゼロから作る新しいアプリケーションにのみReactを使っていた。",
                 "エンジニアは、Railsのようなサーバーの技術とReactを組み合わせて使うことを避けていた。",
-                "Reactは主に、ページ全体ではなく既存ページの一部に追加されていた。"
+                "エンジニアは主に、ページ全体ではなく既存ページの一部にReactを追加していた。"
               ],
               "correctChoiceIndex": 3,
               "evidenceBlockIndex": 1,
@@ -7648,13 +7648,13 @@
             {
               "choices": [
                 "It is an object that can be read only by the Pod that created it, so other users cannot access it.",
-                "It holds sensitive data, but it is stored unencrypted by default and needs extra steps.",
+                "It is an object for sensitive data, stored unencrypted by default, so it needs extra steps.",
                 "It is an object that encrypts all confidential data automatically, so no extra security steps are needed.",
                 "It is an object that replaces ConfigMaps for all configuration data, including non-sensitive settings."
               ],
               "choicesJa": [
                 "作成した Pod だけが読み取れるオブジェクトなので、他のユーザーはアクセスできない。",
-                "機密データを保持するが、デフォルトでは暗号化されずに保存されるので、追加の対策が要る。",
+                "機密データ用のオブジェクトだが、デフォルトでは暗号化されずに保存されるので、追加の対策が要る。",
                 "すべての機密データを自動的に暗号化するオブジェクトなので、追加のセキュリティ対策は不要である。",
                 "機密でない設定も含め、すべての設定データについて ConfigMap の代わりになるオブジェクトである。"
               ],
@@ -8007,7 +8007,7 @@
                 "Running several copies is only possible in a learning environment.",
                 "Running several copies makes the cloud provider unnecessary.",
                 "A single copy is always faster than several copies.",
-                "Extra copies can raise performance and help it survive failures."
+                "Extra copies can raise performance and fault tolerance."
               ],
               "choicesJa": [
                 "複数のコピーを実行できるのは、学習環境だけである。",
@@ -11426,7 +11426,7 @@
             {
               "choices": [
                 "To describe how to configure Vite for a large production build",
-                "To explain why Vite was created and how it differs from bundlers",
+                "To explain why Vite was made and how it differs from older bundlers",
                 "To compare Vite with Snowpack and WMR in terms of speed and features",
                 "To argue that bundling is no longer necessary for web applications"
               ],
@@ -14316,13 +14316,13 @@
           "questions": [
             {
               "choices": [
-                "Read benchmarks carefully, since tools with different roles and features are often compared as equals.",
+                "Benchmark results need careful reading, since tools with different roles are often compared as equals.",
                 "Uvicorn is the best choice for most applications because it gets the highest score in every benchmark.",
                 "FastAPI is slower than Starlette, so developers who care about speed should prefer simpler tools.",
                 "Benchmarks are unreliable because independent groups rarely test Python frameworks under realistic conditions."
               ],
               "choicesJa": [
-                "役割や機能の違うツールが同等に比べられることが多いので、ベンチマークは注意して読むべきである。",
+                "役割の違うツールが同等に比べられることが多いので、ベンチマークの結果は注意して読む必要がある。",
                 "Uvicorn はあらゆるベンチマークで最高スコアを出すため、ほとんどのアプリケーションに最適な選択肢である。",
                 "FastAPI は Starlette より遅いので、速度を重視する開発者はより単純なツールを選ぶべきである。",
                 "独立した団体が現実的な条件で Python フレームワークをテストすることはほとんどないため、ベンチマークは信頼できない。"
@@ -14663,13 +14663,13 @@
             {
               "choices": [
                 "It is deleted before the app is imported.",
-                "Its value stays as it is and is not replaced.",
+                "It is kept unchanged instead of being replaced.",
                 "It is changed to `production` automatically.",
                 "It is replaced with `development` in every case."
               ],
               "choicesJa": [
                 "アプリがインポートされる前に削除される。",
-                "値はそのまま保たれ、置き換えられない。",
+                "置き換えられず、そのまま保たれる。",
                 "自動的に `production` に変更される。",
                 "どんな場合でも `development` に置き換えられる。"
               ],
@@ -18293,13 +18293,13 @@
                 "Banks always handle customers faster than fast food restaurants.",
                 "Modern banks have fewer cashiers than before and more customers.",
                 "Customers at banks can freely leave the line and return without losing their turn.",
-                "Like in the parallel burger store, customers there must wait a long time."
+                "Bank customers must wait a long time, like in the parallel burger store."
               ],
               "choicesJa": [
                 "銀行はファストフード店より常に速く客を処理する。",
                 "現代の銀行は以前よりレジ係が少なく、客が多い。",
                 "銀行の客は、順番を失わずに自由に列を離れて戻ってこられる。",
-                "並列のバーガー店と同じように、そこでも客は長い時間待たなければならない。"
+                "並列のバーガー店と同じように、銀行の客も長い時間待たなければならない。"
               ],
               "correctChoiceIndex": 3,
               "evidenceBlockIndex": 22,
@@ -18840,13 +18840,13 @@
             {
               "choices": [
                 "JavaScript has gained powerful features for expressing relationships between units of code as programs have grown.",
-                "Programs have grown more complex, but the language's ways to link code units have not.",
+                "JavaScript programs grew more complex, but the language's ways to link code units did not.",
                 "JavaScript has become less popular because it is mainly used for small webpage scripts.",
                 "JavaScript's runtime semantics have been simplified so that large programs are easy to manage."
               ],
               "choicesJa": [
                 "JavaScriptはプログラムが大きくなるにつれて、コードの単位間の関係を表現する強力な機能を獲得した。",
-                "プログラムはより複雑になったが、コードの単位どうしをつなぐ言語の手段は追いついていない。",
+                "JavaScriptのプログラムはより複雑になったが、コードの単位どうしをつなぐ言語の手段は追いついていない。",
                 "JavaScriptは主に小さなWebページ用スクリプトに使われているため、人気が落ちている。",
                 "JavaScriptのランタイムセマンティクスは単純化され、大規模なプログラムも管理しやすくなった。"
               ],

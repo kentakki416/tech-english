@@ -6,12 +6,12 @@
 
 | まとまり | 語義以外の設問 | 正解がいちばん長い（同じ長さの最長を含む） | (a) に当たる | 正解がいちばん短い（同じ長さを含む） | 選択肢の平均の文字数 |
 | --- | --- | --- | --- | --- | --- |
-| M0-5 | 118 | 85（72.0%）→ **42（35.6%）** | 43 → **0** | 9（7.6%）→ 13（11.0%） | 66.0 → 63.6 |
+| M0-5 | 118 | 85（72.0%）→ **42（35.6%）** | 43 → **0** | 9（7.6%）→ 12（10.2%） | 66.0 → 63.6 |
 | M9-R1 | 117 | 100（85.5%）→ **46（39.3%）** | 41 → **0** | 8（6.8%）→ 15（12.8%） | 70.7 → 67.9 |
 
 - 直したのは **97 問（64 件）**：(a) に当たる 84 問（M0-5 43・M9-R1 41）と、M9-R1 の (a) に当たらない設問のうち、正解といちばん長い誤りの比が大きい 13 問（比 1.19〜1.17）
 - 直した 97 問はどれも、正解がいちばん長くない（いちばん長い誤りより短い）形にした。M0-5 は (a) の 43 問だけで 4 割を切る
-- 正解がいちばん短い設問は 2 つのまとまりで 17 → 28 問に増えたが、どちらも 13% 以下で、長さで当てられない約 25% より少ない（「いちばん短いものが正解」は手がかりにならない）
+- 正解がいちばん短い設問は 2 つのまとまりで 17 → 27 問に増えたが、どちらも 13% 以下で、長さで当てられない約 25% より少ない（「いちばん短いものが正解」は手がかりにならない）
 - 選択肢は短くなった（直した選択肢の最長は 16 語）。1 問 40 秒の制限時間には響かない
 - 正解の位置（`correct_choice_index` カラム）と選択肢の並びは変えていない。設問文・根拠・用語集も変えていない
 
@@ -36,8 +36,8 @@
 - ファイル：同じフォルダの `m9-r1b-choice-length-fix.json`（7 ソース・64 件）
 - 書き出し：`DATABASE_URL=…/tech-english_dev_e84 pnpm export:passages --out=<ファイル> --passage-ids=116,117,119,149,174,186,189,219,503,513,520,548,968,983,984,988,990,993,994,998,1013,1025,1048,1051,1059,1060,1062,1065,1099,1101,1103,1127,1131,1137,1157,1166,1658,1704,1710,1716,1736,1754,1757,1783,1869,1871,1899,1912,1930,1931,1937,1942,1955,1966,1967,1990,1995,2001,2011,2016,2037,2072,2078,2081`
 - 計画（`--apply` なし）：自分の DB `tech-english_dev_e84_plan`（直す前の e84 の写し。13:00 のオーナーの DB と同じ）に `--target=postgres@localhost:5433/tech-english_dev_e84_plan` を付けて流し、**replace 63、skip 1（119。挑戦あり）、insert 0、unchanged 0**、ソースはすべて unchanged、新しいタグなし、正解が長さで目立つ設問の警告は **(none)**。13:00 のオーナーの DB で挑戦がある問題は、64 件のうち 119 だけ（3 件）
-- 確かめ：使い捨ての写し `tech-english_dev_e84_apply` に `--apply` で入れ、64 件のうち 119 を除く 63 件の設問が e84 と同じになり、公開中が 97 件のまま変わらないことを確かめた
-- **`published_at` カラム**：置き換えた 63 件は公開日時が取り込みの時刻になり、新着順の一覧の先頭に並ぶ（M9-R1a の 11 件と同じ）。戻すときは同じフォルダの `m9-r1b-choice-length-restore-published-at.sql`（13:00 の値に戻す。`id` と `content_hash` カラムで絞る）を流す。e84_apply で流して、公開中の 97 件の `published_at` カラムが取り込みの前と同じになることを確かめた。戻すかは統括が決める
+- 確かめ：使い捨ての写し `tech-english_dev_e84_apply`（`e84_plan` の写し）に `--apply` で入れ、64 件のうち 119 を除く 63 件の設問が e84 と同じになり、公開中が 97 件のまま変わらないことを確かめた（相互レビューの直しの後にもやり直した）
+- **`published_at` カラム**：置き換えた 63 件と、admin で公開し直す 119 は、公開日時が取り込み・公開し直しの時刻になり、新着順の一覧の先頭に並ぶ（M9-R1a の 11 件と同じ）。戻すときは、119 を admin で直した後に、同じフォルダの `m9-r1b-choice-length-restore-published-at.sql`（64 件を 13:00 の値に戻す。`id` と `content_hash` カラムと公開中で絞る。admin の設問の編集は `content_hash` カラムを変えない）を流す。e84_apply で 119 の公開日時を今の時刻にしてから流して、公開中の 97 件の `published_at` カラムが取り込みの前と同じになることを確かめた。戻すかは統括が決める
 - 本番へは、デプロイの後に M0-5a の手順でオーナーの DB から書き出し直して入れる
 
 ## 119 を admin で直す手順（オーナーの DB）
@@ -54,7 +54,25 @@
    | Q4（目的） | 4（誤り） | `Components cannot change what is shown on the screen after an interaction.` | `コンポーネントは、やり取りの後に画面に表示される内容を変えられない。` |
 
 3. 保存して公開する
-4. admin で公開し直すと `published_at` カラムが今の時刻になる。公開し直す前の値（12-31 13:00 の写しと同じ）は `2026-10-15 04:55:15.545`
+4. admin で公開し直すと `published_at` カラムが今の時刻になる。公開し直す前の値（12-31 13:00 の写しと同じ）は `2026-10-15 04:55:15.545` で、戻すときは上の SQL（119 の行を含む）を流す
+
+## 相互レビューでの直し
+
+相互レビュー（M0-5 と M9-R1 を 2 人で分けて全問を読んだ）は must 0 で、正解が 2 つになる設問や本文と合わない正解は無かった。指摘（imo 3・nit 6）はすべて直した。直した文は一覧に入っている。
+
+| 設問 | 指摘 | 直したこと |
+| --- | --- | --- |
+| Q384（#1871） | imo：正解だけ「It is an object that」の形でなく、いちばん短くもある | 正解を `It is an object for sensitive data, …` にし、誤りと同じ「It is an object」で始める（比 0.87。いちばん短いままだが、誤りとの差は 7 文字） |
+| Q615（#984） | imo：正解の「there」がバーガー店を指すと読め、正解だけ銀行を主語にしていない | 正解を `Bank customers must wait a long time, like in the parallel burger store.` にした（比 0.88） |
+| Q455（#990） | imo：正解だけ命令文になった | 正解を `Benchmark results need careful reading, …` の平叙文にした（比 0.93） |
+| Q352（#1966） | nit：正解だけ「JavaScript」で始まらない | 正解を `JavaScript programs grew more complex, …` にした（比 0.79。いちばん短くもなくなった） |
+| Q596（#117） | nit：正解だけ「Its engineers」で始まらない | 正解を `Its engineers mostly added React to parts of existing pages, not whole pages.` にした（比 0.97） |
+| Q577（#548） | nit：英文から traditional を削り、和訳の「従来の」と食い違う | 正解を `… how it differs from older bundlers` にした（比 0.99。和訳はそのまま） |
+| Q473（#1025） | nit：正解だけ「It is」の形から外れた | 正解を `It is kept unchanged instead of being replaced.` にした（比 0.98） |
+| Q483（#1754） | nit：「help it survive failures」の it が指すものが選択肢に無い | 正解を `Extra copies can raise performance and fault tolerance.` にした（比 0.83。和訳はそのまま） |
+| 119 の公開日時 | nit：公開日時を戻す SQL に 119 が無い | 戻す SQL に 119 の行（`2026-10-15 04:55:15.545`）を足した |
+
+直した後に測り直した：(a) に当たる公開中の設問は 0、正解がいちばん長い割合は M0-5 35.6%・M9-R1 39.3%（変わらない）、正解がいちばん短い設問は M0-5 で 13 → 12（Q352）。詳細の 3 問（Q352・Q473・Q483）の正解は、本文と同じ並びが 2 語以下。直した和訳に英語の地の文の残りは無い。計画は直す前と同じ（replace 63・skip 1・警告なし）。
 
 ## 直した設問の一覧
 
@@ -94,7 +112,7 @@
 
 #### #117 Using React for a part of your existing page
 
-**Q596**（4 問目・推論・(a)）比 1.27 → 0.85。正解を削った。誤りの 1 つの和訳に残っていた英語（technology）を訳した
+**Q596**（4 問目・推論・(a)）比 1.27 → 0.97。正解を削った。誤りの 1 つの和訳に残っていた英語（technology）を訳した
 
 - 設問：What can be inferred about how React was used at Meta for many years?
 - 根拠の引用（直していない）：it's how most React usage looked at Meta for many years!
@@ -104,9 +122,9 @@
 | 誤り | Its engineers replaced Backbone with React in every existing page. | 66 |  |
 | 誤り | Its engineers used React only for brand-new applications built from scratch. | 76 |  |
 | 誤り | Its engineers avoided using React together with server technologies like Rails. | 79 |  |
-| 正解 | React was mostly added to parts of existing pages, not whole pages. | 67 | Many of its pages added React to parts of existing pages instead of being built entirely with React.（100） |
+| 正解 | Its engineers mostly added React to parts of existing pages, not whole pages. | 77 | Many of its pages added React to parts of existing pages instead of being built entirely with React.（100） |
 
-- 和訳（直したもの）：誤り「エンジニアは、Railsのようなサーバーの技術とReactを組み合わせて使うことを避けていた。」、正解「Reactは主に、ページ全体ではなく既存ページの一部に追加されていた。」
+- 和訳（直したもの）：誤り「エンジニアは、Railsのようなサーバーの技術とReactを組み合わせて使うことを避けていた。」、正解「エンジニアは主に、ページ全体ではなく既存ページの一部にReactを追加していた。」
 
 #### #119 Responding to events
 
@@ -308,7 +326,7 @@
 
 - 和訳（直したもの）：正解「同期的に待つなら、プロセッサが多くても良い体験になるとは限らないことを示している。」
 
-**Q615**（4 問目・推論・(a)）比 1.52 → 0.89。正解を削り、誤りを 1 つ伸ばした
+**Q615**（4 問目・推論・(a)）比 1.52 → 0.88。正解を削り、誤りを 1 つ伸ばした
 
 - 設問：What can be inferred about the bank example?
 - 根拠の引用（直していない）：And you have to wait 🕙 in the line for a long time or you lose your turn.
@@ -318,9 +336,9 @@
 | 誤り | Banks always handle customers faster than fast food restaurants. | 64 |  |
 | 誤り | Modern banks have fewer cashiers than before and more customers. | 64 |  |
 | 誤り | Customers at banks can freely leave the line and return without losing their turn. | 82 | Customers at banks can freely leave the line without losing their turn.（71） |
-| 正解 | Like in the parallel burger store, customers there must wait a long time. | 73 | Banks of that kind also make customers wait for a long time while each cashier handles one client at a time.（108） |
+| 正解 | Bank customers must wait a long time, like in the parallel burger store. | 72 | Banks of that kind also make customers wait for a long time while each cashier handles one client at a time.（108） |
 
-- 和訳（直したもの）：誤り「銀行の客は、順番を失わずに自由に列を離れて戻ってこられる。」、正解「並列のバーガー店と同じように、そこでも客は長い時間待たなければならない。」
+- 和訳（直したもの）：誤り「銀行の客は、順番を失わずに自由に列を離れて戻ってこられる。」、正解「並列のバーガー店と同じように、銀行の客も長い時間待たなければならない。」
 
 #### #988 Other forms of asynchronous code
 
@@ -602,7 +620,7 @@
 
 #### #1871 Secrets
 
-**Q384**（1 問目・要旨・(a)）比 1.39 → 0.83。正解を削った
+**Q384**（1 問目・要旨・(a)）比 1.39 → 0.87。正解を削った
 
 - 設問：What is the main point of this passage?
 - 根拠の引用（直していない）：Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store (etcd).
@@ -610,11 +628,11 @@
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
 | 誤り | It is an object that can be read only by the Pod that created it, so other users cannot access it. | 98 |  |
-| 正解 | It holds sensitive data, but it is stored unencrypted by default and needs extra steps. | 87 | It is an object for holding a small amount of sensitive data, but by default it is stored unencrypted, so extra steps are needed to use it safely.（146） |
+| 正解 | It is an object for sensitive data, stored unencrypted by default, so it needs extra steps. | 91 | It is an object for holding a small amount of sensitive data, but by default it is stored unencrypted, so extra steps are needed to use it safely.（146） |
 | 誤り | It is an object that encrypts all confidential data automatically, so no extra security steps are needed. | 105 |  |
 | 誤り | It is an object that replaces ConfigMaps for all configuration data, including non-sensitive settings. | 102 |  |
 
-- 和訳（直したもの）：正解「機密データを保持するが、デフォルトでは暗号化されずに保存されるので、追加の対策が要る。」
+- 和訳（直したもの）：正解「機密データ用のオブジェクトだが、デフォルトでは暗号化されずに保存されるので、追加の対策が要る。」
 
 #### #1931 Role of kubectl
 
@@ -680,7 +698,7 @@
 
 #### #1966 About this Handbook
 
-**Q352**（1 問目・詳細・(a)）比 1.35 → 0.75。正解を削った
+**Q352**（1 問目・詳細・(a)）比 1.35 → 0.79。正解を削った
 
 - 設問：According to paragraph 1, what problem makes JavaScript development difficult to manage at scale?
 - 根拠の引用（直していない）：While the size, scope, and complexity of programs written in JavaScript has grown exponentially, the ability of the JavaScript language to express the relationships between different units of code has not.
@@ -688,11 +706,11 @@
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
 | 誤り | JavaScript has gained powerful features for expressing relationships between units of code as programs have grown. | 114 |  |
-| 正解 | Programs have grown more complex, but the language's ways to link code units have not. | 86 | JavaScript programs have become much larger and more complex, but the language's ability to express relationships between units of code has not kept pace.（154） |
+| 正解 | JavaScript programs grew more complex, but the language's ways to link code units did not. | 90 | JavaScript programs have become much larger and more complex, but the language's ability to express relationships between units of code has not kept pace.（154） |
 | 誤り | JavaScript has become less popular because it is mainly used for small webpage scripts. | 87 |  |
 | 誤り | JavaScript's runtime semantics have been simplified so that large programs are easy to manage. | 94 |  |
 
-- 和訳（直したもの）：正解「プログラムはより複雑になったが、コードの単位どうしをつなぐ言語の手段は追いついていない。」
+- 和訳（直したもの）：正解「JavaScriptのプログラムはより複雑になったが、コードの単位どうしをつなぐ言語の手段は追いついていない。」
 
 #### #2011 The Compose file
 
@@ -790,7 +808,7 @@
 
 #### #548 Why Vite
 
-**Q577**（1 問目・要旨・(a)）比 1.44 → 0.94。正解を削った
+**Q577**（1 問目・要旨・(a)）比 1.44 → 0.99。正解を削った
 
 - 設問：What is the main purpose of this passage?
 - 根拠の引用（直していない）：Rather than incrementally improving existing approaches, it rethought how code should be served during development.
@@ -798,7 +816,7 @@
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
 | 誤り | To describe how to configure Vite for a large production build | 62 |  |
-| 正解 | To explain why Vite was created and how it differs from bundlers | 64 | To explain why Vite was created and how its development approach differs from traditional bundlers（98） |
+| 正解 | To explain why Vite was made and how it differs from older bundlers | 67 | To explain why Vite was created and how its development approach differs from traditional bundlers（98） |
 | 誤り | To compare Vite with Snowpack and WMR in terms of speed and features | 68 |  |
 | 誤り | To argue that bundling is no longer necessary for web applications | 66 |  |
 
@@ -843,12 +861,12 @@
 
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
-| 正解 | Read benchmarks carefully, since tools with different roles and features are often compared as equals. | 102 | Benchmark results should be read carefully, because tools with different roles and features are often compared as if they were the same.（136） |
+| 正解 | Benchmark results need careful reading, since tools with different roles are often compared as equals. | 102 | Benchmark results should be read carefully, because tools with different roles and features are often compared as if they were the same.（136） |
 | 誤り | Uvicorn is the best choice for most applications because it gets the highest score in every benchmark. | 102 |  |
 | 誤り | FastAPI is slower than Starlette, so developers who care about speed should prefer simpler tools. | 97 |  |
 | 誤り | Benchmarks are unreliable because independent groups rarely test Python frameworks under realistic conditions. | 110 |  |
 
-- 和訳（直したもの）：正解「役割や機能の違うツールが同等に比べられることが多いので、ベンチマークは注意して読むべきである。」
+- 和訳（直したもの）：正解「役割の違うツールが同等に比べられることが多いので、ベンチマークの結果は注意して読む必要がある。」
 
 **Q458**（4 問目・推論・(a)）比 1.50 → 0.87。正解を削った
 
@@ -866,7 +884,7 @@
 
 #### #1025 `fastapi dev`
 
-**Q473**（2 問目・詳細・追加）比 1.17 → 0.94。正解を削った
+**Q473**（2 問目・詳細・追加）比 1.17 → 0.98。正解を削った
 
 - 設問：What happens if `FASTAPI_ENV` is already set when you run `fastapi dev`?
 - 根拠の引用（直していない）：If `FASTAPI_ENV` is already set, its existing value is preserved.
@@ -874,11 +892,11 @@
 | | 選択肢（直した後） | 文字数 | 直す前（直したものだけ） |
 | --- | --- | --- | --- |
 | 誤り | It is deleted before the app is imported. | 41 |  |
-| 正解 | Its value stays as it is and is not replaced. | 45 | It is kept as it is and not replaced with `development`.（56） |
+| 正解 | It is kept unchanged instead of being replaced. | 47 | It is kept as it is and not replaced with `development`.（56） |
 | 誤り | It is changed to `production` automatically. | 44 |  |
 | 誤り | It is replaced with `development` in every case. | 48 |  |
 
-- 和訳（直したもの）：正解「値はそのまま保たれ、置き換えられない。」
+- 和訳（直したもの）：正解「置き換えられず、そのまま保たれる。」
 
 #### #1048 FastAPI
 
@@ -1156,7 +1174,7 @@
 
 #### #1754 kube-controller-manager
 
-**Q483**（3 問目・詳細・(a)）比 1.45 → 0.97。正解を削った
+**Q483**（3 問目・詳細・(a)）比 1.45 → 0.83。正解を削った
 
 - 設問：According to paragraph 8, why might you run more than one copy of the cloud-controller-manager?
 - 根拠の引用（直していない）：You can scale horizontally (run more than one copy) to improve performance or to help tolerate failures.
@@ -1166,7 +1184,7 @@
 | 誤り | Running several copies is only possible in a learning environment. | 66 |  |
 | 誤り | Running several copies makes the cloud provider unnecessary. | 60 |  |
 | 誤り | A single copy is always faster than several copies. | 51 |  |
-| 正解 | Extra copies can raise performance and help it survive failures. | 64 | Running several copies can improve performance and help the system keep working during failures.（96） |
+| 正解 | Extra copies can raise performance and fault tolerance. | 55 | Running several copies can improve performance and help the system keep working during failures.（96） |
 
 - 和訳（直したもの）：正解「コピーを増やすと、性能が上がり、障害にも耐えやすくなる。」
 

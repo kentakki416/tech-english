@@ -1,4 +1,4 @@
--- M9-R1b (d) の取り込み（replace 63）で今の時刻になった published_at カラムを、取り込みの前（2026-12-31 13:00 のオーナーの DB の写し）の値に戻す。戻すかは統括が決める
+-- M9-R1b (d) の取り込み（replace 63）と 119 の admin での公開し直しで今の時刻になった published_at カラムを、取り込みの前（2026-12-31 13:00 のオーナーの DB の写し）の値に戻す。戻すかは統括が決める。119 は admin で直して公開し直した後に流す
 BEGIN;
 UPDATE passages SET published_at = '2026-12-26 13:31:34.855' WHERE id = 116 AND content_hash = 'b667d3d0a82d54d10a5ccc875ba20418d9560f22bcafaf684eace5e56315ef27' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 117 AND content_hash = '7b94594ab6df65ca3e3baf793ddf93680d96e82f0cd20d0caf1a2c47d6bad8f7' AND status = 'published';
@@ -63,4 +63,5 @@ UPDATE passages SET published_at = '2026-12-27 02:13:10.448' WHERE id = 2037 AND
 UPDATE passages SET published_at = '2026-12-26 13:31:34.975' WHERE id = 2072 AND content_hash = '9a200045cbed023abdc1ecfa77ce7216711ebe8c198dbf9695c1679a1eb84741' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-27 02:13:10.448' WHERE id = 2078 AND content_hash = '86298231b384077df8ec6c3d99d999b97ae1878a462dd457f15c445dfc0f7de1' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-27 02:13:10.448' WHERE id = 2081 AND content_hash = '160d681c839f4665a3447dd91678794cce1ed290dbe5fd6cfa86d735d76c9916' AND status = 'published';
+UPDATE passages SET published_at = '2026-10-15 04:55:15.545' WHERE id = 119 AND content_hash = '062ff163b52cb2c8faacd05833f5fb4b7f146d82cd4427da9b1ce29dccfda6f6' AND status = 'published';
 COMMIT;
