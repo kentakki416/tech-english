@@ -57,16 +57,17 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
     callback(0)
     return 1
   })
-  // jsdom の要素は scrollBy を持たない
-  const scrollBy = vi.fn()
-  Element.prototype.scrollBy = scrollBy
   render(
     <HorizontalScrollArea ground="backdrop" label="技術タグ">
       <button type="button">react</button>
     </HorizontalScrollArea>,
   )
   const toRect = ({ left, right }: { left: number, right: number }) => ({ bottom: 32, height: 32, left, right, toJSON: () => ({}), top: 0, width: right - left, x: left, y: 0 })
-  vi.spyOn(screen.getByRole("region", { name: "技術タグ" }), "getBoundingClientRect").mockReturnValue(toRect(frame))
+  const region = screen.getByRole("region", { name: "技術タグ" })
+  vi.spyOn(region, "getBoundingClientRect").mockReturnValue(toRect(frame))
+  // jsdom の要素は scrollBy を持たないので、描いた区画にだけ足す
+  const scrollBy = vi.fn()
+  region.scrollBy = scrollBy
   const chipRect = vi.spyOn(screen.getByRole("button", { name: "react" }), "getBoundingClientRect").mockReturnValue(toRect(chip))
   return {
     moveChip: (nextChip: { left: number, right: number }) => chipRect.mockReturnValue(toRect(nextChip)),
