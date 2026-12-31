@@ -85,7 +85,7 @@ export function GrammarExerciseArea({
   const sectionRef = useRef<HTMLElement>(null)
   useReportGrammarSolving(session.completedResult === null && (flow.kind === "answering" || flow.kind === "feedback" || flow.kind === "ready"))
 
-  // 最後の帯の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
+  // 最後の問題の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
   useEffect(() => {
     if (session.hasAdvanced && (flow.kind === "ready" || flow.kind === "review_done")) (completeButtonRef.current ?? nextLinkRef.current)?.focus()
   }, [flow.kind, session.hasAdvanced])
@@ -175,7 +175,7 @@ export function GrammarExerciseArea({
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}
             isRetry={shownPhase === "retry"}
-            // 最後の帯では、帯のボタンで完了する。375px では帯の下にある完了のボタンが答えた直後の画面に入らないため
+            // 最後の問題に答えた後は、「次へ」の区画のボタンで完了する。375px では下にある完了のボタンが答えた直後の画面に入らないため
             nextLabel={isLastFeedback ? "この節を完了する" : flow.kind === "feedback" ? flow.nextLabel : ""}
             sendStatus={session.sendStatus}
             shouldFocusPrompt={session.hasAdvanced}
@@ -201,7 +201,7 @@ export function GrammarExerciseArea({
           <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
         ) : (
           <>
-            {/* 帯の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の帯が出ている間は出さない */}
+            {/* 「次へ」の区画の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の問題の帯が出ている間は出さない */}
             {!isLastFeedback && (
               <Button
                 ref={completeButtonRef}

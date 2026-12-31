@@ -81,8 +81,12 @@ describe("calculateRevealScroll", () => {
       expect(calculateRevealScroll({ coverTop: 533, keepTop: 294, revealBottom: 960, topEdge: 104 })).toBe(190)
     })
 
-    it("小数は切り上げる（境界値）", () => {
+    it("区画を入れる量の小数は切り上げる（境界値）", () => {
       expect(calculateRevealScroll({ coverTop: 533, keepTop: 400, revealBottom: 533.2, topEdge: 104 })).toBe(1)
+    })
+
+    it("残す側で止めるときの小数は切り捨て、残したい要素を上の線の裏へ入れない（境界値）", () => {
+      expect(calculateRevealScroll({ coverTop: 533, keepTop: 260.4, revealBottom: 960, topEdge: 104 })).toBe(156)
     })
   })
 

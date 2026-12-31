@@ -55,6 +55,19 @@ const FEEDBACK: ExerciseFeedback = {
   },
 }
 
+const CORRECT_FEEDBACK: ExerciseFeedback = {
+  answer: { choice_index: 1, type: "choice" },
+  exerciseKey: "error-thrown",
+  phase: "first_pass",
+  result: {
+    correct_answer: { choice_index: 1, type: "choice" },
+    explanation_ja: "エラーは投げられる側",
+    is_correct: true,
+    mistake_ja: "throws は能動態",
+    other_answers: [],
+  },
+}
+
 const FILL_BLANK_FEEDBACK: ExerciseFeedback = {
   answer: { text: "calls", type: "fill_blank" },
   exerciseKey: "handler-called",
@@ -97,13 +110,24 @@ const stubScrollMargins = ({ bottom, top }: { bottom: number, top: number }) => 
 type VerticalRect = { bottom: number, top: number }
 
 /**
- * 正誤の帯（不正解の見出しを持つ箱）と、答えた選択肢の行（4 択）か答えの欄（空所の入力欄を持つ文の外側）の画面の上での位置を置く。ほかの要素は 0
+ * 正誤の帯（「正しい答え：」を持つ箱）と、答えた選択肢の行・正解の選択肢の行（4 択）か答えの欄（空所の入力欄を持つ文の外側）の画面の上での位置を置く。ほかの要素は 0
  */
-const stubRects = ({ answerArea, band, userChoice }: { answerArea?: VerticalRect, band: VerticalRect, userChoice?: VerticalRect }) => {
+const stubRects = ({
+  answerArea,
+  band,
+  correctChoice,
+  userChoice,
+}: {
+  answerArea?: VerticalRect
+  band: VerticalRect
+  correctChoice?: VerticalRect
+  userChoice?: VerticalRect
+}) => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    const bandElement = screen.queryByText("もう一度見てみましょう")?.closest("div")?.parentElement
+    const bandElement = screen.queryByText("正しい答え：")?.closest("div")?.parentElement
     const answerAreaElement = screen.queryByRole("textbox")?.closest("p")?.parentElement
     const position = (userChoice && this.matches("[data-user-choice]") ? userChoice : undefined)
+      ?? (correctChoice && this.matches("[data-correct-choice]") ? correctChoice : undefined)
       ?? (answerArea && this === answerAreaElement ? answerArea : undefined)
       ?? (this === bandElement ? band : { bottom: 0, top: 0 })
     return { ...position, height: position.bottom - position.top, left: 0, right: 0, width: 0, x: 0, y: position.top, toJSON: () => ({}) }
@@ -227,21 +251,32 @@ describe("ExerciseView", () => {
       stubScrollMargins({ bottom: 134, top: 104 })
       stubRects({ band: { bottom: 700, top: 480 }, userChoice: { bottom: 356, top: 300 } })
 
-      renderView({ feedback: FEEDBACK })
+      renderView({ feedback: CORRECT_FEEDBACK })
 
       // jsdom の画面の高さは 768px。帯の下端 700 を、768 − 134 = 634 まで上げる
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 66 })
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
     })
 
-    it("640px 未満で帯が長いときは、答えた選択肢の上端が上のバーと目次の帯の下に来るところで止める（正解のはねを見せる）", () => {
+    it("640px 未満で正解して帯が長いときは、答えた選択肢の上端が上のバーと目次の帯の下に来るところで止める（正解のはねを見せる）", () => {
       stubMatchMedia({ isNarrow: true })
       stubScrollMargins({ bottom: 134, top: 104 })
       stubRects({ band: { bottom: 1000, top: 480 }, userChoice: { bottom: 356, top: 300 } })
 
-      renderView({ feedback: FEEDBACK })
+      renderView({ feedback: CORRECT_FEEDBACK })
 
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 196 })
+    })
+
+    it("640px 未満で間違えて帯が長いときは、答えた選択肢と正解の選択肢の行のうち上にある方の上端が、上のバーと目次の帯の下に来るところで止める", () => {
+      stubMatchMedia({ isNarrow: true })
+      stubScrollMargins({ bottom: 134, top: 104 })
+      // 表示の順では、正解の is thrown が 2 番目、答えた throws が 4 番目
+      stubRects({ band: { bottom: 1000, top: 480 }, correctChoice: { bottom: 224, top: 168 }, userChoice: { bottom: 356, top: 300 } })
+
+      renderView({ feedback: FEEDBACK })
+
+      expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "smooth", top: 64 })
     })
 
     it("640px 未満で 4 択でない問題の帯が長いときは、答えの欄の上端が上のバーと目次の帯の下に来るところで止める", () => {
@@ -260,7 +295,7 @@ describe("ExerciseView", () => {
       stubScrollMargins({ bottom: 134, top: 104 })
       stubRects({ band: { bottom: 700, top: 480 }, userChoice: { bottom: 356, top: 300 } })
 
-      renderView({ feedback: FEEDBACK })
+      renderView({ feedback: CORRECT_FEEDBACK })
 
       expect(window.scrollBy).toHaveBeenCalledWith({ behavior: "auto", top: 66 })
     })
@@ -312,7 +347,7 @@ describe("ExerciseView", () => {
       expect(document.activeElement?.textContent).toBe("The")
     })
 
-    it("帯の「次へ」の上で Enter を押しても 1 回だけ進む", async () => {
+    it("「次へ」の上で Enter を押しても 1 回だけ進む", async () => {
       const user = userEvent.setup()
       const { onNext } = renderView({ feedback: FEEDBACK })
       passNextLock()

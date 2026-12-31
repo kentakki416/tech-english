@@ -46,16 +46,17 @@ const readScrollMargins = (element: Element) => {
 }
 
 /**
- * 正誤の帯（band）を、下に張り付いた区画の上まで画面に入れる。自分の答え（4 択は答えた選択肢、ほかは答えの欄）が上のバーの裏に入るほどは送らない
+ * 正誤の帯（band）を、下に張り付いた区画の上まで画面に入れる。自分の答えと正解（4 択は答えた選択肢と正解の選択肢の行のうち上にある方、ほかは答えの欄）が
+ * 上のバーの裏に入るほどは送らない
  */
 const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, band: HTMLElement }) => {
-  const userAnswer = answerArea.querySelector("[data-user-choice]") ?? answerArea
+  const choiceRowTops = Array.from(answerArea.querySelectorAll("[data-user-choice], [data-correct-choice]"), row => row.getBoundingClientRect().top)
   // 上下に張り付いたバー・区画の高さは、AppShell が本文の要素に付ける scroll-margin から読む
   const distance = calculateRevealScroll({
     coverTop: window.innerHeight - readScrollMargins(band).bottom,
-    keepTop: userAnswer.getBoundingClientRect().top,
+    keepTop: choiceRowTops.length > 0 ? Math.min(...choiceRowTops) : answerArea.getBoundingClientRect().top,
     revealBottom: band.getBoundingClientRect().bottom,
-    topEdge: readScrollMargins(userAnswer).top,
+    topEdge: readScrollMargins(answerArea).top,
   })
   if (distance > 0) window.scrollBy({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", top: distance })
 }
@@ -299,7 +300,7 @@ export function ExerciseView({
         ) : sendStatus === "failed" ? (
           <div className="flex flex-wrap items-center gap-3 rounded-control border border-wrong px-4 py-3" role="alert">
             <p className="text-sm text-fg">送れませんでした。通信を確かめてもう一度送ってください</p>
-            <Button ref={resendButtonRef} size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
+            <Button ref={resendButtonRef} className="max-sm:w-full" size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
           </div>
         ) : (
           // 640px 未満は「答える」が幅いっぱいで答えられない理由が次の行に折れるので、理由を上の行に回す。選ぶと理由が消えても、「答える」が「次へ」と同じ高さから動かない
