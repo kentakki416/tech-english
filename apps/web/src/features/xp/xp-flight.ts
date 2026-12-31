@@ -1,3 +1,5 @@
+import { EASE_OUT_SOFT } from "@/features/path/lumi-jump-keyframes"
+
 /**
  * 完了の区画を出してから粒を飛ばし始めるまで。得た XP の札（左から 2 番目か 3 番目）の数え上げが 9 割を過ぎ、
  * 札がふくらみ終わるまでが区画の出る順の 1.5 秒に収まる時刻
@@ -27,11 +29,6 @@ export const XP_LANDING_BUMP_MS = 180
 const BURST_DISTANCE_PX = 26
 
 /**
- * はじける動きの緩急。速く出て止まる
- */
-const BURST_EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)"
-
-/**
  * 札へ向かう動きの緩急。吸い込まれるように速くなる
  */
 const TRAVEL_EASING = "cubic-bezier(0.55, 0, 0.75, 0.2)"
@@ -51,7 +48,7 @@ export const buildXpFlightKeyframes = ({ index, x, y }: { index: number, x: numb
   const burstX = Math.round(Math.cos(radians) * BURST_DISTANCE_PX)
   const burstY = Math.round(Math.sin(radians) * BURST_DISTANCE_PX)
   return [
-    { easing: BURST_EASING, offset: 0, opacity: 0, transform: "translate(0px, 0px) scale(0.4)" },
+    { easing: EASE_OUT_SOFT, offset: 0, opacity: 0, transform: "translate(0px, 0px) scale(0.4)" },
     { easing: TRAVEL_EASING, offset: 0.3, opacity: 1, transform: `translate(${burstX}px, ${burstY}px) scale(1)` },
     { offset: 1, opacity: 0.9, transform: `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(0.6)` },
   ]

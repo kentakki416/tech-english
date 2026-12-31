@@ -23,6 +23,15 @@ const findCenter = (element: Element) => {
 }
 
 /**
+ * 要素の中心が窓の中にあり、ほかの要素（張り付く区画・ナビなど）に覆われていなければ true を返す。pointer-events: none の要素は覆うものに数えない
+ */
+export const isElementCenterVisible = (element: Element): boolean => {
+  const center = findCenter(element)
+  const topElement = document.elementFromPoint(center.x, center.y)
+  return topElement !== null && element.contains(topElement)
+}
+
+/**
  * from（得た XP の数）の中心から to（XP の札）の中心へ、光の粒を 1 つずつずらして飛ばし、最後の粒が着いたら粒を消して onLand を呼ぶ。
  * 位置は呼んだときに 1 回だけ測る。返す関数を呼ぶと、途中でも粒を消して止める（onLand は呼ばない）
  */

@@ -1,4 +1,4 @@
-import { bumpXpChip, flyXpParticles } from "@/components/features/xp/fly-xp-particles"
+import { bumpXpChip, flyXpParticles, isElementCenterVisible } from "@/components/features/xp/fly-xp-particles"
 import { XP_FLIGHT_PARTICLE_COUNT, XP_FLIGHT_PARTICLE_MS, XP_LANDING_BUMP_MS } from "@/features/xp/xp-flight"
 
 type AnimateCall = {
@@ -40,6 +40,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(Element.prototype, "animate")
+  Reflect.deleteProperty(document, "elementFromPoint")
   document.body.replaceChildren()
 })
 
@@ -92,6 +93,38 @@ describe("bumpXpChip", () => {
         options: { duration: XP_LANDING_BUMP_MS, easing: "ease-out" },
         target: chip,
       }])
+    })
+  })
+})
+
+describe("isElementCenterVisible", () => {
+  describe("正常系", () => {
+    it("要素の中心の点にある一番上の要素が、要素の中のものなら true", () => {
+      const element = buildPlacedElement({ height: 20, left: 100, top: 300, width: 40 })
+      const child = document.createElement("span")
+      element.append(child)
+      const elementFromPoint = vi.fn(() => child)
+      document.elementFromPoint = elementFromPoint
+
+      expect(isElementCenterVisible(element)).toBe(true)
+      expect(elementFromPoint).toHaveBeenCalledWith(120, 310)
+    })
+  })
+
+  describe("異常系", () => {
+    it("中心の点にある一番上の要素がほかの要素（張り付く区画など）なら false", () => {
+      const element = buildPlacedElement({ height: 20, left: 100, top: 300, width: 40 })
+      const stickyBar = buildPlacedElement({ height: 80, left: 0, top: 280, width: 375 })
+      document.elementFromPoint = () => stickyBar
+
+      expect(isElementCenterVisible(element)).toBe(false)
+    })
+
+    it("中心が窓の外にあって点に要素が無ければ false", () => {
+      const element = buildPlacedElement({ height: 20, left: 100, top: 900, width: 40 })
+      document.elementFromPoint = () => null
+
+      expect(isElementCenterVisible(element)).toBe(false)
     })
   })
 })
