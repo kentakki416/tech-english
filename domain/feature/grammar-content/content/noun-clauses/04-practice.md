@@ -82,16 +82,16 @@ exercises:
     hint_ja: "18-2 の「気をつけること」で、文の頭の Whether のかたまりの後ろにカンマと文が続くときの読み方を確かめる。"
     explanation_ja: "Whether or not caching is enabled の後ろに、カンマと、主語の the first request after a restart + 動詞の may take がそろった文が続くので、Whether のかたまりは主語ではなく「〜でも〜でなくても」。キャッシュを有効にしていてもいなくても、再起動の後の最初のリクエストには数秒かかることがある。「有効にしているかどうかで…決まる」は、カンマの後ろがそろった文であることを読み落とし、Whether のかたまりを主語と読んだもの。カンマの後ろに、かたまりを受ける動詞（depends など）は無い。「有効にしていないときだけ」は、Whether or not を if not（〜でなければ）と読んだもの。「数秒かかるかどうかで…分かる」は、カンマの前後を入れ替えたもの。"
     mistake_ja: "Whether を見て、「〜かどうかは」と主語に読みやすい。Whether のかたまりの後ろにカンマと、主語 + 動詞 のそろった文があれば、「〜でも〜でなくても」で、本体は変わらない。"
-  - key: changelog-what-changed
+  - key: test-checks-what-returns
     type: fill_blank
-    source: changelog
-    context_ja: リリースのお知らせ
-    prompt_ja: "「このリリースで何が変わったかは、変更履歴を見てください。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "See the changelog for ____ changed in this release."
+    source: code_comment
+    context_ja: テストの説明
+    prompt_ja: "「このテストは、API が返すものがスキーマと合っていることを確かめる。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "This test checks that ____ the API returns matches the schema."
     accepted: ["what"]
-    hint_ja: "「名詞のかたまりの物差し」の表で、前に名詞が無く、後ろの文に欠けがあるときの形を探す。空所の後ろの changed の主語が書かれているかも見る。"
-    explanation_ja: "for は前置詞で、後ろに「このリリースで何が変わったか」を 1 つの名詞として置く。空所の後ろの changed in this release には主語が欠けていて、前に名詞も無いので what（何が〜か）。what がかたまりの中の主語に当たる。which と that は名詞の後ろで説明を始める語（10 章）で、前の for は名詞ではない。whether と if は欠けの無い文に付くので、changed の主語が無いまま残る。"
-    mistake_ja: "「何が変わったか」の「が」につられて、主語の語として that や which を入れやすい。which と that は前に名詞が要る説明の語で、前に名詞が無ければ what。"
+    hint_ja: "「手順：かたまりをくくって、骨組みを読む」の 1〜3 のとおり、that のかたまりの中の動詞 matches の主語を探し、空所の後ろの returns の「何を」が書かれているかを見る。"
+    explanation_ja: "骨組みは This test checks（このテストは確かめる）で、checks の「何を」は that から文の終わりまで。that のかたまりの中の動詞は matches で、その主語が「空所 + the API returns」。returns の「何を」が欠けているので、欠けのある文をまとめて「〜するもの」にする what が入る。what the API returns（API が返すもの）が matches の主語で、the schema が matches の「何を」。whether・if・that は欠けの無い文に付くので、returns の「何を」が欠けたまま残る。"
+    mistake_ja: "checks that の後ろなので、that のかたまりはもう始まっていて、空所に語は要らないと考えやすい。that のかたまりの中の matches にも主語が要り、その主語が what the API returns。"
 ---
 
 ## 名詞のかたまりの物差し
