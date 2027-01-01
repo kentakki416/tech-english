@@ -63,7 +63,7 @@ exercises:
     sentence: "The new version has been tagged, but the release notes have not been written ____."
     accepted: ["yet"]
     hint_ja: "「済んだか、まだか」の表で、have not been + 過去分詞 の文に「まだ」を足す形を確かめる。"
-    explanation_ja: "have not been written は「書かれていない」。否定の現在完了の文の終わりに yet を置くと「まだ〜ない」で、今の時点でまだ済んでいないことを言う（have not yet been written と、not のすぐ後ろに置いてもよい）。タグは付いた（has been tagged）が、リリースノートはまだなので、リリースはまだできない。already（もう）は済んだことを言う語で、否定の文の「まだ」には使わない。still も「まだ」と訳すが、否定の文ではふつう not の前に置く（still have not been written）ので、文の終わりの空所には入らない。"
+    explanation_ja: "have not been written は「書かれていない」。否定の現在完了の文の終わりに yet を置くと「まだ〜ない」で、今の時点でまだ済んでいないことを言う（have not yet been written と、not のすぐ後ろに置いてもよい）。タグは付いた（has been tagged）が、リリースノートはまだ書かれていない。already（もう）は済んだことを言う語で、否定の文の「まだ」には使わない。still も「まだ」と訳すが、否定の文ではふつう not の前に置く（still have not been written）ので、文の終わりの空所には入らない。"
     mistake_ja: "「まだ」から still を入れやすい。否定の現在完了の文の終わりで「まだ〜ない」と言うのは yet。still を使うなら not の前に置く。"
   - key: changelog-updated-yet
     type: reorder
