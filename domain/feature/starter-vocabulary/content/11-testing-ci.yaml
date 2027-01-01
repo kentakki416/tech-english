@@ -1,0 +1,444 @@
+category: testing-ci
+title_ja: テストと CI
+description_ja: テストのコード・CI の結果・不具合の調べで出る語。テストが何を確かめるか、なぜ落ちたか、何が原因かを読み取るのに要る語を集めた（flaky・regression などは「技術の文脈で意味がずれる語」へ）。
+status: published
+entries:
+  - lemma: assert
+    part_of_speech: 動詞
+    meaning_ja: "（〜であることを）確かめる"
+    note_ja: "一般の英語では「断言する」。テストでは「この値はこうなっているはず」と書いて確かめること。assertion は名詞。"
+    difficulty: 2
+    surface: asserts
+    sentence: "This test asserts that the function returns an empty list for invalid input."
+    sentence_ja: "このテストは、不正な入力に対して関数が空のリストを返すことを確かめます。"
+    source: code_review
+    citation: 自作
+
+  - lemma: expected
+    part_of_speech: 形容詞
+    meaning_ja: "（正しければ）そうなるはずの"
+    note_ja: "テストの失敗は、expected（期待した値）と actual（実際の値）を並べて出す。"
+    difficulty: 1
+    surface: expected
+    sentence: "The test failed: expected 3 items but received 2."
+    sentence_ja: "テストが落ちました。3 件のはずが、2 件でした。"
+    source: log
+    citation: 自作
+
+  - lemma: edge case
+    part_of_speech: 名詞
+    meaning_ja: "（めったに起きない）端のケース"
+    note_ja: "空の入力・最大値・0 件など、ふつうの使い方の端にある場合。corner case は、端の条件がいくつも重なった場合。"
+    difficulty: 2
+    surface: edge case
+    sentence: "Please add a test for the edge case where the list is empty."
+    sentence_ja: "リストが空という、端のケースのテストを足してください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: happy path
+    part_of_speech: 名詞
+    meaning_ja: "（問題が起きない）正常の流れ"
+    note_ja: "エラーも例外も起きない、いちばん基本の使われ方。テストの観点では「正常系」。"
+    difficulty: 2
+    surface: happy path
+    sentence: "The current tests only check the happy path."
+    sentence_ja: "今のテストは、正常の流れしか確かめていません。"
+    source: code_review
+    citation: 自作
+
+  - lemma: cover
+    part_of_speech: 動詞
+    meaning_ja: "（テストで）確かめる範囲に入れる"
+    note_ja: "一般の英語では「覆う」。coverage は、テストで実行されたコードの割合。"
+    difficulty: 2
+    surface: covered
+    sentence: "The retry logic is not covered by any test yet."
+    sentence_ja: "再試行の処理は、まだどのテストでも確かめられていません。"
+    source: code_review
+    citation: 自作
+
+  - lemma: exercise
+    part_of_speech: 動詞
+    meaning_ja: "（コードの道筋を）実際に動かす"
+    note_ja: "一般の英語では「運動する・練習する」。テストで、ある処理の道筋を実際に通すこと。"
+    difficulty: 3
+    surface: exercises
+    sentence: "This test exercises the fallback path when the cache is unavailable."
+    sentence_ja: "このテストは、キャッシュが使えないときの代わりの道筋を実際に動かします。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: fixture
+    part_of_speech: 名詞
+    meaning_ja: "（テスト用に用意する）決まったデータ"
+    note_ja: "一般の英語では「備え付けの設備」。テストの前に用意する、固定のデータや環境。"
+    difficulty: 2
+    surface: fixture
+    sentence: "Load the user fixture before running the checkout tests."
+    sentence_ja: "購入のテストを動かす前に、テスト用のユーザーのデータを読み込んでください。"
+    source: docs
+    citation: 自作
+
+  - lemma: seed
+    part_of_speech: 動詞
+    meaning_ja: "（最初のデータを）入れておく"
+    note_ja: "一般の英語では「種をまく」。seed data は、開発やテストのために最初に入れるデータ。乱数の seed（種）の意味もある。"
+    difficulty: 2
+    surface: seeds
+    sentence: "The setup script seeds the database with two test users."
+    sentence_ja: "準備のスクリプトが、データベースにテスト用のユーザーを 2 人入れます。"
+    source: docs
+    citation: 自作
+
+  - lemma: green
+    part_of_speech: 形容詞
+    meaning_ja: "（CI の確認が）すべて通った"
+    note_ja: "CI の画面で成功が緑で出ることから。落ちたときは red。Is CI green? は「CI は通った？」。"
+    difficulty: 2
+    surface: green
+    sentence: "I'll merge this once CI is green."
+    sentence_ja: "CI がすべて通ったらマージします。"
+    source: chat
+    citation: 自作
+
+  - lemma: trigger
+    part_of_speech: 動詞
+    meaning_ja: "（処理を）起動する、引き起こす"
+    note_ja: "一般の英語では名詞で「引き金」。あることをきっかけに、別の処理を始めさせること。"
+    difficulty: 1
+    surface: triggers
+    sentence: "Pushing a tag triggers the release workflow."
+    sentence_ja: "タグを push すると、リリースのワークフローが動きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: rerun
+    part_of_speech: 動詞
+    meaning_ja: "もう一度実行する"
+    note_ja: "re- は「もう一度」。名詞でも使う（a rerun of the job）。"
+    difficulty: 1
+    surface: rerun
+    sentence: "The failure looks unrelated to this change; can you rerun the job?"
+    sentence_ja: "この失敗は今回の変更とは関係なさそうです。ジョブをもう一度実行してもらえますか？"
+    source: chat
+    citation: 自作
+
+  - lemma: gate
+    part_of_speech: 動詞
+    meaning_ja: "（条件を満たすまで）先へ進ませない"
+    note_ja: "一般の英語では名詞で「門」。gated on 〜 は「〜を通るまで進めない」。feature gate は、機能を出すかどうかの切り替え。"
+    difficulty: 3
+    surface: gated
+    sentence: "Deploys to production are gated on a passing test suite."
+    sentence_ja: "本番へのデプロイは、テストがすべて通るまで進めません。"
+    source: docs
+    citation: 自作
+
+  - lemma: smoke test
+    part_of_speech: 名詞
+    meaning_ja: "（出した直後の）最低限の動作確認"
+    note_ja: "機器に電気を通して煙が出ないかを見たことから。リリースの直後に、主な画面が開くかだけを見るテスト。"
+    difficulty: 2
+    surface: smoke test
+    sentence: "After each deploy, a smoke test checks that the login page loads."
+    sentence_ja: "デプロイのたびに、最低限の動作確認として、ログインの画面が開くかを見ます。"
+    source: docs
+    citation: 自作
+
+  - lemma: baseline
+    part_of_speech: 名詞
+    meaning_ja: "（比べるための）基準"
+    note_ja: "変える前の値を baseline として取っておき、変えた後の値と比べる。"
+    difficulty: 2
+    surface: baseline
+    sentence: "Compare the benchmark results with the baseline from the main branch."
+    sentence_ja: "ベンチマークの結果を、main ブランチで取った基準と比べてください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: bisect
+    part_of_speech: 動詞
+    meaning_ja: "（原因のコミットを）半分ずつ絞り込む"
+    note_ja: "一般の英語では「二等分する」。git bisect は、良い版と悪い版の間を半分ずつ調べ、壊したコミットを見つける。"
+    difficulty: 3
+    surface: bisected
+    sentence: "I bisected the failure down to the commit that upgraded the parser."
+    sentence_ja: "失敗の原因を半分ずつ絞り込み、パーサーの版を上げたコミットだと突き止めました。"
+    source: issue
+    citation: 自作
+
+  - lemma: culprit
+    part_of_speech: 名詞
+    meaning_ja: "（問題の）原因"
+    note_ja: "一般の英語では「犯人」。障害や不具合を起こしたもの（コミット・設定・ライブラリ）に使う。"
+    difficulty: 3
+    surface: culprit
+    sentence: "The culprit turned out to be a missing index."
+    sentence_ja: "原因は、インデックスが無いことでした。"
+    source: chat
+    citation: 自作
+
+  - lemma: pinpoint
+    part_of_speech: 動詞
+    meaning_ja: "（場所・原因を）正確に突き止める"
+    note_ja: "針の先（pin point）のように一点を指すことから。"
+    difficulty: 2
+    surface: pinpoint
+    sentence: "The logs were not detailed enough to pinpoint the problem."
+    sentence_ja: "ログが十分に詳しくなく、問題の場所を突き止められませんでした。"
+    source: issue
+    citation: 自作
+
+  - lemma: quarantine
+    part_of_speech: 動詞
+    meaning_ja: "（不安定なテストを）隔離する"
+    note_ja: "一般の英語では「（感染症の）隔離」。よく落ちるテストを、直るまで必須の確認から外すこと。"
+    difficulty: 3
+    surface: quarantined
+    sentence: "The flaky test has been quarantined until we find the cause."
+    sentence_ja: "不安定なテストは、原因が分かるまで隔離しています。"
+    source: chat
+    citation: 自作
+
+  - lemma: false positive
+    part_of_speech: 名詞
+    meaning_ja: "誤検知（問題が無いのに問題とする）"
+    note_ja: "false negative は見逃し（問題があるのに気づかない）。lint・セキュリティの検査・通知でよく使う。"
+    difficulty: 2
+    surface: false positive
+    sentence: "The linter reports a false positive here, so I disabled the rule for this line."
+    sentence_ja: "ここは lint の誤検知なので、この行だけルールを切りました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: noisy
+    part_of_speech: 形容詞
+    meaning_ja: "（不要な出力・通知が）多すぎる"
+    note_ja: "一般の英語では「うるさい」。役に立たないログや通知が多く、大事なものが埋もれる状態。"
+    difficulty: 2
+    surface: noisy
+    sentence: "The test output is too noisy to spot the real error."
+    sentence_ja: "テストの出力が多すぎて、本当のエラーが見つけにくいです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: nightly
+    part_of_speech: 形容詞
+    meaning_ja: "毎晩の"
+    note_ja: "nightly build は、毎晩自動で作る版。名詞で、その版そのものも指す。"
+    difficulty: 2
+    surface: nightly
+    sentence: "The browser tests run only in the nightly build."
+    sentence_ja: "ブラウザのテストは、毎晩のビルドでだけ動きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: suite
+    part_of_speech: 名詞
+    meaning_ja: "（テストの）一式"
+    note_ja: "ホテルの「スイートルーム」と同じ語で、「ひとそろい」。test suite は、まとめて動かすテストの集まり。"
+    difficulty: 2
+    surface: suite
+    sentence: "The whole suite takes about eight minutes on CI."
+    sentence_ja: "テスト一式は、CI で約 8 分かかります。"
+    source: chat
+    citation: 自作
+
+  - lemma: parallelize
+    part_of_speech: 動詞
+    meaning_ja: "並列に実行する"
+    note_ja: "parallel（並行の）の動詞。処理を分けて同時に動かすこと。"
+    difficulty: 2
+    surface: parallelize
+    sentence: "We can parallelize the integration tests across four runners."
+    sentence_ja: "結合テストは、4 台のランナーに分けて並列に動かせます。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: reproducible
+    part_of_speech: 形容詞
+    meaning_ja: "（同じ手順で）同じ結果になる"
+    note_ja: "reproducible build は、同じソースから毎回まったく同じ成果物ができること。不具合なら「再現できる」。"
+    difficulty: 2
+    surface: reproducible
+    sentence: "Pin the tool versions so that builds are reproducible."
+    sentence_ja: "ビルドが毎回同じ結果になるよう、道具のバージョンを固定してください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: golden file
+    part_of_speech: 名詞
+    meaning_ja: "（正しい出力として保存した）見本のファイル"
+    note_ja: "テストの出力をこのファイルと比べ、変わっていないかを確かめる。snapshot とも言う。"
+    difficulty: 3
+    surface: golden files
+    sentence: "If the change in output is intended, regenerate the golden files."
+    sentence_ja: "出力の変化が意図したものなら、見本のファイルを作り直してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: harness
+    part_of_speech: 名詞
+    meaning_ja: "（テストを動かす）仕組み、土台"
+    note_ja: "一般の英語では「（馬の）引き具」。test harness は、テストを動かして結果を集めるための枠組み。"
+    difficulty: 3
+    surface: harness
+    sentence: "The test harness starts a fresh database for each test file."
+    sentence_ja: "テストを動かす仕組みが、テストのファイルごとに新しいデータベースを立てます。"
+    source: docs
+    citation: 自作
+
+  - lemma: double
+    part_of_speech: 名詞
+    meaning_ja: "（テスト用の）代役"
+    note_ja: "一般の英語では「2 倍」「そっくりの人」。test double は、mock・stub・fake をまとめた呼び名。"
+    difficulty: 3
+    surface: double
+    sentence: "Inject a test double for the payment client instead of calling the real API."
+    sentence_ja: "本物の API を呼ばずに、決済のクライアントの代役を差し込んでください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: pass
+    part_of_speech: 動詞
+    meaning_ja: "（テスト・確認に）通る"
+    note_ja: "pass an argument は「引数を渡す」で、別の意味。"
+    difficulty: 1
+    surface: pass
+    sentence: "All tests pass locally, but one fails on CI."
+    sentence_ja: "手元ではすべてのテストが通りますが、CI では 1 つ落ちます。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: skip
+    part_of_speech: 動詞
+    meaning_ja: "（実行せずに）飛ばす"
+    note_ja: "テストの skip は、消さずに一時的に実行から外すこと。"
+    difficulty: 1
+    surface: skipped
+    sentence: "These tests are skipped on Windows because the paths are different."
+    sentence_ja: "パスの形が違うので、Windows ではこれらのテストを飛ばしています。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: load test
+    part_of_speech: 名詞
+    meaning_ja: "負荷試験"
+    note_ja: "本番に近い量のアクセスを流して、どこまで耐えるかを確かめるテスト。"
+    difficulty: 2
+    surface: load test
+    sentence: "We ran a load test with 10,000 concurrent users before the launch."
+    sentence_ja: "公開の前に、同時に 1 万人が使う負荷試験を行いました。"
+    source: issue
+    citation: 自作
+
+  - lemma: status check
+    part_of_speech: 名詞
+    meaning_ja: "（マージの前の）自動の確認"
+    note_ja: "PR に付く CI などの結果。必須（required）にした確認が通らないと、マージできない設定にできる。"
+    difficulty: 2
+    surface: status checks
+    sentence: "All required status checks must pass before the pull request can be merged."
+    sentence_ja: "PR をマージするには、必須の自動の確認がすべて通る必要があります。"
+    source: docs
+    citation: 自作
+
+  - lemma: matrix
+    part_of_speech: 名詞
+    meaning_ja: "（CI で試す）組み合わせの一覧"
+    note_ja: "一般の英語では「行列・母体」。build matrix は、OS やバージョンの組み合わせごとに同じジョブを動かす設定。"
+    difficulty: 2
+    surface: matrix
+    sentence: "The build matrix covers Node.js 22 and 24 on Linux and macOS."
+    sentence_ja: "ビルドの組み合わせの一覧で、Node.js 22 と 24 を、Linux と macOS の上で確かめます。"
+    source: docs
+    citation: 自作
+
+  - lemma: runner
+    part_of_speech: 名詞
+    meaning_ja: "（CI のジョブを）実行する機械"
+    note_ja: "一般の英語では「走る人」。self-hosted runner は、自分で用意した実行の機械。"
+    difficulty: 2
+    surface: runners
+    sentence: "The job is waiting because all runners are busy."
+    sentence_ja: "実行する機械がすべて使われているので、ジョブは待っています。"
+    source: chat
+    citation: 自作
+
+  - lemma: fail fast
+    part_of_speech: 熟語
+    meaning_ja: "（おかしければ）すぐに失敗させる"
+    note_ja: "おかしな状態のまま進めず、早く止めて原因を見つけやすくする考え方。CI では、1 つ落ちたら残りを止める設定。"
+    difficulty: 3
+    surface: fail fast
+    sentence: "The config loader should fail fast if a required variable is missing."
+    sentence_ja: "必須の変数が無いなら、設定の読み込みはすぐに失敗させるべきです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: end-to-end
+    part_of_speech: 形容詞
+    meaning_ja: "（画面からデータベースまで）通しの"
+    note_ja: "E2E と略す。利用者の操作の始まりから終わりまで、本物の部品をつないで確かめるテスト。"
+    difficulty: 2
+    surface: End-to-end
+    sentence: "End-to-end tests are slow, so keep only the most important flows."
+    sentence_ja: "通しのテストは遅いので、最も大事な流れだけに絞ってください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: break
+    part_of_speech: 動詞
+    meaning_ja: "（ビルド・機能を）壊す"
+    note_ja: "break the build は「ビルドを通らない状態にする」。breaking change は、互換を壊す変更。"
+    difficulty: 1
+    surface: broke
+    sentence: "The last commit broke the build on Windows."
+    sentence_ja: "最後のコミットで、Windows のビルドが通らなくなりました。"
+    source: chat
+    citation: 自作
+
+  - lemma: deflake
+    part_of_speech: 動詞
+    meaning_ja: "（不安定なテストを）安定させる"
+    note_ja: "flaky（時々落ちる）から作った語。de- は「取り除く」。"
+    difficulty: 3
+    surface: deflake
+    sentence: "I added a wait for the animation to deflake the dialog test."
+    sentence_ja: "ダイアログのテストを安定させるため、アニメーションを待つ処理を足しました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: self-contained
+    part_of_speech: 形容詞
+    meaning_ja: "（ほかに頼らず）それだけで完結した"
+    note_ja: "テストなら、ほかのテストの順番や残したデータに頼らず、単独で動くこと。"
+    difficulty: 2
+    surface: self-contained
+    sentence: "Each test should be self-contained and create its own data."
+    sentence_ja: "テストはそれぞれ、それだけで完結し、自分のデータを作るべきです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: simulate
+    part_of_speech: 動詞
+    meaning_ja: "（本物の代わりに）まねて起こす"
+    note_ja: "テストで、障害やタイムアウトをわざと起こすこと。"
+    difficulty: 2
+    surface: simulate
+    sentence: "Use the `--offline` flag to simulate a network failure."
+    sentence_ja: "ネットワークの障害をまねて起こすには、`--offline` フラグを使います。"
+    source: docs
+    citation: 自作
+
+  - lemma: catch
+    part_of_speech: 動詞
+    meaning_ja: "（不具合を）見つける、捕まえる"
+    note_ja: "テストやレビューが不具合を見つけること。例外の catch も同じ語。Good catch! は「よく気づいたね」。"
+    difficulty: 1
+    surface: caught
+    sentence: "This test would have caught the bug we shipped last week."
+    sentence_ja: "このテストがあれば、先週出してしまった不具合に気づけていました。"
+    source: code_review
+    citation: 自作

@@ -1,0 +1,444 @@
+category: data
+title_ja: データとデータベース
+description_ja: データベースの設計・マイグレーション・集計・API の一覧の説明で出る語。値の並べ方・まとめ方・移し方・消し方を読み取るのに要る語を集めた。
+status: published
+entries:
+  - lemma: aggregate
+    part_of_speech: 動詞
+    meaning_ja: "集計する、まとめる"
+    note_ja: "名詞・形容詞でも使う。aggregate function は、SUM・COUNT のような集計の関数。"
+    difficulty: 2
+    surface: aggregates
+    sentence: "The nightly job aggregates page views by day and country."
+    sentence_ja: "夜間のジョブが、ページの閲覧数を日と国ごとに集計します。"
+    source: docs
+    citation: 自作
+
+  - lemma: normalize
+    part_of_speech: 動詞
+    meaning_ja: "（形を）そろえる、正規化する"
+    note_ja: "文字列なら大文字小文字や空白をそろえること。データベースでは、重複が無いように表を分けること。"
+    difficulty: 2
+    surface: normalized
+    sentence: "Email addresses are normalized to lowercase before they are saved."
+    sentence_ja: "メールアドレスは、保存する前に小文字にそろえられます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: deduplicate
+    part_of_speech: 動詞
+    meaning_ja: "重複を取り除く"
+    note_ja: "dedupe と略すこともある。"
+    difficulty: 2
+    surface: deduplicated
+    sentence: "Events with the same ID are deduplicated, so retries do not create extra rows."
+    sentence_ja: "同じ ID のイベントは重複が取り除かれるので、再試行しても余分な行はできません。"
+    source: docs
+    citation: 自作
+
+  - lemma: granularity
+    part_of_speech: 名詞
+    meaning_ja: "粒度（どこまで細かく分けるか）"
+    note_ja: "grain（粒）から。集計なら「1 時間ごとか 1 日ごとか」の細かさ。"
+    difficulty: 3
+    surface: granularity
+    sentence: "Metrics older than 30 days are kept at a granularity of one hour."
+    sentence_ja: "30 日より古いメトリクスは、1 時間ごとの粒度で残します。"
+    source: docs
+    citation: 自作
+
+  - lemma: sparse
+    part_of_speech: 形容詞
+    meaning_ja: "まばらな（値がほとんど空の）"
+    note_ja: "dense（詰まった）の反対。ほとんどが空か 0 のデータに使う。"
+    difficulty: 2
+    surface: sparse
+    sentence: "The matrix is sparse, so we store only the non-zero values."
+    sentence_ja: "その行列はまばらなので、0 でない値だけを保存します。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: skew
+    part_of_speech: 名詞
+    meaning_ja: "（データの）偏り"
+    note_ja: "一般の英語では動詞で「ゆがめる」。特定のキーに行が集まり、処理が 1 か所に偏ること。clock skew は時計のずれ。"
+    difficulty: 3
+    surface: skew
+    sentence: "Most rows share the same tenant ID, and this skew makes one partition much slower."
+    sentence_ja: "ほとんどの行が同じテナントの ID を持っていて、この偏りのせいで 1 つのパーティションだけがずっと遅くなります。"
+    source: issue
+    citation: 自作
+
+  - lemma: outlier
+    part_of_speech: 名詞
+    meaning_ja: "外れ値"
+    note_ja: "ほかから大きく離れた値。平均を大きく動かすので、中央値やパーセンタイルで見る。"
+    difficulty: 2
+    surface: outliers
+    sentence: "A few outliers push the average response time above one second."
+    sentence_ja: "いくつかの外れ値のせいで、平均の応答時間が 1 秒を超えています。"
+    source: chat
+    citation: 自作
+
+  - lemma: orphaned
+    part_of_speech: 形容詞
+    meaning_ja: "（親が消えて）取り残された"
+    note_ja: "名詞の orphan は「孤児」。親の行が消えたのに残った子の行や、どこからも使われなくなったファイルに使う。"
+    difficulty: 3
+    surface: orphaned
+    sentence: "Deleting a project leaves orphaned rows in the `tasks` table."
+    sentence_ja: "プロジェクトを消すと、`tasks` テーブルに親の無い行が残ります。"
+    source: issue
+    citation: 自作
+
+  - lemma: cascade
+    part_of_speech: 動詞
+    meaning_ja: "（削除などが）連鎖して及ぶ"
+    note_ja: "一般の英語では「滝のように流れ落ちる」。ON DELETE CASCADE は、親を消すと子も消す設定。cascading failure は障害の連鎖。"
+    difficulty: 2
+    surface: cascades
+    sentence: "Deleting a user cascades to all of their sessions."
+    sentence_ja: "ユーザーを消すと、そのユーザーのすべてのセッションも連鎖して消えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: integrity
+    part_of_speech: 名詞
+    meaning_ja: "（データの）整合性、欠けや食い違いの無さ"
+    note_ja: "一般の英語では「誠実さ」。referential integrity は、参照する先の行が必ずあること。改ざんされていないことの意味でも使う。"
+    difficulty: 2
+    surface: integrity
+    sentence: "Foreign keys protect the integrity of the data when rows are deleted."
+    sentence_ja: "外部キーは、行が消されるときにデータの整合性を守ります。"
+    source: docs
+    citation: 自作
+
+  - lemma: durable
+    part_of_speech: 形容詞
+    meaning_ja: "（書いたら）失われない"
+    note_ja: "一般の英語では「丈夫な・長持ちする」。durability は、確定した書き込みが障害の後も失われないこと。"
+    difficulty: 2
+    surface: durable
+    sentence: "Once the write is acknowledged, it is durable even if the server crashes."
+    sentence_ja: "書き込みの受け付けが返ったら、サーバーが落ちてもその書き込みは失われません。"
+    source: docs
+    citation: 自作
+
+  - lemma: atomic
+    part_of_speech: 形容詞
+    meaning_ja: "（全部か無しかの）不可分の"
+    note_ja: "一般の英語では「原子の」。途中の状態を外から見せず、全部成功するか、全部無かったことになる操作。"
+    difficulty: 2
+    surface: atomic
+    sentence: "The rename is atomic, so readers never see a half-written file."
+    sentence_ja: "名前の変更は不可分なので、読む側が書きかけのファイルを見ることはありません。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: backfill
+    part_of_speech: 動詞
+    meaning_ja: "（既にある行の値を）後から埋める"
+    note_ja: "新しいカラムを足したときなどに、過去の分の行に値を入れること。"
+    difficulty: 3
+    surface: backfill
+    sentence: "We need to backfill the new `region` column for existing users."
+    sentence_ja: "既にいるユーザーについて、新しい `region` カラムの値を埋める必要があります。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: ingest
+    part_of_speech: 動詞
+    meaning_ja: "（データを）取り込む"
+    note_ja: "一般の英語では「（食べ物を）摂取する」。外から届くログやイベントを受け取って保存すること。"
+    difficulty: 3
+    surface: ingests
+    sentence: "The pipeline ingests about two million events per hour."
+    sentence_ja: "パイプラインは、1 時間に約 200 万件のイベントを取り込みます。"
+    source: docs
+    citation: 自作
+
+  - lemma: replicate
+    part_of_speech: 動詞
+    meaning_ja: "複製する"
+    note_ja: "replica（複製）の動詞。ほかのサーバーへ同じデータを写し続けること。"
+    difficulty: 2
+    surface: replicated
+    sentence: "Writes are replicated to two other regions within a few seconds."
+    sentence_ja: "書き込みは数秒のうちに、ほかの 2 つのリージョンに複製されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: ascending
+    part_of_speech: 形容詞
+    meaning_ja: "昇順の（小さい順・古い順の）"
+    note_ja: "descending は降順（大きい順・新しい順）。SQL の ASC・DESC はこの略。"
+    difficulty: 2
+    surface: ascending
+    sentence: "Results are sorted by creation date in ascending order."
+    sentence_ja: "結果は、作成日の昇順（古い順）に並びます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: tie
+    part_of_speech: 名詞
+    meaning_ja: "（並べたときの）同じ値、同点"
+    note_ja: "一般の英語では「ネクタイ・結び目」。tie-breaker は、同じ値のときに順を決める 2 つめのキー。"
+    difficulty: 2
+    surface: tie
+    sentence: "If two rows have the same score, the ID is used to break the tie."
+    sentence_ja: "2 つの行のスコアが同じときは、ID で順を決めます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: precision
+    part_of_speech: 名詞
+    meaning_ja: "（数値の）精度、桁数"
+    note_ja: "浮動小数点数は計算で誤差が出て、精度が落ちる。SQL の DECIMAL(10, 2) の 10 が precision（全体の桁数）。"
+    difficulty: 2
+    surface: precision
+    sentence: "Floating-point numbers lose precision, so store prices as integers in cents."
+    sentence_ja: "浮動小数点数は精度が落ちるので、値段はセント単位の整数で保存してください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: round
+    part_of_speech: 動詞
+    meaning_ja: "（数を）丸める"
+    note_ja: "round up は切り上げ、round down は切り捨て。round だけなら四捨五入に近い。"
+    difficulty: 1
+    surface: rounded
+    sentence: "The total is rounded to two decimal places."
+    sentence_ja: "合計は、小数点以下 2 桁に丸められます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: overflow
+    part_of_speech: 動詞
+    meaning_ja: "（入る大きさを超えて）あふれる"
+    note_ja: "整数の overflow は、型の最大値を超えて値が壊れること。画面の要素が枠からはみ出ることにも使う。"
+    difficulty: 2
+    surface: overflows
+    sentence: "The counter overflows after about two billion increments."
+    sentence_ja: "そのカウンターは、約 20 億回増やすとあふれます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: serialize
+    part_of_speech: 動詞
+    meaning_ja: "（送れる・保存できる形に）変換する"
+    note_ja: "オブジェクトを JSON やバイト列にすること。逆は deserialize。データベースでは「順番に 1 つずつ実行する」の意味もある。"
+    difficulty: 2
+    surface: serialized
+    sentence: "Dates are serialized as ISO 8601 strings."
+    sentence_ja: "日付は、ISO 8601 の文字列に変換されます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: retention
+    part_of_speech: 名詞
+    meaning_ja: "（データを）残しておくこと、保持"
+    note_ja: "retain（残す）の名詞。retention period は保持期間、retention policy は何をいつまで残すかの決まり。利用者が使い続けることの意味でも使う。"
+    difficulty: 2
+    surface: retention
+    sentence: "The retention period for audit logs is one year."
+    sentence_ja: "監査のログの保持期間は 1 年です。"
+    source: docs
+    citation: 自作
+
+  - lemma: purge
+    part_of_speech: 動詞
+    meaning_ja: "（元に戻せない形で）完全に消す"
+    note_ja: "一般の英語では「追放する・清める」。CDN のキャッシュを消すことにも使う。"
+    difficulty: 3
+    surface: purged
+    sentence: "Deleted accounts are purged from the database after 30 days."
+    sentence_ja: "削除されたアカウントは、30 日後にデータベースから完全に消されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: soft delete
+    part_of_speech: 名詞
+    meaning_ja: "論理削除（消した印を付けるだけ）"
+    note_ja: "行を本当には消さず、deleted_at などに印を付ける。本当に消すのは hard delete。"
+    difficulty: 2
+    surface: soft delete
+    sentence: "We use a soft delete so that users can restore a project within 30 days."
+    sentence_ja: "利用者が 30 日以内ならプロジェクトを戻せるよう、論理削除にしています。"
+    source: code_review
+    citation: 自作
+
+  - lemma: tombstone
+    part_of_speech: 名詞
+    meaning_ja: "（消したことを示す）削除の印"
+    note_ja: "一般の英語では「墓石」。分散したデータで、消したことをほかのノードに伝えるために残す印。"
+    difficulty: 3
+    surface: tombstone
+    sentence: "A tombstone is written for each deleted key so that the replicas can remove it too."
+    sentence_ja: "消したキーごとに削除の印を書き、レプリカでもそのキーを消せるようにします。"
+    source: docs
+    citation: 自作
+
+  - lemma: migrate
+    part_of_speech: 動詞
+    meaning_ja: "（データ・仕組みを）移す、移行する"
+    note_ja: "一般の英語では「（鳥が）渡る」。名詞の migration は、データベースの表の形を変える手順も指す。"
+    difficulty: 1
+    surface: migrate
+    sentence: "We plan to migrate the remaining tables to the new schema next week."
+    sentence_ja: "残りのテーブルは、来週新しいスキーマに移す予定です。"
+    source: chat
+    citation: 自作
+
+  - lemma: offset
+    part_of_speech: 名詞
+    meaning_ja: "（先頭から）飛ばす数、ずれ"
+    note_ja: "一般の英語では「埋め合わせ」。ページ送りの offset は「何件飛ばすか」。UTC offset は協定世界時との時差。"
+    difficulty: 2
+    surface: offset
+    sentence: "With a large offset, the query has to scan and skip many rows."
+    sentence_ja: "飛ばす数が大きいと、クエリは多くの行を読んで飛ばさなければなりません。"
+    source: docs
+    citation: 自作
+
+  - lemma: paginate
+    part_of_speech: 動詞
+    meaning_ja: "（結果を）ページに分けて返す"
+    note_ja: "pagination は名詞。一度に全部を返さず、続きは次の要求で取らせる。"
+    difficulty: 2
+    surface: paginated
+    sentence: "The list endpoint is paginated and returns 50 items per page."
+    sentence_ja: "一覧のエンドポイントはページに分かれていて、1 ページに 50 件を返します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: bulk
+    part_of_speech: 形容詞
+    meaning_ja: "一括の、まとめての"
+    note_ja: "bulk insert は、多くの行を 1 回で入れること。名詞では「大部分」。"
+    difficulty: 2
+    surface: bulk
+    sentence: "Use the bulk endpoint when you import more than 100 records."
+    sentence_ja: "100 件を超える記録を取り込むときは、一括のエンドポイントを使ってください。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: incremental
+    part_of_speech: 形容詞
+    meaning_ja: "増分の（前回からの差だけの）"
+    note_ja: "incremental backup は、前回から変わった分だけの退避。全部をやり直すのは full。"
+    difficulty: 2
+    surface: Incremental
+    sentence: "Incremental backups run every hour, and a full backup runs every night."
+    sentence_ja: "増分のバックアップは毎時、全体のバックアップは毎晩動きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: volume
+    part_of_speech: 名詞
+    meaning_ja: "（データの）量"
+    note_ja: "一般の英語では「音量・（本の）巻」。ストレージのボリューム（ディスク）の意味でも使う。"
+    difficulty: 1
+    surface: volume
+    sentence: "This approach will not work with the current volume of data."
+    sentence_ja: "今のデータの量では、このやり方はうまくいきません。"
+    source: code_review
+    citation: 自作
+
+  - lemma: encode
+    part_of_speech: 動詞
+    meaning_ja: "（決まった形式に）変換する、符号化する"
+    note_ja: "decode は元に戻すこと。URL encoding は、URL に使えない文字を %20 などに置き換えること。"
+    difficulty: 2
+    surface: encoded
+    sentence: "Spaces in the file name are encoded as `%20`."
+    sentence_ja: "ファイル名の空白は `%20` に変換されます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: nullable
+    part_of_speech: 形容詞
+    meaning_ja: "（値が）空でもよい、null を許す"
+    note_ja: "NOT NULL の反対。nullable なカラムを読むコードは、値が無い場合も扱う。"
+    difficulty: 2
+    surface: nullable
+    sentence: "Make the column nullable first, then fill it in a separate migration."
+    sentence_ja: "まずカラムを null を許す形にし、別のマイグレーションで値を埋めてください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: denormalize
+    part_of_speech: 動詞
+    meaning_ja: "（わざと）同じ値をほかの表にも持たせる"
+    note_ja: "正規化（normalize）の反対。JOIN を減らして読むのを速くするため、同じ値を重ねて持たせること。"
+    difficulty: 3
+    surface: denormalized
+    sentence: "The author's name is denormalized into the `posts` table to avoid a join."
+    sentence_ja: "JOIN を避けるため、作者の名前を `posts` テーブルにも持たせています。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: materialize
+    part_of_speech: 動詞
+    meaning_ja: "（計算の結果を）実体として保存する"
+    note_ja: "一般の英語では「実現する・現れる」。materialized view は、クエリの結果を表として保存したもの。"
+    difficulty: 3
+    surface: materialized
+    sentence: "The report reads from a materialized view that is refreshed every hour."
+    sentence_ja: "レポートは、1 時間ごとに作り直す、クエリの結果を保存したビューを読みます。"
+    source: docs
+    citation: 自作
+
+  - lemma: checksum
+    part_of_speech: 名詞
+    meaning_ja: "（壊れていないかを確かめる）検査用の値"
+    note_ja: "データから計算した短い値。送る前と後で比べ、途中で変わっていないかを確かめる。"
+    difficulty: 2
+    surface: checksum
+    sentence: "The download is rejected if the checksum does not match."
+    sentence_ja: "検査用の値が合わなければ、ダウンロードしたものは受け付けられません。"
+    source: docs
+    citation: 自作
+
+  - lemma: lossy
+    part_of_speech: 形容詞
+    meaning_ja: "（変換で）情報が失われる"
+    note_ja: "lossless（失われない）の反対。JPEG は lossy な圧縮。"
+    difficulty: 2
+    surface: lossy
+    sentence: "Converting the timestamps to dates is lossy because the time of day is dropped."
+    sentence_ja: "タイムスタンプを日付に変えると、時刻が落ちるので情報が失われます。"
+    source: code_review
+    citation: 自作
+
+  - lemma: upsert
+    part_of_speech: 動詞
+    meaning_ja: "あれば更新し、無ければ挿入する"
+    note_ja: "update と insert を合わせて作った語。"
+    difficulty: 2
+    surface: upserts
+    sentence: "The sync job upserts each record by its external ID."
+    sentence_ja: "同期のジョブは、外部の ID をもとに、記録をあれば更新し、無ければ足します。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: partition
+    part_of_speech: 動詞
+    meaning_ja: "（表を）区切って分ける"
+    note_ja: "大きな表を日付などで小さな塊に分け、要る部分だけを読めるようにすること。名詞では分けた塊そのもの。"
+    difficulty: 2
+    surface: partitioned
+    sentence: "The events table is partitioned by month."
+    sentence_ja: "events の表は、月ごとに区切って分けています。"
+    source: docs
+    citation: 自作
+
+  - lemma: cardinality
+    part_of_speech: 名詞
+    meaning_ja: "（値の）種類の数"
+    note_ja: "数学の「集合の要素の数」から。high cardinality は、ユーザー ID のように値の種類がとても多いこと。"
+    difficulty: 3
+    surface: cardinality
+    sentence: "Avoid using user IDs as metric labels because of their high cardinality."
+    sentence_ja: "ユーザー ID は値の種類がとても多いので、メトリクスのラベルに使わないでください。"
+    source: docs
+    citation: 自作

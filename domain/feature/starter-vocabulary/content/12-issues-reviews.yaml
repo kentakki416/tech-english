@@ -1,0 +1,444 @@
+category: issues-reviews
+title_ja: Issue と PR のやりとり
+description_ja: Issue・PR・レビューのコメントとチャットで、開発者どうしが使う略語と決まった言い方。頼む・断る・先送りする・合意するときの言い方を集めた（nit・heads-up などは「技術の文脈で意味がずれる語」「決まった言い回し」へ）。
+status: published
+entries:
+  - lemma: lgtm
+    part_of_speech: 熟語
+    meaning_ja: "問題なさそうです（承認の合図）"
+    note_ja: "Looks good to me の略。レビューで「このままマージしてよい」の意味で書く。"
+    difficulty: 1
+    surface: LGTM
+    sentence: "LGTM, thanks for the quick fix!"
+    sentence_ja: "問題なさそうです。すぐに直してくれてありがとう！"
+    source: code_review
+    citation: 自作
+
+  - lemma: ptal
+    part_of_speech: 熟語
+    meaning_ja: "見てもらえますか"
+    note_ja: "Please take a look の略。レビューを頼むとき、直した後にもう一度見てほしいときに書く。"
+    difficulty: 2
+    surface: PTAL
+    sentence: "I addressed all the comments. PTAL when you have a moment."
+    sentence_ja: "指摘はすべて直しました。時間のあるときに見てもらえますか。"
+    source: code_review
+    citation: 自作
+
+  - lemma: fyi
+    part_of_speech: 熟語
+    meaning_ja: "参考までに"
+    note_ja: "For your information の略。返事の要らない知らせに付ける。"
+    difficulty: 1
+    surface: FYI
+    sentence: "FYI, the API docs have moved to a new URL."
+    sentence_ja: "参考までに、API のドキュメントは新しい URL に移りました。"
+    source: chat
+    citation: 自作
+
+  - lemma: imo
+    part_of_speech: 熟語
+    meaning_ja: "私の意見では"
+    note_ja: "In my opinion の略。IMHO（in my humble opinion）は、もう少しへりくだった形。強い要求ではなく好みとして書くときに付ける。"
+    difficulty: 2
+    surface: IMO
+    sentence: "IMO this check belongs in the service layer, not in the controller."
+    sentence_ja: "私の意見では、この確認はコントローラーではなくサービスの層に置くのがよいと思います。"
+    source: code_review
+    citation: 自作
+
+  - lemma: wip
+    part_of_speech: 熟語
+    meaning_ja: "作業中（まだ完成していない）"
+    note_ja: "Work in progress の略。PR のタイトルに付けて、まだレビューしなくてよいことを示す。"
+    difficulty: 1
+    surface: WIP
+    sentence: "This PR is still WIP, so please don't review it yet."
+    sentence_ja: "この PR はまだ作業中なので、まだレビューしないでください。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: triage
+    part_of_speech: 動詞
+    meaning_ja: "（届いた Issue を）仕分けする"
+    note_ja: "一般の英語では「（けが人の）手当ての順を決めること」。Issue の重さ・担当・ラベルを決めること。"
+    difficulty: 3
+    surface: triage
+    sentence: "We triage new issues every Monday and assign them to the right team."
+    sentence_ja: "新しい Issue は毎週月曜に仕分けし、ふさわしいチームに割り当てます。"
+    source: docs
+    citation: 自作
+
+  - lemma: repro
+    part_of_speech: 名詞
+    meaning_ja: "再現の手順（reproduction の略）"
+    note_ja: "minimal repro は、問題が起きる最小のコードや手順。Issue に付けると直してもらいやすい。"
+    difficulty: 3
+    surface: repro
+    sentence: "Could you share a minimal repro? I can't make it crash on my machine."
+    sentence_ja: "最小の再現手順を共有してもらえますか？私の手元ではクラッシュを起こせません。"
+    source: issue
+    citation: 自作
+
+  - lemma: duplicate
+    part_of_speech: 名詞
+    meaning_ja: "（既にある Issue と）重複したもの"
+    note_ja: "Closing as a duplicate of #123. は「#123 と同じなので閉じます」。動詞では「複製する」。"
+    difficulty: 1
+    surface: duplicate
+    sentence: "Closing this as a duplicate of #412."
+    sentence_ja: "#412 と重複しているので、これは閉じます。"
+    source: issue
+    citation: 自作
+
+  - lemma: backport
+    part_of_speech: 動詞
+    meaning_ja: "（直しを）前の版にも入れる"
+    note_ja: "新しい版で入れた直しを、保守している古い版のブランチにも写すこと。"
+    difficulty: 3
+    surface: backport
+    sentence: "Can we backport this fix to the 2.x branch?"
+    sentence_ja: "この直しを 2.x のブランチにも入れられますか？"
+    source: pull_request
+    citation: 自作
+
+  - lemma: supersede
+    part_of_speech: 動詞
+    meaning_ja: "（新しいものが古いものに）取って代わる"
+    note_ja: "Superseded by #200. は「#200 に置き換えたので、こちらは閉じる」。"
+    difficulty: 3
+    surface: supersedes
+    sentence: "This PR supersedes #318, which can now be closed."
+    sentence_ja: "この PR は #318 に代わるものなので、#318 はもう閉じてかまいません。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: squash
+    part_of_speech: 動詞
+    meaning_ja: "（コミットを）1 つにまとめる"
+    note_ja: "一般の英語では「押しつぶす」。squash and merge は、PR のコミットを 1 つにまとめてからマージすること。"
+    difficulty: 2
+    surface: squash
+    sentence: "Please squash the fixup commits before merging."
+    sentence_ja: "マージの前に、直しのコミットを 1 つにまとめてください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: ping
+    part_of_speech: 動詞
+    meaning_ja: "（返事を求めて）声をかける"
+    note_ja: "ネットワークの疎通を確かめる ping のコマンドから。軽く連絡する・催促することに使う。"
+    difficulty: 2
+    surface: ping
+    sentence: "I'll ping the security team about this."
+    sentence_ja: "これについて、セキュリティのチームに声をかけておきます。"
+    source: chat
+    citation: 自作
+
+  - lemma: chime in
+    part_of_speech: 句動詞
+    meaning_ja: "（話に）加わって意見を言う"
+    note_ja: "chime は「（鐘が）鳴る」。weigh in（意見を述べる）に近いが、もっと軽い。"
+    difficulty: 3
+    surface: chime in
+    sentence: "Feel free to chime in if you have a better idea."
+    sentence_ja: "もっと良い案があれば、遠慮なく意見を言ってください。"
+    source: chat
+    citation: 自作
+
+  - lemma: revisit
+    part_of_speech: 動詞
+    meaning_ja: "（後で）もう一度考える、見直す"
+    note_ja: "We can revisit this later. は「今は決めず、後で考え直そう」と議論を先送りするときの決まり文句。"
+    difficulty: 2
+    surface: revisit
+    sentence: "Let's go with the simple approach for now and revisit it if it becomes slow."
+    sentence_ja: "今は簡単なやり方で進め、遅くなったら見直しましょう。"
+    source: code_review
+    citation: 自作
+
+  - lemma: reopen
+    part_of_speech: 動詞
+    meaning_ja: "（閉じた Issue を）開き直す"
+    note_ja: "直ったと思って閉じた Issue で、また同じ問題が起きたときなどに使う。"
+    difficulty: 1
+    surface: Reopening
+    sentence: "Reopening because the bug still happens in version 1.8."
+    sentence_ja: "1.8 でもまだ不具合が起きるので、開き直します。"
+    source: issue
+    citation: 自作
+
+  - lemma: won't fix
+    part_of_speech: 熟語
+    meaning_ja: "（直さないと決めた）対応しない"
+    note_ja: "Issue を閉じる理由のラベル。仕様どおり（working as intended）のときや、直す価値が低いと判断したときに付ける。"
+    difficulty: 2
+    surface: won't fix
+    sentence: "We marked it as won't fix because the old API is going away."
+    sentence_ja: "古い API はなくなる予定なので、対応しないことにしました。"
+    source: issue
+    citation: 自作
+
+  - lemma: nice-to-have
+    part_of_speech: 名詞
+    meaning_ja: "あればうれしいもの（必須ではない）"
+    note_ja: "must-have（なくてはならないもの）と対。要望の優先度を下げるときに使う。"
+    difficulty: 2
+    surface: nice-to-have
+    sentence: "Dark mode is a nice-to-have; let's focus on the login bug first."
+    sentence_ja: "ダークモードはあればうれしい程度なので、まずログインの不具合に集中しましょう。"
+    source: chat
+    citation: 自作
+
+  - lemma: blocker
+    part_of_speech: 名詞
+    meaning_ja: "（先へ進めない）妨げ"
+    note_ja: "block（止める）の名詞。リリースを止めるほど重い不具合は release blocker。"
+    difficulty: 2
+    surface: blocker
+    sentence: "Is there any blocker for merging this today?"
+    sentence_ja: "今日これをマージするのに、何か妨げはありますか？"
+    source: chat
+    citation: 自作
+
+  - lemma: maintainer
+    part_of_speech: 名詞
+    meaning_ja: "保守担当者（マージや方針を決める人）"
+    note_ja: "オープンソースで、リポジトリのマージや方針を決める人。コードを寄せる人は contributor。"
+    difficulty: 2
+    surface: maintainer
+    sentence: "A maintainer will review your pull request within a week."
+    sentence_ja: "1 週間以内に、保守担当者が PR をレビューします。"
+    source: docs
+    citation: 自作
+
+  - lemma: contributor
+    part_of_speech: 名詞
+    meaning_ja: "貢献者（コードや文書を寄せる人）"
+    note_ja: "contribute（貢献する）の名詞。CONTRIBUTING.md は、貢献のしかたを書いた文書。"
+    difficulty: 2
+    surface: contributors
+    sentence: "First-time contributors should read the contributing guide before opening a PR."
+    sentence_ja: "初めての貢献者は、PR を出す前に貢献の手引きを読んでください。"
+    source: docs
+    citation: 自作
+
+  - lemma: good first issue
+    part_of_speech: 名詞
+    meaning_ja: "（初めての人に向く）取り組みやすい Issue"
+    note_ja: "オープンソースで、初めて貢献する人に向けた Issue に付けるラベルの名前。"
+    difficulty: 2
+    surface: good first issue
+    sentence: "Issues labeled good first issue are small and clearly described."
+    sentence_ja: "good first issue のラベルが付いた Issue は、小さく、説明もはっきりしています。"
+    source: docs
+    citation: 自作
+
+  - lemma: boilerplate
+    part_of_speech: 名詞
+    meaning_ja: "（毎回同じ）決まり切ったコード"
+    note_ja: "一般の英語では「定型の文」。あちこちに同じ形で書くコードを指し、減らしたいものとして話すことが多い。"
+    difficulty: 3
+    surface: boilerplate
+    sentence: "This helper removes a lot of boilerplate from the route handlers."
+    sentence_ja: "この補助の関数で、ルートのハンドラーから決まり切ったコードが大きく減ります。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: bikeshed
+    part_of_speech: 動詞
+    meaning_ja: "（ささいな点で）長々と議論する"
+    note_ja: "「原子力の施設の設計より、自転車置き場の屋根の色の議論が長引く」という話から。名前や書式の議論が長引くときに使う。"
+    difficulty: 3
+    surface: bikeshed
+    sentence: "Let's not bikeshed the variable name; either option is fine."
+    sentence_ja: "変数の名前で長々と議論するのはやめましょう。どちらでもいいです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: rubber-stamp
+    part_of_speech: 動詞
+    meaning_ja: "（中身を見ずに）承認する"
+    note_ja: "一般の英語では名詞で「ゴム印」。よく読まずに approve することを、悪い意味で言う。"
+    difficulty: 3
+    surface: rubber-stamp
+    sentence: "Please don't rubber-stamp large PRs; take the time to read them."
+    sentence_ja: "大きな PR を中身を見ずに承認しないでください。時間を取って読んでください。"
+    source: chat
+    citation: 自作
+
+  - lemma: approve
+    part_of_speech: 動詞
+    meaning_ja: "承認する"
+    note_ja: "PR のレビューでは、Approve（承認）・Request changes（直してほしい）・Comment（意見だけ）から選ぶ。"
+    difficulty: 1
+    surface: approved
+    sentence: "Two people have approved the PR, so it is ready to merge."
+    sentence_ja: "2 人が PR を承認したので、マージできます。"
+    source: chat
+    citation: 自作
+
+  - lemma: consensus
+    part_of_speech: 名詞
+    meaning_ja: "（みんなの）合意"
+    note_ja: "全員がはっきり賛成しなくても、反対が無い状態を含む。reach a consensus で「合意に至る」。"
+    difficulty: 2
+    surface: consensus
+    sentence: "We haven't reached a consensus on the naming yet."
+    sentence_ja: "名前の付け方については、まだ合意に至っていません。"
+    source: issue
+    citation: 自作
+
+  - lemma: trade-off
+    part_of_speech: 名詞
+    meaning_ja: "（何かを得ると何かを失う）兼ね合い"
+    note_ja: "トレードオフとカタカナでも書く。2 つの良さを同時には取れない関係。"
+    difficulty: 2
+    surface: trade-off
+    sentence: "The trade-off is higher memory usage in exchange for faster lookups."
+    sentence_ja: "その兼ね合いとして、検索が速くなる代わりにメモリを多く使います。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: scope creep
+    part_of_speech: 名詞
+    meaning_ja: "（作業の範囲が）少しずつ広がること"
+    note_ja: "creep は「忍び寄る」。PR や計画に、最初に決めた範囲の外の作業が少しずつ足されていくこと。"
+    difficulty: 3
+    surface: scope creep
+    sentence: "Let's move the refactoring to another PR to avoid scope creep."
+    sentence_ja: "作業の範囲が広がっていかないよう、リファクタリングは別の PR に移しましょう。"
+    source: code_review
+    citation: 自作
+
+  - lemma: outdated
+    part_of_speech: 形容詞
+    meaning_ja: "（内容が）古くなった"
+    note_ja: "今の状態と合わなくなったこと。obsolete（もう使われない）より軽い。レビューでは、コードが変わった後のコメントに Outdated と出る。"
+    difficulty: 1
+    surface: outdated
+    sentence: "The installation section of the README is outdated."
+    sentence_ja: "README のインストールの節は、内容が古くなっています。"
+    source: issue
+    citation: 自作
+
+  - lemma: suggestion
+    part_of_speech: 名詞
+    meaning_ja: "提案（そのまま取り込める書き換えの案）"
+    note_ja: "PR のレビューの suggestion は、コメントに書いた書き換えを、作者がボタン 1 つで取り込める機能。"
+    difficulty: 1
+    surface: suggestion
+    sentence: "I left a suggestion; you can apply it directly from the review."
+    sentence_ja: "書き換えの提案を残しました。レビューの画面からそのまま取り込めます。"
+    source: code_review
+    citation: 自作
+
+  - lemma: investigate
+    part_of_speech: 動詞
+    meaning_ja: "（原因を）調べる"
+    note_ja: "look into（調べる）と同じ意味で、少し改まった言い方。障害の知らせでは We are investigating. が最初の決まり文句。"
+    difficulty: 1
+    surface: investigating
+    sentence: "We are investigating reports of slow page loads."
+    sentence_ja: "ページの読み込みが遅いという報告について、調べています。"
+    source: issue
+    citation: 自作
+
+  - lemma: upvote
+    part_of_speech: 動詞
+    meaning_ja: "（賛成の）票を入れる"
+    note_ja: "Issue に賛成のリアクションを付けて、同じ要望があることを示すこと。+1 とも書く。"
+    difficulty: 2
+    surface: upvote
+    sentence: "Please upvote the issue instead of adding a \"me too\" comment."
+    sentence_ja: "「私も」というコメントを足す代わりに、Issue に賛成の票を入れてください。"
+    source: issue
+    citation: 自作
+
+  - lemma: draft
+    part_of_speech: 名詞
+    meaning_ja: "下書き（まだレビューを頼まない PR）"
+    note_ja: "draft pull request は、まだレビューを頼まない PR。Ready for review にすると、レビューを頼める。"
+    difficulty: 1
+    surface: draft
+    sentence: "I opened it as a draft to get early feedback on the approach."
+    sentence_ja: "やり方について早めに意見をもらうため、下書きとして出しました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: pair
+    part_of_speech: 動詞
+    meaning_ja: "（2 人で）一緒に作業する"
+    note_ja: "pair programming から。1 つの画面を 2 人で見ながら書くこと。pair on 〜 で「〜を一緒にやる」。"
+    difficulty: 2
+    surface: pair
+    sentence: "Want to pair on this tomorrow morning?"
+    sentence_ja: "明日の朝、これを一緒にやりませんか？"
+    source: chat
+    citation: 自作
+
+  - lemma: sync
+    part_of_speech: 動詞
+    meaning_ja: "（話して）認識をすり合わせる"
+    note_ja: "synchronize（同期する）の略。チャットでは「打ち合わせて考えをそろえる」の意味で使う。"
+    difficulty: 2
+    surface: sync
+    sentence: "Let's sync tomorrow to agree on the API design."
+    sentence_ja: "明日すり合わせて、API の設計を決めましょう。"
+    source: chat
+    citation: 自作
+
+  - lemma: offline
+    part_of_speech: 副詞
+    meaning_ja: "（この場の外で）別に、直接"
+    note_ja: "一般の英語では「ネットにつながっていない」。会話では「このスレッドではなく、直接話して」の意味で使う。"
+    difficulty: 3
+    surface: offline
+    sentence: "We discussed this offline and agreed to keep the current behavior."
+    sentence_ja: "この件は別の場で話し、今の動きのままにすることで合意しました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: stakeholder
+    part_of_speech: 名詞
+    meaning_ja: "関係者（結果に利害のある人）"
+    note_ja: "その決定で影響を受ける人やチーム。"
+    difficulty: 2
+    surface: stakeholders
+    sentence: "We need approval from all stakeholders before changing the pricing page."
+    sentence_ja: "料金のページを変える前に、すべての関係者の承認が要ります。"
+    source: chat
+    citation: 自作
+
+  - lemma: action item
+    part_of_speech: 名詞
+    meaning_ja: "（話し合いで決まった）やること"
+    note_ja: "議事録や振り返りの最後に、誰が何をするかを並べたもの。"
+    difficulty: 2
+    surface: action items
+    sentence: "I added the action items from the postmortem to the issue."
+    sentence_ja: "振り返りで決まったやることを、Issue に足しました。"
+    source: issue
+    citation: 自作
+
+  - lemma: deprioritize
+    part_of_speech: 動詞
+    meaning_ja: "優先度を下げる"
+    note_ja: "prioritize（優先する）の反対。de- は「下げる・取り除く」。"
+    difficulty: 3
+    surface: deprioritized
+    sentence: "This feature has been deprioritized until after the launch."
+    sentence_ja: "この機能は、公開が終わるまで優先度を下げています。"
+    source: issue
+    citation: 自作
+
+  - lemma: eta
+    part_of_speech: 名詞
+    meaning_ja: "（終わる・届く）見込みの時期"
+    note_ja: "estimated time of arrival（到着の予定の時刻）の略。Any ETA on the fix? は「直る見込みはいつごろ？」。"
+    difficulty: 2
+    surface: ETA
+    sentence: "Is there an ETA for the fix?"
+    sentence_ja: "直る見込みの時期は分かりますか？"
+    source: issue
+    citation: 自作
