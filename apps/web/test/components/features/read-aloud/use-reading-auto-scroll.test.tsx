@@ -225,6 +225,18 @@ describe("useReadingAutoScroll", () => {
       expect(vi.mocked(Element.prototype.scrollTo).mock.contexts).toEqual([document.scrollingElement ?? document.documentElement])
     })
 
+    it("端末を回して読み上げ中の語が段落の頭を送る位置より上に外れたら、次の語で語の行をその位置まで送る", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={0} />)
+      screen.getByTestId("scrollport").scrollTop = 500
+      // 本文の行が組み直され、語が本文のスクロール領域の上端より上に外れる
+      fireEvent(window, new Event("resize"))
+      shiftRects(400)
+
+      rerender(<ReadingHarness readingSegmentStart={1} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 130 }]])
+    })
+
     it("動きを減らす設定では、語の行をすぐに送る", () => {
       stubMatchMedia(true)
       const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
@@ -241,6 +253,26 @@ describe("useReadingAutoScroll", () => {
       shiftRects(-248)
 
       render(<ReadingHarness readingSegmentStart={0} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("段落の頭を下へ戻している途中に語が上に外れて見えても、送り終えた後の位置で見て語の行を送らない", () => {
+      // 段落の頭は -148px から 152px へ戻している途中で、1 行目の語はまだ本文の上端より上にある
+      shiftRects(300)
+
+      render(<ReadingHarness readingSegmentStart={0} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("窓の大きさが変わった後も、語の行が段落の頭を送る位置に一部でも掛かっているなら送らない", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={0} />)
+      fireEvent(window, new Event("resize"))
+      // 2 行目の語（182〜210px）が 142〜170px に来て、上端だけが段落の頭を送る位置（152px）より上に出る
+      shiftRects(40)
+
+      rerender(<ReadingHarness readingSegmentStart={1} />)
 
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
     })
