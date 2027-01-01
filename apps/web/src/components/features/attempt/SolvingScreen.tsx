@@ -497,6 +497,7 @@ function SolvingSession({
    * 提出を求めた「提出する」（上部バーかシート。キーで求めたときは null）を覚え、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
    */
   const requestSubmit = (submitButton: HTMLButtonElement | null) => {
+    // Safari はクリックで押したボタンにフォーカスを移さないので、document.activeElement ではなく押したボタンを覚える
     pressedSubmitButtonRef.current = submitButton
     if (answeredCount === questions.length) submitAttempt()
     else openSubmitConfirm()
