@@ -15,9 +15,9 @@ export default function HistoryLoading() {
         {[0, 1].map(group => (
           <div key={group}>
             <Skeleton className="h-5 w-32" />
-            <ul className="mt-2 divide-y divide-line border-y border-line">
+            <ul className="@container mt-2 divide-y divide-line border-y border-line">
               {[0, 1, 2].map(row => (
-                <li key={row} className="flex h-[72px] items-center px-1 sm:h-[52px]">
+                <li key={row} className="flex h-[72px] items-center px-1 @xl:h-[52px]">
                   <Skeleton className="h-5 w-full" />
                 </li>
               ))}

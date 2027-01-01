@@ -34,6 +34,7 @@ export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryRespon
   const result = formatStudyHistoryEntryResult(entry)
   const title = getStudyHistoryEntryTitle(entry)
   const isOvertime = entry.kind === "reading" && entry.is_overtime
+  const hasResult = entry.kind === "reading" || result !== ""
   const content = (
     <>
       <span className="text-xs text-fg-faint tabular-nums">{getStudyHistoryEntryTime(entry)}</span>
@@ -46,7 +47,8 @@ export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryRespon
       {/* 行が広いときは contents にして、結果・かかった時間・補足を 3〜5 列目に置く */}
       <span className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 @xl:contents">
         <span className={`@xl:hidden ${KIND_BADGE_CLASS}`}>{getStudyHistoryKindLabel(entry)}</span>
-        <span className="flex items-center gap-2 text-xs text-fg tabular-nums @xl:text-sm">
+        {/* 結果の無い行も、広いときは 3 列目を埋めるために残す */}
+        <span className={`items-center gap-2 text-xs text-fg tabular-nums @xl:flex @xl:text-sm ${hasResult ? "flex" : "hidden"}`}>
           {entry.kind === "reading" && (
             <>
               <ScoreSquares results={Array.from({ length: entry.question_count }, (_, index) => index < entry.correct_count)} size="sm" />
