@@ -427,13 +427,29 @@ describe("PathBoard", () => {
 
     it("低い画面で縮めた帯の上を埋める地は、帯が上に隠れるまで消しておき、縮めた帯と一緒に出す", () => {
       renderBoard()
-      const ground = findStickyBand()?.parentElement
-      expect(ground?.className).toContain("short-window:before:block")
-      expect(ground?.className).toContain("before:opacity-0")
+      const ground = findStickyBand()?.previousElementSibling
+      expect(ground?.className).toContain("short-window:block")
+      expect(ground?.className).toContain("opacity-0")
 
       scrollUnitHeaderAbove()
 
-      expect(findStickyBand()?.parentElement?.className).not.toContain("before:opacity-0")
+      expect(findStickyBand()?.previousElementSibling?.className).not.toContain("opacity-0")
+    })
+
+    it("縮めた帯の上を埋める地には、ページの背景の絵を画面の左上にそろえて描き、画面の大きさが変わったらそろえ直す", () => {
+      renderBoard()
+      const ground = findStickyBand()?.previousElementSibling
+      const anchor = ground?.closest<HTMLElement>(".sticky")
+      if (!anchor) throw new Error("縮めた帯を張り付かせる要素が無い")
+      expect(ground?.className).toContain("app-backdrop-copy")
+
+      // 左の列（72px）の右に置いたボードで、画面の幅が 667px
+      vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue({ bottom: 16, height: 0, left: 166, right: 646, top: 16, width: 480, x: 166, y: 16, toJSON: () => ({}) })
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(667)
+      fireEvent(window, new Event("resize"))
+
+      expect(anchor.style.getPropertyValue("--app-backdrop-offset-x")).toBe("-166px")
+      expect(anchor.style.getPropertyValue("--app-backdrop-width")).toBe("667px")
     })
 
     it("縮めた帯は読み上げとタブの移動に入らない（元の帯のボタンだけを使う）", async () => {

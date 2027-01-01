@@ -593,7 +593,32 @@
     z-index: -1;
   }
 
-  .app-backdrop::before {
+  /**
+   * 要素の ::before と ::after に、ページの背景と同じ絵を描く（不透明）。
+   * 要素の上端を画面の上端に置き、画面の左端からの要素の位置を負の値で --app-backdrop-offset-x に、画面の幅を --app-backdrop-width に入れると、
+   * 絵を画面の左上から画面の大きさで描き、後ろの背景と継ぎ目なく重なる
+   */
+  .app-backdrop-copy {
+    --app-backdrop-position: var(--app-backdrop-offset-x, 0px) 0;
+    --app-backdrop-size: var(--app-backdrop-width, 100vw) 100dvh;
+  }
+
+  .app-backdrop-copy::before,
+  .app-backdrop-copy::after {
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .app-backdrop-copy::before {
+    background-color: var(--color-canvas);
+  }
+
+  .app-backdrop::before,
+  .app-backdrop-copy::before {
+    background-position: var(--app-backdrop-position, 0 0);
+    background-size: var(--app-backdrop-size, auto);
     background-image:
       radial-gradient(ellipse 1100px 480px at 50% -10%, color-mix(in srgb, var(--color-primary) 9%, transparent), transparent 62%),
       radial-gradient(ellipse 900px 560px at 50% 0%, rgb(255 255 255 / 0.04), transparent 65%),
@@ -603,7 +628,9 @@
       linear-gradient(180deg, #16172a 0%, var(--color-canvas) 55%, #0c0d18 100%);
   }
 
-  .app-backdrop::after {
+  .app-backdrop::after,
+  .app-backdrop-copy::after {
+    background-position: var(--app-backdrop-position, 0 0);
     background-image:
       radial-gradient(circle 1.5px at 12% 14%, rgb(255 255 255 / 0.32), transparent 1.6px),
       radial-gradient(circle 1px at 78% 22%, rgb(255 255 255 / 0.24), transparent 1.1px),
@@ -614,9 +641,12 @@
       radial-gradient(circle 1px at 47% 18%, rgb(255 236 200 / 0.18), transparent 1.1px),
       radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.085) 1px, transparent 1.5px);
     background-size:
-      auto, auto, auto, auto, auto, auto, auto,
+      var(--app-backdrop-size, auto), var(--app-backdrop-size, auto), var(--app-backdrop-size, auto), var(--app-backdrop-size, auto),
+      var(--app-backdrop-size, auto), var(--app-backdrop-size, auto), var(--app-backdrop-size, auto),
       24px 24px;
     mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+    mask-position: var(--app-backdrop-position, 0 0);
+    mask-size: var(--app-backdrop-size, auto);
   }
 
   /**
