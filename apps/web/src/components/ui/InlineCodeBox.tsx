@@ -22,7 +22,6 @@ export function InlineCodeBox({ after, before, canHangAfter = false, code, text 
     if (after && canHangAfter) return <span className="inline-block w-max max-w-[calc(100%_+_0.6em)]">{before}{code}{after}</span>
     return <span className="inline-block max-w-full">{before}{code}{after}</span>
   }
-  // `docker-compose.yaml` のような 1 語も、ハイフンの後で折り返すと 2 つのコードに見えるので折り返さない。
-  // Chrome は whitespace-nowrap の中の wbr でも行を分けるので、wbr を入れない
+  // `docker-compose.yaml` のような 1 語も、ハイフンの後で折り返すと 2 つのコードに見えるので折り返さない
   return <span className="whitespace-nowrap">{before}{code}{after}</span>
 }
