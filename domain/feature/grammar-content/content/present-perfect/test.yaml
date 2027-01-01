@@ -67,7 +67,7 @@ exercises:
     type: fill_blank
     source: chat
     context_ja: バックアップの確かめ
-    prompt_ja: "「前のバックアップから、もう 1 週間たっています。」という意味になるように、空所に入る 1 語を入れてください。"
+    prompt_ja: "「前のバックアップから、1 週間たっています。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "It has been a week ____ the last backup."
     accepted: ["since"]
     explanation_ja: "It has been + 長さ + since + 起点 で「〜から、これだけの時間がたつ」（20-2）。a week が長さ、the last backup（前のバックアップ）が起点で、起点の前には since を置く。from は from A to B のように終わりと組んで使うことが多く、この形には使わない。after は「〜の後に」で、It has been a week after ... とは言わない。for は後ろに長さを取る語で、a week はもう has been の後ろにある。"
