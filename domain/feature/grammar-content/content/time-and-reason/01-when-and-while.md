@@ -108,15 +108,15 @@ while（〜している間）は、後ろの動作や状態が **始まってか
 
 ::example{#do-not-close-while}
 
+::example{#convert-as-soon-as}
+
+`as soon as` は、when より「待たずにすぐ」が強い。アップロードが済んだ直後に、変換が始まる。
+
 | 書かれている形 | 読み方 |
 | --- | --- |
 | `A when B` | B の時・B の場合に A |
 | `A while B` | B が続いている間に A・B の間ずっと A |
 | `A as soon as B` | B が済んだらすぐに A |
-
-::example{#convert-as-soon-as}
-
-`as soon as` は、when より「待たずにすぐ」が強い。アップロードが済んだ直後に、変換が始まる。
 
 15-2 の `as long as` も「〜している間は」と読めた。as long as は条件で、崩れたら本体も成り立たない（タブを閉じたらセッションは切れる）。while は時で、その間に何が起きるか・何をしないかを書く。
 
