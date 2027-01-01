@@ -58,10 +58,10 @@ exercises:
     type: fill_blank
     source: issue
     context_ja: 不具合の報告
-    prompt_ja: "「メモリーを増やしたのに、ジョブは落ち続けている。」という意味になるように、空所に入る 1 語を入れてください。"
+    prompt_ja: "「メモリを増やしたのに、ジョブは落ち続けている。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The job keeps failing ____ though we increased the memory."
     accepted: ["even"]
-    explanation_ja: "メモリーを増やしたことは本当にした事実で、それでも落ち続けている。事実を認めて「〜なのに」と言うのは even though で、空所には even が入る。even if にすると「たとえ増やしても」になり、増やしたかどうか分からない書き方になる。as though は「まるで〜かのように」で、意味が合わない。"
+    explanation_ja: "メモリを増やしたことは本当にした事実で、それでも落ち続けている。事実を認めて「〜なのに」と言うのは even though で、空所には even が入る。even if にすると「たとえ増やしても」になり、増やしたかどうか分からない書き方になる。as though は「まるで〜かのように」で、意味が合わない。"
     mistake_ja: "空所の後ろの though につられて、as though（まるで〜かのように）の as を入れやすい。増やしたのは本当にしたことなので、事実を受けて「〜なのに」と言う even though にする。"
   - key: delete-whereas
     type: choice

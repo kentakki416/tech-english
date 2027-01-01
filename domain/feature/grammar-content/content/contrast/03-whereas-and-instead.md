@@ -29,7 +29,7 @@ examples:
     source: issue
     context_ja: 不具合の調査の報告
     en: "The memory leak is [[not]] in the parser [[but]] in the cache layer."
-    ja: "メモリーリークは、パーサーではなく、キャッシュの層にある。"
+    ja: "メモリリークは、パーサーではなく、キャッシュの層にある。"
 figures:
   - id: put-whereas-structure
     kind: sentence_diagram
@@ -49,13 +49,13 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Unit tests use an in-memory database, whereas integration tests run against a real one."
     choices:
-      - "単体テストがメモリー上のデータベースを使っている間に、結合テストが本物のデータベースで動く"
-      - "単体テストはメモリー上のデータベースを使うので、結合テストは本物のデータベースで動かす"
-      - "単体テストはメモリー上のデータベースを使い、結合テストは本物のデータベースで動く"
-      - "結合テストを本物のデータベースで動かすときだけ、単体テストはメモリー上のデータベースを使う"
+      - "単体テストがメモリ上のデータベースを使っている間に、結合テストが本物のデータベースで動く"
+      - "単体テストはメモリ上のデータベースを使うので、結合テストは本物のデータベースで動かす"
+      - "単体テストはメモリ上のデータベースを使い、結合テストは本物のデータベースで動く"
+      - "結合テストを本物のデータベースで動かすときだけ、単体テストはメモリ上のデータベースを使う"
     answer: 2
     hint_ja: "「whereas ── 2 つを並べて比べる」で、whereas の前後が、何と何をどの物差しで比べているかを確かめる。"
-    explanation_ja: "whereas の前の Unit tests（単体テスト）と、後ろの integration tests（結合テスト）を、どのデータベースを使うかという同じ物差しで比べている。前後のどちらも成り立つ事実で、単体テストはメモリー上のデータベース、結合テストは本物のデータベース（a real one の one は database）。「使っている間に」は、whereas を while の時（〜の間）と読んだもの。「使うので」は、whereas を理由と読んだもの。「動かすときだけ」は、whereas を条件と読んだもの。"
+    explanation_ja: "whereas の前の Unit tests（単体テスト）と、後ろの integration tests（結合テスト）を、どのデータベースを使うかという同じ物差しで比べている。前後のどちらも成り立つ事実で、単体テストはメモリ上のデータベース、結合テストは本物のデータベース（a real one の one は database）。「使っている間に」は、whereas を while の時（〜の間）と読んだもの。「使うので」は、whereas を理由と読んだもの。「動かすときだけ」は、whereas を条件と読んだもの。"
     mistake_ja: "whereas を見慣れないので、知っているつなぐ語（while・because）に当てはめて読みやすい。whereas は 2 つを並べて比べる語で、時・理由・条件の意味は無い。"
   - key: sync-use-instead
     type: fill_blank

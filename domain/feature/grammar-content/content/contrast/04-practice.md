@@ -20,7 +20,7 @@ examples:
     source: docs
     context_ja: キャッシュの説明
     en: "The memory cache is lost when the server restarts, [[whereas]] the disk cache survives a restart."
-    ja: "メモリーのキャッシュはサーバーが再起動すると消える。一方で、ディスクのキャッシュは再起動しても残る。"
+    ja: "メモリのキャッシュはサーバーが再起動すると消える。一方で、ディスクのキャッシュは再起動しても残る。"
   - id: index-not-but
     source: code_review
     context_ja: PR のレビューのコメント
@@ -133,7 +133,7 @@ even if なので、タイムアウトしてもしなくても、`POST` はや�
 
 | キャッシュ | サーバーを再起動すると |
 | --- | --- |
-| メモリー | 消える |
+| メモリ | 消える |
 | ディスク | 残る |
 
 ::example{#index-not-but}
