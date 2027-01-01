@@ -64,7 +64,7 @@ exercises:
     prompt_ja: "「sync コマンドは非推奨です。代わりに pull を使ってください。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The `sync` command is deprecated. Use `pull` ____."
     accepted: ["instead"]
-    hint_ja: "「instead ── 何の代わりかを補う」の表で、文の終わりに置く形を確かめる。何の代わりかは前の文にある。"
+    hint_ja: "「何の代わりかを補う」の表で、何の代わりかを前の文に書いたときに、文の終わりに置く形を確かめる。"
     explanation_ja: "文の終わりの instead は「代わりに」で、何の代わりかは前の文の sync コマンド（instead of sync）。何の代わりかを前の文に書いたので、of を付けずに instead だけを置く。rather（むしろ）は、Use pull rather. のように文の終わりに 1 語で置いて「代わりに」とは言わない。"
     mistake_ja: "「〜の代わりに」を instead of で覚えていると、of まで書きたくなる。何の代わりかを前の文に書いたときは、文の終わりに instead だけを置く。"
   - key: timeout-not-but

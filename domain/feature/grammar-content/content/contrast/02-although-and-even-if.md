@@ -65,7 +65,7 @@ exercises:
     prompt_ja: "「ネットワークのエラーがいくつか出たが、デプロイは最後まで成功した。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "____ a few network errors, the deploy finished successfully."
     accepted: ["despite", "notwithstanding"]
-    hint_ja: "「although + 文 と despite + 名詞」の表で、後ろが名詞のときに使う語を確かめる。空所の後ろに動詞が無いことも手がかり。"
+    hint_ja: "「〜だけれども・〜にもかかわらず」の語を、後ろが文か名詞かで分けた表で、後ろが名詞のときの語を確かめる。空所の後ろに動詞が無いことも手がかり。"
     explanation_ja: "空所の後ろの a few network errors（いくつかのネットワークのエラー）は名詞だけで、動詞が無い。名詞の前に置いて「〜にもかかわらず」を表す 1 語は despite（文の頭なので Despite）。notwithstanding も同じ意味だが、契約書のような硬い書き方。although は後ろに主語 + 動詞 が要るので、Although there were a few network errors, のようにしないと置けない。in spite of も同じ意味だが 3 語になる。"
     mistake_ja: "日本語の「〜が」「〜けれども」から although を入れやすい。although の後ろは文で、名詞だけが続くなら despite。"
   - key: alerts-even-if-off

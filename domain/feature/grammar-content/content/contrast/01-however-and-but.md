@@ -65,7 +65,7 @@ exercises:
     prompt_ja: "「このマイグレーションを何回流しても、結果は同じになる。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "____ many times you run this migration, the result is the same."
     accepted: ["however"]
-    hint_ja: "「文の中ほどの , however,」の「気をつけること」で、However のすぐ後ろにカンマが無く、形容詞や副詞が続く形を確かめる。空所の後ろの many times（何回）も手がかり。"
+    hint_ja: "17-1 の「気をつけること」で、「どれほど〜でも」と言うときの形を確かめる。空所の後ろにカンマが無く、many times（何回）が続くことも手がかり。"
     explanation_ja: "However many times は「何回〜しても」。However のすぐ後ろにカンマが無く、many times（何回）が続くので、前の文との対比ではなく「どれほど〜でも」の however。何回流しても結果が変わらないので、このマイグレーションは 2 回目以降に流しても壊れない。How だけにすると「何回流すか」で止まり、カンマの後ろの the result is the same とつながらない。"
     mistake_ja: "However を見ると「しかし」と読み、前に比べる文を探しやすい。However のすぐ後ろが many・large・often のような語で、カンマが無ければ「どれほど〜でも」。"
   - key: export-however-minutes

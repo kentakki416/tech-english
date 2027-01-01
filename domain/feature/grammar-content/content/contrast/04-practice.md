@@ -69,7 +69,7 @@ exercises:
     prompt_ja: "「設定ファイルが無くても、CLI は動く。その場合は、既定の値を使う。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The CLI runs ____ if the config file is missing. In that case, it uses the default values."
     accepted: ["even"]
-    hint_ja: "「対比と譲歩の語の物差し」の表で、条件に当てはまってもそうでなくても本体が変わらない形を探す。空所の後ろの if も手がかり。"
+    hint_ja: "「対比と譲歩の語の物差し」の表で、条件に当てはまってもそうでなくても本体が変わらない形を探す。"
     explanation_ja: "設定ファイルが有っても無くても、CLI は動く。本体（動く）が条件に関係なく成り立つことを書くのは even if（たとえ〜でも）で、空所には even が入る。無いときは、2 つめの文のとおり既定の値を使う。only を入れた only if は「無いときだけ動く」になり、設定ファイルがあると動かないことになる。"
     mistake_ja: "「〜ても」を見て although を入れたくなるが、空所の後ろに if がある。if の前に置いて「たとえ〜でも」にする 1 語は even。"
   - key: timeout-although-set
