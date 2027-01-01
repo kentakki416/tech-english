@@ -402,6 +402,18 @@ describe("useReadingAutoScroll", () => {
       expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 100 }]])
     })
 
+    it("段落の頭を送っている途中に単語を押して送りが止まったら、カードを閉じたときに送った先に着いた後の位置ではなく今の位置で見て、語の次の行がバーの上端を越えるなら語の行を送る", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={null} />)
+      // 段落の頭は送る先（152px）の 60px 下で止まった
+      shiftRects(-60)
+      rerender(<ReadingHarness isWordCardOpen readingSegmentStart={null} />)
+      rerender(<ReadingHarness isWordCardOpen readingSegmentStart={0} />)
+
+      rerender(<ReadingHarness readingSegmentStart={0} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 60 }]])
+    })
+
     it("単語のカードの語義の一覧をホイールで送っても追いかけを止めず、閉じた後も読み上げ中の語を追って送る", () => {
       const { rerender } = render(<ReadingHarness isWordCardOpen readingSegmentStart={1} />)
       fireEvent.wheel(screen.getByTestId("word-card-meaning"))

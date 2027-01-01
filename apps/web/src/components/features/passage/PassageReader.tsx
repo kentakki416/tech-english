@@ -1,11 +1,11 @@
 "use client"
 
-import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
+import { Fragment, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { createPortal, flushSync } from "react-dom"
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
-import { buildReadingWordAttributes } from "@/components/features/read-aloud/reading-word-attribute"
+import { buildReadingWordAttributes, READING_WORD_ATTRIBUTE } from "@/components/features/read-aloud/reading-word-attribute"
 import { READING_WORD_CLASS } from "@/components/features/read-aloud/reading-word-class-name"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
@@ -65,12 +65,18 @@ type WordMeaning =
   | { status: "loading" }
   | { status: "not_found" }
 
+type WordCardAnchor = { bottom: number, left: number, top: number }
+
 type WordCardState = {
-  anchor: { bottom: number, left: number, top: number }
+  anchor: WordCardAnchor
   /**
    * 単語を押すたびに変わる番号
    */
   id: number
+  /**
+   * 押した単語が、読み上げ中の語の行か、それより上の行にある（読み上げ中の語が無いときは false）
+   */
+  isOnOrAboveReadingLine: boolean
   meaning: WordMeaning
   surface: string
 }
@@ -91,6 +97,26 @@ const WORD_CARD_ESTIMATED_HEIGHT = 296
 const WORD_CARD_WIDTH = 340
 
 const WORD_CARD_VIEWPORT_MARGIN = 12
+
+const WORD_CARD_WORD_GAP = 8
+
+/**
+ * 単語の要素の画面の中の位置を、単語のカードを置く基準の形で返す
+ */
+const readWordCardAnchor = (wordElement: Element): WordCardAnchor => {
+  const rect = wordElement.getBoundingClientRect()
+  return { bottom: rect.bottom, left: rect.left, top: rect.top }
+}
+
+/**
+ * element を含む縦にはみ出した箱（祖先の要素とページ）の、なめらかなスクロールの途中の送りをその場で止める
+ */
+const stopScrollingAround = (element: Element) => {
+  for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
+    // 今の位置へすぐに送ると、途中の送りが止まる
+    if (ancestor.scrollHeight > ancestor.clientHeight) ancestor.scrollTo({ behavior: "instant", top: ancestor.scrollTop })
+  }
+}
 
 /**
  * 押せる単語は hover の色でしか分からず、hover の無いスマートフォンでは、どの語句で「この文での意味」が出るかが分からないので、用語集の語句に点線の下線を引く
@@ -341,16 +367,32 @@ const MemoizedReaderBlock = memo(ReaderBlock)
 
 /**
  * 押した単語の意味のカード。用語集の語句なら「この文での意味」を、それ以外は英和辞書の意味（調べている間・見つからない・失敗の表示を含む）を、
- * 押した単語の近く（640px 未満は画面の下）に表示する。英和辞書の意味を短くした単語は、「全部の意味」で辞書の全部の語義に切り替えられる。閉じるボタンで onClose を呼ぶ
+ * 押した単語の近く（640px 未満は画面の下）に表示する。640px 以上は単語の下に出し、下に収まらないときと、読み上げ中の語の行かそれより上の単語で、描いたカードが単語の上に収まるときは上に出す（下に出したカードは上へ移さない）。
+ * 英和辞書の意味を短くした単語は、「全部の意味」で辞書の全部の語義に切り替えられる。閉じるボタンで onClose を呼ぶ
  */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
   const [isAllShown, setIsAllShown] = useState(false)
+  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const sensesId = useId()
+  const isMeaningLoading = card.meaning.status === "loading"
+
+  // 単語の上に収まるかはカードを描くまで分からないので、開いた直後と英和辞書の意味が届いた直後（画面に出す前）に測り、それまでで一番高い値で決める。
+  // 届いた意味で低くなった下のカードを上へ移すと、押した単語をまたいで跳ぶので移さない。上に出したカードが届いた意味で伸びて上に入らなくなったときは、
+  // 上端を止めると単語に掛かるので下へ移す。「全部の意味」を開いて伸びたときは、向きを変えるとカードが跳ぶので測り直さない
+  useLayoutEffect(() => {
+    const height = cardRef.current?.offsetHeight
+    if (card.isOnOrAboveReadingLine && height !== undefined) setMeasuredHeight(current => Math.max(current ?? 0, height))
+  }, [card.isOnOrAboveReadingLine, isMeaningLoading])
+
   // カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
   const isNarrow = typeof window !== "undefined" && window.innerWidth < 640
-  const isAbove = !isNarrow && card.anchor.bottom + WORD_CARD_ESTIMATED_HEIGHT > window.innerHeight
+  const canFitBelow = card.anchor.bottom + WORD_CARD_ESTIMATED_HEIGHT <= window.innerHeight
+  const canFitAbove = measuredHeight !== null && card.anchor.top - WORD_CARD_WORD_GAP - measuredHeight >= WORD_CARD_VIEWPORT_MARGIN
+  // 読み上げはこれから下の行へ進むので、読み上げ中の行とそれより上の単語のカードは、上に収まれば上に出して読み上げを覆わない
+  const isAbove = !isNarrow && (!canFitBelow || (card.isOnOrAboveReadingLine && canFitAbove))
 
-  const top = isAbove ? card.anchor.top - 8 : card.anchor.bottom + 8
+  const top = isAbove ? card.anchor.top - WORD_CARD_WORD_GAP : card.anchor.bottom + WORD_CARD_WORD_GAP
   const style: React.CSSProperties | undefined = isNarrow
     ? undefined
     : {
@@ -371,6 +413,7 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
 
   return (
     <div
+      ref={cardRef}
       data-word-card
       aria-label={`${card.surface} の意味`}
       className={`fixed z-50 w-auto rounded-xl border border-line-strong bg-raised p-4 shadow-[0_18px_50px_rgb(0_0_0/0.45)] sm:w-[340px] ${
@@ -382,6 +425,13 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-reading text-xl font-semibold text-fg">{card.surface}</p>
+          {/* 調べている間のカードを、原形の行がある意味のカードと同じ高さにする（低いと上に出したカードが意味の届いた時に上に入らなくなり、単語をまたいで下へ跳ぶ）。幅の無い字で原形の行と同じ字の行の高さにする */}
+          {meaning.status === "loading" && (
+            <p aria-hidden className="mt-0.5 text-xs">
+              <span className="font-reading italic">{"\u200b"}</span>
+              <span className="inline-block h-2.5 w-14 rounded bg-line-strong/70 align-middle motion-safe:animate-pulse" />
+            </p>
+          )}
           {subline !== null && (isLemmaVisible || subline.partOfSpeech) && (
             <p className="mt-0.5 text-xs text-fg-muted">
               {isLemmaVisible && <span className="mr-2 font-reading italic">{subline.lemma}</span>}
@@ -554,7 +604,7 @@ export function PassageReader({
   }
 
   /**
-   * 押した所が単語なら、その単語の意味のカードを単語の位置に開く。用語集の語句ならすぐ意味を出して onLookupWord を呼び、
+   * 押した所が単語なら、本文の送りを止めて、その単語の意味のカードを単語の位置に開く。用語集の語句ならすぐ意味を出して onLookupWord を呼び、
    * それ以外は調べている間のカードを出して英和辞書を引く。文字列を選択しているときは開かない
    */
   const openWordCard = (event: React.MouseEvent<HTMLElement>) => {
@@ -566,16 +616,28 @@ export function PassageReader({
     if (activeWordRef.current) activeWordRef.current.dataset.active = "false"
     activeWordRef.current = wordElement
 
-    const rect = wordElement.getBoundingClientRect()
-    const anchor = { bottom: rect.bottom, left: rect.left, top: rect.top }
+    // 読み上げの追いかけが本文を送っている途中に押すと、押した時の位置に出したカードから単語が離れていくので、送りを止めてから位置を読む
+    stopScrollingAround(wordElement)
+    const anchor = readWordCardAnchor(wordElement)
+    const readingWord = event.currentTarget.querySelector(`[${READING_WORD_ATTRIBUTE}]`)
+    // 行の高さの中ほどで比べる（インラインコードは字が小さく、同じ行でも上端と下端が数 px ずれる）。2 行に割れた読み上げ中の語は下の行までを読み上げ中の行とみなす
+    const isOnOrAboveReadingLine = readingWord !== null && (anchor.top + anchor.bottom) / 2 < readingWord.getBoundingClientRect().bottom
     const surface = wordElement.dataset.word ?? ""
     const glossaryEntry = glossaryById.get(Number(wordElement.dataset.glossaryEntryId))
     requestIdRef.current += 1
+    const cardId = requestIdRef.current
+    // 止めた送りは、ブラウザによっては次のフレームまで進む（Chromium は描画の側で 1 フレーム先まで送っている）ので、次のフレームで単語の位置を読み直す。
+    // そのフレームを描く前にカードを置き直さないと、1 フレームだけカードが単語に重なる
+    requestAnimationFrame(() => {
+      const settledAnchor = readWordCardAnchor(wordElement)
+      flushSync(() => setCard(current => (current?.id === cardId && current.anchor.top !== settledAnchor.top ? { ...current, anchor: settledAnchor } : current)))
+    })
 
     if (glossaryEntry) {
       setCard({
         anchor,
-        id: requestIdRef.current,
+        id: cardId,
+        isOnOrAboveReadingLine,
         meaning: { lemma: glossaryEntry.lemma, meaningJa: glossaryEntry.meaning_ja, noteJa: glossaryEntry.note_ja, partOfSpeech: glossaryEntry.part_of_speech, status: "glossary" },
         surface,
       })
@@ -583,8 +645,8 @@ export function PassageReader({
       return
     }
     // 結果を待つ間もカードは押した位置に出し、意味の部分だけ後から埋める
-    setCard({ anchor, id: requestIdRef.current, meaning: { status: "loading" }, surface })
-    void showDictionaryMeaning(requestIdRef.current, surface)
+    setCard({ anchor, id: cardId, isOnOrAboveReadingLine, meaning: { status: "loading" }, surface })
+    void showDictionaryMeaning(cardId, surface)
   }
 
   return (
