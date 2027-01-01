@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-import { markPageTransition, PAGE_TRANSITION_NAV_NAMES, PAGE_TRANSITION_TYPES, TILE_ENTER_MORPH_PROPS, waitForPageTransitionEnd } from "@/libs/page-transition"
+import {
+  isPageTransitionMarked,
+  markPageTransition,
+  PAGE_TRANSITION_NAV_NAMES,
+  PAGE_TRANSITION_TYPES,
+  TILE_ENTER_MORPH_PROPS,
+  waitForPageTransitionEnd,
+} from "@/libs/page-transition"
 
 const GLOBALS_CSS_PATH = resolve(import.meta.dirname, "../../src/app/globals.css")
 
@@ -117,6 +124,20 @@ describe("markPageTransition", () => {
 
       expect(readMark()).toBeUndefined()
       expect(getAnimations).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("isPageTransitionMarked", () => {
+  describe("正常系", () => {
+    it("html に付いている種類と同じ種類のときだけ true を返す", () => {
+      document.documentElement.dataset.pageTransition = PAGE_TRANSITION_TYPES.boardReturn
+
+      expect([isPageTransitionMarked(PAGE_TRANSITION_TYPES.boardReturn), isPageTransitionMarked(PAGE_TRANSITION_TYPES.tileEnter)]).toEqual([true, false])
+    })
+
+    it("種類が付いていなければ false を返す", () => {
+      expect(isPageTransitionMarked(PAGE_TRANSITION_TYPES.boardReturn)).toBe(false)
     })
   })
 })

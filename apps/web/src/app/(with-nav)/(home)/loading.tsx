@@ -1,3 +1,4 @@
+import { TodayPanelSkeletonSlot } from "@/components/features/home/TodayPanelSkeletonSlot"
 import { TILE_SIZE_CLASS } from "@/components/features/path/PathTile"
 import { LOADING_WAIT_LUMI_SIZE, LoadingWait } from "@/components/ui/LoadingWait"
 import { Panel } from "@/components/ui/Panel"
@@ -25,34 +26,37 @@ const WAIT_LUMI_TOP = calculateTileTop(0) - LUMI_LIFT - PATH_LUMI_HEAD_HEIGHT - 
 
 /**
  * ホームを読み込む間に出す骨組み。今日の記録のパネルと、ユニットの見出し・SKELETON_TILE_COUNT 個のマスの形を灰色で並べ、1 つめのマスの上に待ちのルミと文を出す
- * （1024px 未満は本文の上に札で重ねる）
+ * （1024px 未満は本文の上に札で重ねる）。「ボードに戻る」で開いたときは、1024px 未満で今日の記録のパネルを外す
  */
 export default function HomeLoading() {
   return (
     <main className="relative mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
       <LoadingStatus />
-      {/* 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる */}
+      {/* 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる。
+          「ボードに戻る」で今日の記録を外したときも、どの骨組みでも待ちの出し方が同じになるよう札のままにする */}
       <LoadingWait className="lg:hidden" placement="card" position="upper" variant="lumi" />
-      <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1" variant="slab">
-        <Skeleton className="h-[26px] w-28" />
-        <div className="mt-3">
-          {[0, 1].map(row => (
-            <div key={row} className={ROW_SKELETON_CLASS}>
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-16" />
+      <TodayPanelSkeletonSlot>
+        <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1" variant="slab">
+          <Skeleton className="h-[26px] w-28" />
+          <div className="mt-3">
+            {[0, 1].map(row => (
+              <div key={row} className={ROW_SKELETON_CLASS}>
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+            {[2, 3].map(row => (
+              <div key={row} className={`${ROW_SKELETON_CLASS} max-lg:hidden`}>
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+            <div className="flex min-h-11 items-center border-t border-line lg:hidden">
+              <Skeleton className="h-4 w-40" />
             </div>
-          ))}
-          {[2, 3].map(row => (
-            <div key={row} className={`${ROW_SKELETON_CLASS} max-lg:hidden`}>
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          ))}
-          <div className="flex min-h-11 items-center border-t border-line lg:hidden">
-            <Skeleton className="h-4 w-40" />
           </div>
-        </div>
-      </Panel>
+        </Panel>
+      </TodayPanelSkeletonSlot>
       <div className="mx-auto w-full max-w-[480px] lg:col-start-1 lg:row-start-1">
         <Skeleton className="h-[203px] w-full sm:h-[180px]" radius="card" />
         <div className="@container relative" style={{ height: calculateTrackHeight(SKELETON_TILE_COUNT) }}>

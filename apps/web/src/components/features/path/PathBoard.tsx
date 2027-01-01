@@ -1,6 +1,6 @@
 "use client"
 
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react"
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { FireflyCageMarkSymbol } from "@/components/features/path/FireflyCage"
 import { calculatePathLumiJumpRise } from "@/components/features/path/jump-animation"
@@ -197,7 +197,8 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     }
   }, [])
 
-  useEffect(() => {
+  // 描いた後に動く effect で送ると、WebKit では頁の上端のボード（1024px 未満は今日の記録）が送る前に 1〜2 コマ見えるので、描く前に送る
+  useLayoutEffect(() => {
     const tileKey = initialLumiTileKeyRef.current
     if (tileKey === null) return
     /**
