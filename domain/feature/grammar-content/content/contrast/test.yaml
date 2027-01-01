@@ -3,20 +3,20 @@ title: 章末テスト：対比と譲歩
 minutes: 10
 status: published
 exercises:
-  - key: cancel-however-refund
+  - key: backup-even-if-however
     type: choice
     source: docs
-    context_ja: 解約の説明
-    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
-    sentence: "You can cancel your subscription at any time. However, payments that have already been made are not refunded."
+    context_ja: バックアップの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The nightly backup runs even if the server is busy; however, it is skipped when the disk is almost full."
     choices:
-      - "いつでも解約でき、解約すると、すでに払った分も返金される"
-      - "いつでも解約できるが、すでに払った分は返金されない"
-      - "すでに払った分は返金されないので、いつでも解約できるわけではない"
-      - "すでに払った分が返金されるまでは、解約できない"
-    answer: 1
-    explanation_ja: "前の文は「いつでも解約できる」。However の後ろの payments that have already been made are not refunded（すでに払った分は返金されない）が、前の文を受けて限っている本題。解約はいつでもできるが、払った分は戻らない。「すでに払った分も返金される」は、However の後ろを読み落とし、not refunded を逆に読んだもの。「いつでも解約できるわけではない」は、However を前の文を打ち消す語と読んだもの。However は前の文を受けて限るだけで、いつでも解約できることはそのまま成り立つ。「返金されるまでは、解約できない」は、2 つの文を時の前後と読んだもの。"
-    mistake_ja: "前の文の「いつでも解約できる」だけを読んで、払った分も戻ると考えやすい。However の後ろが、読む人が知っておくべき本題。"
+      - "サーバーが忙しくても夜のバックアップは動くが、ディスクがほぼいっぱいのときは飛ばされる"
+      - "サーバーが忙しいときだけ夜のバックアップが動き、ディスクがほぼいっぱいのときは飛ばされる"
+      - "サーバーが忙しくても、ディスクがほぼいっぱいでも、夜のバックアップは動く"
+      - "ディスクがほぼいっぱいでないときは、サーバーが忙しいと夜のバックアップが飛ばされる"
+    answer: 0
+    explanation_ja: "セミコロンの前の even if the server is busy は「サーバーが忙しくても」で、忙しくてもそうでなくても、夜のバックアップは動く。セミコロンの後ろの however は、その決まりを受けて限る「ただし」で、ディスクがほぼいっぱいのときは飛ばされる、が本題。「忙しいときだけ…動き」は、even を読み落として if と読み、本体を条件しだいにしたもの。「ディスクがほぼいっぱいでも…動く」は、however の後ろを読み落としたもの。「ディスクがほぼいっぱいでないときは、…忙しいと飛ばされる」は、飛ばされる場合を、忙しいときと取り違えたもの。"
+    mistake_ja: "セミコロンの前の「忙しくても動く」だけを読むと、どんなときも動くと考えやすい。however の後ろに、動かない場合（ディスクがほぼいっぱい）が書かれている。"
   - key: request-although-saved
     type: choice
     source: issue
