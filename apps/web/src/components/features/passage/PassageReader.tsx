@@ -163,6 +163,9 @@ const renderSegmentPart = (part: PunctuationAttachedPart<PassageSegmentPart>, re
   const { key } = part
   const isReading = reading !== null && key >= reading.start && key < reading.end
   if (part.isCode) {
+    /**
+     * コードの前後に移した括弧・句読点を返す。根拠の範囲に入るものは、段落の根拠の印の中でなければ根拠の印で囲む
+     */
     const markPunctuation = (punctuation: PassageSegmentPart | undefined) =>
       punctuation && !isInEvidenceMark && punctuation.isEvidence ? <mark className={EVIDENCE_MARK_CLASS}>{punctuation.text}</mark> : punctuation?.text
     // 段落の右には 0.6em 以上の余白（ページ・区画の内側の余白）があるので、英文のコードと直後の句点が行をわずかに超えるときは、句点をそこへはみ出させる

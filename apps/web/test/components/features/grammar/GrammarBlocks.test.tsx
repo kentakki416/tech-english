@@ -174,7 +174,7 @@ describe("GrammarBlocks", () => {
       expect(screen.getByText(/の説明$/).textContent).toBe("コマンドの --force の説明")
     })
 
-    it("例文の英文のハイフンを含む 1 語のコードは、行の途中で折り返さない", () => {
+    it("例文の英文のハイフンを含む 1 語のコードは、行に入るなら丸ごと次の行へ送り、行より長いときだけ行の幅の中で折る", () => {
       render(<GrammarBlocks blocks={[buildPaperExample([
         { highlight: false, text: "The `v1` endpoints still work, " },
         { highlight: true, text: "provided" },
@@ -182,7 +182,8 @@ describe("GrammarBlocks", () => {
       ])]}
       />)
 
-      expect(screen.getByText("X-Api-Version").closest(".whitespace-nowrap")).not.toBeNull()
+      // jsdom は幅を計算しないので、箱の幅と折り方を決めるクラスを見る
+      expect(screen.getByText("X-Api-Version").closest(".inline-block")?.className.split(" ")).toEqual(expect.arrayContaining(["inline-block", "max-w-full", "break-words"]))
     })
 
     it("例文の英文の空白を含むコードは、直後の句点と同じ箱に入れて丸ごと次の行へ送り、学ぶ部分の外の句点には蛍光ペンを付けない", () => {
@@ -210,7 +211,7 @@ describe("GrammarBlocks", () => {
       const phraseCodeBox = screen.getByText("npm install").closest(".w-max")
       expect(phraseCodeBox?.textContent).toBe("npm install.")
       expect(phraseCodeBox?.querySelector("wbr")).toBeNull()
-      const wordCodeBox = screen.getByText(".nvmrc").closest(".whitespace-nowrap")
+      const wordCodeBox = screen.getByText(".nvmrc").closest(".inline-block")
       expect(wordCodeBox?.textContent).toBe(".nvmrc.")
       expect(wordCodeBox?.querySelector("wbr")).toBeNull()
     })

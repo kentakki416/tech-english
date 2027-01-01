@@ -295,9 +295,9 @@ describe("PassageReader", () => {
     })
 
     it.each([
-      ["空白を含むコード", "DELETE ... RETURNING", "inline-block"],
-      ["空白の無いコード", "docker-compose.yaml", "whitespace-nowrap"],
-    ])("根拠の範囲の境が%sと直後の句点の間にあっても、句点をコードと同じ箱に入れ、根拠の印はコードまでに付ける", (_kind, code, boxClass) => {
+      ["空白を含むコード", "DELETE ... RETURNING"],
+      ["空白の無いコード", "docker-compose.yaml"],
+    ])("根拠の範囲の境が%sと直後の句点の間にあっても、句点をコードと同じ箱に入れ、根拠の印はコードまでに付ける", (_kind, code) => {
       render(
         <PassageReader
           blocks={[{
@@ -317,7 +317,7 @@ describe("PassageReader", () => {
         />,
       )
 
-      const codeBox = screen.getByText(code).closest(`.${boxClass}`)
+      const codeBox = screen.getByText(code).closest(".inline-block")
       expect(codeBox?.textContent).toBe(`${code}.`)
       expect(Array.from(document.querySelectorAll("mark"), mark => mark.textContent)).toEqual(["Use ", code])
     })
