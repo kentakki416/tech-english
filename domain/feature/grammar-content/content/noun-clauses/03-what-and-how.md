@@ -1,0 +1,142 @@
+---
+key: noun-clauses.what-and-how
+title: what と how ── 「〜するもの」「どう〜か」のかたまり
+summary: what + 文 は「〜するもの・こと」「何を〜か」で、what の後ろの文には 1 か所の欠けがある。how + 文 は「どう〜か」、how many / how long + 文 は「どれほど〜か」。which・why・when・where も、同じく 1 つの名詞になる。かたまりの中は疑問文の語順にせず、主語 + 動詞 の順で書く。
+kind: read
+minutes: 10
+status: published
+examples:
+  - id: what-you-need
+    source: docs
+    context_ja: 始める前の準備
+    en: "[[What you need]] is an API key and a project ID."
+    ja: "必要なのは、API キーとプロジェクト ID だ。"
+  - id: what-happens-when
+    source: docs
+    context_ja: ワーカーの説明
+    en: "This section describes [[what happens when a worker crashes]]."
+    ja: "この節では、ワーカーが落ちたときに何が起きるかを説明する。"
+  - id: explains-how-picks
+    source: docs
+    context_ja: スケジューラーの説明
+    en: "This page explains [[how the scheduler picks the next job]]."
+    ja: "このページでは、スケジューラーが次のジョブをどう選ぶかを説明する。"
+  - id: how-many-left
+    source: api_reference
+    context_ja: 回数の制限の説明
+    en: "Each response includes a header that tells you [[how many requests you have left]]."
+    ja: "どのレスポンスにも、あと何回リクエストできるかを知らせるヘッダーが付いている。"
+  - id: not-sure-why
+    source: chat
+    en: "I'm not sure [[why the build passes locally but fails in CI]]."
+    ja: "ビルドがなぜローカルでは通るのに CI では落ちるのか、分からない。"
+figures:
+  - id: what-subject-structure
+    kind: sentence_diagram
+    sentence: "What you need is an API key and a project ID."
+    segments:
+      - { text: "What you need", role: subject, label_ja: "主語（必要なもの）" }
+      - { text: "is", role: verb, label_ja: "本体の動詞" }
+      - { text: "an API key and a project ID", role: complement, label_ja: "主語とイコール" }
+    caption_ja: "What から need までが 1 つのかたまりで、文の主語。need の「何を」は書かれておらず、what がその位置に当たる。本体の動詞は、かたまりの後ろの is。"
+exercises:
+  - key: dry-run-what
+    type: choice
+    source: cli
+    context_ja: コマンドのヘルプ
+    prompt_ja: "「`--dry-run` を付けると、コマンドは何を消すかを表示し、何も消さない。」という意味になるように、空所に入るものを選んでください。"
+    sentence: "With `--dry-run`, the command prints ____ it would delete, but deletes nothing."
+    choices: ["which", "what", "that", "whether"]
+    answer: 1
+    hint_ja: "「what + 文 は『〜するもの』『何を〜か』」で、空所の後ろの文に欠けがあるか、空所の前に名詞があるかを確かめる。"
+    explanation_ja: "空所の後ろの it would delete（それが消す）には、delete の「何を」が欠けている。前に名詞を置かずに、欠けのある文をまとめて「何を〜か」にするのは what。prints の「何を」が、what it would delete（消すもの・何を消すか）。「which」と「that」を選ぶのは、空所の前が名詞ではなく動詞の prints であることを読み落としたとき。どちらも名詞の後ろで説明を始める語（10 章）。「whether」を選ぶのは、delete の「何を」が欠けていることを読み落としたとき。whether の後ろは欠けの無い文（18-2）。"
+    mistake_ja: "日本語の「〜するもの」に当たる語として、which や that を選びやすい。which と that の前には名詞が要り、名詞が無ければ what。"
+  - key: what-endpoint-returns
+    type: fill_blank
+    source: api_reference
+    context_ja: エンドポイントの説明
+    prompt_ja: "「このエンドポイントが何を返すかは、`Accept` ヘッダーによる。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
+    sentence: "What this endpoint ____ (return) depends on the `Accept` header."
+    accepted: ["returns"]
+    hint_ja: "「かたまりの中は、疑問文の語順にしない」で、かたまりの中の主語の後ろに来る動詞の形を確かめる。文の本体の動詞が depends であることも手がかり。"
+    explanation_ja: "What this endpoint returns（このエンドポイントが何を返すか）が文の主語で、本体の動詞は depends on。かたまりの中は疑問文の語順にせず、主語の this endpoint の後ろに動詞を置く。主語が 1 つで、いつもそうなる仕様なので、現在形の returns（3-2 の -s）。疑問文の What does this endpoint return? の形にして、does ... return と書かない。"
+    mistake_ja: "What で始まるので疑問文と考えて、原形の return にしやすい（疑問文の does を落とした形）。文の中のかたまりは主語 + 動詞 の順で、動詞は主語に合わせて returns。"
+  - key: retry-after-how-long
+    type: choice
+    source: api_reference
+    context_ja: 回数の制限の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The `Retry-After` header tells you how long you should wait before you retry."
+    choices:
+      - "`Retry-After` ヘッダーで、やり直す前の待ち方が分かる"
+      - "`Retry-After` ヘッダーで、何回までやり直してよいかが分かる"
+      - "`Retry-After` ヘッダーで、やり直す前にどれほど待てばよいかが分かる"
+      - "`Retry-After` ヘッダーで、やり直すまでにどれほど待ったかが分かる"
+    answer: 2
+    hint_ja: "「how + 文 は『どう〜か』」の表で、how の後ろに long が付いたときの読み方を確かめる。you should wait の should も手がかり。"
+    explanation_ja: "tells you の「何を」は、how long you should wait（どれほど待つべきか）。how の後ろに long が付いて「どれほど長く〜か」で、やり直す前に待つ時間。「待ち方」は、how long の long を読み落とし、how（どう〜か）と読んだもの。「何回までやり直してよいか」は、how long を how many（何回）と読んだもの。long の後ろの you should wait が、何の長さかを決めている。「どれほど待ったか」は、should wait の should を読み落とし、済んだことと読んだもの。"
+    mistake_ja: "how を「どう・どのように」とだけ覚えていると、how long を「待ち方」と読みやすい。how の後ろに long・many・often が付いたら、「どれほど長く・何回・どれほどの間隔で」。"
+  - key: check-what-version
+    type: reorder
+    source: issue
+    context_ja: 不具合の報告の手順
+    prompt_ja: "「サーバーがどのバージョンを動かしているかを確かめてください。」という意味になるように並べ替えてください。"
+    tokens: ["running.", "what", "the", "Check", "server", "is", "version"]
+    answers:
+      - ["Check", "what", "version", "the", "server", "is", "running."]
+    hint_ja: "「かたまりの中は、疑問文の語順にしない」のとおり、what version の後ろを主語 + 動詞 の順にする。"
+    explanation_ja: "本体は命令の Check（確かめてください）。Check の「何を」は what version the server is running（サーバーがどのバージョンを動かしているか）。what version（どのバージョン）の後ろは、疑問文の is the server running ではなく、主語の the server + 動詞の is running の順。running の「何を」が欠けていて、what version がそこに当たる。"
+    mistake_ja: "問いの What version is the server running? につられて、is を the server の前に置きやすい。文の中のかたまりは、主語 + 動詞 の順。"
+---
+
+## what + 文 は「〜するもの」「何を〜か」
+
+what は、前に名詞を置かずに、後ろの文をまとめて 1 つの名詞にする。what の後ろの文には、18-1 の that と違って **1 か所の欠け** があり、what がそこに当たる。
+
+::figure{#what-subject-structure}
+
+::example{#what-you-need}
+
+need の「何を」が欠けていて、what がそこに当たる。「あなたが必要とするもの」で、日本語では「必要なのは」と訳すと自然。かたまりは主語で、本体の動詞は is。
+
+what が、かたまりの中の主語に当たることもある。
+
+::example{#what-happens-when}
+
+happens の主語が欠けていて、what がそこに当たる（何が起きるか）。what のかたまりは、「〜するもの・こと」とも「何を〜か」とも訳せる。どちらで訳しても指すものは同じで、日本語として自然なほうを選べばよい。
+
+| 書かれている形 | 読み方 |
+| --- | --- |
+| `the value that the function returns` | 名詞の後ろ。the value の説明（10-2） |
+| `what the function returns` | 前に名詞が無い。関数が返すもの・関数が何を返すか |
+
+## how + 文 は「どう〜か」
+
+how のかたまりは「どう〜か」「〜のしかた」。11-2 の `the way` + 文（〜のしかた）と同じ意味で、ドキュメントの `Learn how ...`・`This page explains how ...` に多い。
+
+::example{#explains-how-picks}
+
+how の後ろに many・long・often などが付くと、「どれほど〜か」「何回〜か」になる。
+
+::example{#how-many-left}
+
+| 書かれている形 | 読み方 |
+| --- | --- |
+| `how the scheduler picks the next job` | スケジューラーが次のジョブをどう選ぶか |
+| `how many requests you have left` | あと何回リクエストできるか |
+| `how long the export takes` | エクスポートにどれほど時間がかかるか |
+| `how to configure the proxy` | プロキシの設定のしかた（12-1） |
+
+which・why・when・where も、同じく文の中で 1 つの名詞になる。what と which は、後ろに名詞を付けて「どの〜」とも使う（`what version the server is running`：サーバーがどのバージョンを動かしているか。`which worker processed the job`：どのワーカーがジョブを処理したか）。
+
+## かたまりの中は、疑問文の語順にしない
+
+疑問文は `Why does the build fail?` のように、does や be 動詞が主語の前に来る。文の中のかたまりでは、does を使わず、**主語 + 動詞 の順** のまま書く。
+
+::example{#not-sure-why}
+
+`why the build passes ...` で、主語の the build の後ろに動詞の passes が続く。3-4 の「気をつけること」の `I don't know when the build will finish.` も同じで、`when will the build finish` とは書かない。
+
+:::note{tone="tip"}
+ドキュメントの見出しの `How it works`（仕組み）や `What's new in v2`（v2 の新しいこと）も、このかたまりで、問いではない。`How it works` は、問いなら `How does it work?` になる。見出しでは、「〜のしかた・〜するもの」という名詞として読む。
+:::

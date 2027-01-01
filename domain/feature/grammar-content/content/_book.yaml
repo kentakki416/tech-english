@@ -25,6 +25,7 @@ parts:
       - conditions
       - time-and-reason
       - contrast
+      - noun-clauses
     key: connectives
     level: intermediate
     title: つなぐ編：文と文の論理を追う

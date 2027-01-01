@@ -1,0 +1,137 @@
+---
+key: noun-clauses.practice
+title: 練習：名詞のかたまりをくくって、骨組みを読む
+summary: that / whether / if / what / how のかたまりが文のどこにあっても、直前の語で働き（動詞の「何を」・主語・be 動詞や前置詞の後ろ・名詞の中身）を決め、かたまりの終わりを見つけて（ ）でくくると、残りの骨組みで文が読める。
+kind: practice
+minutes: 10
+status: published
+examples:
+  - id: report-whether-how-long
+    source: cli
+    context_ja: テストの結果の出力の説明
+    en: "The report shows [[whether each test passed]] and [[how long it took]]."
+    ja: "レポートには、それぞれのテストが通ったかどうかと、かかった時間が出る。"
+  - id: what-changed-is-that
+    source: changelog
+    en: "[[What changed in v4]] is [[that the parser now rejects empty input]]."
+    ja: "v4 で変わったのは、パーサーが空の入力を受け付けなくなったことだ。"
+  - id: check-if-free-stop-if-not
+    source: docs
+    context_ja: 起動の手順
+    en: "Check [[if the port is free]], and stop the other process if it is not."
+    ja: "ポートが空いているかどうかを確かめ、空いていなければ、もう 1 つのプロセスを止める。"
+  - id: whether-or-not-docker
+    source: docs
+    context_ja: 手順書の冒頭
+    en: "[[Whether or not you use Docker]], the steps below are the same."
+    ja: "Docker を使っても使わなくても、下の手順は同じだ。"
+  - id: guide-assumes-how-to
+    source: docs
+    context_ja: 手引きの冒頭
+    en: "This guide assumes [[you know how to open a terminal]]."
+    ja: "この手引きは、読む人がターミナルの開き方を知っていることを前提にしている。"
+exercises:
+  - key: linter-what-depends
+    type: choice
+    source: docs
+    context_ja: リンターの設定の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "What the linter reports depends on which rules are enabled."
+    choices:
+      - "リンターは、どのルールが有効かを報告する"
+      - "リンターが報告するかどうかは、どのルールが有効かで決まる"
+      - "どのルールを有効にするかは、リンターが何を報告するかで決まる"
+      - "リンターが何を報告するかは、どのルールが有効かで決まる"
+    answer: 3
+    hint_ja: "「手順：かたまりをくくって、骨組みを読む」の 3 のとおり、文の頭のかたまりを本体の動詞の手前でくくる。"
+    explanation_ja: "What the linter reports（リンターが何を報告するか）が主語で、本体の動詞は depends on（〜で決まる）。reports の「何を」が欠けていて、what がそこに当たる。depends on の後ろの which rules are enabled（どのルールが有効か）も、1 つの名詞のかたまり。「リンターは、どのルールが有効かを報告する」は、What と depends on を読み落とし、reports を本体の動詞と読んだもの。「報告するかどうかは」は、reports の「何を」が欠けていることを読み落とし、What を whether と読んだもの。「どのルールを有効にするかは、…で決まる」は、depends on の向きを逆にしたもの。決まるのは主語の側（何を報告するか）。"
+    mistake_ja: "文の頭の What the linter reports の reports を、文の動詞と読みやすい。動詞が reports と depends の 2 つあり、間につなぐ語が無ければ、前の動詞はかたまりの中の動詞。"
+  - key: check-whether-startup
+    type: fill_blank
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「この変更で起動が遅くなるかどうか、確かめてもらえますか。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Could you check ____ this change makes startup slower?"
+    accepted: ["whether", "if"]
+    hint_ja: "「名詞のかたまりの物差し」の表で、動詞の後ろに「〜かどうか」を置く形を探す。"
+    explanation_ja: "check の「何を」は、「この変更で起動が遅くなるかどうか」。後ろの this change makes startup slower は欠けの無い文で、それを「〜かどうか」にまとめるのは whether。check のような動詞の後ろなので、if も同じ意味で使える（18-2）。that にすると「起動が遅くなるということを確かめる」になり、遅くなると決めてしまう。"
+    mistake_ja: "「確かめる」の後ろなので、4-2 の Make sure that や Verify that につられて that を入れやすい。that は「〜ということ」と言い切り、「〜かどうか」は whether か if。"
+  - key: logs-which-worker
+    type: reorder
+    source: issue
+    context_ja: 不具合の調べ方
+    prompt_ja: "「ログを見れば、どのワーカーがそのジョブを処理したかが分かる。」という意味になるように並べ替えてください。"
+    tokens: ["which", "The", "processed", "job.", "worker", "logs", "show", "the"]
+    answers:
+      - ["The", "logs", "show", "which", "worker", "processed", "the", "job."]
+    hint_ja: "「手順：かたまりをくくって、骨組みを読む」の 4 のとおり、骨組み（ログが示す）を先に組み、show の「何を」を「どの〜が…したか」のかたまりで続ける。"
+    explanation_ja: "骨組みは The logs show（ログが示す）。show の「何を」は which worker processed the job（どのワーカーがそのジョブを処理したか）で、which worker（どのワーカー）がかたまりの中の主語、processed が動詞。主語を問うかたまりなので、which worker のすぐ後ろに動詞が続く。"
+    mistake_ja: "日本語の「どのワーカーが〜したか」が文の頭にあるので、which worker から始めたくなる。大文字で始まるのは The だけなので、The logs show から始め、分かる中身を後ろに続ける。"
+  - key: caching-whether-or-not
+    type: choice
+    source: docs
+    context_ja: 性能の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Whether or not caching is enabled, the first request after a restart may take a few seconds."
+    choices:
+      - "キャッシュを有効にしていてもいなくても、再起動の後の最初のリクエストには数秒かかることがある"
+      - "キャッシュを有効にしているかどうかで、再起動の後の最初のリクエストにかかる時間が決まる"
+      - "キャッシュを有効にしていないときだけ、再起動の後の最初のリクエストに数秒かかることがある"
+      - "再起動の後の最初のリクエストに数秒かかるかどうかで、キャッシュが有効かどうかが分かる"
+    answer: 0
+    hint_ja: "18-2 の「気をつけること」で、文の頭の Whether のかたまりの後ろにカンマと文が続くときの読み方を確かめる。"
+    explanation_ja: "Whether or not caching is enabled の後ろに、カンマと、主語の the first request after a restart + 動詞の may take がそろった文が続くので、Whether のかたまりは主語ではなく「〜でも〜でなくても」。キャッシュを有効にしていてもいなくても、再起動の後の最初のリクエストには数秒かかることがある。「有効にしているかどうかで…決まる」は、カンマの後ろがそろった文であることを読み落とし、Whether のかたまりを主語と読んだもの。カンマの後ろに、かたまりを受ける動詞（depends など）は無い。「有効にしていないときだけ」は、Whether or not を if not（〜でなければ）と読んだもの。「数秒かかるかどうかで…分かる」は、カンマの前後を入れ替えたもの。"
+    mistake_ja: "Whether を見て、「〜かどうかは」と主語に読みやすい。Whether のかたまりの後ろにカンマと、主語 + 動詞 のそろった文があれば、「〜でも〜でなくても」で、本体は変わらない。"
+  - key: changelog-what-changed
+    type: fill_blank
+    source: changelog
+    context_ja: リリースのお知らせ
+    prompt_ja: "「このリリースで何が変わったかは、変更履歴を見てください。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "See the changelog for ____ changed in this release."
+    accepted: ["what"]
+    hint_ja: "「名詞のかたまりの物差し」の表で、前に名詞が無く、後ろの文に欠けがあるときの形を探す。空所の後ろの changed の主語が書かれているかも見る。"
+    explanation_ja: "for は前置詞で、後ろに「このリリースで何が変わったか」を 1 つの名詞として置く。空所の後ろの changed in this release には主語が欠けていて、前に名詞も無いので what（何が〜か）。what がかたまりの中の主語に当たる。which と that は名詞の後ろで説明を始める語（10 章）で、前の for は名詞ではない。whether と if は欠けの無い文に付くので、changed の主語が無いまま残る。"
+    mistake_ja: "「何が変わったか」の「が」につられて、主語の語として that や which を入れやすい。which と that は前に名詞が要る説明の語で、前に名詞が無ければ what。"
+---
+
+## 名詞のかたまりの物差し
+
+| 書かれている形 | 読み方 |
+| --- | --- |
+| 動詞 + `that` + 文（that を省くことも多い） | 〜ということを（18-1） |
+| be 動詞 + `that` + 文 | （主語は）〜ということだ（18-1） |
+| 名詞 + `that` + 欠けの無い文 | 〜という（名詞の中身。18-1） |
+| 名詞 + `that` + 欠けのある文 | 名詞の説明（10 章） |
+| 動詞 + `whether` / `if` + 文 | 〜かどうかを（18-2） |
+| `Whether` + 文 + 動詞 ... | 〜かどうかは（18-2） |
+| 前置詞 + `whether` + 文 | 〜かどうか（18-2） |
+| `Whether or not A, B.` | A でもそうでなくても B（18-2） |
+| `what` + 欠けのある文 | 〜するもの・何を〜か（18-3） |
+| `how` / `how many` + 文 | どう〜か / どれほど〜か（18-3） |
+
+## 手順：かたまりをくくって、骨組みを読む
+
+1. that・whether・if・what・how（which・why・when・where）を見つけ、直前の語を見る（動詞・be 動詞・前置詞・名詞・文の頭）
+2. 直前が名詞の that は、後ろに欠けがあるかで、中身（18-1）か説明（10 章）かを決める。直前が動詞の if は、外して動詞の「何を」が欠けるかで、「〜かどうか」か条件（15 章）かを決める（18-2）
+3. かたまりの終わりを決めて（ ）でくくる。文の頭のかたまりは、本体の動詞の手前まで。動詞のすぐ後ろに主語 + 動詞 が続いたら、that が省かれている（18-1）
+4. くくったかたまりを 1 つの名詞に置き換えて、骨組み（1-2 の SV・SVO・SVC）を読む
+
+::example{#report-whether-how-long}
+
+(whether each test passed) と (how long it took) の 2 つのかたまりを and で並べて、shows の「何を」にしている。it は each test（それぞれのテスト）。
+
+::example{#what-changed-is-that}
+
+(What changed in v4) is (that ...) で、骨組みは「X は Y だ」の SVC。what はかたまりの中の主語に当たる（何が変わったか）。
+
+::example{#check-if-free-stop-if-not}
+
+1 つめの if は、外すと Check の「何を」が欠けるので「〜かどうか」。2 つめの if は、外しても stop the other process が残るので、条件（空いていなければ）。if it is not は、if it is not free の free を省いた形。
+
+::example{#whether-or-not-docker}
+
+Whether のかたまりの後ろにカンマと、主語 + 動詞 のそろった文（the steps below are the same）が続くので、主語ではなく「〜でも〜でなくても」。
+
+::example{#guide-assumes-how-to}
+
+assumes のすぐ後ろに主語の you と動詞の know が続くので、that が省かれている。know の「何を」は how to open a terminal（ターミナルの開き方。12-1）。
