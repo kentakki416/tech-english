@@ -362,9 +362,10 @@ const alignLinesToStickyBand = ({
   const unitHeaderHiddenTarget = calculateUnitHeaderHiddenTarget({ scrollY, stickyBand, unitHeader })
   if (target < unitHeaderHiddenTarget) return target
   // 帯の下端は、スクロールの位置が行を帯の下に全部出す位置（shownTarget）と帯の裏に全部入れる位置（hiddenTarget）の間にあるときだけ、その行を横切る。
-  // 行は上から重ならずに並ぶので、横切る行の上端か下端に帯の下端を合わせれば、ほかの行も横切らない
+  // 行は上から重ならずに並ぶので、横切る行の上端か下端に帯の下端を合わせれば、ほかの行も横切らない。
+  // 行の位置は小数なので、出す側は切り捨て、入れる側は切り上げて、丸めた後も帯の下端が行を横切らないようにする
   const cutLine = lines
-    .map(line => ({ hiddenTarget: scrollY + line.bottom - stickyBand.bottom, shownTarget: scrollY + line.top - stickyBand.bottom }))
+    .map(line => ({ hiddenTarget: Math.ceil(scrollY + line.bottom - stickyBand.bottom), shownTarget: Math.floor(scrollY + line.top - stickyBand.bottom) }))
     .find(line => target > line.shownTarget && target < line.hiddenTarget)
   if (cutLine === undefined) return target
   const canShow = cutLine.shownTarget >= Math.max(showLimit, unitHeaderHiddenTarget)

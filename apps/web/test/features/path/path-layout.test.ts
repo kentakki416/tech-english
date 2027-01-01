@@ -336,6 +336,21 @@ describe("calculateScrollTarget", () => {
       expect(calculateScrollTarget({ ...SHORT_WINDOW, cardBottom: 1070, headingLines })).toBe(898)
     })
 
+    it("帯の裏に入れると主要ボタンの上端が上の限りを越えるときは、遠くても出す位置へずらす", () => {
+      // 主要ボタンの上端を縮めた帯の下端から 12px 下に残す（976 − 80 = 896 まで）。893 では説明（57〜73px）の下の 5px を帯の下端が横切り、入れる位置 898 のほうが近い
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, action: { bottom: 1030, top: 976 }, actionTopInset: 80, headingLines: [{ bottom: 966, top: 950 }] })).toBe(882)
+    })
+
+    it("帯の裏に入れるとルミの頭が上のバーの裏に入るときは、遠くても出す位置へずらす", () => {
+      // ルミの頭（968px）を上のバー（72px）の下に残す（896 まで）。893 では説明（57〜73px）の下の 5px を帯の下端が横切り、入れる位置 898 のほうが近い
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 966, top: 950 }], lumiTop: 968 })).toBe(882)
+    })
+
+    it("行の位置が小数なら、出す位置は切り捨て、入れる位置は切り上げる", () => {
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 972.6, top: 952.6 }] })).toBe(884)
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 965.4, top: 949.4 }] })).toBe(898)
+    })
+
     it("出す位置も入れる位置も限りを越えるときは、ずらさない", () => {
       expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 980, top: 960 }], maxScrollY: 905, unitHeader: { bottom: 961, top: 761 } })).toBe(893)
     })
