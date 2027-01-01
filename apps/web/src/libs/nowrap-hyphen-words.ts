@@ -1,7 +1,7 @@
 /**
  * 文の部品。isNowrapWord は、text がハイフンの後で折らない語（語頭のハイフンとその後ろの英字 `-ing`・`--verbose`、数字の間のハイフンの語 `13-1`）のとき true
  */
-export type LeadingHyphenTextPart = {
+export type NowrapHyphenTextPart = {
   isNowrapWord: boolean
   text: string
 }
@@ -15,7 +15,7 @@ const NOWRAP_HYPHEN_WORD_PATTERN = /((?<![A-Za-z0-9-])-+[A-Za-z]+|\d+(?:-\d+)+)/
 /**
  * 文を、ハイフンの後で折らない語（語頭のハイフンとその後ろの英字 `-ing`・`--verbose`、数字の間のハイフンの語 `13-1`）の部品と、それ以外の部品に分けて返す。空の部品は除く
  */
-export const splitLeadingHyphenWords = (text: string): LeadingHyphenTextPart[] =>
+export const splitNowrapHyphenWords = (text: string): NowrapHyphenTextPart[] =>
   // 捕捉グループつきの split は、奇数番目に区切り（= ハイフンの後で折らない語）が入る
   text
     .split(NOWRAP_HYPHEN_WORD_PATTERN)
