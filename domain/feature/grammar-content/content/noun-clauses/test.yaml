@@ -105,13 +105,13 @@ exercises:
     answer: 2
     explanation_ja: "explains の「何を」は、what the script does（スクリプトが何をするか）。but not の後ろの whether it is safe to run in production（本番で動かしても安全かどうか）は、but not（だが〜は…ない）で explains から外されている。「両方が書いてある」は、but not の not を読み落としたもの。「安全かどうかは書いてあるが、何をするかは書いていない」は、not が外すかたまりを取り違えたもの。not は後ろの whether のかたまりに付いている。「本番で動かすのは安全ではない」は、whether（〜かどうか）を読み落とし、安全ではないと言い切ったもの。安全かどうかは、この文では決めていない。"
     mistake_ja: "whether のかたまりの中の it is safe だけを読むと、安全と書いてあるか、安全ではないと書いてあるかのどちらかに読みやすい。whether は、どちらかを決めずに「〜かどうか」と置く語。"
-  - key: whether-build-cache
+  - key: whether-test-skipped
     type: reorder
     source: docs
     context_ja: CI の設定の説明
-    prompt_ja: "「ビルドがキャッシュを使うかどうかは、ブランチの名前で決まる。」という意味になるように並べ替えてください。"
-    tokens: ["name.", "the", "depends", "Whether", "cache", "build", "the", "uses", "on", "branch", "the"]
+    prompt_ja: "「テストが飛ばされるかどうかは、そのテストのタグで決まる。」という意味になるように並べ替えてください。"
+    tokens: ["its", "skipped", "Whether", "on", "test", "tags.", "is", "depends", "a"]
     answers:
-      - ["Whether", "the", "build", "uses", "the", "cache", "depends", "on", "the", "branch", "name."]
-    explanation_ja: "主語は Whether the build uses the cache（ビルドがキャッシュを使うかどうか）で、本体の動詞は depends on（〜で決まる）。何で決まるかを the branch name（ブランチの名前）で後ろに付ける。文の頭の Whether のかたまりは、本体の動詞の depends の手前まで。"
-    mistake_ja: "日本語の「〜で決まる」の「決まる」が文の終わりにあるので、depends on を後ろに置きたくなる。主語の Whether のかたまりのすぐ後ろに本体の動詞 depends on を置き、決め手の the branch name を最後に置く。"
+      - ["Whether", "a", "test", "is", "skipped", "depends", "on", "its", "tags."]
+    explanation_ja: "主語は Whether a test is skipped（テストが飛ばされるかどうか）で、本体の動詞は depends on（〜で決まる）。何で決まるかを its tags（そのテストのタグ）で後ろに付ける。文の頭の Whether のかたまりは、本体の動詞の depends の手前まで。"
+    mistake_ja: "日本語の「〜で決まる」の「決まる」が文の終わりにあるので、depends on を後ろに置きたくなる。主語の Whether のかたまりのすぐ後ろに本体の動詞 depends on を置き、決め手の its tags を最後に置く。"
