@@ -1,29 +1,39 @@
 /**
  * jsdom は大きさを計算しないので、要素の幅（clientWidth）と中身の幅（scrollWidth）を決めた値にし、ResizeObserver を偽物に差し替える。
- * 偽物は本物と同じく observe した直後に 1 回知らせ、返す notifyResize で、見張っている要素の大きさが変わったことを知らせる。
+ * 偽物は本物と同じく observe した直後に 1 回知らせ、返す notifyResize で、その要素を見張っている callback に大きさが変わったことを知らせる。
  * 元に戻すのは vi.restoreAllMocks と vi.unstubAllGlobals
  */
-export const stubScrollAreaWidths = ({ clientWidth, scrollWidth }: { clientWidth: number, scrollWidth: number }): { notifyResize: () => void } => {
+export const stubScrollAreaWidths = ({ clientWidth, scrollWidth }: { clientWidth: number, scrollWidth: number }): { notifyResize: (target: Element) => void } => {
   vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(clientWidth)
   vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(scrollWidth)
-  const resizeCallbacks: Array<() => void> = []
+  const observedTargetsByCallback = new Map<() => void, Set<Element>>()
   // jsdom は ResizeObserver を持たない
   vi.stubGlobal("ResizeObserver", class {
     private readonly _callback: () => void
 
     public constructor(callback: () => void) {
       this._callback = callback
+      observedTargetsByCallback.set(callback, new Set())
     }
 
-    public disconnect = vi.fn()
+    /**
+     * 見張っている要素をすべて外す
+     */
+    public disconnect() {
+      observedTargetsByCallback.get(this._callback)?.clear()
+    }
 
     /**
-     * 見張りを始めた知らせとして callback を 1 回呼び、notifyResize で呼ぶ callback に足す
+     * target を見張る要素に足し、見張りを始めた知らせとして callback を 1 回呼ぶ
      */
-    public observe() {
-      resizeCallbacks.push(this._callback)
+    public observe(target: Element) {
+      observedTargetsByCallback.get(this._callback)?.add(target)
       this._callback()
     }
   })
-  return { notifyResize: () => resizeCallbacks.forEach(callback => callback()) }
+  return {
+    notifyResize: (target: Element) => observedTargetsByCallback.forEach((observedTargets, callback) => {
+      if (observedTargets.has(target)) callback()
+    }),
+  }
 }

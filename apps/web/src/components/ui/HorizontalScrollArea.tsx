@@ -118,13 +118,24 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
         if (scrollDelta !== 0) scrollArea.scrollBy({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", left: scrollDelta })
       })
     }
-    scrollArea.addEventListener("focusin", revealFocusedChild)
-    // フォーカスのある要素は押されて広がる（選んだ印が付くなど）と端の地・透かしに掛かることがあるので、中身の大きさが変わったときも測り直す
+    // フォーカスのある要素は、押されて広がる（選んだ印が付く・書体が読み込まれるなど）と端の地・透かしに掛かることがある。大きさの決まった包みの中の要素が
+    // 広がっても中身の大きさは変わらないので、中身とフォーカスのある要素の両方の大きさを見張って測り直す
     const contentResizeObserver = new ResizeObserver(revealFocusedChild)
     if (scrollArea.firstElementChild !== null) contentResizeObserver.observe(scrollArea.firstElementChild)
+    // 見張りを始めた直後にも 1 回知らせが来るので、フォーカスが移ったときの測りもこの知らせで行う
+    const focusedChildResizeObserver = new ResizeObserver(revealFocusedChild)
+    /**
+     * 枠の中でフォーカスを受けた要素だけを見張り、前にフォーカスのあった要素の見張りはやめる
+     */
+    const observeFocusedChild = (event: FocusEvent) => {
+      focusedChildResizeObserver.disconnect()
+      if (event.target instanceof Element && event.target !== scrollArea) focusedChildResizeObserver.observe(event.target)
+    }
+    scrollArea.addEventListener("focusin", observeFocusedChild)
     return () => {
-      scrollArea.removeEventListener("focusin", revealFocusedChild)
+      scrollArea.removeEventListener("focusin", observeFocusedChild)
       contentResizeObserver.disconnect()
+      focusedChildResizeObserver.disconnect()
       cancelAnimationFrame(revealFrameId)
     }
   }, [canScroll])

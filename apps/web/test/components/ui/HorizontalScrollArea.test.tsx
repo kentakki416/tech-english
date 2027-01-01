@@ -18,9 +18,9 @@ const renderWithWidths = (widths: { clientWidth: number, scrollWidth: number }) 
 }
 
 /**
- * 技術タグの札を 1 つ入れた区画を描き、区画の枠と札の画面の左右の位置を決めた値にする（jsdom は位置を計算しない）。
+ * 月の見出しと同じく大きさの決まった包みの中に札を 1 つ入れた区画を描き、区画の枠と札の画面の左右の位置を決めた値にする（jsdom は位置を計算しない）。
  * フォーカスがキーボードで移ったか（:focus-visible）は focusVisible に、動きを減らす設定は reducedMotion にし、次の描画の前に呼ぶ関数はすぐに呼ぶ。
- * 枠を送った量は返す scrollBy で見る。返す moveChip で札の位置を替え、notifyResize で中身の大きさが変わったことを知らせる
+ * 枠を送った量は返す scrollBy で見る。返す moveChip で札の位置を替え、notifyChipResize で札の大きさが変わったことを知らせる
  */
 const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = false }: {
   chip: { left: number, right: number }
@@ -41,7 +41,9 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
   })
   render(
     <HorizontalScrollArea ground="backdrop" label="技術タグ">
-      <button type="button">react</button>
+      <span className="inline-block w-3">
+        <button type="button">react</button>
+      </span>
     </HorizontalScrollArea>,
   )
   const toRect = ({ left, right }: { left: number, right: number }) => ({ bottom: 32, height: 32, left, right, toJSON: () => ({}), top: 0, width: right - left, x: left, y: 0 })
@@ -50,10 +52,11 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
   // jsdom の要素は scrollBy を持たないので、描いた区画にだけ足す
   const scrollBy = vi.fn()
   region.scrollBy = scrollBy
-  const chipRect = vi.spyOn(screen.getByRole("button", { name: "react" }), "getBoundingClientRect").mockReturnValue(toRect(chip))
+  const chipButton = screen.getByRole("button", { name: "react" })
+  const chipRect = vi.spyOn(chipButton, "getBoundingClientRect").mockReturnValue(toRect(chip))
   return {
     moveChip: (nextChip: { left: number, right: number }) => chipRect.mockReturnValue(toRect(nextChip)),
-    notifyResize,
+    notifyChipResize: () => notifyResize(chipButton),
     scrollBy,
   }
 }
@@ -109,15 +112,15 @@ describe("HorizontalScrollArea", () => {
       expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", left: 65 })
     })
 
-    it("フォーカスのある札が広がって右の透かしに掛かったときも、中身の大きさが変わった知らせで、透かしの外まで枠を送る", async () => {
+    it("フォーカスのある札が大きさの決まった包みの中で広がって右の透かしに掛かったときも、札の大きさが変わった知らせで、透かしの外まで枠を送る", async () => {
       const user = userEvent.setup()
-      const { moveChip, notifyResize, scrollBy } = renderTagChipArea({ chip: { left: 200, right: 260 }, frame: { left: 0, right: 300 } })
+      const { moveChip, notifyChipResize, scrollBy } = renderTagChipArea({ chip: { left: 200, right: 260 }, frame: { left: 0, right: 300 } })
 
       await user.tab()
       await user.tab()
       expect(scrollBy).not.toHaveBeenCalled()
       moveChip({ left: 200, right: 290 })
-      notifyResize()
+      notifyChipResize()
 
       expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", left: 15 })
     })
