@@ -2078,6 +2078,7 @@ flowchart LR
 - 完了条件：足したソースごとの収集の件数・300 語未満の本文候補の件数・ライセンスの確かめの記録（`content/passages/m9-r2-sources.md`）
 - 依存：なし（M9-R0 の後だとタグを一緒に付けられる） ／ 並行：✅
 - **済み（2027-01-01 18:45。合格。ディレクタ A。D318）**：作者の DB（`tech-english_dev_e102`）に DuckDB（データベース、MIT）・Prometheus（監視、Apache-2.0）・Node.js の学習ガイド（nodejs/learn。ほかのバックエンドの言語、MIT）・Travis CI（Git と CI、MIT）を登録して収集し、本文候補 600 件（300 語未満 457）。記録と、オーナーの DB で同じ登録をやり直す手順は kentakki416 の `content/passages/m9-r2-sources.md`（`087cf664`）。**オーナーの DB での登録は、統括が退避してからこの md の「admin で入れた設定の値」のとおりに行う（M9-R3 と M9-R2a の作者が写しを作る前）**。DuckDB と Travis CI は Jekyll の記法が本文に残るので、follow-up は M9-R2a
+- **オーナーの DB への登録も済み（2027-01-01 23:12。統括）**：`tech-english_dev-20270101-before-m9-r2.dump` に退避してから、md のとおりタグ 4 つ（id 15〜18）とソース 4 つ（id 88〜91）を登録し、今すぐ収集を completed まで押した（DuckDB 3 回・Travis CI 2 回・ほか 1 回）。`collected` の本文候補は DuckDB 183・Prometheus 117・Node.js 95・Travis CI 205（300 語未満 141・78・69・169）で、e102 と同じ。M9-R2a と M9-R3 は、ここからオーナーの DB の写しを作って始める
 
 ### M9-R2a Jekyll の記法の残りを passage-extractor で直す（M9-R2 の follow-up。domain と運用）
 
