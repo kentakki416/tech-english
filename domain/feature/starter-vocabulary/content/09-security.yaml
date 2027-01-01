@@ -399,15 +399,15 @@ entries:
     source: docs
     citation: 自作
 
-  - lemma: confidential
-    part_of_speech: 形容詞
-    meaning_ja: "機密の、外に出してはいけない"
-    note_ja: "OAuth の confidential client は、秘密の値を安全に持てるサーバー側のアプリ。"
-    difficulty: 2
-    surface: confidential
-    sentence: "This document is confidential; do not share it outside the team."
-    sentence_ja: "この文書は機密です。チームの外に共有しないでください。"
-    source: chat
+  - lemma: nonce
+    part_of_speech: 名詞
+    meaning_ja: "（一度だけ使う）使い捨ての値"
+    note_ja: "number used once の略とされる。盗んだリクエストを送り直す攻撃（replay attack）を防ぐために付ける。"
+    difficulty: 3
+    surface: nonce
+    sentence: "Each request carries a random nonce, so a captured request cannot be sent again."
+    sentence_ja: "リクエストにはそれぞれ使い捨ての乱数が付いているので、盗み取ったリクエストを送り直すことはできません。"
+    source: docs
     citation: 自作
 
   - lemma: vet

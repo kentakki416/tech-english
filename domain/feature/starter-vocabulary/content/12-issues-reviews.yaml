@@ -289,15 +289,15 @@ entries:
     source: issue
     citation: 自作
 
-  - lemma: trade-off
-    part_of_speech: 名詞
-    meaning_ja: "（何かを得ると何かを失う）兼ね合い"
-    note_ja: "トレードオフとカタカナでも書く。2 つの良さを同時には取れない関係。"
+  - lemma: loop in
+    part_of_speech: 句動詞
+    meaning_ja: "（やりとりに）加える、巻き込む"
+    note_ja: "メールやスレッドのやりとりに人を入れること。keep 〜 in the loop は「〜に経過を知らせ続ける」。"
     difficulty: 2
-    surface: trade-off
-    sentence: "The trade-off is higher memory usage in exchange for faster lookups."
-    sentence_ja: "その兼ね合いとして、検索が速くなる代わりにメモリを多く使います。"
-    source: pull_request
+    surface: loop in
+    sentence: "I'll loop in the data team since this change touches their tables."
+    sentence_ja: "この変更はデータのチームのテーブルに関わるので、データのチームにも加わってもらいます。"
+    source: chat
     citation: 自作
 
   - lemma: scope creep
@@ -333,15 +333,15 @@ entries:
     source: code_review
     citation: 自作
 
-  - lemma: investigate
-    part_of_speech: 動詞
-    meaning_ja: "（原因を）調べる"
-    note_ja: "look into（調べる）と同じ意味で、少し改まった言い方。障害の知らせでは We are investigating. が最初の決まり文句。"
-    difficulty: 1
-    surface: investigating
-    sentence: "We are investigating reports of slow page loads."
-    sentence_ja: "ページの読み込みが遅いという報告について、調べています。"
-    source: issue
+  - lemma: circle back
+    part_of_speech: 句動詞
+    meaning_ja: "（後で）話に戻る、改めて返事する"
+    note_ja: "いったん置いた話に、後で戻ってくること。I'll circle back on this. は「後で改めて返事します」。"
+    difficulty: 3
+    surface: circle back
+    sentence: "I need to check with the team first; I'll circle back by Friday."
+    sentence_ja: "まずチームに確かめる必要があるので、金曜までに改めて返事します。"
+    source: code_review
     citation: 自作
 
   - lemma: upvote
@@ -399,14 +399,14 @@ entries:
     source: pull_request
     citation: 自作
 
-  - lemma: stakeholder
-    part_of_speech: 名詞
-    meaning_ja: "関係者（結果に利害のある人）"
-    note_ja: "その決定で影響を受ける人やチーム。"
+  - lemma: on the same page
+    part_of_speech: 熟語
+    meaning_ja: "（考え・前提の）認識がそろっている"
+    note_ja: "直訳は「同じページを開いている」。作業を始める前や、話がかみ合わないときに、認識を合わせようと言うときに使う。"
     difficulty: 2
-    surface: stakeholders
-    sentence: "We need approval from all stakeholders before changing the pricing page."
-    sentence_ja: "料金のページを変える前に、すべての関係者の承認が要ります。"
+    surface: on the same page
+    sentence: "Let's make sure we're on the same page about the scope before we start."
+    sentence_ja: "始める前に、範囲について認識がそろっているかを確かめましょう。"
     source: chat
     citation: 自作
 

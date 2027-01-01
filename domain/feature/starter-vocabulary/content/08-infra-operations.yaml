@@ -300,14 +300,14 @@ entries:
     source: docs
     citation: 自作
 
-  - lemma: downgrade
-    part_of_speech: 動詞
-    meaning_ja: "（版を）下げる"
-    note_ja: "upgrade の反対。新しい版に問題があったときに、前の版へ戻すこと。"
-    difficulty: 1
-    surface: downgrade
-    sentence: "If the new driver causes errors, downgrade to version 4.2."
-    sentence_ja: "新しいドライバーでエラーが出るなら、バージョン 4.2 に下げてください。"
+  - lemma: drift
+    part_of_speech: 名詞
+    meaning_ja: "（あるべき設定からの）ずれ"
+    note_ja: "一般の英語では「漂流」。手で直した結果などで、コードに書いた設定と実際の環境が少しずつ食い違っていくこと（configuration drift）。"
+    difficulty: 3
+    surface: drift
+    sentence: "A nightly check reports any drift between the config in the repository and the live servers."
+    sentence_ja: "毎晩の確認で、リポジトリの設定と実際のサーバーの間のずれを知らせます。"
     source: docs
     citation: 自作
 
@@ -333,15 +333,15 @@ entries:
     source: code_review
     citation: 自作
 
-  - lemma: host
-    part_of_speech: 動詞
-    meaning_ja: "（サービスを）置いて動かす"
-    note_ja: "名詞の host（ホスト）と同じ語。self-hosted は、自分のサーバーで動かすこと。"
-    difficulty: 1
-    surface: hosted
-    sentence: "The documentation site is hosted on the same server as the API."
-    sentence_ja: "ドキュメントのサイトは、API と同じサーバーで動かしています。"
-    source: docs
+  - lemma: ramp up
+    part_of_speech: 句動詞
+    meaning_ja: "（少しずつ）増やす"
+    note_ja: "ramp は「傾斜路」。一気にではなく、坂のように少しずつ増やすこと。減らすのは ramp down。"
+    difficulty: 2
+    surface: ramp up
+    sentence: "We will ramp up the traffic to the new region over three days."
+    sentence_ja: "新しいリージョンへのアクセスは、3 日かけて少しずつ増やします。"
+    source: chat
     citation: 自作
 
   - lemma: observability
