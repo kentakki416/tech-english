@@ -46,7 +46,7 @@ export function PathUnitHeader({
   const tileCount = unit.tiles.length
 
   return (
-    <header className={`${UNIT_BAND_CLASS} ${UNIT_BAND_GLOW_CLASS} relative [transition:box-shadow_600ms_var(--ease-out-soft),opacity_160ms_var(--ease-out-soft)] motion-reduce:[transition:opacity_160ms_var(--ease-out-soft)] ${isCoveredByStickyBand ? "pointer-events-none opacity-0" : ""} ${isCelebrating ? "ring-primary after:opacity-100" : `${UNIT_BAND_RESTING_CLASS} after:opacity-0`}`}>
+    <header className={`${UNIT_BAND_CLASS} ${UNIT_BAND_GLOW_CLASS} relative [transition:box-shadow_600ms_var(--ease-out-soft),opacity_var(--sticky-band-swap-duration)_var(--ease-out-soft)] motion-reduce:[transition:opacity_var(--sticky-band-swap-duration)_var(--ease-out-soft)] ${isCoveredByStickyBand ? "pointer-events-none opacity-0" : ""} ${isCelebrating ? "ring-primary after:opacity-100" : `${UNIT_BAND_RESTING_CLASS} after:opacity-0`}`}>
       <p className="font-display text-xs leading-none font-extrabold tracking-[0.12em] text-select">
         ユニット {unit.order}
         {completedTileCount === tileCount && <span className="ml-2 text-primary">✓<span className="sr-only">完了</span></span>}
