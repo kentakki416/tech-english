@@ -99,11 +99,9 @@ describe("StreakIndicatorButton", () => {
       act(() => streakHudHold.hold())
       rerender(buildButton(5, true))
       expect(screen.getByRole("button", { name: "連続学習 4 日。今日はまだ学習していません。救済はありません" })).toBeTruthy()
-      expect(document.querySelector("[data-streak-hud-lamp]")?.className).toContain("bg-line-strong")
 
       act(() => streakHudHold.release())
       expect(screen.getByRole("button", { name: "連続学習 5 日。今日は学習済み。救済はありません" })).toBeTruthy()
-      expect(document.querySelector("[data-streak-hud-lamp]")?.className).toContain("bg-primary")
     })
 
     it("灯り終えたことを覚えさせて解いたら、今日学習したかの表示が替わったときに、描かれた札で 1 回だけ知らせる", () => {

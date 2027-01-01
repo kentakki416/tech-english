@@ -1,4 +1,4 @@
-import { LightBurst } from "@/components/features/path/LightBurst"
+import { LIGHT_BURST_MAX_DELAY_MS, LightBurst } from "@/components/features/path/LightBurst"
 import { STREAK_LAMP_LIGHTING_CLASS } from "@/components/features/streak/light-streak-chip"
 import { describeStreakDay, STREAK_DAY_WORDS } from "@/features/learning-reward/completion-reaction"
 import { STREAK_LAMP_MS } from "@/features/streak/streak-lamp"
@@ -14,9 +14,9 @@ const LAMP_BURST_COUNT = 6
 const LAMP_BURST_SCALE = 0.3
 
 /**
- * 粒 1 つの長さ。粒の遅れ（最大 80ms）を足しても、明かりが灯り終えるまでに消える
+ * 粒 1 つの長さ。いちばん遅れて出る粒も、明かりが灯り終えるまでに消える
  */
-const LAMP_BURST_MS = STREAK_LAMP_MS - 80
+const LAMP_BURST_MS = STREAK_LAMP_MS - LIGHT_BURST_MAX_DELAY_MS
 
 /**
  * 消えた明かりに重ねる、灯った明かり
@@ -57,7 +57,8 @@ export function StreakNote({ days, phase }: { days: number, phase: StreakLampPha
         {/* 窓の外（上）に置いた前の日の数は、窓で切って見せない */}
         <span className="inline-flex overflow-clip">
           <span className={`relative ${DAY_COLUMN_CLASS[phase]}`}>
-            <span className="absolute right-0 bottom-full">{days - 1}</span>
+            {/* 桁が増える日（9 → 10 日など）は前の日の数が窓より狭いので、空きを左右に分ける */}
+            <span className="absolute inset-x-0 bottom-full text-center">{days - 1}</span>
             {days}
           </span>
         </span>

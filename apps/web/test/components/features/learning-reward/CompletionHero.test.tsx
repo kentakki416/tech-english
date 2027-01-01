@@ -120,13 +120,13 @@ const registerShownHudChip = (hudHold = xpHudHold) => {
 }
 
 /**
- * 連続日数の行の、灯った明かりのクラスと日数の列（前の日の数を上に重ねた列）のクラスを返す
+ * 連続日数の行の、灯った明かり（明かりの枠の中で、消えた明かりの輪に重ねた 2 つ目）のクラスと、日数の列（前の日の数を上に重ねた列）のクラスを返す
  */
 const readStreakNoteClasses = () => {
   const note = screen.getByText(/^連続 \d+ 日目$/).closest("p")
   return {
     day: note?.querySelector(".overflow-clip > span")?.className ?? "",
-    lamp: note?.querySelector(".bg-primary")?.className ?? "",
+    lamp: note?.querySelector("[aria-hidden] > span:nth-child(2)")?.className ?? "",
   }
 }
 
@@ -642,7 +642,7 @@ describe("CompletionHero", () => {
       expect(findSection().hasAttribute("data-completion-still")).toBe(true)
     })
 
-    it("連続日数が灯し始める時刻（1400ms）を過ぎてから分かったら、灯す動きにせず灯った形で出し、ナビの札も止めたままにしない", () => {
+    it("連続日数が灯し始める時刻（1400ms）を過ぎてから分かったら、灯す動きにせず灯った形で出し、ナビの札も止めたままにせず、1.5 秒で最後の状態にする", () => {
       const { rerender } = render(buildHeroWithStreak(null))
       act(() => vi.advanceTimersByTime(1450))
 
@@ -650,6 +650,22 @@ describe("CompletionHero", () => {
       act(() => vi.advanceTimersByTime(1))
 
       expect(readStreakLampPhase()).toBe("lit")
+      expect(streakHudHold.isHeld()).toBe(false)
+
+      // 灯さないので、出る順は明かりの無い回と同じ 1.5 秒で終える
+      act(() => vi.advanceTimersByTime(48))
+      expect(findSection().hasAttribute("data-completion-still")).toBe(false)
+      act(() => vi.advanceTimersByTime(1))
+      expect(findSection().hasAttribute("data-completion-still")).toBe(true)
+    })
+
+    it("明かりが灯る途中で区画を外す（頁を移る）と、ナビの連続学習日数の札の止めを解く", () => {
+      const { unmount } = renderHero({ streak: buildStreak() })
+      act(() => vi.advanceTimersByTime(1500))
+      expect(streakHudHold.isHeld()).toBe(true)
+
+      unmount()
+
       expect(streakHudHold.isHeld()).toBe(false)
     })
 

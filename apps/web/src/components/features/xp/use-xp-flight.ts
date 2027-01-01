@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useState } from "react"
 
+import { measureMsSinceCompletionShown } from "@/features/learning-reward/completion-elapsed"
 import { resolveXpFlightDelay } from "@/features/xp/xp-flight"
 import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
@@ -48,7 +49,7 @@ export function useXpFlight({
   useEffect(() => {
     if (!isFlying) return
     let cancelFlight: (() => void) | null = null
-    const delayMs = resolveXpFlightDelay(performance.now() - (shownAtRef.current ?? performance.now()))
+    const delayMs = resolveXpFlightDelay(measureMsSinceCompletionShown(shownAtRef.current))
     const timer = window.setTimeout(() => {
       const source = sectionRef.current?.querySelector(`[${XP_FLIGHT_SOURCE_ATTRIBUTE}]`)
       const chip = target === "hud" ? xpHudHold.findShownChip() : chipRef.current

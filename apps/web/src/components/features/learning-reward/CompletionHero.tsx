@@ -7,6 +7,7 @@ import { StreakMilestoneCelebration } from "@/components/features/streak/StreakM
 import { useXpFlight } from "@/components/features/xp/use-xp-flight"
 import { XpChip } from "@/components/features/xp/XpChip"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { measureMsSinceCompletionShown } from "@/features/learning-reward/completion-elapsed"
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import { STREAK_LAMP_COMPLETION_MS } from "@/features/streak/streak-lamp"
 import { describeStreakRewardLines, shouldCelebrateMilestone, type StreakRewardSummary } from "@/features/streak/streak-rewards"
@@ -105,14 +106,14 @@ export function CompletionHero({
    */
   const delayStreakRowFromShown = useCallback((streakRow: HTMLDivElement | null) => {
     if (!streakRow) return
-    const elapsedMs = performance.now() - (shownAtRef.current ?? performance.now())
+    const elapsedMs = measureMsSinceCompletionShown(shownAtRef.current)
     // 行が加わってから AFTER_STATS_DELAY_MS 待つと、連続日数が 400ms より後に分かったときに、明かりが灯る間（1400ms から）に行がまだ出ていない
     streakRow.style.animationDelay = `${Math.max(0, AFTER_STATS_DELAY_MS - elapsedMs)}ms`
   }, [])
 
   const isStreakLampMoving = streakDay !== null && !isReducedMotion
-  const streakLampPhase = useStreakLamp(isMoving && isStreakLampMoving, shownAtRef)
-  const completionDurationMs = isStreakLampMoving ? STREAK_LAMP_COMPLETION_MS : COMPLETION_DURATION_MS
+  const streakLamp = useStreakLamp(isMoving && isStreakLampMoving, shownAtRef)
+  const completionDurationMs = isStreakLampMoving && !streakLamp.isLightingSkipped ? STREAK_LAMP_COMPLETION_MS : COMPLETION_DURATION_MS
   const isXpFlying = useXpFlight({
     chipRef: xpChipRef,
     earned: xpFlight?.earned ?? 0,
@@ -153,7 +154,7 @@ export function CompletionHero({
     const finishCompletionMotion = () => setIsFinished(true)
     window.addEventListener("pointerdown", finishCompletionMotion)
     window.addEventListener("keydown", finishCompletionMotion)
-    const elapsedMs = performance.now() - (shownAtRef.current ?? performance.now())
+    const elapsedMs = measureMsSinceCompletionShown(shownAtRef.current)
     const timer = window.setTimeout(finishCompletionMotion, Math.max(0, completionDurationMs - elapsedMs))
     return () => {
       window.removeEventListener("pointerdown", finishCompletionMotion)
@@ -192,7 +193,7 @@ export function CompletionHero({
             className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
             style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
           >
-            {streakDay !== null && <StreakNote days={streakDay.current} phase={streakLampPhase} />}
+            {streakDay !== null && <StreakNote days={streakDay.current} phase={streakLamp.phase} />}
             {rewardLines.map(line => (
               <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
                 <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />

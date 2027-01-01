@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react"
 
-import { LightBurst } from "@/components/features/path/LightBurst"
+import { LIGHT_BURST_MAX_DELAY_MS, LightBurst } from "@/components/features/path/LightBurst"
 
 const animate = vi.fn()
 
@@ -46,6 +46,14 @@ describe("LightBurst", () => {
       expect(Math.sign(first.y)).toBe(-1)
       expect(Math.sign(fourth.x)).toBe(-1)
       expect(Math.sign(fourth.y)).toBe(1)
+    })
+
+    it("粒は遅れ 0・最大の半分・最大（LIGHT_BURST_MAX_DELAY_MS）を順に使い、delayMs はその遅れに足す", () => {
+      render(<LightBurst count={6} delayMs={100} durationMs={480} isPlaying scale={0.3} />)
+
+      const particleDelays = animate.mock.calls.map(([, options]) => (options as KeyframeAnimationOptions).delay)
+      expect(LIGHT_BURST_MAX_DELAY_MS).toBe(80)
+      expect(particleDelays).toEqual([100, 140, 180, 100, 140, 180])
     })
 
     it("count と durationMs を渡さなければ、18 の粒を 1 秒で飛ばす", () => {

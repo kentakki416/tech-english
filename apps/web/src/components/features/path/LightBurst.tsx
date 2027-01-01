@@ -11,6 +11,11 @@ const PARTICLE_COUNT = 18
 const PARTICLE_MS = 1000
 
 /**
+ * 粒の遅れの最大。粒は番号で、遅れ 0・最大の半分・最大を順に使う
+ */
+export const LIGHT_BURST_MAX_DELAY_MS = 80
+
+/**
  * ルミを 160px で出すときの飛ぶ距離。粒の番号で 3 つを順に使う
  */
 const DISTANCES_AT_160 = [84, 108, 96]
@@ -35,7 +40,7 @@ const buildParticle = (index: number, count: number, scale: number) => {
   const distance = DISTANCES_AT_160[index % 3] * scale
   return {
     className: isStrip ? STRIP_CLASS : `${POINT_CLASS} ${index % 6 === 4 ? WHITE_POINT_COLOR_CLASS : POINT_COLOR_CLASS}`,
-    delayMs: (index % 3) * 40,
+    delayMs: ((index % 3) / 2) * LIGHT_BURST_MAX_DELAY_MS,
     size: isStrip ? null : index % 2 === 0 ? 8 : 6,
     turn: index % 2 === 0 ? 180 : -180,
     x: Math.sin(radians) * distance,
