@@ -117,7 +117,7 @@ but（けれども・ただし）と however（しかし・ただし）は、前
 | `A, but B.` | 1 つの文の中で、カンマの後ろに but |
 | `A. However, B.` | 文を分け、2 つめの文の頭に However とカンマ |
 | `A; however, B.` | セミコロンで区切り、however とカンマ |
-| `A. X, however, B.` | 2 つめの文の主語の後ろに , however, |
+| `A. X, however, B.` | 2 つめの文の主語の後ろに `, however,` |
 
 but は 2 つの文を 1 つにつなぐ語（接続詞）で、however は前の文との関係を示す語（副詞）。そのため、however は `A, however B` のようにカンマだけで 2 つの文をつながず、ピリオドかセミコロンで区切る。
 
