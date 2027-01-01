@@ -84,7 +84,7 @@ exercises:
     tokens: ["are", "these", "because", "commit", "Do", "rebuilt", "build.", "not", "they", "files,", "every", "on"]
     answers:
       - ["Do", "not", "commit", "these", "files,", "because", "they", "are", "rebuilt", "on", "every", "build."]
-    hint_ja: "この節の表で、名詞の前に置いて複数のものを指す語を確かめる。大文字で始まる語から、文の頭を決める。"
+    hint_ja: "この節の最初の表で、名詞の前に置いて複数のものを指す語を確かめる。大文字で始まる語から、文の頭を決める。"
     explanation_ja: "本体は命令の Do not commit these files（これらのファイルをコミットしない）。these files は、前の文の three files を指す。理由の because の後ろは they are rebuilt on every build（ビルドのたびに作り直される）で、they も同じ 3 つのファイルを指す。these は名詞の前に置いて「これらの〜」、they は名詞を置かずに主語になる。"
     mistake_ja: "日本語の「これらのファイルは」が文の頭にあるので、these files から始めたくなる。大文字で始まるのは Do だけなので、命令の Do not commit から始め、these files を commit の「何を」にする。"
 ---

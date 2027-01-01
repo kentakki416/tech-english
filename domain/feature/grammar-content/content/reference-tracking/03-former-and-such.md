@@ -15,7 +15,7 @@ examples:
     source: docs
     context_ja: ビルドの出力の説明
     en: "The build produces source maps and a minified bundle. [[The former]] are only needed for debugging."
-    ja: "ビルドは、ソースマップと、縮めたバンドルを作る。ソースマップは、デバッグのときにしか要らない。"
+    ja: "ビルドは、ソースマップと、圧縮した（minify した）バンドルを作る。ソースマップは、デバッグのときにしか要らない。"
   - id: secrets-such-values
     source: docs
     context_ja: 設定の決まり
