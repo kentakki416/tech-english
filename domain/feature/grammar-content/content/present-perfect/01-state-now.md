@@ -4,7 +4,7 @@ title: have / has + 過去分詞 ── 今そうなっている
 summary: have / has + 過去分詞（現在完了）は、前に起きたことを、今につながるものとして言う。moved・expired のように変化を言う文は、その結果として今そうなっている、と読む。has been + 過去分詞 は受け身の現在完了。already（もう）・just（たった今）・not ... yet（まだ〜ない）が付くと、今の時点で済んだか・まだかがはっきりする。短い形の 's been は has been。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: settings-moved
     source: changelog

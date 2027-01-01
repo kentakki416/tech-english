@@ -4,7 +4,7 @@ title: since と for ── いつから・どれだけの間
 summary: 前から今まで続いている状態や動作は、現在完了に since（起点）か for（長さ）を付けて書く。has been + -ing は動作が、has been + 形容詞などは状態が、今も続いていること。How long ...? と It has been ... since ... は「いつから」を問う・言う形。so far・never・回数の付いた現在完了は、今までに起きたことの数を言う。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: test-failing-since-monday
     source: issue

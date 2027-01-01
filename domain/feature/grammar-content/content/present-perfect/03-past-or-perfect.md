@@ -4,7 +4,7 @@ title: 過去形と現在完了 ── 変更履歴を読み分ける
 summary: 過去形は、過去のある時に起きたことだけを言い、今どうなっているかは言わない。現在完了は、起きたことが今につながっていることを言う。yesterday・ago・in 2024・when + 過去形の文 のように過去の時を 1 つに決める語があれば過去形。変更履歴と障害のお知らせでは、過去形の文から「どの版・いつ」を、現在完了の文から「今どうなっているか」を読む。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: backup-did-not-run
     source: chat

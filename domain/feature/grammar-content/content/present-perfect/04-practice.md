@@ -4,7 +4,7 @@ title: 練習：今の状態と、いつからを読む
 summary: 文の動詞が現在完了か過去形かで、今の状態を言っているかを決める。現在完了なら、済んだか・まだか・続いているかを取り出し、since・for でいつから・どれだけの間かを読む。過去形なら、時の語でいつのことかを決め、今どうなっているかは現在完了の文で探す。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: we-have-removed-sync
     source: changelog
