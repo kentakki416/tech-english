@@ -66,7 +66,7 @@ export function CompletionHero({
   hasChime: boolean
   isAnimated: boolean
   /**
-   * この回で上がった先のレベル。上がらなければ null で、レベルの行を出さない
+   * この回で上がった先のレベル。null のままなら、レベルの行を出さない
    */
   levelUp?: number | null
   reaction: LumiReactionContent
@@ -90,6 +90,11 @@ export function CompletionHero({
    * 保存のし直しの間は streak が null になってお祝いが外れるので、閉じたことは区画の側で覚え、戻ったときにもう一度出さない
    */
   const [isCelebrated, setIsCelebrated] = useState(false)
+  /**
+   * 保存のし直しの間は levelUp が null になって行が外れ、戻ったときに演出と効果音を繰り返すので、一度受け取ったレベルは区画の側で覚えて出し続ける
+   */
+  const [shownLevelUp, setShownLevelUp] = useState(levelUp)
+  if (levelUp !== null && levelUp !== shownLevelUp) setShownLevelUp(levelUp)
   const isMoving = isAnimated && !isFinished
   const streakDay = streak?.isFirstOfDay ? streak : null
   const rewardLines = streak ? describeStreakRewardLines(streak) : []
@@ -180,8 +185,8 @@ export function CompletionHero({
             ))}
           </div>
         )}
-        {levelUp !== null && (
-          <LevelUpNote isAnimated={isAnimated} isHudTarget={xpFlight?.target === "hud"} isTurn={!isMoving && !isMilestoneShown} level={levelUp} />
+        {shownLevelUp !== null && (
+          <LevelUpNote hasTurnCome={!isMoving && !isMilestoneShown} isAnimated={isAnimated} isHudTarget={xpFlight?.target === "hud"} level={shownLevelUp} />
         )}
         {wrongAnswers !== null && (
           <button

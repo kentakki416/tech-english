@@ -14,13 +14,13 @@ import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 import { useSoundEffects } from "@/libs/sound-effects"
 
 /**
- * 完了の区画に、上がった先のレベル（level）を「Lv N」の札と「レベルアップ」の字で出す。行の場所は最初から取っておき、isTurn になるまで見せない。
- * isAnimated のときは、isTurn になったら札が「ため → はじける → 落ち着く」で出て、はじける時刻に光の粒と効果音を出す。
+ * 完了の区画に、上がった先のレベル（level）を「Lv N」の札と「レベルアップ」の字で出す。行の場所は最初から取っておき、出す順が来る（hasTurnCome）まで見せない。
+ * isAnimated のときは、順が来たら札が「ため → はじける → 落ち着く」で出て、はじける時刻に光の粒と効果音を出す。
  * isHudTarget なら、出した直後からナビの HUD のレベルを前の値で止め、ためる間に HUD のレベルの輪を満たし、はじける時刻に次のレベルへ替えてふくらませる。
  * 動いている間に押すかキーを押すと最後の形にする（はじける前なら効果音を鳴らさず、HUD のレベルはふくらませずに替える）。
- * 動きを減らす設定では、isTurn になったら最後の形で出して効果音を鳴らし、HUD のレベルは止めない。isAnimated でなければ最初から最後の形で出し、鳴らさない
+ * 動きを減らす設定では、順が来たら最後の形で出して効果音を鳴らし、HUD のレベルは止めない。isAnimated でなければ最初から最後の形で出し、鳴らさない
  */
-export function LevelUpNote({ isAnimated, isHudTarget, isTurn, level }: { isAnimated: boolean, isHudTarget: boolean, isTurn: boolean, level: number }) {
+export function LevelUpNote({ hasTurnCome, isAnimated, isHudTarget, level }: { hasTurnCome: boolean, isAnimated: boolean, isHudTarget: boolean, level: number }) {
   const chipRef = useRef<HTMLSpanElement>(null)
   const glowRef = useRef<HTMLSpanElement>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
@@ -28,8 +28,8 @@ export function LevelUpNote({ isAnimated, isHudTarget, isTurn, level }: { isAnim
   const isReducedMotion = usePrefersReducedMotion()
   const { playLevelUp } = useSoundEffects()
   const [isSettled, setIsSettled] = useState(false)
-  const isShown = isTurn || !isAnimated
-  const isPlaying = isAnimated && isTurn && !isReducedMotion && !isSettled
+  const isShown = hasTurnCome || !isAnimated
+  const isPlaying = isAnimated && hasTurnCome && !isReducedMotion && !isSettled
   const isHudLevelHeld = isAnimated && isHudTarget && !isReducedMotion && !isSettled
 
   /**
@@ -49,8 +49,8 @@ export function LevelUpNote({ isAnimated, isHudTarget, isTurn, level }: { isAnim
   }, [isHudLevelHeld])
 
   useEffect(() => {
-    if (isAnimated && isTurn && isReducedMotion) playLevelUpOnce()
-  }, [isAnimated, isReducedMotion, isTurn])
+    if (isAnimated && hasTurnCome && isReducedMotion) playLevelUpOnce()
+  }, [hasTurnCome, isAnimated, isReducedMotion])
 
   // 見せた最初のコマから動きの最初の形で描くよう、色を塗る前に動きを始める
   useLayoutEffect(() => {

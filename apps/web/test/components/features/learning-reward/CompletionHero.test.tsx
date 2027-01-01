@@ -536,6 +536,30 @@ describe("CompletionHero", () => {
       expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
     })
 
+    it("保存のし直しで levelUp がいったん null になって戻っても、レベルの行を出し続け、演出と効果音を繰り返さない", () => {
+      /**
+       * 完了の区画を、上がった先のレベル（levelUp）を差し替えて描く要素を作る
+       */
+      const buildHeroWithLevelUp = (levelUp: number | null) => (
+        <CompletionHero hasChime={false} isAnimated levelUp={levelUp} reaction={CELEBRATE} streak={null} wrongAnswers={null}>
+          <CompletionStats footnote={null}>
+            <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+          </CompletionStats>
+        </CompletionHero>
+      )
+      const { rerender } = render(buildHeroWithLevelUp(5))
+      act(() => vi.advanceTimersByTime(3000))
+
+      rerender(buildHeroWithLevelUp(null))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      rerender(buildHeroWithLevelUp(5))
+      act(() => vi.advanceTimersByTime(3000))
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+    })
+
     it("粒が飛んでいる間に押すと、粒を消してナビの札の止めを解き、ナビの札の累計が替わってもふくらませない", () => {
       registerShownHudChip()
       renderHeroWithXp({ earned: 9, target: "hud" })
