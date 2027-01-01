@@ -53,7 +53,7 @@ exercises:
       - "オプションはフラグでも設定ファイルでも渡せるが、後でプルリクエストにまとめると確かめやすい"
       - "オプションはフラグでも設定ファイルでも渡せて、どちらで渡してもプルリクエストで確かめやすい"
     answer: 0
-    hint_ja: "前の文に並んだ 2 つの渡し方を書いた順に確かめ、the latter がどちらかを決める。"
+    hint_ja: "この節の最初の見出しを見直し、前の文に並んだ 2 つの渡し方を順に確かめる。"
     explanation_ja: "前の文に並んだ 2 つは、passed as flags（フラグで渡す）と set in a config file（設定ファイルに書く）。the latter（後者）は後に書いた方なので、設定ファイル。「フラグの方が」は、the latter を先に書いた方と取り違えたもの。先に書いた方は the former。「後でプルリクエストにまとめると」は、latter（後者）を、綴りの似た later（後で）と読んだもの。「どちらで渡しても」は、the latter を前の文の全体と読んだもの。the latter は、並んだ 2 つのうちの片方だけを指す。"
     mistake_ja: "latter を later（後で）と読み、「後で確かめやすい」と取りやすい。the が付いた the latter は、前に並んだ 2 つのうち後に書いた方。"
   - key: tool-former-are
@@ -63,7 +63,7 @@ exercises:
     prompt_ja: "「ツールは、一時ファイルと、まとめのレポートを書き出す。一時ファイルは、ツールが終わるときに消される。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The tool writes temporary files and a summary report. The former ____ deleted when the tool exits."
     accepted: ["are", "get"]
-    hint_ja: "The former が前の文のどちらを指すかを決め、その名詞が 1 つか複数かを確かめる。この節のソースマップの例文と同じ形。"
+    hint_ja: "この節のソースマップの例文を見直す。"
     explanation_ja: "The former（前者）は、前の文で先に書いた temporary files（一時ファイル。複数）。動詞の数は、the former が指す名詞に合わせるので、are deleted（消される）。get deleted も同じ意味で使える。is を入れると 1 つのものの動詞になり、先に書いた複数の temporary files と数が合わない。後に書いた a summary report（1 つ）を指すなら、The latter is ... と書く。"
     mistake_ja: "The former を 1 つの語と見て、is を入れやすい。the former・the latter の動詞の数は、指す名詞（ここでは複数の temporary files）に合わせる。"
   - key: tests-such-as-such
@@ -109,7 +109,7 @@ exercises:
 The former は、先に書いた source maps（複数）なので、be 動詞は are。後に書いた a minified bundle（1 つ）を指すなら、`The latter is ...` になる。
 
 :::note{tone="pitfall"}
-latter（後者）は、later（後で）と綴りが 1 字違う。the が付いた the latter は、前に並んだ 2 つのうち後ろの方を指す。3 つ以上並んだものは、the former・the latter ではなく、the first・the last や名前で指すことが多い。
+latter（後者）は、later（後で）と綴りが 1 字違う。the が付いた the latter は、前に並んだ 2 つのうち後ろの方を指す。3 つ以上並んだものは、the former・the latter ではなく、the first・the second・the last（最初・2 つめ・最後）や名前で指すことが多い。2 つのときも、the first・the second と書くことはある。
 :::
 
 ## such + 名詞 は「そのような〜」
@@ -129,6 +129,8 @@ such values（そうした値）は、前の文の passwords・API keys と、�
 | `this change` | 前の文で書いた、その変更 1 つ（19-2） |
 | `such a change` / `such changes` | 前の文で書いた変更と同じ種類の変更（ほかの変更も含む） |
 | `in such cases` | 前の文で書いた場合と同じ種類の場合（そうした場合は） |
+
+such の前に no・any・all を置くこともある。エラーの `No such file or directory` は、「そのようなファイルもディレクトリも無い」。母音の前では、`such an error` のように an になる。
 
 ## such as は、後ろに例を並べる
 

@@ -1,7 +1,7 @@
 ---
 key: reference-tracking.it-and-they
 title: it と they ── 前の文の名詞を 1 つに決める
-summary: it（その所有の its）は前に出てきた 1 つの物、they（them・their）は複数の物や人を指す。指す語を見たら前の文に戻り、名詞の候補を挙げて、数（1 つか複数か）と意味（指す語の所に入れて読んで通るか）で 1 つに決める。すぐ前の名詞を指すとは限らない。
+summary: it（その所有の its）はふつう前に出てきた 1 つの物、they（them・their）は複数の物や人を指す。指す語を見たら前の文に戻り、名詞の候補を挙げて、数（1 つか複数か）と意味（指す語の所に入れて読んで通るか）で 1 つに決める。すぐ前の名詞を指すとは限らない。
 kind: read
 minutes: 10
 status: published
@@ -48,7 +48,7 @@ exercises:
       - "SDK"
       - "サーバー"
     answer: 2
-    hint_ja: "「手がかり 2：意味」のとおり、前の文の 1 つの名詞を It の所に 1 つずつ入れ、やり直しの前に 2 秒待つのはどれかを読む。"
+    hint_ja: "「手がかり 2：意味」を見直し、2 秒待つことができるのはどれかを考える。"
     explanation_ja: "前の文の 1 つの名詞は、the SDK・a request・the server・a 503 error。It の所に入れて読むと、やり直すたびに 2 秒待つのは、やり直しをする SDK。「503 のエラー」は、It のすぐ前の名詞を当てはめたもの。エラーは待つことをしない。「サーバー」は、when のかたまりの主語を当てはめたもの。サーバーは 503 を返す側で、やり直しはしない。「リクエスト」は、やり直される側で、待つ側ではない。"
     mistake_ja: "It のすぐ前の a 503 error や、when のかたまりの主語の the server を入れやすい。It の所に入れて、やり直しの前に待つのが誰かを読むと、前の文の主語の SDK に決まる。"
   - key: import-them-loaded
@@ -63,9 +63,9 @@ exercises:
       - "CSV ファイルとアップロードのフォルダーの両方"
       - "データベース"
     answer: 0
-    hint_ja: "「手がかり 1：数」の表で them が 1 つか複数かを確かめる。数の合う候補が 2 つ以上残ったら、「手がかり 2：意味」のとおり、後ろの they の所にも入れて読む。"
-    explanation_ja: "them と、後ろの they は同じものを指す。複数の名詞は the CSV files と the upload folders で、the import script と the database は 1 つなので数が合わない。they の所に入れると、データベースに読み込まれるのは CSV ファイル。in the upload folders は、CSV ファイルの置き場所を言う飾り。「アップロードのフォルダー」は、数だけで決め、them のすぐ前にある複数の名詞を当てはめたもの。フォルダーはデータベースに読み込まれない。「両方」は、in the upload folders を、the CSV files と and で並んだ名詞と読んだもの。in は並べる語ではなく、場所を言う前置詞。「データベース」は 1 つなので、them と数が合わない。"
-    mistake_ja: "複数の名詞のうち、them のすぐ前にある the upload folders を選びやすい。数の合う候補が 2 つ残ったら、they の所にも入れて、データベースに読み込まれるものを選ぶ。"
+    hint_ja: "「手がかり 1：数」の表で候補を絞り、2 つ以上残ったら「手がかり 2：意味」を見直す。"
+    explanation_ja: "複数の名詞は the CSV files と the upload folders で、the import script と the database は 1 つなので数が合わない。them の所に入れて読むと、スクリプトが読んで、データベースに読み込んだ後に消すのは、読んだ CSV ファイル。後ろの they（データベースに読み込まれるもの）も CSV ファイルで、them と同じものと読むと文が通る。in the upload folders は、CSV ファイルの置き場所を言う部分。「アップロードのフォルダー」は、数だけで決め、them のすぐ前にある複数の名詞を当てはめたもの。スクリプトが読むのはフォルダーの中のファイルで、フォルダーはデータベースに読み込まれない。「両方」は、the CSV files in the upload folders を 1 つのまとまりと見て、中の 2 つの名詞をまとめて指すと読んだもの。in the upload folders は場所を言うだけで、消すものには入らない。「データベース」は 1 つなので、them と数が合わない。"
+    mistake_ja: "複数の名詞のうち、them のすぐ前にある the upload folders を選びやすい。数の合う候補が 2 つ残ったら、them の所に入れて、読み込んだ後に消すものとして通る方を選ぶ。"
   - key: config-restart-them
     type: reorder
     source: docs
@@ -74,7 +74,7 @@ exercises:
     tokens: ["in", "them", "Restart", "change", "whenever", "it", "you", "production."]
     answers:
       - ["Restart", "them", "whenever", "you", "change", "it", "in", "production."]
-    hint_ja: "「手がかり 1：数」の表で、1 つの設定ファイルと、API とワーカーの 2 つを、それぞれどの語で指すかを確かめる。大文字で始まる語から、文の頭を決める。"
+    hint_ja: "「手がかり 1：数」の表を見直し、1 つの設定ファイルと、API とワーカーの 2 つを、それぞれどの語で指すかを考える。"
     explanation_ja: "本体は命令の Restart them（それらを再起動する）。them は複数のもの（the API and the worker）を指し、whenever の後ろの it は 1 つのもの（the same config file）を指す。whenever you change it in production で「本番でそれを変えるたびに」。Restart it whenever you change them in production. も語からは組めるが、API とワーカーを変えたら設定ファイルを再起動する、になり、和文と合わない。"
     mistake_ja: "日本語の「設定ファイルを変えたときは」が先にあるので、it を前の方に置きたくなる。大文字で始まるのは Restart だけなので、命令の Restart them から始め、いつ再起動するかを whenever の後ろに続ける。"
   - key: index-dummy-it
@@ -89,7 +89,7 @@ exercises:
       - "クエリ"
       - "後ろの to drop the index after the migration finishes（マイグレーションの後でインデックスを消すこと）"
     answer: 3
-    hint_ja: "この節の「気をつけること」を見直し、to の後ろの drop に「何を」がそろっているかを確かめる。"
+    hint_ja: "この節の「気をつけること」を見直す。"
     explanation_ja: "to の後ろの drop には「何を」の the index がそろっていて、to のかたまりに欠けが無い。It は、後ろの to drop the index after the migration finishes（マイグレーションの後でインデックスを消すこと）の代わりに置いた形だけの語で、前の文を指さない。「古いインデックス」は、It を前の文の主語と読んだもの。入れると「古いインデックスは、インデックスを消してよい」になり、消すものが 2 回出る。「どのクエリにも使われていないこと」は、It を前の文の全体と読んだもの。入れると「使われていないことは、インデックスを消してよい」になり、通らない。「クエリ」は、any query を当てはめたもの。"
     mistake_ja: "It を見ると前の文に戻り、主語の the old index を入れたくなる。to の後ろの drop に「何を」の the index がそろっていれば、It は後ろの to のかたまりの代わりで、前を指さない。"
 ---
@@ -109,7 +109,7 @@ exercises:
 | 指す語 | 指す名詞 |
 | --- | --- |
 | `it` / `its`（その） | 1 つの物・こと（単数の名詞、数えない名詞） |
-| `they` / `them` / `their`（それらの） | 複数の物・人（複数の名詞、`A and B`） |
+| `they` / `them` / `their`（それらの） | 複数の物・人（複数の名詞、`A and B`）。人なら 1 人のこともある |
 
 ::example{#scheduler-two-workers}
 
@@ -118,6 +118,10 @@ They は複数なので、1 つの the scheduler ではなく、two workers。th
 ::example{#web-mobile-they}
 
 they は、1 つの the same endpoint ではなく、the web app and the mobile app。A and B は、1 つずつは単数でも、合わせて複数なので they・them で指す。
+
+:::note{tone="tip"}
+人を、男か女かを言わずに指すときは、1 人でも they を使う（`If a reviewer requests changes, they must approve the fix before it is merged.`）。動詞は they are・they have の形になる。前の名詞が 1 人の人でも、they の候補から外さない。
+:::
 
 ## 手がかり 2：意味（入れて読んで通るか）
 
@@ -128,7 +132,7 @@ they は、1 つの the same endpoint ではなく、the web app and the mobile 
 2 つの it は、どちらも a file。`.gitignore` も the repository も 1 つで数は合うが、入れて読むと「.gitignore をリポジトリから消さない」「リポジトリがすでに追跡されている」になり、通らない。すでに追跡しているファイルは、`.gitignore` に足してもリポジトリに残る。
 
 :::note{tone="pitfall"}
-前を指さない it もある。`It is recommended to run the migration at night.`・`It is important that ...` の It は、後ろの to・that のかたまり（1 つめの文なら、夜にマイグレーションを流すこと）の代わりに置いた形だけの語で、前の文を指さない（第 23 章で扱う）。
+前を指さない it もある。`It is recommended to run the migration at night.`・`It is important that ...` の It は、後ろの to・that のかたまり（1 つめの文なら、夜にマイグレーションを流すこと）の代わりに置いた形だけの語で、前の文を指さない（形だけの it は、後の章でくわしく扱う）。
 
-ただし、It is + 形容詞 + to の形でも、前を指す it がある。`The v1 table is no longer written to. It is safe to drop.` は、drop の「何を」が欠けていて、It に前の文の the v1 table を入れると「v1 のテーブルは消してよい」と通る。to の後ろの動詞に「何を」が欠けていたら、前の文の名詞を入れて読めるかを確かめる。
+見分けるときは、It を飛ばして、後ろの to・that のかたまりだけで「〜すること」がそろっているかを見る。そろっていれば、It は前を指さない。
 :::

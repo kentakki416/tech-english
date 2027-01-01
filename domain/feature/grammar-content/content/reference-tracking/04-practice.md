@@ -10,7 +10,7 @@ examples:
     source: docs
     context_ja: API の選び方の説明
     en: "The service offers a REST API and a gRPC API. [[The latter]] uses a binary format, but [[it]] cannot be called directly from a browser."
-    ja: "このサービスは、REST の API と gRPC の API を出している。gRPC の API はバイナリの形式を使うが、ブラウザからそのままは呼べない。"
+    ja: "このサービスは、REST の API と gRPC の API を出している。gRPC の API はバイナリの形式を使うが、ブラウザーからそのままは呼べない。"
   - id: columns-which-them
     source: pull_request
     context_ja: マイグレーションの PR の説明
@@ -19,7 +19,7 @@ examples:
   - id: not-modified-this-case
     source: api_reference
     context_ja: 条件付きのリクエスト（`If-None-Match`）の説明
-    en: "If the resource has not changed, the server returns 304 Not Modified. In [[this case]], the response has no body, so the client uses [[its]] cached copy."
+    en: "If the resource has not changed, the server returns 304 Not Modified. In [[this case]], the response has no body, so the client uses [[its]] own cached copy."
     ja: "リソースが変わっていなければ、サーバーは 304 Not Modified を返す。この場合、レスポンスに本文は無く、クライアントは自分のキャッシュを使う。"
   - id: httponly-it-them
     source: docs
@@ -36,11 +36,11 @@ exercises:
     choices:
       - "7 日より古いジョブ"
       - "7 日より古いジョブを、ワーカーが消すこと"
-      - "7 日"
+      - "ワーカーが 7 日ごとにジョブを消すこと"
       - "ワーカー"
     answer: 1
-    hint_ja: "「手順：指す先を決めて、その所に入れて読む」の 2 と 3 のとおり、which の後ろの keeps の形から 1 つか複数かを決め、カンマの前から候補を挙げる。"
-    explanation_ja: "which の後ろの keeps は -s 付きで、1 つのものを受ける。カンマのすぐ前の seven days と jobs は複数なので、数が合わない。名詞を指す which は、その名詞のすぐ後ろに置く（10-3）ので、離れた the worker でもない。カンマの前の部分の全体（ワーカーが 7 日より古いジョブを消すこと）を入れると、「それでキューが小さく保たれる」と通る。「7 日より古いジョブ」と「7 日」は、すぐ前の名詞を当てはめたもの。どちらも複数で、keeps と数が合わない。「ワーカー」は、which を前の文の主語と読んだもの。"
+    hint_ja: "物差しの表の , which の行を見直す。"
+    explanation_ja: "which の後ろの keeps は -s 付きで、1 つのものを受ける。カンマのすぐ前の seven days と jobs は複数なので、数が合わない。名詞を指す which は、その名詞のすぐ後ろに置く（10-3）ので、離れた the worker でもない。カンマの前の部分の全体（ワーカーが 7 日より古いジョブを消すこと）を入れると、「それでキューが小さく保たれる」と通る。「7 日より古いジョブ」は、すぐ前の名詞を当てはめたもの。複数で、keeps と数が合わない。「7 日ごとに消すこと」は、older than seven days（7 日より古い）を、消す間隔と読んだもの。「ワーカー」は、which を文の主語と読んだもの。"
     mistake_ja: "すぐ前の jobs や seven days を指すと読みやすい。which の後ろの動詞の -s で数を確かめ、合う名詞が無ければ、カンマの前の部分の全体を入れて読む。"
   - key: api-keys-latter-they
     type: choice
@@ -54,34 +54,34 @@ exercises:
       - "OAuth トークン"
       - "リクエスト"
     answer: 2
-    hint_ja: "because の後ろが何の理由かを考え、they が the latter と同じものかを確かめる。the latter が前の文のどちらかは、書いた順で決める。"
+    hint_ja: "物差しの表の the former / the latter の行を見直し、because の後ろが何の理由かを考える。"
     explanation_ja: "because の後ろは、the latter（後者）を勧める理由。they は、勧める the latter と同じもので、前の文で後に書いた OAuth tokens（OAuth トークン）。期限が切れ、使える範囲（スコープ）を絞れるので、OAuth トークンを勧めている。「API キー」は、the latter を先に書いた方と取り違えたもの。「両方」は、they を前の文の複数の名詞をまとめて指すと読んだもの。両方が期限切れになるなら、後者だけを勧める理由にならない。「リクエスト」は、複数で数は合うが、リクエストは期限が切れたり、スコープで絞られたりしない。"
     mistake_ja: "they は複数なので、前の文の API keys と OAuth tokens をまとめて指すと読みやすい。because の後ろは the latter を勧める理由なので、they は the latter と同じ OAuth トークン。"
-  - key: tmp-it-safe-to-delete
+  - key: coverage-report-it
     type: choice
     source: docs
-    context_ja: ビルドの作業ディレクトリの説明
-    prompt_ja: "2 つめの文の It は、何を指していますか。"
-    sentence: "The `tmp/` directory is only used during the build. It is safe to delete after the build finishes."
+    context_ja: テストの結果の見方
+    prompt_ja: "3 つめの文の it は、何を指していますか。"
+    sentence: "The test job writes a coverage report to the `coverage/` folder. The report is named after the commit hash. Attach it to the pull request, because the folder is cleared after every run."
     choices:
-      - "tmp/ ディレクトリ"
-      - "ビルド"
-      - "後ろの to delete after the build finishes（ビルドが終わった後に消すこと）"
-      - "ビルドが終わること"
+      - "カバレッジのレポート"
+      - "coverage/ フォルダー"
+      - "コミットのハッシュ"
+      - "テストのジョブ"
     answer: 0
-    hint_ja: "「手順」の 1 を見直して It is ... to の文かを確かめ、to の後ろの delete に「何を」がそろっているかを見る。"
-    explanation_ja: "It is safe to delete の delete には「何を」が無い。to の後ろの動詞に「何を」が欠けているので、It は後ろの to のかたまりの代わりではなく、前の文の名詞。It に the tmp/ directory を入れると「tmp/ ディレクトリは、ビルドが終わったら消してよい」と通る（19-1 の「気をつけること」）。「後ろの to delete ...」は、It is + 形容詞 + to の形だけを見て、形だけの it と読んだもの。形だけの it なら、It is safe to delete the directory のように、delete の「何を」がそろう。「ビルド」は、the build を入れたもの。ビルドは消すものではない。「ビルドが終わること」は、後ろの after the build finishes を指すと読んだもの。"
-    mistake_ja: "It is + 形容詞 + to の形を見て、形だけの it（前を指さない）と決めやすい。to の後ろの delete に「何を」が無ければ、その「何を」に当たる名詞を前の文から探して It に入れる。"
+    hint_ja: "物差しの表の it の行を見直し、すぐ前の文だけでなく、その前の文からも候補を挙げる。"
+    explanation_ja: "it は 1 つの物。候補は、すぐ前の文の the report・the commit hash と、2 文前の the test job・a coverage report・the coverage/ folder。プルリクエストに付けるのは、テストのジョブが書いたカバレッジのレポート（2 つめの文の The report と同じもの）。because の後ろの「実行のたびにフォルダーが空にされる」も、フォルダーの中のレポートを残しておく理由になる。「coverage/ フォルダー」は、because の文の the folder につられたもの。フォルダーは空にされる側で、付けるものではない。「コミットのハッシュ」は、it のすぐ前の名詞を当てはめたもの。ハッシュはレポートの名前に使うもので、フォルダーを空にしても無くならないので、because の後ろと合わない。「テストのジョブ」は、1 つめの文の主語を当てはめたもの。ジョブはプルリクエストに付けられない。"
+    mistake_ja: "it のすぐ前の the commit hash を入れやすい。すぐ前の名詞から決めずに、2 文前まで戻って、プルリクエストに付けるものとして通る名詞を探す。"
   - key: worker-saves-this-lets
     type: fill_blank
     source: docs
     context_ja: ワーカーの仕組みの説明
-    prompt_ja: "「ワーカーは、100 行ごとに進み具合を保存する。こうしておくことで、落ちた後も、最後に保存した行から再開できる。」という意味になるように、空所に入る 1 語を入れてください。"
+    prompt_ja: "「ワーカーは、100 行ごとに進み具合を保存する。こうしておくことで、落ちた後も、最後に保存した行から再開できる。」という意味になるように、空所に、前の文で言ったこと全体を指す 1 語（t で始まる）を入れてください。"
     sentence: "The worker saves its progress after every 100 rows. ____ lets it resume from the last saved row after a crash."
     accepted: ["this", "that"]
-    hint_ja: "「こうしておくこと」が、前の文の名詞 1 つか、前の文で言ったこと全体かを考える。物差しの表で、後ろに名詞を置かずに、前の文の全体を指せる語を探す。"
-    explanation_ja: "空所は lets の主語。ワーカーが最後に保存した行から再開できるのは、前の文で言ったこと（100 行ごとに進み具合を保存すること）のおかげ。前の文の全体を受けて主語になるのは、後ろに名詞を置かない This（That も同じ意味で使える）。lets it の it は the worker。It を入れると、It は前の文の名詞 1 つを指す。the worker なら「ワーカーが、ワーカーに再開させる」になり（同じものなら itself と書く）、its progress（進み具合）なら、和文の「こうしておくこと」（100 行ごとに保存すること）と合わない。Which は、前の文をピリオドで終えた後の文の頭には置かず、カンマで前の文につなぐ（19-2）。"
-    mistake_ja: "和文の「こうしておくことで」を、前の文の主語のワーカーと考えて、It を入れやすい。前の文で言ったこと全体を受けるときは This（That）。"
+    hint_ja: "物差しの表で、後ろに名詞を置かずに、前の文の全体を指せる語を探す。"
+    explanation_ja: "空所は lets の主語。ワーカーが最後に保存した行から再開できるのは、前の文で言ったこと（100 行ごとに進み具合を保存すること）のおかげ。前の文の全体を受けて主語になるのは、後ろに名詞を置かない This（That も同じ意味で使える）。lets it の it は the worker。It も通らなくはないが、後ろの it（the worker）と並んで、どちらが何を指すかを読み分けにくい。前の文の全体を受けるときは、This・That を使うことが多い。Which は、前の文をピリオドで終えた後の文の頭には置かず、カンマで前の文につなぐ（19-2）。So を入れると、lets の主語が無いままになる。"
+    mistake_ja: "和文の「こうしておくことで」につられて、So や Which を文の頭に入れやすい。前の文をピリオドで終えた後で、前の文で言ったこと全体を主語で受けるのは This（That）。"
   - key: import-such-rows-them
     type: reorder
     source: docs
@@ -99,14 +99,15 @@ exercises:
 
 | 指す語 | 指す先 |
 | --- | --- |
-| `it` / `its` | 前の 1 つの物（数えない名詞も）。すぐ前の名詞とは限らない（19-1） |
-| `they` / `them` / `their` | 前の複数の物・人。A and B も複数（19-1） |
+| `it` / `its` | 前の 1 つの物（数えない名詞も）のことが多い。すぐ前の名詞とは限らない（19-1） |
+| `they` / `them` / `their` | 前の複数の物・人。A and B も複数。人なら 1 人のこともある（19-1） |
 | `This` / `That`（後ろに名詞が無い） | 前の文の名詞 1 つか、前の文で言ったこと全体（19-2） |
 | `this` / `these` + 名詞 | 名詞に合う、前の文の部分。名詞は言い換えのことが多い（19-2） |
 | `, which` | カンマの前の名詞か、カンマの前の部分の全体。which の後ろの動詞の数と意味で決める（19-2・10-3） |
 | `the former` / `the latter` | 前に並んだ 2 つのうち、先に書いたもの / 後に書いたもの（19-3） |
 | `such` + 名詞 | 前に書いたものと同じ種類のもの（19-3） |
-| `It is ... to` / `that ...`・`such as` + 例 | 前を指さない。後ろを読む（19-1・19-3） |
+| `It is` + 形容詞 + `to` / `that` のかたまり | 前を指さない。後ろの to・that のかたまりの代わり（19-1） |
+| `such as` + 例 | 前を指さない。後ろに例を並べる（19-3） |
 
 ## 手順：指す先を決めて、その所に入れて読む
 
@@ -117,7 +118,7 @@ exercises:
 
 ::example{#grpc-latter-it}
 
-The latter は、後に書いた a gRPC API。後ろの it も同じ gRPC の API を指す。ブラウザからそのまま呼べないのは gRPC の API で、REST の API ではない。
+The latter は、後に書いた a gRPC API。後ろの it も同じ gRPC の API を指す。ブラウザーからそのまま呼べないのは gRPC の API で、REST の API ではない。
 
 ::example{#columns-which-them}
 
@@ -125,7 +126,7 @@ which の後ろの stay は -s が無いので、複数のものを受ける。�
 
 ::example{#not-modified-this-case}
 
-this case（この場合）は、前の文の「リソースが変わっておらず、サーバーが 304 を返す場合」の言い換え。its は the client で、クライアントが自分で持っているキャッシュ。
+this case（この場合）は、前の文の「リソースが変わっておらず、サーバーが 304 を返す場合」の言い換え。its は the client で、クライアントが自分で持っているキャッシュ（own は「自分の」）。
 
 ::example{#httponly-it-them}
 
