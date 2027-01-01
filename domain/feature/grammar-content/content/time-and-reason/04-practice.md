@@ -68,9 +68,9 @@ exercises:
     context_ja: PR のレビューのコメント
     prompt_ja: "「後で原因を調べられるように、失敗したリクエストをログに残してください。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "Please log failed requests ____ that we can investigate them later."
-    accepted: ["so"]
+    accepted: ["so", "such"]
     hint_ja: "「つなぐ語の物差し」の表で、「〜になるように」（目的）を書く形を探す。空所の後ろに that と、主語 + 動詞（we can investigate）が続くことも手がかり。"
-    explanation_ja: "後で原因を調べられることは、ログに残す目的。目的を that + 主語 + 動詞 で書くのは so that（〜するように）。we can investigate them later（後で調べられる）は、ログに残した後にできるようになること。"
+    explanation_ja: "後で原因を調べられることは、ログに残す目的。目的を that + 主語 + 動詞 で書くのは so that（〜するように）。we can investigate them later（後で調べられる）は、ログに残した後にできるようになること。such that も同じ意味で使える（硬い書き方）。"
     mistake_ja: "「〜するように」を to で書こうとして、空所の後ろの that と合わなくなりやすい。that + 主語 + 動詞 が続くなら、so that。"
   - key: warnings-since-fixed
     type: reorder
