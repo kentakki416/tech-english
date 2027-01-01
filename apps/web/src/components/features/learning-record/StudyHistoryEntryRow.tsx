@@ -14,17 +14,19 @@ import {
   getStudyHistoryEntryTitle,
   getStudyHistoryKindLabel,
 } from "@/features/learning-record/study-history"
+import { defineClassNames } from "@/libs/class-names"
 import { formatSeconds } from "@/libs/format"
 
 /**
- * 640px 未満は 時刻・題名・結果 の 3 列で、種類の札・かかった時間・補足を題名の下の行に回す
+ * 列の数は、画面でなく行（`li` の `@container`）の幅で決める。
+ * 行が 576px 未満なら 時刻・題名 の 2 列にし、種類の札・結果・かかった時間・補足を題名の下の行に回す（題名の列を 200px 以上残すため）
  */
-const ROW_GRID_CLASS = "grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
+const ROW_GRID_CLASS = defineClassNames("grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-1 py-3.5 @xl:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]")
 
-const KIND_BADGE_CLASS = "shrink-0 rounded-full border border-line-strong px-2 text-[11px] leading-5 text-fg-muted"
+const KIND_BADGE_CLASS = defineClassNames("shrink-0 rounded-full border border-line-strong px-2 text-[11px] leading-5 text-fg-muted")
 
 /**
- * 学習履歴の 1 行（読解の提出・文法の節・章末テストの採点・その日の単語帳）を、時刻・種類と題名・結果・かかった時間・補足の列で描く。
+ * 学習履歴の 1 行（読解の提出・文法の節・章末テストの採点・その日の単語帳）の、時刻・種類・題名・結果・かかった時間・補足を描く。
  * 行き先があれば行全体をリンクにし、無ければ（今は見えない章の文法）押せない行にする
  */
 export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryResponse }) {
@@ -36,33 +38,34 @@ export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryRespon
     <>
       <span className="text-xs text-fg-faint tabular-nums">{getStudyHistoryEntryTime(entry)}</span>
       <span className="flex min-w-0 items-center gap-2">
-        <span className={`hidden sm:inline ${KIND_BADGE_CLASS}`}>{getStudyHistoryKindLabel(entry)}</span>
+        <span className={`hidden @xl:inline ${KIND_BADGE_CLASS}`}>{getStudyHistoryKindLabel(entry)}</span>
         <span className={`line-clamp-2 text-fg group-hover:text-primary-bright ${entry.kind === "reading" ? "font-reading text-[16px]" : "text-[15px]"}`}>
           {entry.kind === "reading" ? <PassageInlineText text={title} /> : title}
         </span>
       </span>
-      <span className="flex items-center gap-2 text-sm text-fg tabular-nums">
-        {entry.kind === "reading" && (
-          <>
-            <ScoreSquares results={Array.from({ length: entry.question_count }, (_, index) => index < entry.correct_count)} size="sm" />
-            {entry.correct_count}/{entry.question_count}
-          </>
-        )}
-        {result}
-      </span>
-      <span className="col-start-2 flex items-center gap-2 sm:col-start-auto sm:justify-end">
-        <span className={`sm:hidden ${KIND_BADGE_CLASS}`}>{getStudyHistoryKindLabel(entry)}</span>
-        <span className={`text-xs tabular-nums sm:text-sm ${isOvertime ? "text-wrong" : "text-fg-muted"}`}>
+      {/* 行が広いときは contents にして、結果・かかった時間・補足を 3〜5 列目に置く */}
+      <span className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 @xl:contents">
+        <span className={`@xl:hidden ${KIND_BADGE_CLASS}`}>{getStudyHistoryKindLabel(entry)}</span>
+        <span className="flex items-center gap-2 text-xs text-fg tabular-nums @xl:text-sm">
+          {entry.kind === "reading" && (
+            <>
+              <ScoreSquares results={Array.from({ length: entry.question_count }, (_, index) => index < entry.correct_count)} size="sm" />
+              {entry.correct_count}/{entry.question_count}
+            </>
+          )}
+          {result}
+        </span>
+        <span className={`text-xs tabular-nums @xl:text-right @xl:text-sm ${isOvertime ? "text-wrong" : "text-fg-muted"}`}>
           {formatSeconds(getStudyHistoryEntrySeconds(entry))}
           {isOvertime && <span className="ml-1 text-[11px]">超過</span>}
         </span>
+        <span className="text-xs text-fg-faint @xl:text-right">{formatStudyHistoryEntryNote(entry)}</span>
       </span>
-      <span className="text-xs text-fg-faint sm:text-right">{formatStudyHistoryEntryNote(entry)}</span>
     </>
   )
 
   return (
-    <li>
+    <li className="@container">
       {href === null ? (
         <div className={ROW_GRID_CLASS}>{content}</div>
       ) : (
