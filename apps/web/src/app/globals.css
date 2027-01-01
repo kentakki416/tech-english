@@ -189,6 +189,12 @@
   --ease-travel: cubic-bezier(0.45, 0, 0.55, 1);
 
   --animate-lamp-on: lamp-on 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /**
+   * その日はじめての学習で、連続日数の明かりが灯る。灯った明かりが小さく現れ、ふくらんでから落ち着く。
+   * 日数は 200ms 遅れて、前の日の数から縦にめくれる。どちらも both で、静的なスタイルを最後の形にする
+   */
+  --animate-streak-lamp-light: streak-lamp-light 360ms var(--ease-back) both;
+  --animate-streak-day-flip: streak-day-flip 360ms var(--ease-back) 200ms both;
   --animate-card-rise: card-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   /**
    * カードを横に裏返す。真横（90deg）で面を差し替え、反対側から戻ってくる。終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため、
@@ -352,6 +358,32 @@
     100% {
       opacity: 1;
       transform: scale(1);
+    }
+  }
+
+  @keyframes streak-lamp-light {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+      /*
+       * ふくらむ側は行き過ぎずに 1.25 倍で止め、落ち着く側だけ ease-back で小さく揺らす。値は --ease-out-soft と同じ。
+       * キーフレームの中の animation-timing-function は var() にすると Chrome で効かず、ease-back のまま 1.31 倍までふくらむ
+       */
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes streak-day-flip {
+    from {
+      translate: 0 100%;
     }
   }
 
@@ -604,7 +636,32 @@
     z-index: -1;
   }
 
-  .app-backdrop::before {
+  /**
+   * 要素の ::before と ::after に、ページの背景と同じ絵を描く（不透明）。
+   * 要素の上端を画面の上端に置き、画面の左端からの要素の位置を負の値で --app-backdrop-offset-x に、画面の幅を --app-backdrop-width に入れると、
+   * 絵を画面の左上から画面の大きさで描き、後ろの背景と継ぎ目なく重なる
+   */
+  .app-backdrop-copy {
+    --app-backdrop-position: var(--app-backdrop-offset-x, 0px) 0;
+    --app-backdrop-size: var(--app-backdrop-width, 100vw) 100dvh;
+  }
+
+  .app-backdrop-copy::before,
+  .app-backdrop-copy::after {
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .app-backdrop-copy::before {
+    background-color: var(--color-canvas);
+  }
+
+  .app-backdrop::before,
+  .app-backdrop-copy::before {
+    background-position: var(--app-backdrop-position, 0 0);
+    background-size: var(--app-backdrop-size, auto);
     background-image:
       radial-gradient(ellipse 1100px 480px at 50% -10%, color-mix(in srgb, var(--color-primary) 9%, transparent), transparent 62%),
       radial-gradient(ellipse 900px 560px at 50% 0%, rgb(255 255 255 / 0.04), transparent 65%),
@@ -614,7 +671,9 @@
       linear-gradient(180deg, #16172a 0%, var(--color-canvas) 55%, #0c0d18 100%);
   }
 
-  .app-backdrop::after {
+  .app-backdrop::after,
+  .app-backdrop-copy::after {
+    background-position: var(--app-backdrop-position, 0 0);
     background-image:
       radial-gradient(circle 1.5px at 12% 14%, rgb(255 255 255 / 0.32), transparent 1.6px),
       radial-gradient(circle 1px at 78% 22%, rgb(255 255 255 / 0.24), transparent 1.1px),
@@ -625,9 +684,12 @@
       radial-gradient(circle 1px at 47% 18%, rgb(255 236 200 / 0.18), transparent 1.1px),
       radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.085) 1px, transparent 1.5px);
     background-size:
-      auto, auto, auto, auto, auto, auto, auto,
+      var(--app-backdrop-size, auto), var(--app-backdrop-size, auto), var(--app-backdrop-size, auto), var(--app-backdrop-size, auto),
+      var(--app-backdrop-size, auto), var(--app-backdrop-size, auto), var(--app-backdrop-size, auto),
       24px 24px;
     mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+    mask-position: var(--app-backdrop-position, 0 0);
+    mask-size: var(--app-backdrop-size, auto);
   }
 
   /**

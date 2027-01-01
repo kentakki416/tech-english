@@ -6,6 +6,11 @@ import { buildReadAloudDockClassName } from "@/components/features/read-aloud/re
 const GAP_FILL_LAYOUT_CLASSES = ["lg:after:absolute", "lg:after:inset-x-0", "lg:after:top-full", "lg:after:h-5"]
 
 /**
+ * 1024px 以上でバーの下の角の丸みの外を埋める、外側の箱の地のクラス（段落番号の列の padding を除いた中身の下端から、バーの角の丸み〈`rounded-xl`〉の高さだけ `canvas`。padding を塗らないので、段落番号の列の番号とボタンを隠さない）
+ */
+const CORNER_FILL_CLASSES = ["lg:bg-clip-content", "lg:bg-[linear-gradient(to_top,var(--color-canvas)_var(--radius-xl),transparent_var(--radius-xl))]"]
+
+/**
  * 読み上げも Pro の案内も止まっている（閉じている）状態
  */
 const IDLE_DOCK = { isActive: false, isUpsellOpen: false }
@@ -41,6 +46,11 @@ describe("buildReadAloudDockClassName", () => {
 
       expect(afterClasses.length).toBeGreaterThan(0)
       expect(afterClasses.every(className => className.startsWith("lg:after:"))).toBe(true)
+    })
+
+    it("1024px 以上は、読み上げているかに依らず、バーの下の角の丸みの外に裏の本文の字の端が見えないよう、バーの裏の下端を丸みの高さだけ `canvas` の地で塗る", () => {
+      expect(buildReadAloudDockClassName(IDLE_DOCK).split(" ")).toEqual(expect.arrayContaining(CORNER_FILL_CLASSES))
+      expect(buildReadAloudDockClassName({ ...IDLE_DOCK, isActive: true }).split(" ")).toEqual(expect.arrayContaining(CORNER_FILL_CLASSES))
     })
   })
 })

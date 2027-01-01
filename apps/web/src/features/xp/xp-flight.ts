@@ -24,6 +24,11 @@ export const XP_FLIGHT_STAGGER_MS = 20
 export const XP_LANDING_BUMP_MS = 180
 
 /**
+ * 完了の区画を出してから、最後の粒が札に着いて札がふくらみ終わるまで
+ */
+export const XP_FLIGHT_END_MS = XP_FLIGHT_START_MS + XP_FLIGHT_STAGGER_MS * (XP_FLIGHT_PARTICLE_COUNT - 1) + XP_FLIGHT_PARTICLE_MS + XP_LANDING_BUMP_MS
+
+/**
  * はじけたときに粒が散る距離（px）
  */
 const BURST_DISTANCE_PX = 26

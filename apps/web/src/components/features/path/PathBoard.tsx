@@ -76,6 +76,39 @@ const readStuckStickyBandSpan = (anchor: HTMLElement): VerticalSpan => {
   return { bottom: top + ((anchor.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0), top }
 }
 
+/**
+ * カードの主要ボタン（action）より前に並ぶ要素（小見出し・見出し・説明）の字の行の上端と下端（画面の上からの px）を返す。
+ * 行は要素の高さを行の高さで割って出し、行の高さが読めない要素は 1 行とする
+ */
+const readHeadingLineSpans = (action: Element): VerticalSpan[] => {
+  const lines: VerticalSpan[] = []
+  for (let element = action.previousElementSibling; element; element = element.previousElementSibling) {
+    const rect = element.getBoundingClientRect()
+    const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight)
+    const lineCount = lineHeight > 0 ? Math.max(1, Math.round(rect.height / lineHeight)) : 1
+    for (let index = 0; index < lineCount; index += 1) {
+      lines.push({ bottom: rect.top + rect.height * (index + 1) / lineCount, top: rect.top + rect.height * index / lineCount })
+    }
+  }
+  return lines
+}
+
+/**
+ * 高さ 500px 以下の画面で、縮めた帯の上から画面の上端まで（640px 未満は上のバーの裏も）と帯の上半分の裏を、ページの背景と同じ不透明の絵で埋める地。
+ * 低い画面ではボードがカードを帯の近くまで送るので、カードの字を上のバーと帯の間やバーの裏に途中から見せない。
+ * `canvas` の単色は後ろの背景より暗く、帯の上に板が見えるので、背景の絵を写す（`app-backdrop-copy`）。
+ * 帯の上の角丸の外も埋めるよう帯の縦の真ん中まで伸ばし、下端までは伸ばさない（帯の下の角丸の外で、後ろのマスや字が帯の縁より手前で消えるため）
+ */
+const STICKY_BAND_GROUND_CLASS = defineClassNames("app-backdrop-copy pointer-events-none absolute inset-x-0 top-[calc(-1*var(--sticky-band-top))] bottom-1/2 hidden [transition:opacity_var(--sticky-band-swap-duration)_var(--ease-out-soft)] short-window:block")
+
+/**
+ * 縮めた帯の上を埋める地に、ページの背景の絵を画面の左上にそろえて描くため、張り付く要素（anchor）の画面の左端からの位置と画面の幅を、anchor の CSS 変数に書く
+ */
+const alignStickyBandGroundToBackdrop = (anchor: HTMLElement) => {
+  anchor.style.setProperty("--app-backdrop-offset-x", `${-anchor.getBoundingClientRect().left}px`)
+  anchor.style.setProperty("--app-backdrop-width", `${document.documentElement.clientWidth}px`)
+}
+
 type PathBoardProps = {
   cardFooter?: ReactNode
   currentTileKey: string | null
@@ -148,12 +181,19 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
         return current.isShown && current.unitKey === unitKey ? current : { isShown: true, unitKey }
       })
     }
-    updateStickyBand()
+    /**
+     * 縮めた帯を出すかを決め直し、帯の上の地の絵を画面の左上にそろえ直す
+     */
+    const updateStickyBandAndGround = () => {
+      updateStickyBand()
+      if (stickyBandRef.current) alignStickyBandGroundToBackdrop(stickyBandRef.current)
+    }
+    updateStickyBandAndGround()
     window.addEventListener("scroll", updateStickyBand, { passive: true })
-    window.addEventListener("resize", updateStickyBand)
+    window.addEventListener("resize", updateStickyBandAndGround)
     return () => {
       window.removeEventListener("scroll", updateStickyBand)
-      window.removeEventListener("resize", updateStickyBand)
+      window.removeEventListener("resize", updateStickyBandAndGround)
     }
   }, [])
 
@@ -173,8 +213,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       const cardRect = card.getBoundingClientRect()
       const stickyTopHeight = Number.parseFloat(cardStyle.scrollMarginTop) || 0
       const anchor = stickyBandRef.current
+      const action = card.querySelector("[data-next-card-action]")
       const scrollTargetTop = calculateScrollTarget({
-        action: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect(),
+        action: (action ?? card).getBoundingClientRect(),
         actionTopInset: stickyTopHeight,
         bottomInset: calculateCardBottomInset({
           card: cardRect,
@@ -185,6 +226,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
         }),
         cardBottom: cardRect.bottom,
         elementTop: tile.getBoundingClientRect().top,
+        headingLines: action ? readHeadingLineSpans(action) : undefined,
         lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
         maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
         scrollY: window.scrollY,
@@ -217,8 +259,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     // Tab で移ったマスとボタン、現在地へ送るときのルミの頭を縮めた帯に隠さない。
     // 640px 以上は下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯を隠す位置まで送れずに切れる。
     // 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 2 行に折り返して約 180px）に合わせて下に 128px 足す。
-    // それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す
-    <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
+    // それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す。
+    // 元の帯・縮めた帯・帯の上の地の出し入れの長さ（--sticky-band-swap-duration）はここで 1 つに決める。長さがずれると、入れ替えの途中で 1 つだけが先に消え、後ろの字が覗くため
+    <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--sticky-band-swap-duration:160ms] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <p aria-live="polite" className="sr-only">{celebration.announcement}</p>
       {/* ユニットの帯の受け皿に並ぶ籠の印は、ここに 1 回だけ描いた絵を参照する */}
@@ -227,9 +270,10 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
         * 高さ 0 の要素を張り付かせて帯をその下に重ね、ボードの並びを押し下げない。640px 未満は上のバーの下 8px、以上は画面の上から 16px。
         * 出すユニットが無くなっても、位置を測り続けられるよう張り付く要素は残す
         */}
-      <div ref={stickyBandRef} className="sticky top-16 z-25 h-0 sm:top-4">
+      <div ref={stickyBandRef} className="sticky top-(--sticky-band-top) z-25 h-0 [--sticky-band-top:4rem] sm:[--sticky-band-top:1rem]">
         {stickyUnit && (
           <div className="absolute inset-x-0 top-0">
+            <div className={`${STICKY_BAND_GROUND_CLASS} ${stickyBand.isShown ? "" : "opacity-0"}`} />
             <PathUnitStickyBand
               completedTileCount={countDisplayedCompletedTiles(stickyUnit, display)}
               isCelebrating={celebration.celebratingUnitKey === stickyUnit.key}

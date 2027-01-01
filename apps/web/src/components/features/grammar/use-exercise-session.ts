@@ -11,6 +11,7 @@ import {
   completeGrammarSectionAction,
   type CompleteGrammarSectionActionResult,
 } from "@/app/(with-nav)/grammar/[chapterKey]/[sectionName]/actions"
+import { countTrailingCorrectStreak } from "@/features/grammar/correct-streak"
 import {
   type AnsweringPhase,
   applyAnswerToRecords,
@@ -45,7 +46,8 @@ export type CompletedResult = Extract<CompleteGrammarSectionActionResult, { stat
 
 /**
  * 節の確認問題を解く状態（答えた記録・完了の条件・今出す問題・送信の状態・完了の結果）を持ち、答える・送り直す・次へ進む・解き直す・完了する操作を返す。
- * 答えは 1 問ごとに送り、送れなかった答え・完了は同じ client_activity_id と秒数のまま送り直す。web のサーバーに届かず Server Action が投げたときも、送れなかったとして扱う
+ * 答えは 1 問ごとに送り、送れなかった答え・完了は同じ client_activity_id と秒数のまま送り直す。web のサーバーに届かず Server Action が投げたときも、送れなかったとして扱う。
+ * 頁を開いてから採点が返った答えの正誤を並べ、その末尾で続けて正解した数（correctStreak）も返す
  */
 export function useExerciseSession({
   completedAt,
@@ -71,6 +73,7 @@ export function useExerciseSession({
   const [pendingComplete, setPendingComplete] = useState<PendingComplete | null>(null)
   const [completeStatus, setCompleteStatus] = useState<CompleteStatus>("idle")
   const [completedResult, setCompletedResult] = useState<CompletedResult | null>(null)
+  const [answerCorrectness, setAnswerCorrectness] = useState<boolean[]>([])
   // 次の問題へ進んだか。進んだ後だけ問いにフォーカスを移す（開いた直後に移すと、本文を読む前にページが確認問題まで飛ぶ）
   const [hasAdvanced, setHasAdvanced] = useState(false)
   const activeSeconds = useActiveSeconds({ initialSeconds: 0, isRunning: completedResult === null })
@@ -90,7 +93,7 @@ export function useExerciseSession({
   }
 
   /**
-   * 答えを Server Action で送り、返事が届いたら答えた記録と完了の条件を更新して正誤の帯を出し、正誤の音を鳴らす。
+   * 答えを Server Action で送り、返事が届いたら答えた記録・完了の条件・正誤の並びを更新して正誤の帯を出し、正誤の音を鳴らす。
    * 送れなかったら sendStatus を failed にし、送った答えを送り直すために残す。送信中は何もしない
    */
   const sendAnswer = async (answerToSend: PendingAnswer) => {
@@ -111,6 +114,7 @@ export function useExerciseSession({
     }
     setRecords(previous => applyAnswerToRecords(previous, { answer: answerToSend.answer, exerciseKey: answerToSend.exerciseKey, result: response.result }))
     setCompletion(response.completion)
+    setAnswerCorrectness(previous => [...previous, response.result.is_correct])
     setFeedback({ answer: answerToSend.answer, exerciseKey: answerToSend.exerciseKey, phase: answerToSend.phase, result: response.result })
     setPendingAnswer(null)
     setSendStatus("idle")
@@ -188,6 +192,7 @@ export function useExerciseSession({
     completedResult,
     completeStatus,
     completion,
+    correctStreak: countTrailingCorrectStreak(answerCorrectness),
     flow,
     goNext,
     hasAdvanced,
