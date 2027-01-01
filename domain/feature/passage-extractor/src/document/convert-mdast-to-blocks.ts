@@ -96,6 +96,16 @@ const hasInlineValueShortcode = (rawText: string): boolean => {
 }
 
 /**
+ * Liquid のタグ（`{% for m in page.maintainers %}`）。Hugo のショートコード（`{{% tab %}}`）は含めない
+ */
+const LIQUID_TAG_PATTERN = /(?<!\{)\{%[^%]*%\}(?!\})/
+
+/**
+ * テキストのインラインコードの外に、Liquid のタグがあるかを判定する
+ */
+const hasLiquidTag = (rawText: string): boolean => LIQUID_TAG_PATTERN.test(rawText.replace(INLINE_CODE_PATTERN, " "))
+
+/**
  * GitHub の注記（`> [!NOTE]` / `> [!WARNING]` など）の先頭のマーカー
  */
 const GITHUB_ALERT_MARKER_PATTERN = /^\[![A-Za-z]+\]\s*/
@@ -249,11 +259,14 @@ const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
 const isLinkOnlyParagraph = (node: Paragraph): boolean => !hasImageContent(node) && isLinkOnly(node.children)
 
 /**
- * 段落を本文に残さないか（リンクだけの段落を落とすときのリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する
+ * 段落を本文に残さないか（リンクだけの段落を落とすときのリンクだけの段落か、値を埋める Hugo のショートコードか Liquid のタグを文の中に持つ段落か）を判定する
  */
-const isDiscardedParagraph = (node: Paragraph, shouldDropLinkOnly: boolean): boolean =>
-  // ショートコードの値は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
-  (shouldDropLinkOnly && isLinkOnlyParagraph(node)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
+const isDiscardedParagraph = (node: Paragraph, shouldDropLinkOnly: boolean): boolean => {
+  if (shouldDropLinkOnly && isLinkOnlyParagraph(node)) return true
+  const rawText = node.children.map(convertInlineToText).join("")
+  // ショートコードの値や Liquid のタグが作る文は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
+  return hasInlineValueShortcode(rawText) || hasLiquidTag(rawText)
+}
 
 /**
  * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。定義の一覧の段落は「term: definition」の list_item にする。

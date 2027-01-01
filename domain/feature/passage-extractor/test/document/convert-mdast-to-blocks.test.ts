@@ -117,6 +117,22 @@ describe("convertMdastToBlocks", () => {
       expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
     })
 
+    it("Liquid のタグを文の中に持つ段落は、タグが作る文が分からないので段落ごと落とす", () => {
+      const blocks = convertMarkdown([
+        "Report problems in the tracker and cc {% for m in page.maintainers %}<a href=\"https://example.com/{{m}}\">@{{m}}</a> {% endfor %}.",
+        "",
+        "The next paragraph stays.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([{ text: "The next paragraph stays.", type: "paragraph" }])
+    })
+
+    it("インラインコードの中の Liquid のタグは、段落を落とす理由にしない", () => {
+      const text = "Write `{% include note.html %}` to reuse a note."
+
+      expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
+    })
+
     it("GitHub の注記マーカー（[!NOTE]）を消して quote にする", () => {
       const blocks = convertMarkdown("> [!NOTE]\n> Use the **latest** version.\n")
 

@@ -115,6 +115,55 @@ describe("removeSiteSyntax", () => {
       expect(removeSiteSyntax(source)).toBe(source)
     })
 
+    it.each([
+      ["変数", "{{ site.data.snippets.linux_note }}"],
+      ["取り込み", "{% include deployments.html %}"],
+      ["条件の始まり", "{% if site.data.versions.size > 0 %}"],
+      ["空白の制御つきの終わり", "{%- endif -%}"],
+      ["1 行に 2 つ", "{% endif %} {% endfor %}"],
+    ])("Liquid のタグか変数だけの行を消す（%s）", (_label, line) => {
+      expect(removeSiteSyntax(`Before.\n\n${line}\n\nAfter.`)).toBe("Before.\n\n\nAfter.")
+    })
+
+    it("Liquid の繰り返しは、入れ子も含めて中身ごと消す", () => {
+      const source = [
+        "- `node` latest release",
+        "{% for vers in site.data.versions %}",
+        "- `{{vers}}` latest {{vers}}.x release",
+        "{% for arch in site.data.arches %}",
+        "Built for {{ arch }}.",
+        "{% endfor %}",
+        "{% endfor %}",
+        "",
+        "After.",
+      ].join("\n")
+
+      expect(removeSiteSyntax(source)).toBe("- `node` latest release\n\nAfter.")
+    })
+
+    it("閉じの無い Liquid の繰り返しは、タグの行だけを消して後ろの本文を残す", () => {
+      expect(removeSiteSyntax("{% for vers in site.data.versions %}\nKeep this paragraph.")).toBe("Keep this paragraph.")
+    })
+
+    it("Liquid の highlight を、その言語のコードブロックにする", () => {
+      const source = "Before.\n\n{% highlight yaml %}\naddons:\n  hostname: short-name\n{% endhighlight %}\n\nAfter."
+
+      expect(removeSiteSyntax(source)).toBe("Before.\n\n```yaml\naddons:\n  hostname: short-name\n```\n\nAfter.")
+    })
+
+    it.each([
+      ["文の中の変数", "Use {{ title }} here."],
+      ["Hugo のショートコード", "{{% tab name=\"apply\" %}}"],
+    ])("%s の行は Liquid のタグか変数だけの行とみなさない", (_label, line) => {
+      expect(removeSiteSyntax(line)).toBe(line)
+    })
+
+    it("コードブロックの中の Liquid のタグの行は消さない", () => {
+      const source = "```liquid\n{% include note.html %}\n{% for item in items %}\n{{ item }}\n{% endfor %}\n```"
+
+      expect(removeSiteSyntax(source)).toBe(source)
+    })
+
     it("文の途中の記号と、取り込みでない波括弧は消さない", () => {
       const source = "Use a::b::c here.\n\n{foo}\n\nRatio 2:::1\n\n:smile: is an emoji."
 
