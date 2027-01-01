@@ -88,6 +88,8 @@ const WORD_CARD_ESTIMATED_HEIGHT = 296
 
 const WORD_CARD_WIDTH = 340
 
+const WORD_CARD_VIEWPORT_MARGIN = 12
+
 /**
  * 読み上げ中の単語の印。単語のカードを開いた単語（data-active）とは別の見た目にする
  */
@@ -376,12 +378,14 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
   const isNarrow = typeof window !== "undefined" && window.innerWidth < 640
   const isAbove = !isNarrow && card.anchor.bottom + WORD_CARD_ESTIMATED_HEIGHT > window.innerHeight
 
+  const top = isAbove ? card.anchor.top - 8 : card.anchor.bottom + 8
   const style: React.CSSProperties | undefined = isNarrow
     ? undefined
     : {
-      left: Math.min(Math.max(card.anchor.left, 12), window.innerWidth - WORD_CARD_WIDTH - 12),
-      top: isAbove ? card.anchor.top - 8 : card.anchor.bottom + 8,
-      transform: isAbove ? "translateY(-100%)" : undefined,
+      left: Math.min(Math.max(card.anchor.left, WORD_CARD_VIEWPORT_MARGIN), window.innerWidth - WORD_CARD_WIDTH - WORD_CARD_VIEWPORT_MARGIN),
+      top,
+      // 上に出すときは、単語の上の余白に収まらなければ上端を画面の上端から WORD_CARD_VIEWPORT_MARGIN の所で止める。カードの高さは描くまで分からないので、CSS の max() で自分の高さ（-100%）と比べる
+      transform: isAbove ? `translateY(max(-100%, ${WORD_CARD_VIEWPORT_MARGIN - top}px))` : undefined,
     }
 
   const { meaning } = card
