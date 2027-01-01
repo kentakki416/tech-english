@@ -110,7 +110,7 @@ exercises:
 ## 手順：動詞の形から、今といつを読む
 
 1. 文の動詞を見つけ、現在完了（have / has + 過去分詞。短い形の 's been・'ve も）か、過去形かを決める。has to be は現在完了ではない
-2. 現在完了なら、今の状態か今までの回数を取り出す：済んだ（already・just）、まだ（not ... yet）、続いている（has been + -ing・形容詞）、今までの回数（so far・never）。hasn't・haven't で文が終わっていたら、前と同じ been ... を補って読む（`The API has been updated, but the SDK hasn't.` は「API は更新されたが、SDK はまだ更新されていない」）
+2. 現在完了なら、今の状態か今までの回数を取り出す：済んだ（already・just）、まだ（not ... yet）、続いている（has been + -ing・形容詞）、今までの回数（so far・never）。hasn't・haven't で文が終わっていたら、前と同じ has / have の後ろ（been ... や過去分詞）を補って読む（`The API has been updated, but the SDK hasn't.` は「API は更新されたが、SDK はまだ更新されていない」）
 3. since の後ろを起点、for の後ろを長さと読む。since の後ろに yesterday などがあっても、起点の中の語で、本体の時は決めない
 4. 過去形なら、時の語（yesterday・ago・last week・`at 09:30`・when ...）でいつのことかを決め、今どうなっているかは、ほかの文（現在完了の文）で探す
 
