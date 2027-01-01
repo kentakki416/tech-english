@@ -343,7 +343,7 @@ describe("PathBoard", () => {
     })
   })
 
-  describe("低い画面で、演出待ちの最初の跳びを見せる", () => {
+  describe("動きを減らす設定で、低い画面で演出待ちの最初の跳びを見せる", () => {
     /**
      * 要素のページの上からの縦の範囲。320×568 の画面に近い並びで、跳ぶ元のマスから次の 1 マスのカードの主要ボタンまでが、
      * 上のバーと縮めた帯（scroll-margin-top 116px）と下のタブ（scroll-margin-bottom 61px）の間に入らない
@@ -380,6 +380,7 @@ describe("PathBoard", () => {
       Reflect.deleteProperty(Element.prototype, "animate")
       Reflect.deleteProperty(Element.prototype, "getAnimations")
       Reflect.deleteProperty(document.documentElement, "scrollHeight")
+      Reflect.deleteProperty(document.documentElement, "getAnimations")
     })
 
     /**
@@ -425,6 +426,21 @@ describe("PathBoard", () => {
 
       // 300ms で跳び（動きを減らす設定ではすぐに着地し）、600ms 止めてから戻す
       await act(async () => vi.advanceTimersByTimeAsync(899))
+      expect(card?.hasAttribute("inert")).toBe(true)
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 979 })
+      expect(card?.hasAttribute("inert")).toBe(false)
+    })
+
+    it("跳ぶところを見せる位置からカードを見せる位置へ戻す前に演出を始めて 1 秒経っても、戻し終えるまでカードを出さない", async () => {
+      const scrollTo = mockScrollTo()
+      const pageTransitionFinished = new Promise<void>(resolve => window.setTimeout(resolve, 200))
+      // 頁の切り替えの動きが 200ms 続き、600ms 止めてから戻すのが 1 秒を過ぎる
+      Object.defineProperty(document.documentElement, "getAnimations", { configurable: true, value: () => [{ effect: { pseudoElement: "::view-transition-new(root)" }, finished: pageTransitionFinished }] })
+      renderPendingJump()
+      const card = document.querySelector("[data-next-card-side]")
+
+      await act(async () => vi.advanceTimersByTimeAsync(1099))
       expect(card?.hasAttribute("inert")).toBe(true)
       await act(async () => vi.advanceTimersByTimeAsync(1))
       expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 979 })

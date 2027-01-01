@@ -26,7 +26,6 @@ import {
   buildCelebrationAnnouncement,
   buildSettledDisplay,
   hasLumiCelebration,
-  type JumpPlan,
   type JumpStep,
   type PathDisplayState,
   planJumpSequence,
@@ -103,13 +102,19 @@ const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumi
 }
 
 /**
- * 演出の 1 歩（step）で塗るマス（その場で塗る歩なら、一緒にまとめて塗る取り残しのマスも）・跳ぶところ・ユニットを終える歩の籠を見せるスクロールの位置を、
+ * 演出の 1 歩（step）と同じ画面でまとめて塗る取り残しのマスのキーを返す。その場で塗る歩なら演出の並びの取り残しのマス（instantStrandedTileKeys）、跳ぶ歩なら空
+ */
+const listStrandedTileKeysOfStep = ({ instantStrandedTileKeys, step }: { instantStrandedTileKeys: string[], step: JumpStep }): string[] =>
+  step.isInPlace ? instantStrandedTileKeys : []
+
+/**
+ * 演出の 1 歩（step）で塗るマスと一緒にまとめて塗るマス（instantTileKeys）・跳ぶところ・ユニットを終える歩の籠を見せるスクロールの位置を、
  * 画面の要素から測って返す。もう画面に入っていれば null
  */
-const readRevealTargetOfStep = ({ board, isReduced, plan, step }: { board: HTMLElement, isReduced: boolean, plan: JumpPlan, step: JumpStep }): number | null =>
+const readRevealTargetOfStep = ({ board, instantTileKeys, isReduced, step }: { board: HTMLElement, instantTileKeys: string[], isReduced: boolean, step: JumpStep }): number | null =>
   readStepRevealTarget({
     board,
-    instantTileKeys: step.isInPlace ? plan.instantStrandedTileKeys : [],
+    instantTileKeys,
     isCompletingUnit: step.completesUnitKey !== null,
     isReduced,
     jump: step.isInPlace ? null : { toTileKey: step.toTileKey },
@@ -121,10 +126,9 @@ const readRevealTargetOfStep = ({ board, isReduced, plan, step }: { board: HTMLE
  * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に頁の切り替えの動きが終わるのを待ってから 1 マスずつ跳ばせて（取り残しを埋めたマスはルミを動かさずにその場で塗り）
  * api の状態にそろえ、キーか画面を押すと飛ばす。クライアントの遷移で開いた（ほかの頁から戻った）ボードでルミが跳ぶときは、次の 1 マスのカード（cardTileKey のマスに付く）を
  * ルミがそのマスに着地するまで出さない（NEXT_CARD_HOLD_LIMIT_MS まで。画面を押して飛ばしたときは、その押しの click が済むまで。
- * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れるときは、画面を戻すまで）。直接開いたボードでも、最初の歩を見せる位置へ送った画面で
- * カードの主要ボタンが隠れるときは、画面を戻すまでカードを隠す。
+ * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れるときは、画面を戻すまで）。
  * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する。
- * 返す scrollToFirstStep は、演出の歩を始める前に、最初の歩が画面に入らなければ、その歩を見せる位置へ画面を送る
+ * 演出の前に最初の歩を見せる位置へ送る scrollToFirstStep も返す
  */
 export function useJumpCelebration({
   acknowledgeAction,
@@ -191,7 +195,12 @@ export function useJumpCelebration({
     const firstStep = currentPlan.steps[0]
     // 歩を始めた後に送ると、演出がその位置から戻さないまま終わることがある
     if (!board || firstStep === undefined || hasStartedStepsRef.current) return
-    const revealTarget = readRevealTargetOfStep({ board, isReduced: readPrefersReducedMotion(), plan: currentPlan, step: firstStep })
+    const revealTarget = readRevealTargetOfStep({
+      board,
+      instantTileKeys: listStrandedTileKeysOfStep({ instantStrandedTileKeys: currentPlan.instantStrandedTileKeys, step: firstStep }),
+      isReduced: readPrefersReducedMotion(),
+      step: firstStep,
+    })
     scrollYBeforeRevealRef.current = revealTarget === null ? null : window.scrollY
     if (revealTarget === null) return
     window.scrollTo({ behavior: "instant", top: revealTarget })
@@ -319,9 +328,8 @@ export function useJumpCelebration({
         const completesUnit = step.completesUnitKey !== null
         // その場で塗る歩ではルミは跳ばないので、ルミの絵は変えない
         const isLumiCelebrating = completesUnit && !step.isInPlace
-        // まとめて塗る取り残しのマスは、その場で塗る歩と同じ画面で塗る（取り残しが溜まったときは、その場で塗る歩は最後の 1 つだけ）
-        const instantStrandedTileKeys = step.isInPlace ? plan.instantStrandedTileKeys : []
-        const revealTarget = readRevealTargetOfStep({ board, isReduced, plan, step })
+        const instantStrandedTileKeys = listStrandedTileKeysOfStep({ instantStrandedTileKeys: plan.instantStrandedTileKeys, step })
+        const revealTarget = readRevealTargetOfStep({ board, instantTileKeys: instantStrandedTileKeys, isReduced, step })
         if (revealTarget !== null) {
           // 動きを減らす設定では画面がすぐに移るので、前の歩のために送った画面を送り直す前に止め、前の歩で塗ったマスを見せる
           if (isReduced && scrollYBeforeRevealRef.current !== null) await waitUnlessSkipped(REDUCED_HOLD_MS)
