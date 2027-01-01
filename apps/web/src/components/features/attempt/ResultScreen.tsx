@@ -290,10 +290,11 @@ export function ResultScreen({
       <div className="flex flex-1 flex-col-reverse lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
         {/*
           * スマホ幅はページ全体がスクロールするが、本文の上でのホイール・タッチで自動スクロールが止まれば足りる。
-          * 1024px 以上は、読み上げのバーの下の `canvas` の帯が後ろの光の上で板に見えないよう、本文の列を解答と同じ `canvas` の地にする
+          * 1024px 以上は、読み上げのバーの下の `canvas` の帯が後ろの光の上で板に見えないよう、本文の列を解答と同じ `canvas` の地にする。
+          * また 1024px 以上は本文の列だけが送られ、上のバーは列の外にあるので、段落の頭を送る所に上のバーの高さ（`--reader-top-bar-h`）を足さない
           */}
         <main
-          className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:overflow-y-auto lg:border-t-0 lg:bg-canvas lg:px-10"
+          className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:overflow-y-auto lg:border-t-0 lg:bg-canvas lg:px-10 lg:[--reader-top-bar-h:0px]"
           {...autoScroll.scrollHandlers}
         >
           <div className="mx-auto max-w-3xl">

@@ -71,31 +71,33 @@ const findTextBlock = (word: Element): Element => {
 }
 
 /**
- * 読み上げ中の語（word）の次の行が読み上げのバー（dock）の上端を越えるなら、語の行を段落（section）の頭を送る位置（スクロール領域の上端から段落の scroll-margin-top の所）まで送り、true を返す。
- * 語が段落の最後の行にあるときは、語の行がバーの上端を越えるときだけ送る。2 行に割れた語は後ろの行で見て、後ろの行を送る。
- * followed は最後に送った先（段落の頭か語）で、送っている途中でも、followed がその位置に着いた後の位置で見る
+ * 読み上げ中の語（word）の次の行が読み上げのバー（dock）の上端を越えるか、語の行がまるごと段落（section）の頭を送る位置（スクロール領域の上端から段落の scroll-margin-top の所）より上に外れているなら、
+ * 語の行をその位置まで送り、true を返す。語が段落の最後の行にあるときは、語の行がバーの上端を越えるときだけ送る。2 行に割れた語は後ろの行で見て、後ろの行を送る。
+ * followed は最後に送った先（段落の頭か語。送っていなければ null）で、送っている途中でも、followed がその位置に着いた後の位置で見る
  */
-const scrollWordAboveDock = ({ dock, followed, section, word }: { dock: Element, followed: Element, section: Element, word: Element }): boolean => {
+const keepWordLineInView = ({ dock, followed, section, word }: { dock: Element, followed: Element | null, section: Element, word: Element }): boolean => {
   const { scroller, top: scrollportTop } = findScrollport(section)
   const targetTop = scrollportTop + Number.parseFloat(getComputedStyle(section).scrollMarginTop)
   // 2 行に割れた語の全体の箱の上端は前の行なので、全体の箱で見ると前の行までしか送らず、後ろの行の語ですぐにまた送る
   const wordLineRect = readLastLineRect(word)
   // 送っている途中の位置で見ると、段落の頭を送り始めた直後に 1 行目の語で、語の行を送り始めた直後に同じ行の語で、送り直してしまう
-  const settlingDistance = followed.isConnected ? targetTop - readLastLineRect(followed).top : 0
+  const settlingDistance = followed?.isConnected ? targetTop - readLastLineRect(followed).top : 0
   const textBlock = findTextBlock(word)
   // インラインコードは字が小さく行の高さも低いので、語を包むブロックの行の高さを使う
   const lineHeight = Number.parseFloat(getComputedStyle(textBlock).lineHeight) || wordLineRect.height
   // 段落の最後の行には次の行が無く、すぐ後に次の段落の頭を送るので、先の行を見せるために送ると続けて 2 回動く
   const isLastLine = wordLineRect.bottom + lineHeight / 2 > textBlock.getBoundingClientRect().bottom
   const visibleBottom = wordLineRect.bottom + settlingDistance + (isLastLine ? 0 : lineHeight)
-  if (visibleBottom <= dock.getBoundingClientRect().top) return false
+  // 語の上端で見ると、送った語と字の大きさが違う同じ行の語（インラインコードとその前後）で上端が数 px ずれて送り直すので、語の行がまるごと上に出たときだけ送る
+  const isAboveTarget = wordLineRect.bottom + settlingDistance <= targetTop
+  if (!isAboveTarget && visibleBottom <= dock.getBoundingClientRect().top) return false
   scroller.scrollTo({ behavior: readScrollBehavior(), top: scroller.scrollTop + wordLineRect.top - targetTop })
   return true
 }
 
 /**
  * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。段落が変わると段落の頭を上へ送り、
- * 読み上げ中の語（READING_WORD_ATTRIBUTE の付いた要素）の次の行が読み上げのバーの上端を越えるなら、語の行を段落の頭と同じ所まで送る。
+ * 読み上げ中の語（READING_WORD_ATTRIBUTE の付いた要素）の次の行が読み上げのバーの上端を越えるか、語が段落の頭を送る位置より上に外れたら、語の行を段落の頭と同じ所まで送る。
  * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
 export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegmentStart }: {
@@ -140,8 +142,21 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
     const section = findBlockSection(activeBlockIndex)
     const word = section?.querySelector(`[${READING_WORD_ATTRIBUTE}]`)
     if (!section || !word || !dockRef.current) return
-    if (scrollWordAboveDock({ dock: dockRef.current, followed: followedRef.current ?? section, section, word })) followedRef.current = word
+    if (keepWordLineInView({ dock: dockRef.current, followed: followedRef.current, section, word })) followedRef.current = word
   }, [activeBlockIndex, dockRef, isFollowing, readingSegmentStart])
+
+  // 端末を回すなどで窓の大きさが変わると、本文の行が組み直されて最後に送った先も動き、送った位置に着くとは限らないので、次の語は今の位置で見る
+  useEffect(() => {
+    if (!isReading) return
+    /**
+     * 最後に送った先（followedRef）を空にし、次の語を、送っている途中の補正をせずに今の位置で見るようにする
+     */
+    const forgetFollowed = () => {
+      followedRef.current = null
+    }
+    window.addEventListener("resize", forgetFollowed)
+    return () => window.removeEventListener("resize", forgetFollowed)
+  }, [isReading])
 
   // scrollIntoView が起こすスクロールは scroll イベントだけなので、利用者が動かしたことは wheel / touchmove / キーで見分ける
   useEffect(() => {
