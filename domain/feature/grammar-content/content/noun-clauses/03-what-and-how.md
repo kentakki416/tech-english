@@ -59,7 +59,7 @@ exercises:
     sentence: "The FAQ shows ____ you can find out which version is installed."
     accepted: ["how"]
     hint_ja: "空所の後ろの find out（調べる）の「何を」が、もう書かれているかを確かめる。和文の「どうすれば」も手がかり。"
-    explanation_ja: "shows の「何を」に当たるかたまりを、空所から始める。空所の後ろの you can find out which version is installed では、find out の「何を」が which version is installed（どのバージョンが入っているか）として書かれていて、欠けが無い。欠けの無い文に付いて「どう〜か」にするのは how。「what」を入れると、find out の「何を」が 2 つになる。「whether」も欠けの無い文に付くが、「調べられるかどうか」になり、和文の「どうすれば調べられるか」と合わない。"
+    explanation_ja: "shows の「何を」に当たるかたまりを、空所から始める。空所の後ろの you can find out which version is installed では、find out の「何を」が which version is installed（どのバージョンが入っているか）として書かれていて、欠けが無い。欠けの無い文に付いて「どう〜か」にするのは how。「what」を入れると、find out の「何を」が 2 つになる。「whether」も欠けの無い文に付くが、「調べられるかどうか」になり、和文の「どうすれば調べられるか」と合わない。where（どこで）も文としては入るが、和文の「どうすれば」に当たるのは how。"
     mistake_ja: "後ろの which version is installed を見落とし、find out の「何を」が欠けていると読んで what を入れやすい。かたまりの中にもう 1 つかたまりがあるときは、内側（which version is installed）を先にくくる。"
   - key: retry-after-how-long
     type: choice
