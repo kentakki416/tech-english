@@ -5,11 +5,11 @@ main の `generate:questions`（プロンプトの版 `2026-12-27.4`。M9-R3b）
 ## 結論
 
 - 公開 50 件・捨てた 0 件。自分の DB の公開は 147 → **197 件**（Easy 42 → **88（44.7%）**・Normal 88 → 92・Hard **17**）。分野は backend 65（33.0%）・frontend 64（32.5%）・infra 68（34.5%）。完了の条件（150 件以上・Easy 3 割以上・Hard 10 問以上・どの分野も 4 割以下）と、D332 の目安（Easy 18 件以上・infra 23 件以下）を満たす。統括が e121 で数えた値（Easy 88・Hard 17・infra 68）と同じ
-- **Easy を 46 件にした理由**：D332 の目安（Easy 18 件以上）を確実に満たすため、候補を文の短い本文から選んだ（選んだ 50 件の平均の文の長さは 9.6〜15.4 語で、中央値は 13.5 語。公開中の Easy の中央値は 13.2 語）。難易度は生成のモデルが付けたもので、作者は変えていない。Hard は公開中の 17 件で足りているので、この回では足していない（足した分は Easy 46・Normal 4）
+- **Easy を 46 件にした理由**：D332 の目安（Easy 18 件以上）を確実に満たすため、候補を文の短い本文から選んだ（選んだ 50 件の平均の文の長さは 9.6〜15.4 語で、中央値は 13.5 語。公開中の Easy の中央値は 13.2 語）。難易度は生成のモデルが付けたもので、作者は変えていない。Hard は公開中の 17 件で足りているので、この回では足していない（足した分は Easy 46・Normal 4）。プロンプトの Easy の目安が「平均 15 語くらい以下」なので、平均 15.4 語以下の本文を選んだ時点で Easy になることはほぼ決まっていた。「目安を確実に満たすため」は 18 件以上にした理由で、46 件になったのはこの選び方による。公開中の Normal の割合は 59.9% → 46.7% に下がったので、次の補充では Normal を足す（下の「次の補充への申し送り」）
 - 足した 50 件は frontend 20・backend 17・infra 13、11 ソース。ライセンスは MIT 24・CC-BY-4.0 20・Apache-2.0 6 で、個人の学習用のライセンスのソースは含まない
 - 費用は生成と検証で **$3.02**（50 件。1 件あたり約 $0.06。検査に落ちて生成し直した 5 件の分を含む。この step の上限は $6）。直しと G2 ではモデルの API を呼んでいない（G2 の解き手は統括が頼んだ）
 - G2 は **155 / 155 一致**（解き手 3 人。結果は `/private/tmp/claude-501/s/961161768398/scratchpad/m9-r4-g2-result/summary.md`）。確信度「中」は 3633 Q3 の 1 問だけで、直していない（下の「G2 の結果」）
-- 材料 (1)〜(5)（下の「M9-R4 の材料」）：(1) 読まずに退けられる誤りが 2 つ以上ある設問は **29 / 115 問（25.2%）** で、試しの 4 / 24 問（16.7%）より割合が多い。(2) ニアミスが 0 の設問は 9 問。(3) 設問に答えていない誤りは 1 つ。(4) 断定の語を含む誤りは 17.7%、本文の内容語を 3 語以上含む誤りは 89.6%。(5) 選択肢の平均は **83.6 文字**（M9-R1 の 1.18 倍）で、1.2 倍以下なので制限時間を見直す follow-up は起こさない
+- 材料 (1)〜(5)（下の「M9-R4 の材料」）：(1) 読まずに退けられる誤りが 2 つ以上ある設問は **29 / 115 問（25.2%）** で、試しの 4 / 24 問（16.7%）より割合が多い。数えた人が試しと違うが、数える人に依らない数（正解と内容語が 3 割以上重なる誤り。試し 36.1% → 20.9%）でも試しより落ちている。種類は本文に無い動作・仕組みを足した誤りが 7 割で、目的・推論の設問に集まる。(2) ニアミスが 0 の設問は 9 問。(3) 設問に答えていない誤りは 1 つ。(4) 断定の語を含む誤りは 17.7%、本文の内容語を 3 語以上含む誤りは 89.6%。(5) 選択肢の平均は **83.6 文字**（M9-R1 の 1.18 倍）で、1.2 倍以下なので制限時間を見直す follow-up は起こさない。語義の設問は 36 / 40 問（90%）が対象の語の辞書の意味だけで決まる（M9-R3 も同じ）
 - 正解がいちばん長い設問は 38.3%（4 割以下）で、(a) に当たる設問は 0 問
 - オーナーの DB の公開中は **147 件**（`passages` テーブルの `status` カラムが `published` の数。ポート 8080 の api は触っていない）。`--apply` の後は 197 件になる見込み
 
@@ -48,7 +48,7 @@ main の `generate:questions`（プロンプトの版 `2026-12-27.4`。M9-R3b）
 | 2 訳と解説の誤字 | 和文の中の英大文字 1〜2 字・「paragraph N」と根拠の段落の食い違いを機械で探し、英文は読んで確かめた | 和文の英大文字は UI・OS・ID・CI などの略語だけ。上流の英文の誤りが 3 件（5421 段落 6〜8 の「the disks is」「preferrably」「Clock storage in the colud」、3630 段落 1 の「beginner friendly set」「intended to maintained」、5826 段落 12 の「you can use specify」） | 直した（和訳は元から正しい形だった） |
 | 3 語義の設問の選択肢の形と誤りの理由 | 40 問すべてで、選択肢が対象の語句と同じ形か、正解が対象の語そのものでないか、解説が誤りの選択肢を中身で退けているかを見た | 形 2 問（5421 Q3 の選択肢の頭の大文字と正解だけ長い形、3656 Q3）、正解が対象の語そのもの 1 問（2145 Q3）、誤りの理由が無いか一般的な言い方だけのもの 26 問 | 直した（26 問は解説の末尾に、誤りの選択肢を 1 つずつ退ける文を足した） |
 | 4 Easy の重い文 | Easy で、30 語以上の文と 40 語以上の文を数えた | 重いもの（30 語以上が 2 つ以上か、40 語以上が 1 つ以上）は 2829 の 1 件（30 語以上が 2 文。平均は 13.1 語） | 条件を並べた文で、利用者として解いても読みにくくなかったので、Easy のまま |
-| 5 用語集の段落 | 50 件すべての用語集の行で、その行のブロックが段落の番号の付くブロックか、語がそのブロックにあるかを機械で見た | 0 件（2252 は段落 1 の文を段落 2 に移したので、その文の用語集 2 行〈statically・tree-shaking〉も段落 2 に移した） | ― |
+| 5 用語集の段落 | 50 件すべての用語集の行（700 行）で、その行のブロックが段落の番号の付くブロックか、語がそのブロックにあるかを機械で見た | 段落の番号の付くブロックでない行は 7 行で、どれも見出し（2145 subset・imperative、2146 attaches・synchronously、2284 crashes、2720 Trade-offs、2721 Trade-offs）。画面で押せて、語義の設問の的ではない。語がそのブロックに無い行は 0 件（2252 は段落 1 の文を段落 2 に移したので、その文の用語集 2 行〈statically・tree-shaking〉も段落 2 に移した） | 見出しの 7 行は残した（プロンプトは見出しから取ることを禁じておらず、公開中のほかの件〈1029 Validation・524 Minification など〉にもある） |
 
 ほかに、設問文と選択肢が合わないものを 3 問直した：2125 Q3（設問文が When で、選択肢が「It is done to …」）、2459 Q1（設問文が本文の要点で、選択肢が「It is a …」）、2829 Q3（設問文が when で、選択肢が「Its image layers …」。利用者として解いて見つけた）。2145 Q2 の「in the second example」（本文に無いコード）は「According to paragraph 6」にした。
 
@@ -60,7 +60,7 @@ main の `generate:questions`（プロンプトの版 `2026-12-27.4`。M9-R3b）
 - 確信度「中」は 3633 Q3（Reserve。正解 A「to set aside」）の 1 問だけで、解き手は「A と D〈to book in advance〉がどちらも『取っておく』に近い」と書いた。**直していない**。本文の「Reserve paging for symptom-based alerts that indicate user-facing impact.」は、その前の「Not every alert needs to page someone.」を受けて、呼び出しを症状のアラートのためだけに取っておく（限る）という意味で、D の「前もって予約する」（席や部屋を押さえる意味の reserve）では読めない。同じ語の別の意味をわざと誤りにした形で、解説も「「事前に予約する」は reserve の別の意味で、ここでは適切ではありません」と退けている（M9-R3 の 3883 Q2〈at a premium〉と同じ）。そのため統括に解き直しは頼んでいない
 - そのほかの note（2284 Q2・2252 Q1・2595 Q2・2829 Q3 は「紛らわしいが本文で 1 つに決まる」、2720 Q3・2721 Q3 は段落の番号の確認）は直していない
 - 解き手 3 人とも「語義の設問は本文を読まなくても選べるものが多い」と書いた（5443 Q3・3361 Q3・2815 Q2 など）。語義の設問の誤りは M9-R3b の範囲の外（D338）なので、この回では直していない。M9-R4 の判定で扱うかを決める材料（下の「M9-R4 の材料」）
-- G2 の後に変えたのは、2829 Q3 の設問文（when → what must be true。選択肢と正解は同じ）、5826 Q3 の根拠の引用（段落 12 の本文を直したのに合わせた）、26 問の語義の設問の解説（誤りの理由を足した）だけ。選択肢は変えていない
+- G2 の後に変えたのは、2829 Q3 の設問文（when → what must be true。選択肢と正解は同じ）、5826 Q3 の根拠の引用（段落 12 の本文を直したのに合わせた）、26 問の語義の設問の解説（誤りの理由を足した）と、相互レビューの指摘の 4 件（2512 Q1 A の和訳・2932 段落 2 と 4 の本文・3665 Q2 の解説・3633 の用語集の意味。下の「相互レビューの指摘で直したもの」）だけ。選択肢の英文と正解は変えていない。2932 は本文の英文を変えたので、統括に解き直しを頼む
 - 選択肢を直したのは、G2 の前の 3 問（2145 Q3・3656 Q3・5421 Q3。要確認と作者の確かめの型3）だけ。`questions` テーブルの `verification_choice_index` カラム（検証モデルの答え）は直す前の選択肢に対するもので、正解のファイルで 2145 Q3 が「正解 D（検証モデル C）」、3656 Q3 が「正解 A（検証モデル C）」と出るのはそのため。直した後の選択肢では、G2 の解き手 3 人が 3 問とも正解を選んだ
 
 ## M9-R4 の材料
@@ -75,12 +75,26 @@ main の `generate:questions`（プロンプトの版 `2026-12-27.4`。M9-R3b）
 | (4) 断定の語を含む誤り / 本文の内容語を 3 語以上含む誤り | **17.7% / 89.6%** | 15.3% / 93.1% |
 | (5) 選択肢の平均の文字数 | **83.6（M9-R1 の 1.18 倍）** | 88.8（1.26 倍） |
 
-- **(1) が残る。** 読まずに退けられる誤りが 2 つ以上ある設問が 29 問（25.2%）で、プロンプトの目安（1 問 1 つまで）を超える設問の割合は試しより多い。29 問：2145 Q1・2458 Q2・2465 Q1・2284 Q1・2277 Q3・2866 Q2・2319 Q3・2963 Q3・2932 Q1・2932 Q3・2912 Q3・3656 Q1・3656 Q2・3665 Q1・3665 Q3・5427 Q1・5443 Q1・3361 Q1・3179 Q1・3179 Q2・2721 Q1・2721 Q2・2749 Q2・2815 Q4・2829 Q2・2755 Q1・2755 Q2・2755 Q3・3633 Q2。多くは「本文に無い動作・仕組みを足した」誤りと、本文が使わない only・every・always を足した誤りの組み合わせ。D338 のとおり、M9-R4 の判定で、月の補充の前にプロンプトの文を直す follow-up（#521 の本文の「M9-R4 の材料」の 3・4・6・7）を起こすかを決める材料。D332 のとおり、公開の前に手では直していない
+- **(1) が残る。** 読まずに退けられる誤りが 2 つ以上ある設問が 29 問（25.2%）で、プロンプトの目安（1 問 1 つまで）を超える設問の割合は試しより多い。29 問：2145 Q1・2458 Q2・2465 Q1・2284 Q1・2277 Q3・2866 Q2・2319 Q3・2963 Q3・2932 Q1・2932 Q3・2912 Q3・3656 Q1・3656 Q2・3665 Q1・3665 Q3・5427 Q1・5443 Q1・3361 Q1・3179 Q1・3179 Q2・2721 Q1・2721 Q2・2749 Q2・2815 Q4・2829 Q2・2755 Q1・2755 Q2・2755 Q3・3633 Q2。多くは本文に無い動作・仕組みを足した誤り（70%）で、目的・推論の設問に集まる。D338 のとおり、M9-R4 の判定で、月の補充の前にプロンプトの文を直す follow-up（#521 の本文の「M9-R4 の材料」の 3・4・6・7）を起こすかを決める材料。D332 のとおり、公開の前に手では直していない。内訳（相互レビューで `classify.tsv` から数えた）：
+  - 誤りの種類（29 問の 64 個）：本文に無い話 45 個（70%）・本文が使わない断定の語 18 個（28%）・設問に答えていない 1 個
+  - 設問ごと：本文に無い話だけ 約 14 問・組み合わせ 約 10 問・断定の語だけ 4 問（2465 Q1・3665 Q3・3179 Q2・2829 Q2）
+  - 誤りの 3 つとも読まずに退けられる設問は 6 問（2145 Q1・2284 Q1・2277 Q3・2912 Q3・2749 Q2・2815 Q4）。どれも (2) のニアミス 0 の 9 問に入る
+  - 設問の種類ごとの割合：要旨 3 / 29（10%）・詳細 18 / 69（26%）・目的 4 / 8（50%）・推論 4 / 9（44%）
+  - 根拠の段落の長さでは差が無い（1〜2 文の段落 16 / 67〈24%〉、3 文以上 13 / 48〈27%〉）
+  - 試しと数えた人が違うので、数える人に依らない数（`measure.py`。M9-R3 と試しの値は相互レビューで同じ `measure.py` で数えた）を下の表に並べた。本文の語を使う誤り（ニアミスに近いもの）の割合は試しの半分ほどに減っていて（M9-R3 よりは多い）、(1) が試しより多いことと合う。断定の語は試しの水準を保っている。試しは 10 件・24 問と少ないので、ぶれもある
+  - follow-up を起こすなら、直す的は断定の語より「本文に無い動作・仕組みを足さない」と「目的・推論の誤りも本文の語を使う」の方
+
+| 数える人に依らない数 | M9-R3（119 問） | M9-R3b の試し（24 問） | M9-R4（115 問） |
+| --- | --- | --- | --- |
+| 正解と内容語の重なり（Jaccard）が 0.3 以上の誤り | 14.6% | 36.1% | **20.9%** |
+| それが 2 つ以上ある設問 | 6.7% | 33.3% | **17.4%** |
+| 断定の語を含む誤り | 19.3% | 15.3% | 17.7% |
+
 - **(2) は減ったが、短い本文に集まる形は残る。** ニアミスが 0 の 9 問のうち 6 問（2145 Q1・2284 Q1・2465 Q2・2749 Q2・2912 Q3・2721 Q3）は、根拠の段落が 1〜2 文の短い事実。残りの 3 問（2173 Q4・2277 Q3・2815 Q4）は目的・推論の設問。試しの「短い本文では設問を 2 つの事実の組み合わせに寄せる」（#521 の材料の 7）が当てはまる
 - (3) は 1 個で、試しと同じ数
 - (4) 断定の語を含む誤りは試しとほぼ同じ（試しの 10 件の、プロンプトを変える前は 27.7%）。内容語を 3 語以上含む誤りは試しより少し少ない
 - (5) は 1.2 倍以下
-- **語義の設問**（40 問）：解き手 3 人とも「本文を読まなくても選べるものが多い」と書いた。誤りの選択肢が対象の語と意味の離れた語（retained に copied・hidden・deleted など）になりやすい。M9-R3b の範囲の外で、M9-R4 の判定で扱うかを決める
+- **語義の設問**（40 問）：解き手 3 人とも「本文を読まなくても選べるものが多い」と書いた。相互レビューで 40 問を見ると、**36 / 40 問（90%）は対象の語の辞書の意味だけで 1 つに決まる**（誤りの 3 つが、その語の別の意味でも近い意味でもなく、反対の意味か関係の無い語〈retained に copied・hidden・deleted など〉）。文脈が要るのは 4 問（3633 Reserve・5427 explodes・5826 get around、弱いものとして 2973 supposed to）で、40 問とも対象の語を含む 1 文だけで決まる。M9-R3 の 47 問も同じ形（文脈が要るのは 3〜4 問）で、M9-R4 で悪くなったのではない。プロンプトに語義の誤りの選択肢の決まりが無い（ニアミスの決まりは語義を除いている）ため。解いている間は的の語の用語集のカードが出ず、押すと辞書の一般的な意味が出るので、誤りが意味の離れた語だと辞書を 1 回引けば答えが分かる（引いた数は「アシストの使用」に残る）。M9-R3b の範囲の外で、M9-R4 の判定で扱うかを決める。文脈で意味を決める問いにするなら、「誤りの 1〜2 つを、その語の別の意味か、文脈に合わない近い意味にする」をプロンプトに足す follow-up が要る（3633 Reserve・M9-R3 の at a premium が手本）
 
 ## 利用者として解いてみた結果
 
@@ -96,11 +110,29 @@ web（ポート 10000。自分の api〈15080。`DATABASE_URL` が e121 であ�
 
 設問文・選択肢の `…`（インラインのコード）が解く画面でバッククォートのまま出るのは、M9-R3a（web の follow-up）の範囲。
 
+## 相互レビューの指摘で直したもの
+
+#527 の相互レビュー（must 0・imo 2・nit 3）の指摘を全部直した。教材は、自分の DB で下書きに戻して PUT で直し、公開し直した（4 件。公開中は 197 件のまま）。
+
+| 指摘 | 直したこと |
+| --- | --- |
+| imo 1：2512 Q1 の選択肢 A の和訳が「アンロー' 後に」と壊れていた | 「アンマウント後に」にした。直した後の 50 件の `_ja` の欄で、かなの後の `'` と、かなか漢字に挟まれた空白は 0 件 |
+| imo 2：材料 (1) の「組み合わせ」と、試しとの比べ方 | 「M9-R4 の材料」の (1) を「本文に無い動作・仕組みを足した誤り（70%）。目的・推論の設問に集まる」に直し、種類の内訳と数える人に依らない数の表を足した。語義の設問の 36 / 40 問も材料に足した |
+| nit 1：作者の確かめ 5 の「0 件」 | 見出しを指す用語集の 7 行を書いた（残した） |
+| nit 2：2932 段落 2〜4 の抽出の抜けの跡 | 段落 2 を、元の頁の図ではなく段落 1 のドキュメントを指す「In that documentation, you can see that the path parameter is declared to be an integer.」に、段落 4 を、抜けていた ReDoc の 1 文と段落 3 の繰り返しを外した「Because of this, FastAPI itself provides an alternative API documentation (using ReDoc). Other compatible tools include code generation tools for many languages.」にし、和訳も直した。ブロックの数・設問・選択肢・正解は同じで、設問は段落 2〜4 に頼らない。223 → 235 語、制限時間 4:30 のまま、平均の文の長さ 14.9 語で Easy のまま。用語集「declared」の位置は本文に合わせて付け直された。足した文は公開中・下書きのほかの件と重ならない。本文の英文を変えたので、統括に解き直しを頼む |
+| nit 3：和訳の余計な空白 2 か所 | 3665 Q2 の解説と、3633 の用語集「targets」の意味（空白があったのは `meaning_ja` カラム）から外した |
+| 申し送り：Normal を足す | 下の「次の補充への申し送り」に書いた |
+
+## 次の補充への申し送り
+
+- **Normal を足す。** 今回は Normal +4・Hard +0 で、公開中の Normal の割合は 59.9% → 46.7% に下がった。プロンプトの Easy の目安が「平均 15 語くらい以下」なので、平均の文の長さ 15.4 語以下の本文を選んだ時点で Easy がほぼ決まる。次の補充では、平均 16 語以上の候補から選んで Normal を足す
+- 材料 (1) と語義の設問を直す follow-up を起こすなら、的は「M9-R4 の材料」のとおり（本文に無い動作・仕組みを足さない・目的・推論の誤りも本文の語を使う・語義の誤りの 1〜2 つを別の意味か近い意味にする）
+
 ## 見直しに渡したもの
 
 - 正解なし：`review-questions-no-answer.md`（50 件の本文〈段落の番号は学習者が見る番号〉と設問・選択肢だけ）
 - 正解：`review-answers.md`（正解・検証モデルの答え・設問と選択肢の和訳・根拠・解説・本文の和訳・用語集）、`review-answer-key.tsv`（問題・設問・種類・正解の記号だけ）
-- どれも作者の作業のフォルダ（`/private/tmp/claude-501/s/961161768398/scratchpad/m9-r4-files/`）に置いた。直した後の 50 件で書き出し直した正解のファイルを、この一覧と同じフォルダの `m9-r4-review-answers.md` に置いた（PR のレビューで読む）
+- どれも作者の作業のフォルダ（`/private/tmp/claude-501/s/961161768398/scratchpad/m9-r4-files/`）に置いた。直した後の 50 件で書き出し直した正解のファイルを、この一覧と同じフォルダの `m9-r4-review-answers.md` に置いた（PR のレビューで読む。相互レビューの直しの後に作り直した）
 
 ## 公開した問題の一覧（50 件）
 
@@ -119,7 +151,7 @@ web（ポート 10000。自分の api〈15080。`DATABASE_URL` が e121 であ�
 | 2459 | [composable](https://github.com/vuejs/docs/blob/main/src/glossary/index.md) | Vue 公式ドキュメント（CC-BY-4.0） | Normal | 206 語・3 問・4:00 | 公開 | Q1 の設問文を選択肢（It is a ...）に合う問いに。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 2466 | [reactivity](https://github.com/vuejs/docs/blob/main/src/glossary/index.md) | Vue 公式ドキュメント（CC-BY-4.0） | Easy | 236 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 2482 | [Fallthrough Attributes](https://github.com/vuejs/docs/blob/main/src/guide/components/attrs.md) | Vue 公式ドキュメント（CC-BY-4.0） | Easy | 216 語・3 問・4:30 | 公開 | ― |
-| 2512 | [Side Effects](https://github.com/vuejs/docs/blob/main/src/guide/reusability/composables.md) | Vue 公式ドキュメント（CC-BY-4.0） | Normal | 237 語・3 問・4:00 | 公開 | ― |
+| 2512 | [Side Effects](https://github.com/vuejs/docs/blob/main/src/guide/reusability/composables.md) | Vue 公式ドキュメント（CC-BY-4.0） | Normal | 237 語・3 問・4:00 | 公開 | Q1 の選択肢 A の和訳の壊れ（「アンロー' 後に」）を「アンマウント後に」に（相互レビュー） |
 | 2465 | [provide / inject](https://github.com/vuejs/docs/blob/main/src/glossary/index.md) | Vue 公式ドキュメント（CC-BY-4.0） | Easy | 202 語・3 問・4:30 | 公開 | ― |
 | 2284 | [Vite crashes with ENOSPC error](https://github.com/vitejs/vite/blob/main/docs/guide/troubleshooting.md) | Vite 公式ドキュメント（MIT） | Easy | 234 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 2277 | [Deploying a Static Site](https://github.com/vitejs/vite/blob/main/docs/guide/static-deploy.md) | Vite 公式ドキュメント（MIT） | Easy | 203 語・3 問・4:30 | 公開 | ― |
@@ -133,14 +165,14 @@ web（ポート 10000。自分の api〈15080。`DATABASE_URL` が e121 であ�
 | 2963 | [Other models](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/security/get-current-user.md) | FastAPI 公式ドキュメント（MIT） | Easy | 265 語・3 問・5:00 | 公開 | 語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 2918 | [Custom 404 Page](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/frontend.md) | FastAPI 公式ドキュメント（MIT） | Easy | 283 語・3 問・5:00 | 公開 | 語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 2883 | [`APIRouter`](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/bigger-applications.md) | FastAPI 公式ドキュメント（MIT） | Easy | 214 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる |
-| 2932 | [Documentation](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/path-params.md) | FastAPI 公式ドキュメント（MIT） | Easy | 223 語・3 問・4:30 | 公開 | ― |
+| 2932 | [Documentation](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/path-params.md) | FastAPI 公式ドキュメント（MIT） | Easy | 235 語・3 問・4:30 | 公開 | 段落 2 の元の頁の図を指す文を、段落 1 のドキュメントを指す文に。段落 4 の「many compatible tools」の繰り返しを、抜けていた ReDoc の 1 文と「ほかの互換性のあるツール」に（相互レビュー） |
 | 2912 | [JSON Compatible Encoder](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/encoder.md) | FastAPI 公式ドキュメント（MIT） | Easy | 204 語・3 問・4:30 | 公開 | Q3 の根拠のブロックが見出しだったのを段落 4 に |
 | 2973 | [Update the dependencies](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/security/simple-oauth2.md) | FastAPI 公式ドキュメント（MIT） | Easy | 232 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 2962 | [Get Current User](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/security/get-current-user.md) | FastAPI 公式ドキュメント（MIT） | Easy | 236 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 3657 | [Restart the application automatically](https://github.com/nodejs/learn/blob/main/pages/command-line/run-nodejs-scripts-from-the-command-line.md) | Node.js 公式ドキュメント（MIT） | Easy | 202 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 3656 | [Run Node.js scripts from the command line](https://github.com/nodejs/learn/blob/main/pages/command-line/run-nodejs-scripts-from-the-command-line.md) | Node.js 公式ドキュメント（MIT） | Easy | 237 語・3 問・4:30 | 公開 | Q3（explicitly）の正解 calling directly が語の意味に合わず、writing down と紛らわしかったので、選択肢を副詞の言い換えにそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 3731 | [Running TypeScript Natively](https://github.com/nodejs/learn/blob/main/pages/typescript/run-natively.md) | Node.js 公式ドキュメント（MIT） | Easy | 235 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
-| 3665 | [The Stack](https://github.com/nodejs/learn/blob/main/pages/diagnostics/memory/understanding-and-tuning-memory.md) | Node.js 公式ドキュメント（MIT） | Easy | 268 語・3 問・5:00 | 公開 | ― |
+| 3665 | [The Stack](https://github.com/nodejs/learn/blob/main/pages/diagnostics/memory/understanding-and-tuning-memory.md) | Node.js 公式ドキュメント（MIT） | Easy | 268 語・3 問・5:00 | 公開 | Q2 の解説の余計な空白を外す（相互レビュー） |
 | 5421 | [Local Disk](https://github.com/duckdb/duckdb-web/blob/main/docs/1.5/guides/performance/environment.md) | DuckDB 公式ドキュメント（MIT） | Easy | 301 語・4 問・6:00 | 公開 | 段落 6〜8 の上流の誤字を直す。Q3 の選択肢の頭を小文字にし、正解だけ長かったのを縮める |
 | 5427 | [Profiling](https://github.com/duckdb/duckdb-web/blob/main/docs/1.5/guides/performance/how_to_tune_workloads.md) | DuckDB 公式ドキュメント（MIT） | Easy | 238 語・3 問・4:30 | 公開 | 語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 5443 | [What Is an AsOf Join?](https://github.com/duckdb/duckdb-web/blob/main/docs/1.5/guides/sql_features/asof_join.md) | DuckDB 公式ドキュメント（MIT） | Easy | 205 語・3 問・4:30 | 公開 | ― |
@@ -154,19 +186,19 @@ web（ポート 10000。自分の api〈15080。`DATABASE_URL` が e121 であ�
 | 2815 | [Connect with the linking system](https://github.com/docker/docs/blob/main/content/manuals/engine/network/links.md) | Docker 公式ドキュメント（Apache-2.0） | Easy | 311 語・4 問・6:00 | 公開 | 語義の設問の設問文の形をそろえる |
 | 2829 | [Configuration](https://github.com/docker/docs/blob/main/content/manuals/engine/storage/containerd.md) | Docker 公式ドキュメント（Apache-2.0） | Easy | 202 語・3 問・4:30 | 公開 | Q3 の設問文（when）を、選択肢（Its image layers …）に合う「何が成り立つ必要があるか」の問いに（利用者として解いて見つけた） |
 | 2755 | [Enabling GPU access to service containers](https://github.com/docker/docs/blob/main/content/manuals/compose/how-tos/gpu-support.md) | Docker 公式ドキュメント（Apache-2.0） | Easy | 262 語・3 問・5:00 | 公開 | ― |
-| 3633 | [If you can graph it, you can alert on it](https://github.com/prometheus/docs/blob/main/docs/practices/the_zen.md) | Prometheus 公式ドキュメント（Apache-2.0） | Easy | 212 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる |
+| 3633 | [If you can graph it, you can alert on it](https://github.com/prometheus/docs/blob/main/docs/practices/the_zen.md) | Prometheus 公式ドキュメント（Apache-2.0） | Easy | 212 語・3 問・4:30 | 公開 | 語義の設問の設問文の形をそろえる。用語集「targets」の意味の余計な空白を外す（相互レビュー） |
 | 3630 | [Instrument first, ask questions later](https://github.com/prometheus/docs/blob/main/docs/practices/the_zen.md) | Prometheus 公式ドキュメント（Apache-2.0） | Easy | 252 語・3 問・5:00 | 公開 | 段落 1 の上流の文法の誤りを直し、段落 7 の本文に無い説明を指す文を外す。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 | 5826 | [Build Phases](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/caching.md) | Travis CI 公式ドキュメント（MIT） | Easy | 218 語・3 問・4:30 | 公開 | 段落 12 の上流の文法の誤りを直し、本文に無いリンクを指す文を外す。語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3）。段落 12 の本文を直したのに合わせて、Q3 の根拠の引用を直す（公開の検査で見つかった） |
 | 5930 | [Default CPU Architecture](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/multi-cpu-architectures.md) | Travis CI 公式ドキュメント（MIT） | Easy | 284 語・3 問・5:00 | 公開 | 語義の設問の解説に、誤りの選択肢を退ける理由を足す（型3） |
 
 ## オーナーの DB へ移す
 
-- 書き出し：`DATABASE_URL=…/tech-english_dev_e121 pnpm export:passages --out=<ファイル> --passage-ids=<下の 50 件>`（11 ソース・50 件）。書き出したファイルは、この一覧と同じフォルダの `m9-r4-export.json`（sha256 の先頭 `4b8933871dbcada8`）
-- 計画（`--apply` なし）：`DATABASE_URL=…/tech-english_dev pnpm import:passages --file=<ファイル>`。11 ソースはすべて unchanged、新しいタグなし、50 件すべて replace（移す先で公開したことが無い）。`summary: insert 0, replace 50, unchanged 0, skip 0`、正解が長さで目立つ設問の警告は (none)
+- 書き出し：`DATABASE_URL=…/tech-english_dev_e121 pnpm export:passages --out=<ファイル> --passage-ids=<下の 50 件>`（11 ソース・50 件）。書き出したファイルは、この一覧と同じフォルダの `m9-r4-export.json`（sha256 の先頭 `9fbd1807da5ecd20`。相互レビューの直しの後に書き出し直した。書き出しの時刻 2027-01-01T18:57:18Z）
+- 計画（`--apply` なし）：`DATABASE_URL=…/tech-english_dev pnpm import:passages --file=<ファイル>`。11 ソースはすべて unchanged、新しいタグなし、50 件すべて replace（移す先で公開したことが無い）。`summary: insert 0, replace 50, unchanged 0, skip 0`、正解が長さで目立つ設問の警告は (none)。相互レビューの直しの後の書き出しでも同じ結果（オーナーの DB は公開中 147 件のままで、書いていない）
 - マージの後に統括がすること：退避 → 上の計画 → `--apply --target=postgres@localhost:5433/tech-english_dev` → 公開中が 197 件（Easy 88・Normal 92・Hard 17）になったことを確かめる
 - 50 件の ID：2165,2178,2145,2146,2125,2173,2140,2458,2459,2466,2482,2512,2465,2284,2277,2252,2234,2237,2866,2868,2899,2319,2963,2918,2883,2932,2912,2973,2962,3657,3656,3731,3665,5421,5427,5443,5463,3361,2720,3179,2595,2721,2749,2815,2829,2755,3633,3630,5826,5930
 
 ## 戻し方
 
-- 自分の DB の写し：生成の後・直す前（`e121-after-generate.sql.gz`）、作者の直しの後・公開の前（`e121-after-fix.sql.gz`）、公開の後（`e121-after-publish.sql.gz`）を作者の作業のフォルダに置いた。PUT の前の詳細は問題ごとに JSON で残した
+- 自分の DB の写し：生成の後・直す前（`e121-after-generate.sql.gz`）、作者の直しの後・公開の前（`e121-after-fix.sql.gz`）、公開の後（`e121-after-publish.sql.gz`）、相互レビューの直しの後（`e121-after-review.sql.gz`）を作者の作業のフォルダに置いた。PUT の前の詳細は問題ごとに JSON で残した
 - オーナーの DB に移した後に戻すときは、admin で公開をやめる（挑戦が付く前なら `import:passages` の replace で置き換えられる）

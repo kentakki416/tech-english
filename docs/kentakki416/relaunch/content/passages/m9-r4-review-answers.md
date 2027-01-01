@@ -1124,7 +1124,7 @@ const HelloWorldComponent = {
 
 **Q1**（detail）According to the passage, why should DOM-specific side effects be performed in post-mount lifecycle hooks in an SSR application?
 　本文によると、SSRアプリケーションでDOM固有の副作用をマウント後のライフサイクルフックで実行すべきなのはなぜですか。
-- A. They remove event listeners automatically, so DOM code never leaks memory after unmounting.　（それらはイベントリスナーを自動的に削除するため、DOM関連のコードはアンロー' 後にメモリリークを起こすことがない。）
+- A. They remove event listeners automatically, so DOM code never leaks memory after unmounting.　（それらはイベントリスナーを自動的に削除するため、DOM関連のコードはアンマウント後にメモリリークを起こすことがない。）
 - B. They run on the server during rendering, so the DOM is prepared before the page is sent.　（それらはレンダリング中にサーバー上で実行されるため、ページが送られる前にDOMが準備される。）
 - **C. They run exclusively on the client side, so the code can safely use the DOM.**　（それらはクライアント側でのみ実行されるため、コードは安全にDOMを使える。）
 - D. They run on both server and browser, so DOM code must check the environment first.　（それらはサーバーとブラウザの両方で実行されるため、DOM関連のコードは最初に環境を確認しなければならない。）
@@ -2719,7 +2719,7 @@ from myapp import app
 - 段落 17：integrated（integrated）＝組み込みの、統合された
 - 段落 17：utilities（utility）＝ユーティリティ(補助的な機能・道具)
 
-## 問題 2932：Documentation（223 語）
+## 問題 2932：Documentation（235 語）
 
 - FastAPI 公式ドキュメント（MIT）・Easy・https://github.com/fastapi/fastapi/blob/master/docs/en/docs/tutorial/path-params.md
 
@@ -2761,8 +2761,8 @@ from myapp import app
 (1) Again, just with that same Python type declaration, FastAPI gives you automatic, interactive documentation (integrating Swagger UI).
 　訳：ここでも、同じ Python の型宣言だけで、FastAPI は(Swagger UI を組み込んだ)自動的でインタラクティブなドキュメントを提供します。
 
-(2) Notice that the path parameter is declared to be an integer.
-　訳：パスパラメータが整数として宣言されている点に注目してください。
+(2) In that documentation, you can see that the path parameter is declared to be an integer.
+　訳：そのドキュメントでは、パスパラメータが整数として宣言されていることが分かります。
 
 ### Standards-based benefits, alternative documentation
 　訳：標準に基づくメリットと、もう一つのドキュメント
@@ -2770,8 +2770,8 @@ from myapp import app
 (3) And because the generated schema is from the OpenAPI standard, there are many compatible tools.
 　訳：また、生成されるスキーマは OpenAPI 標準に従っているため、互換性のあるツールが数多くあります。
 
-(4) The same way, there are many compatible tools. Including code generation tools for many languages.
-　訳：同様に、互換性のあるツールが数多くあります。その中には、さまざまな言語向けのコード生成ツールも含まれます。
+(4) Because of this, FastAPI itself provides an alternative API documentation (using ReDoc). Other compatible tools include code generation tools for many languages.
+　訳：このため、FastAPI 自体も(ReDoc を使った)もう一つの API ドキュメントを提供しています。ほかの互換性のあるツールには、さまざまな言語向けのコード生成ツールもあります。
 
 ### Pydantic
 　訳：Pydantic
@@ -3518,7 +3518,7 @@ node --no-strip-types example.ts
 - **D. It is quicker at allocating and freeing memory, but its limited size means deep recursion can overflow it.**　（メモリの割り当てと解放は速いが、サイズが限られているため、深い再帰によってオーバーフローすることがある。）
 - 正解 D（検証モデル D）
 - 根拠（段落 2）：The stack is much smaller in size compared to the heap, but it is faster for memory allocation and deallocation.
-- 解説：段落 2 では、スタックはヒープよりずっと小さいが、割り当てと解放が速く、サイズに限りがあるため深い再帰で スタックオーバーフローが起こりうると述べています。ヒープより遅い、制限なく拡大できる、という内容は本文と逆です。ガベージコレクタが管理するのはヒープです。スタックはヒープより小さいので、「大きい」という選択肢も誤りです。
+- 解説：段落 2 では、スタックはヒープよりずっと小さいが、割り当てと解放が速く、サイズに限りがあるため深い再帰でスタックオーバーフローが起こりうると述べています。ヒープより遅い、制限なく拡大できる、という内容は本文と逆です。ガベージコレクタが管理するのはヒープです。スタックはヒープより小さいので、「大きい」という選択肢も誤りです。
 
 **Q3**（inference）What might it suggest if `heapUsed` steadily grows over time without being released?
 　`heapUsed` が解放されないまま時間とともに着実に増え続けている場合、何を示している可能性がありますか。
@@ -5011,7 +5011,7 @@ Environment="DOCKER_MIGRATE_SNAPSHOTTER_THRESHOLD=200M"
 
 - 段落 1：unifies（unify）＝統合する、一つにまとめる
 - 段落 2：healthiness（healthiness）＝正常に動作している状態、健全性
-- 段落 2：targets（target）＝監視対象(Prometheus が メトリクスを収集する対象)
+- 段落 2：targets（target）＝監視対象(Prometheus がメトリクスを収集する対象)
 - 段落 2：rely on（rely on）＝〜に頼る、〜を当てにする
 - 段落 2：observe（observe）＝観測する、監視して状態を把握する
 - 段落 4：actionable（actionable）＝対応可能な、具体的な行動につながる
