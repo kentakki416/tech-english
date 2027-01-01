@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ComponentProps } from "react"
 
@@ -132,6 +132,21 @@ describe("SolvingScreen", () => {
   })
 
   describe("正常系", () => {
+    it("上のバーの題のバッククォートで囲んだ英語はコードの見た目にし、バッククォートを出さない", () => {
+      render(
+        <SolvingScreen
+          attempt={{ ...ATTEMPT, passage: { ...ATTEMPT.passage, title: "Constraint Checking in `UPDATE` Statements" } }}
+          readAloudEntitlements={{ can_change_playback_rate: false, can_follow_highlight: false, can_play_by_paragraph: false }}
+          submitAction={vi.fn()}
+        />,
+      )
+
+      const header = screen.getByRole("banner")
+      expect(within(header).getByText("UPDATE").tagName).toBe("CODE")
+      expect(header.textContent).toContain("Constraint Checking in UPDATE Statements")
+      expect(header.textContent).not.toContain("`")
+    })
+
     it("読み上げが止まっている間は、1024px 未満の高さ 500px 以下だけ読み上げのバーを本文の列の下端に張り付かせず、1024px 以上は低い窓でも張り付かせる", () => {
       renderScreen()
 
