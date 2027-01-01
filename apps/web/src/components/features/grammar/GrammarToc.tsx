@@ -113,7 +113,7 @@ export function GrammarToc({
               <li key={other.key}>
                 <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(other.key)}>
                   <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.number}</span>
-                  {other.title}
+                  <LeadingHyphenNowrapText text={other.title} />
                 </Link>
               </li>
             ))}

@@ -36,7 +36,7 @@ export function GrammarSectionHeader({
         <nav aria-label="パンくず" className="pt-1.5 text-xs leading-5 text-ink-muted">
           <Link className={CRUMB_LINK_CLASS} href="/grammar">文法</Link>
           <span aria-hidden className="mx-1.5">›</span>
-          <Link className={CRUMB_LINK_CLASS} href={buildGrammarChapterHref(chapter.key)}>{formatGrammarChapterLabel(chapter)}</Link>
+          <Link className={CRUMB_LINK_CLASS} href={buildGrammarChapterHref(chapter.key)}><LeadingHyphenNowrapText text={formatGrammarChapterLabel(chapter)} /></Link>
         </nav>
         <GrammarTranslationToggle />
       </div>
