@@ -82,35 +82,40 @@ const renderArea = (progress: GetGrammarSectionProgressResponse) => render(
 )
 
 /**
- * 4 択の「is thrown」を選んで答え、正誤の帯（解説）が出るまで待つ
+ * 4 択の「is thrown」を選んで答え、正誤の帯（解説）が出て、「次へ」を受け付けるようになる（400ms）まで進める
  */
 const answerOnlyExercise = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole("button", { name: /is thrown$/ }))
   await user.click(screen.getByRole("button", { name: /答える/ }))
   await screen.findAllByText("エラーは投げられる側")
+  vi.advanceTimersByTime(400)
 }
 
 describe("GrammarExerciseArea", () => {
   beforeEach(() => {
     answerAction.mockReset()
     completeAction.mockReset()
-    /**
-     * jsdom は scrollIntoView を持たない
-     */
+    // jsdom は scrollIntoView と matchMedia を持たない。640px 以上として置く
     Element.prototype.scrollIntoView = vi.fn()
+    vi.stubGlobal("matchMedia", () => ({ addEventListener: vi.fn(), matches: false, removeEventListener: vi.fn() }))
+    // 「次へ」を受け付けるまでの時間は Date で測るので、Date だけを止めて進める時刻を決める
+    vi.useFakeTimers({ toFake: ["Date"] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   describe("正常系", () => {
-    it("最後の問いに答えた直後は、帯のボタンが「この節を完了する」になり、押すと完了を記録する", async () => {
+    it("最後の問いに答えた直後は、「次へ」の区画のボタンが「この節を完了する」になり、押すと完了を記録する", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
       completeAction.mockResolvedValueOnce(COMPLETED)
       const user = userEvent.setup()
       renderArea(NOT_ANSWERED_PROGRESS)
 
       await answerOnlyExercise(user)
-      /**
-       * 帯のボタンは出たときにフォーカスを受けるので、フォーカスがあれば帯の中のボタン。getByRole で、下の完了のボタンと 2 つ並んでいないことも見る
-       */
+      // 「次へ」の区画のボタンは出たときにフォーカスを受けるので、フォーカスがあれば区画の中のボタン。getByRole で、下の完了のボタンと 2 つ並んでいないことも見る
       const completeButton = screen.getByRole("button", { name: /この節を完了する/ })
       expect(document.activeElement).toBe(completeButton)
       expect(screen.queryByRole("button", { name: /^次へ/ })).toBeNull()
@@ -135,7 +140,7 @@ describe("GrammarExerciseArea", () => {
       expect(screen.getByText("答えた問題 1").closest("details")?.open).toBe(false)
     })
 
-    it("1 回目の最後の答えが不正解で解き直しが残るときは、帯のボタンは解き直しへ進み、「この節を完了する」は押せず理由の文を出す", async () => {
+    it("1 回目の最後の答えが不正解で解き直しが残るときは、「次へ」の区画のボタンは解き直しへ進み、「この節を完了する」は押せず理由の文を出す", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
       const user = userEvent.setup()
       renderArea(NOT_ANSWERED_PROGRESS)
@@ -147,7 +152,24 @@ describe("GrammarExerciseArea", () => {
       expect(screen.getByText("間違えた 1 問をもう一度解くと完了できます")).toBeTruthy()
     })
 
-    it("完了済みの節をもう一度解くときは、最後の帯のボタンは「解き終える」のままで、完了を送らない", async () => {
+    it("640px 未満で解き直しへ進むと、何問目か（n / N）が見えるよう、確認問題の見出しの行を上へ送る", async () => {
+      // 幅の問い合わせだけを 640px 未満にする
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: query.includes("40rem"), removeEventListener: vi.fn() }))
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
+      const user = userEvent.setup()
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      await answerOnlyExercise(user)
+      vi.mocked(Element.prototype.scrollIntoView).mockClear()
+      await user.click(screen.getByRole("button", { name: /^間違えた問題を解き直す/ }))
+
+      const scrolledElements = vi.mocked(Element.prototype.scrollIntoView).mock.contexts as Element[]
+      expect(scrolledElements).toHaveLength(1)
+      expect(scrolledElements[0]?.contains(screen.getByRole("heading", { name: "確認問題" }))).toBe(true)
+      expect(scrolledElements[0]?.textContent).toMatch(/1 \/ 1/)
+    })
+
+    it("完了済みの節をもう一度解くときは、最後の問題の「次へ」の区画のボタンは「解き終える」のままで、完了を送らない", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
       const user = userEvent.setup()
       renderArea({
@@ -169,7 +191,7 @@ describe("GrammarExerciseArea", () => {
   })
 
   describe("異常系", () => {
-    it("帯のボタンから Enter で完了を送って記録できなかったら、失敗の文を出してフォーカスを「この節を完了する」に戻し、Enter で押し直せる", async () => {
+    it("「次へ」の区画のボタンから Enter で完了を送って記録できなかったら、失敗の文を出してフォーカスを「この節を完了する」に戻し、Enter で押し直せる", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
       completeAction.mockResolvedValueOnce({ status: "failed" }).mockResolvedValueOnce(COMPLETED)
       const user = userEvent.setup()

@@ -84,6 +84,17 @@ const COMPLETION_CHIME_NOTES: readonly ScheduledNote[] = [
 const COMPLETION_CHIME_VOICE: Voice = { attackSeconds: 0.008, decaySeconds: 0.4, overtones: BELL_OVERTONES, peakGain: 0.042 }
 
 /**
+ * レベルが上がった。全問正解の音と聞き分けられるよう、1 オクターブ上のド・ミ・ソ・ド（C5・E5・G5・C6）をベルの音で速く駆け上がるように重ねる
+ */
+const LEVEL_UP_NOTES: readonly ScheduledNote[] = [
+  { delaySeconds: 0, frequency: 523.25 },
+  { delaySeconds: 0.07, frequency: 659.25 },
+  { delaySeconds: 0.14, frequency: 783.99 },
+  { delaySeconds: 0.21, frequency: 1046.5 },
+]
+const LEVEL_UP_VOICE: Voice = { attackSeconds: 0.006, decaySeconds: 0.32, overtones: BELL_OVERTONES, peakGain: 0.045 }
+
+/**
  * 正解。ソから 5 度上のレ（G4・D5）へ上がるマレットの 2 音を少しずらして重ねる。帯を読む邪魔をしないよう、すぐに小さくする
  */
 const CORRECT_NOTES: readonly ScheduledNote[] = [
@@ -323,6 +334,11 @@ const playSwish = (context: AudioContext) => {
 const playCompletionChime = (context: AudioContext) => playNotes(context, COMPLETION_CHIME_NOTES, COMPLETION_CHIME_VOICE)
 
 /**
+ * レベルが上がった 4 音を、ベルの音で駆け上がるように鳴らす
+ */
+const playLevelUpFanfare = (context: AudioContext) => playNotes(context, LEVEL_UP_NOTES, LEVEL_UP_VOICE)
+
+/**
  * 正解の 2 音を、マレットの音で上がるように鳴らす
  */
 const playCorrectChime = (context: AudioContext) => playNotes(context, CORRECT_NOTES, CORRECT_VOICE)
@@ -404,6 +420,11 @@ export function useSoundEffects() {
   const playLanding = useCallback(() => playWith(playLandingTone), [playWith])
 
   /**
+   * レベルが上がった 4 音を鳴らす
+   */
+  const playLevelUp = useCallback(() => playWith(playLevelUpFanfare), [playWith])
+
+  /**
    * 学習パスのマスが灯る 2 音を鳴らす
    */
   const playTileLight = useCallback(() => playWith(playTileLightTones), [playWith])
@@ -434,5 +455,5 @@ export function useSoundEffects() {
     for (const listener of soundSettingListeners) listener()
   }, [isEnabled])
 
-  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playTileLight, playWrong, prepareAudioContext, toggleSoundEnabled }
+  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playLevelUp, playTileLight, playWrong, prepareAudioContext, toggleSoundEnabled }
 }

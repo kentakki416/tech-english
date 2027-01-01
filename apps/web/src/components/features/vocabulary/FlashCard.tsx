@@ -123,7 +123,7 @@ export function FlashCard({
   }
 
   /**
-   * めくった後のカードに grade（覚えた・まだ）で答える。発音を止め、覚えたなら右・まだなら左へカードを飛ばしてから、
+   * めくった後のカードに grade（覚えた・まだ）で答える。発音を止め、覚えたなら右・まだなら左の画面の外へカードを飛ばしてから、
    * 見ていた秒数と合わせて onAnswer に渡す。視差効果を減らす設定ではすぐ渡す
    */
   const answer = (grade: Grade) => {
@@ -146,15 +146,16 @@ export function FlashCard({
       <div className="relative mx-auto max-w-[560px]">
         <CardStackBehind count={remainingCount} />
         <div className="relative motion-safe:animate-card-rise">
-          {/**
-            * めくった後だけ、横の動きをはじく操作に使う。縦のスクロールと拡大はブラウザに残す
+          {/*
+            * めくった後だけ、横の動きをはじく操作に使う。縦のスクロールと拡大はブラウザに残す。
+            * 答えたカードは、カードの幅の 115% と画面の幅の長い方だけ飛ばす（115% だけだと、広い幅ではカードが画面に残ったまま薄くなって消えるため）
             */}
           <div
             ref={swipeRef}
             className={`group/swipe relative motion-safe:transition-[translate,rotate,opacity] motion-safe:duration-300 motion-safe:ease-out ${CARD_SWIPE_CLASS} ${
               isFlipped ? "touch-pan-y touch-pinch-zoom" : ""
             } ${
-              leaving === "right" ? "translate-x-[115%] rotate-12 opacity-0" : leaving === "left" ? "translate-x-[-115%] -rotate-12 opacity-0" : ""
+              leaving === "right" ? "translate-x-[max(115%,100vw)] rotate-12 opacity-0" : leaving === "left" ? "translate-x-[min(-115%,-100vw)] -rotate-12 opacity-0" : ""
             }`}
           >
             {/**

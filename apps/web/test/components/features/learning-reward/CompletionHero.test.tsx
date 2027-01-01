@@ -3,11 +3,13 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { CompletionHero, type XpFlight } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { streakHudHold } from "@/components/features/streak/streak-hud-hold"
+import { levelHudHold } from "@/components/features/xp/level-hud-hold"
 import { xpHudHold } from "@/components/features/xp/xp-hud-hold"
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import type { StreakRewardSummary } from "@/features/streak/streak-rewards"
 
 const playChime = vi.fn()
+const playLevelUp = vi.fn()
 
 /**
  * 粒は jsdom に無い Element.animate を使うので、飛ばしたこと・着いたことだけを調べる。飛ばす元が見えているかの判定は実物を使う
@@ -20,9 +22,18 @@ vi.mock("@/components/features/xp/fly-xp-particles", async importOriginal => ({
 }))
 
 /**
+ * レベルが上がった演出の動きは jsdom に無い Element.animate を使うので、動かした要素と止めたことだけを調べる
+ */
+const levelUpMotion = vi.hoisted(() => ({ playLevelUpMotion: vi.fn(), stopMotion: vi.fn() }))
+vi.mock("@/components/features/xp/play-level-up-motion", () => ({ playLevelUpMotion: levelUpMotion.playLevelUpMotion }))
+
+/**
  * 光の粒は jsdom に無い Element.animate を使い、お祝いの開閉とは関わらない
  */
-vi.mock("@/components/features/path/LightBurst", () => ({ LightBurst: () => null }))
+vi.mock("@/components/features/path/LightBurst", async importOriginal => ({
+  ...await importOriginal<typeof import("@/components/features/path/LightBurst")>(),
+  LightBurst: () => null,
+}))
 
 /**
  * ナビの札の明かりを灯す動きは、灯したことだけを調べる
@@ -34,7 +45,7 @@ vi.mock("@/components/features/streak/light-streak-chip", async importOriginal =
 }))
 
 vi.mock("@/libs/sound-effects", () => ({
-  useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
+  useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), playLevelUp, toggleSoundEnabled: vi.fn() }),
 }))
 
 const CELEBRATE: LumiReactionContent = { alt: "全問正解して跳ねて喜ぶルミ", heading: "全問正解", message: "根拠まで正しく読めています", motion: "celebrate" }
@@ -66,16 +77,20 @@ const buildStreak = (override: Partial<StreakRewardSummary> = {}): StreakRewardS
 
 const MILESTONE_TEXT = "7 日連続で学習しました"
 
+const LEVEL_UP_TEXT = "レベル 5 に上がりました"
+
 /**
- * 全問正解の反応と正解の札 1 つで完了の区画を描く。効果音・動かすか・連続日数・間違えた問題は引数で差し替える
+ * 全問正解の反応と正解の札 1 つで完了の区画を描く。効果音・動かすか・上がった先のレベル・連続日数・間違えた問題・XP の札は引数で差し替える
  */
 const renderHero = ({
   hasChime = false,
   isAnimated = true,
+  levelUp = null,
   streak = null,
   wrongAnswers = null,
-}: Partial<Pick<Parameters<typeof CompletionHero>[0], "hasChime" | "isAnimated" | "streak" | "wrongAnswers">> = {}) => render(
-  <CompletionHero hasChime={hasChime} isAnimated={isAnimated} reaction={CELEBRATE} streak={streak} wrongAnswers={wrongAnswers}>
+  xpFlight = null,
+}: Partial<Pick<Parameters<typeof CompletionHero>[0], "hasChime" | "isAnimated" | "levelUp" | "streak" | "wrongAnswers" | "xpFlight">> = {}) => render(
+  <CompletionHero hasChime={hasChime} isAnimated={isAnimated} levelUp={levelUp} reaction={CELEBRATE} streak={streak} wrongAnswers={wrongAnswers} xpFlight={xpFlight}>
     <CompletionStats footnote={null}>
       <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
     </CompletionStats>
@@ -152,6 +167,22 @@ const buildHeroWithStreak = (streak: StreakRewardSummary | null) => (
 )
 
 /**
+ * 画面に描かれたナビの XP の札の代わりを、レベルの入れ物に覚えさせて返す（テストの後に外す）
+ */
+const registerShownLevelChip = () => {
+  const chip = document.createElement("span")
+  chip.getClientRects = () => [{}] as unknown as DOMRectList
+  const unregister = levelHudHold.registerChip(chip)
+  if (unregister) unregisterHudChips.push(unregister)
+  return chip
+}
+
+/**
+ * レベルの行（読み上げる文を持つ段落）が、まだ見せない形（opacity-0）か
+ */
+const isLevelUpNoteHidden = (): boolean => screen.getByText(LEVEL_UP_TEXT).parentElement?.classList.contains("opacity-0") ?? false
+
+/**
  * 最後に飛ばした粒の、着いたときの関数を呼ぶ
  */
 const landXpParticles = () => {
@@ -174,6 +205,10 @@ beforeEach(() => {
   stubElementAtPoint(true)
   playChime.mockClear()
   lightStreakChip.mockClear()
+  playLevelUp.mockClear()
+  levelUpMotion.playLevelUpMotion.mockReset()
+  levelUpMotion.playLevelUpMotion.mockReturnValue(levelUpMotion.stopMotion)
+  levelUpMotion.stopMotion.mockClear()
   xpParticles.bumpXpChip.mockClear()
   xpParticles.cancelFlight.mockClear()
   xpParticles.flyXpParticles.mockReset()
@@ -182,7 +217,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
-    for (const hudHold of [streakHudHold, xpHudHold]) {
+    for (const hudHold of [levelHudHold, streakHudHold, xpHudHold]) {
       hudHold.hold()
       hudHold.release()
     }
@@ -462,6 +497,113 @@ describe("CompletionHero", () => {
       expect(streakRow?.style.animationDelay).toBe("300ms")
     })
 
+    it("レベルが上がった回は、行の場所を取って見せずにおき、区画の出る順（1.5 秒）の後に見せて演出を始め、はじける 360ms に効果音を 1 回鳴らす", () => {
+      renderHero({ levelUp: 5 })
+      expect(isLevelUpNoteHidden()).toBe(true)
+
+      act(() => vi.advanceTimersByTime(1499))
+      expect(levelUpMotion.playLevelUpMotion).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      const motion = levelUpMotion.playLevelUpMotion.mock.lastCall?.[0]
+      expect(motion?.chip.textContent).toBe("Lv5")
+      expect(motion?.label.textContent).toBe("レベルアップ")
+      expect(motion?.hudChip).toBeNull()
+
+      act(() => vi.advanceTimersByTime(359))
+      expect(playLevelUp).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+      act(() => vi.advanceTimersByTime(3000))
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+    })
+
+    it("節目の日は、節目のお祝いを閉じてからレベルの演出を始める", () => {
+      renderHero({ levelUp: 5, streak: buildStreak({ current: 7, milestone: 7 }) })
+
+      act(() => vi.advanceTimersByTime(2000))
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      expect(isLevelUpNoteHidden()).toBe(true)
+      expect(levelUpMotion.playLevelUpMotion).not.toHaveBeenCalled()
+
+      act(() => vi.advanceTimersByTime(2000))
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+    })
+
+    it("その日の最初の学習でレベルも上がった回は、明かりを灯した出る順（2 秒）が終わってから 400ms 後にレベルの演出を始める", () => {
+      renderHero({ levelUp: 5, streak: buildStreak() })
+
+      act(() => vi.advanceTimersByTime(2000))
+      expect(findSection().hasAttribute("data-completion-still")).toBe(true)
+      expect(isLevelUpNoteHidden()).toBe(true)
+
+      act(() => vi.advanceTimersByTime(399))
+      expect(levelUpMotion.playLevelUpMotion).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+    })
+
+    it("その日の最初の学習でレベルも上がった回に、明かりが灯る途中で押して飛ばすと、待たずにレベルの演出を始める", () => {
+      renderHero({ levelUp: 5, streak: buildStreak() })
+      act(() => vi.advanceTimersByTime(1500))
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+    })
+
+    it("ナビの札（hud）のときは、出した直後からナビのレベルを止め、満ちた輪を動かすナビの札を渡し、はじける時刻に解いて、レベルが替わったときにふくらませる", () => {
+      const chip = registerShownLevelChip()
+      renderHero({ levelUp: 5, xpFlight: { earned: 9, target: "hud" } })
+      expect(levelHudHold.isHeld()).toBe(true)
+
+      act(() => vi.advanceTimersByTime(1500))
+      expect(levelUpMotion.playLevelUpMotion.mock.lastCall?.[0].hudChip).toBe(chip)
+      expect(levelHudHold.isHeld()).toBe(true)
+
+      act(() => vi.advanceTimersByTime(360))
+      expect(levelHudHold.isHeld()).toBe(false)
+      expect(xpParticles.bumpXpChip).not.toHaveBeenCalled()
+      levelHudHold.notifyShownValueChange()
+      expect(xpParticles.bumpXpChip).toHaveBeenCalledWith(chip)
+    })
+
+    it("区画を押して飛ばすと、その後からレベルの演出を始める（同じ押下では演出を飛ばさない）", () => {
+      renderHero({ levelUp: 5 })
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+      expect(levelUpMotion.stopMotion).not.toHaveBeenCalled()
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      expect(levelUpMotion.stopMotion).toHaveBeenCalledTimes(1)
+    })
+
+    it("レベルの演出は 1.5 秒で止めて最後の形にし、その後に押しても何もしない", () => {
+      renderHero({ levelUp: 5 })
+      act(() => vi.advanceTimersByTime(1500))
+
+      act(() => vi.advanceTimersByTime(1499))
+      expect(levelUpMotion.stopMotion).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(levelUpMotion.stopMotion).toHaveBeenCalledTimes(1)
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+      expect(isLevelUpNoteHidden()).toBe(false)
+    })
+
     it("wrongAnswers を渡すと「間違えた N 問の解説を見る」を出し、押すと onShow を呼ぶ", () => {
       const onShow = vi.fn()
       renderHero({ wrongAnswers: { count: 3, onShow } })
@@ -522,6 +664,30 @@ describe("CompletionHero", () => {
       rerender(renderWithStreak(milestone))
 
       expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+    })
+
+    it("保存のし直しで levelUp がいったん null になって戻っても、レベルの行を出し続け、演出と効果音を繰り返さない", () => {
+      /**
+       * 完了の区画を、上がった先のレベル（levelUp）を差し替えて描く要素を作る
+       */
+      const buildHeroWithLevelUp = (levelUp: number | null) => (
+        <CompletionHero hasChime={false} isAnimated levelUp={levelUp} reaction={CELEBRATE} streak={null} wrongAnswers={null}>
+          <CompletionStats footnote={null}>
+            <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+          </CompletionStats>
+        </CompletionHero>
+      )
+      const { rerender } = render(buildHeroWithLevelUp(5))
+      act(() => vi.advanceTimersByTime(3000))
+
+      rerender(buildHeroWithLevelUp(null))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      rerender(buildHeroWithLevelUp(5))
+      act(() => vi.advanceTimersByTime(3000))
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
     })
 
     it("粒が飛んでいる間に押すと、粒を消してナビの札の止めを解き、ナビの札の累計が替わってもふくらませない", () => {
@@ -674,6 +840,103 @@ describe("CompletionHero", () => {
 
       expect(readStreakLampPhase()).toBe("lit")
       expect(streakHudHold.isHeld()).toBe(false)
+    })
+
+    it("レベルの演出の途中に押すと、動きを止めて最後の形にし、はじける前なら効果音を鳴らさず、ナビのレベルの止めを解いてもふくらませない", () => {
+      registerShownLevelChip()
+      renderHero({ levelUp: 5, xpFlight: { earned: 9, target: "hud" } })
+      act(() => vi.advanceTimersByTime(1600))
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter" })
+      })
+
+      expect(levelUpMotion.stopMotion).toHaveBeenCalledTimes(1)
+      expect(levelHudHold.isHeld()).toBe(false)
+      act(() => vi.advanceTimersByTime(2000))
+      expect(playLevelUp).not.toHaveBeenCalled()
+      levelHudHold.notifyShownValueChange()
+      expect(xpParticles.bumpXpChip).not.toHaveBeenCalled()
+    })
+
+    it("はじけた後に節目のお祝いが出て行が隠れ、お祝いを閉じて行がまた出ても、効果音は 1 回だけ鳴らす", () => {
+      /**
+       * レベルが 5 に上がった完了の区画を、連続日数の報酬（streak）を差し替えて描く要素を作る
+       */
+      const buildHeroWithStreak = (streak: StreakRewardSummary | null) => (
+        <CompletionHero hasChime={false} isAnimated levelUp={5} reaction={CELEBRATE} streak={streak} wrongAnswers={null}>
+          <CompletionStats footnote={null}>
+            <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+          </CompletionStats>
+        </CompletionHero>
+      )
+      const { rerender } = render(buildHeroWithStreak(null))
+      act(() => vi.advanceTimersByTime(1500))
+      act(() => vi.advanceTimersByTime(400))
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+
+      rerender(buildHeroWithStreak(buildStreak({ current: 7, milestone: 7 })))
+      expect(isLevelUpNoteHidden()).toBe(true)
+      act(() => vi.advanceTimersByTime(2000))
+      act(() => vi.advanceTimersByTime(2000))
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+    })
+
+    it("キーを押し続けた反復の keydown では、レベルの演出を止めない", () => {
+      renderHero({ levelUp: 5 })
+      act(() => vi.advanceTimersByTime(1500))
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Enter", repeat: true })
+      })
+
+      expect(levelUpMotion.stopMotion).not.toHaveBeenCalled()
+    })
+
+    it("動きを減らす設定では、ナビのレベルを止めず、番が来たら動かさずに見せて効果音を 1 回鳴らす", () => {
+      stubReducedMotion(true)
+      registerShownLevelChip()
+      renderHero({ levelUp: 5, xpFlight: { earned: 9, target: "hud" } })
+      expect(levelHudHold.isHeld()).toBe(false)
+
+      act(() => vi.advanceTimersByTime(1499))
+      expect(playLevelUp).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+      act(() => vi.advanceTimersByTime(3000))
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+      expect(levelUpMotion.playLevelUpMotion).not.toHaveBeenCalled()
+    })
+
+    it("動きを減らす設定では、その日の最初の学習の回でも、出る順の終わり（1.5 秒）に待たずにレベルの行を見せる", () => {
+      stubReducedMotion(true)
+      renderHero({ levelUp: 5, streak: buildStreak() })
+
+      act(() => vi.advanceTimersByTime(1499))
+      expect(isLevelUpNoteHidden()).toBe(true)
+      act(() => vi.advanceTimersByTime(1))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+    })
+
+    it("動かさないとき（開き直した結果）は、レベルの行を最初から見せ、演出も効果音も出さない", () => {
+      renderHero({ isAnimated: false, levelUp: 5 })
+
+      act(() => vi.advanceTimersByTime(3000))
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).not.toHaveBeenCalled()
+      expect(playLevelUp).not.toHaveBeenCalled()
+    })
+
+    it("levelUp が null なら、レベルの行を出さず、ナビのレベルも止めない", () => {
+      renderHero({ xpFlight: { earned: 9, target: "hud" } })
+
+      expect(screen.queryByText(/レベル \d+ に上がりました/)).toBeNull()
+      expect(levelHudHold.isHeld()).toBe(false)
     })
 
     it("その日 2 回目なら、節目が返っても連続日数・1 行・お祝いを出さない", () => {

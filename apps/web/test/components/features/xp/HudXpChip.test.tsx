@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react"
 
 import { HudXpChip } from "@/components/features/xp/HudXpChip"
+import { levelHudHold } from "@/components/features/xp/level-hud-hold"
 import { xpHudHold } from "@/components/features/xp/xp-hud-hold"
 
 const LEVEL_BEFORE = { current: 1, progress_xp: 17, remaining_xp: 3 }
@@ -25,8 +26,10 @@ beforeEach(() => {
 // 止めて解き、テストで覚えさせた着いたことも忘れさせる
 afterEach(() => {
   act(() => {
-    xpHudHold.hold()
-    xpHudHold.release()
+    for (const hudHold of [xpHudHold, levelHudHold]) {
+      hudHold.hold()
+      hudHold.release()
+    }
   })
 })
 
@@ -92,6 +95,36 @@ describe("HudXpChip", () => {
       expect(screen.getByText("累計 26 XP、レベル 2、次のレベルまで 24 XP")).toBeTruthy()
       expect(onShownValueChange).toHaveBeenCalledWith(chip)
     })
+
+    it("レベルを止めている間は、XP の止めを解いても累計だけを新しい値にし、レベルの止めを解いたらレベルも新しい値に替える", () => {
+      const { rerender } = render(<HudXpChip level={LEVEL_BEFORE} total={17} />)
+      act(() => {
+        xpHudHold.hold()
+        levelHudHold.hold()
+      })
+      rerender(<HudXpChip level={LEVEL_AFTER} total={26} />)
+
+      act(() => xpHudHold.release())
+      expect(screen.getByText("累計 26 XP、レベル 1、次のレベルまで 3 XP")).toBeTruthy()
+
+      act(() => levelHudHold.release())
+      expect(screen.getByText("累計 26 XP、レベル 2、次のレベルまで 24 XP")).toBeTruthy()
+    })
+
+    it("描いた札の要素をレベルの入れ物にも覚えさせ、着いたことを覚えさせてレベルの止めを解くと、レベルが替わったときに描かれた札で知らせる", () => {
+      const { chip, rerender } = renderShownChip()
+      expect(levelHudHold.findShownChip()).toBe(chip)
+      act(() => levelHudHold.hold())
+      rerender(<HudXpChip level={LEVEL_AFTER} total={26} />)
+
+      act(() => {
+        levelHudHold.markLanded(onShownValueChange)
+        levelHudHold.release()
+      })
+
+      expect(onShownValueChange).toHaveBeenCalledTimes(1)
+      expect(onShownValueChange).toHaveBeenCalledWith(chip)
+    })
   })
 
   describe("異常系", () => {
@@ -103,6 +136,15 @@ describe("HudXpChip", () => {
       act(() => xpHudHold.release())
 
       expect(screen.getByText("累計 26 XP、レベル 2、次のレベルまで 24 XP")).toBeTruthy()
+      expect(onShownValueChange).not.toHaveBeenCalled()
+    })
+
+    it("レベルの入れ物に着いたことを覚えさせても、レベルが替わらず累計だけが替わったときは知らせない", () => {
+      const { rerender } = renderShownChip()
+      act(() => levelHudHold.markLanded(onShownValueChange))
+
+      rerender(<HudXpChip level={LEVEL_BEFORE} total={19} />)
+
       expect(onShownValueChange).not.toHaveBeenCalled()
     })
 

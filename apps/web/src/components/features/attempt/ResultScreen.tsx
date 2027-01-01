@@ -15,6 +15,7 @@ import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
 import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
+import { buildReadAloudDockClassName } from "@/components/features/read-aloud/read-aloud-dock-class-name"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -281,11 +282,12 @@ export function ResultScreen({
       </header>
 
       <div className="flex flex-1 flex-col-reverse lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
-        {/**
-          * スマホ幅はページ全体がスクロールするが、本文の上でのホイール・タッチで自動スクロールが止まれば足りる
+        {/*
+          * スマホ幅はページ全体がスクロールするが、本文の上でのホイール・タッチで自動スクロールが止まれば足りる。
+          * 1024px 以上は、読み上げのバーの下の `canvas` の帯が後ろの光の上で板に見えないよう、本文の列を解答と同じ `canvas` の地にする
           */}
         <main
-          className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:overflow-y-auto lg:border-t-0 lg:px-10"
+          className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:overflow-y-auto lg:border-t-0 lg:bg-canvas lg:px-10"
           {...autoScroll.scrollHandlers}
         >
           <div className="mx-auto max-w-3xl">
@@ -303,11 +305,8 @@ export function ResultScreen({
               onToggleTranslation={toggleBlockTranslation}
             />
           </div>
-          {/**
-            * 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px）。
-            * 1024px 未満の高さ 500px 以下（スマホの横向き）は、上のバー・下の区画と合わせて張り付く所が高さの半分近くになり本文が読みにくいので、張り付かせず本文の後に置く
-            */}
-          <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 max-lg:short-window:static">
+          {/* 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px） */}
+          <div className={`pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })}`}>
             <div className="pointer-events-auto">
               {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
@@ -333,6 +332,7 @@ export function ResultScreen({
             <CompletionHero
               hasChime={reaction.motion === "celebrate"}
               isAnimated={isFirstViewAfterSubmit}
+              levelUp={isFirstViewAfterSubmit ? result.rewards.level_up : null}
               reaction={reaction}
               streak={streak}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}

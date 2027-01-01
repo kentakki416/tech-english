@@ -80,12 +80,13 @@ export function GrammarExerciseArea({
   const [xpTotalAtOpen] = useState(xpTotal)
   const { flow } = session
   const completeButtonRef = useRef<HTMLButtonElement>(null)
+  const exerciseHeaderRef = useRef<HTMLDivElement>(null)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
   const reloadButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
   useReportGrammarSolving(session.completedResult === null && (flow.kind === "answering" || flow.kind === "feedback" || flow.kind === "ready"))
 
-  // 最後の帯の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
+  // 最後の問題の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
   useEffect(() => {
     if (session.hasAdvanced && (flow.kind === "ready" || flow.kind === "review_done")) (completeButtonRef.current ?? nextLinkRef.current)?.focus()
   }, [flow.kind, session.hasAdvanced])
@@ -153,7 +154,7 @@ export function GrammarExerciseArea({
   return (
     <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <Panel as="div">
-        <div className="flex items-center justify-between gap-3">
+        <div ref={exerciseHeaderRef} className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>
           <div className="flex items-center gap-1">
             {(flow.kind === "answering" || flow.kind === "feedback") && (
@@ -171,11 +172,13 @@ export function GrammarExerciseArea({
         {shownExercise && shownPhase && (
           <ExerciseView
             key={`${shownExercise.key}-${shownPhase}`}
+            // 次の問題へ進んだら、何問目か（n / N）と進みの棒が見えるよう、確認問題の見出しの行を上へ送る
+            advanceScrollTargetRef={exerciseHeaderRef}
             choiceOrder={choiceOrders.get(shownExercise.key) ?? []}
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}
             isRetry={shownPhase === "retry"}
-            // 最後の帯では、帯のボタンで完了する。375px では帯の下にある完了のボタンが答えた直後の画面に入らないため
+            // 最後の問題に答えた後は、「次へ」の区画のボタンで完了する。375px では下にある完了のボタンが答えた直後の画面に入らないため
             nextLabel={isLastFeedback ? "この節を完了する" : flow.kind === "feedback" ? flow.nextLabel : ""}
             sendStatus={session.sendStatus}
             shouldFocusPrompt={session.hasAdvanced}
@@ -201,7 +204,7 @@ export function GrammarExerciseArea({
           <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
         ) : (
           <>
-            {/* 帯の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の帯が出ている間は出さない */}
+            {/* 「次へ」の区画の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の問題の帯が出ている間は出さない */}
             {!isLastFeedback && (
               <Button
                 ref={completeButtonRef}
