@@ -22,6 +22,11 @@ export const splitInlineCode = (text: string): InlineCodeTextPart[] =>
     .filter(part => part.text.length > 0)
 
 /**
+ * 教材の文から、インラインコードを囲むバッククォートを外した文字を返す
+ */
+export const removeInlineCodeMarks = (text: string): string => splitInlineCode(text).map(part => part.text).join("")
+
+/**
  * 行頭に来てはいけない約物（閉じ括弧・句読点・中黒・コロン）の連なり
  */
 const LEADING_CLOSING_PUNCTUATION_PATTERN = /^[）」』］】〕｝〉》)\]}、。，．・：；！？,.:;!?]+/

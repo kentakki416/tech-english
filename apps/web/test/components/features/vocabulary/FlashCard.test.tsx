@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 
 import { FlashCard } from "@/components/features/vocabulary/FlashCard"
 import type { VocabularyCard } from "@/components/features/vocabulary/PaperCard"
@@ -76,6 +76,15 @@ describe("FlashCard", () => {
   })
 
   describe("正常系", () => {
+    it("出典の問題の題名のバッククォートで囲んだ英語は、紙の上のコードの見た目にし、バッククォートを出さない", () => {
+      const card: VocabularyCard = { ...CARD, citation: null, passage: { id: 3944, title: "Constraint Checking in `UPDATE` Statements" } }
+      render(<FlashCard isFirst card={card} pronunciation={PRONUNCIATION} remainingCount={3} onAnswer={vi.fn()} onFlip={() => undefined} />)
+
+      const source = screen.getByText(/より$/)
+      expect(within(source).getByText("UPDATE").tagName).toBe("CODE")
+      expect(source.textContent).toBe("— Constraint Checking in UPDATE Statements より")
+    })
+
     it("めくった後にカードを右へ 96px を超えて動かして離すと、覚えたで答える", () => {
       const onAnswer = renderFlashCard()
       fireEvent.click(screen.getByRole("button", { name: /めくる/ }))

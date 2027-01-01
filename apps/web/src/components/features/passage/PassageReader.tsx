@@ -6,6 +6,7 @@ import { createPortal } from "react-dom"
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
 import { buildReadingWordAttributes } from "@/components/features/read-aloud/reading-word-attribute"
+import { READING_WORD_CLASS } from "@/components/features/read-aloud/reading-word-class-name"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
@@ -13,10 +14,11 @@ import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { listPassageCodeLabels } from "@/features/passage/passage-code-label"
 import { defineClassNames } from "@/libs/class-names"
-import { splitInlineCode } from "@/libs/inline-code"
+import { attachAdjacentPunctuationToCode } from "@/libs/inline-code"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
 import { splitDictionarySenses } from "./passage-text"
+import { PassageInlineCode, PassageInlineText } from "./PassageInlineText"
 import type { LookupDictionary } from "./use-dictionary-lookup"
 
 export type ReaderFontSize = "lg" | "md" | "sm"
@@ -91,11 +93,6 @@ const WORD_CARD_WIDTH = 340
 const WORD_CARD_VIEWPORT_MARGIN = 12
 
 /**
- * 読み上げ中の単語の印。単語のカードを開いた単語（data-active）とは別の見た目にする
- */
-const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
-
-/**
  * 押せる単語は hover の色でしか分からず、hover の無いスマートフォンでは、どの語句で「この文での意味」が出るかが分からないので、用語集の語句に点線の下線を引く
  */
 const GLOSSARY_WORD_CLASS = defineClassNames("underline decoration-primary/70 decoration-dotted decoration-2 underline-offset-4")
@@ -124,49 +121,37 @@ function HighlightedCode({ code }: { code: string }) {
 }
 
 /**
- * インラインコードをコードの見た目で表示する。isReading なら読み上げ中の印と読み上げ中の語の属性（READING_WORD_ATTRIBUTE）を付ける
- */
-function InlineCode({ children, isReading = false }: { children: string, isReading?: boolean }) {
-  return (
-    <code
-      className={`rounded border border-line px-1 py-px font-code text-[0.82em] text-fg ${isReading ? READING_WORD_CLASS : "bg-surface"}`}
-      {...buildReadingWordAttributes(isReading)}
-    >
-      {children}
-    </code>
-  )
-}
-
-/**
  * 読み上げ中の単語の範囲 [start, end)（セグメントの添字）
  */
 type ReadingRange = { end: number, start: number } | null
 
 /**
  * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せ（クリックは article で data-word を拾う）、用語集の語句には点線の下線を引く。
- * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。
+ * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。インラインコードの直前の開き括弧と直後の閉じ括弧・句読点は、コードと一緒に出す。
  * 読み上げの印と読み上げ中の語の属性（READING_WORD_ATTRIBUTE）は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
  */
 const renderSegments = (segments: PassageSegmentResponse[], offset: number, reading: ReadingRange): React.ReactNode[] =>
-  segments.map((segment, index) => {
-    const key = offset + index
+  attachAdjacentPunctuationToCode(segments.map((segment, index) => ({ ...segment, isCode: segment.kind === "code", key: offset + index }))).map(part => {
+    const { key } = part
     const isReading = reading !== null && key >= reading.start && key < reading.end
-    if (segment.kind === "code") return <InlineCode key={key} isReading={isReading}>{segment.text}</InlineCode>
-    if (segment.kind !== "word") return <Fragment key={key}>{segment.text}</Fragment>
-    if (segment.can_look_up === false) {
-      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} {...buildReadingWordAttributes(isReading)}>{segment.text}</span>
+    if (part.kind === "code") {
+      return <PassageInlineCode key={key} after={part.after?.text} before={part.before?.text} isReading={isReading}>{part.text}</PassageInlineCode>
+    }
+    if (part.kind !== "word") return <Fragment key={key}>{part.text}</Fragment>
+    if (part.can_look_up === false) {
+      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} {...buildReadingWordAttributes(isReading)}>{part.text}</span>
     }
     return (
       <span
         key={key}
         className={`cursor-pointer rounded-[3px] transition-colors hover:bg-primary-wash hover:text-primary-bright data-[active=true]:bg-primary/25 data-[active=true]:text-primary-bright ${
-          segment.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
+          part.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
         } ${isReading ? READING_WORD_CLASS : ""}`}
-        data-glossary-entry-id={segment.glossary_entry_id}
-        data-word={segment.text}
+        data-glossary-entry-id={part.glossary_entry_id}
+        data-word={part.text}
         {...buildReadingWordAttributes(isReading)}
       >
-        {segment.text}
+        {part.text}
       </span>
     )
   })
@@ -198,19 +183,6 @@ function SegmentList({
         {renderSegments(segments.slice(highlightStart, highlightEnd), highlightStart, reading)}
       </mark>
       {renderSegments(segments.slice(highlightEnd), highlightEnd, reading)}
-    </>
-  )
-}
-
-/**
- * 和訳の文を、インラインコードの部分だけコードの見た目にして表示する
- */
-function TranslationText({ text }: { text: string }) {
-  return (
-    <>
-      {splitInlineCode(text).map((part, index) =>
-        part.isCode ? <InlineCode key={index}>{part.text}</InlineCode> : <Fragment key={index}>{part.text}</Fragment>,
-      )}
     </>
   )
 }
@@ -333,7 +305,7 @@ function ReaderBlock({
             className={`border-l-2 border-primary/50 pl-4 font-ui text-[0.92em] leading-[1.95] text-fg ${isHeading ? "mt-1 mb-5 font-semibold" : "mb-[1.15em]"}`}
             lang="ja"
           >
-            <TranslationText text={translation} />
+            <PassageInlineText text={translation} />
           </p>
         ) : isHeading ? (
           <h1 className="mb-5 text-[1.55em] font-semibold leading-tight tracking-[-0.01em] text-fg">

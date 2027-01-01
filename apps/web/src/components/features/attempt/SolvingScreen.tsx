@@ -12,6 +12,7 @@ import {
 } from "@repo/api-schema"
 
 import type { SubmitAttemptActionResult } from "@/app/attempts/[id]/actions"
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { PassageReader, type ReaderFontSize, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
@@ -565,7 +566,7 @@ function SolvingSession({
             中断
           </Link>
           <div className="hidden min-w-0 flex-1 items-center gap-3 md:flex">
-            <span className="truncate font-reading text-[15px] text-fg">{attempt.passage.title}</span>
+            <span className="truncate font-reading text-[15px] text-fg"><PassageInlineText text={attempt.passage.title} /></span>
             <span className="hidden xl:inline-flex">
               <SourceMeta name={attempt.attribution.source_name} />
             </span>

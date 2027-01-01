@@ -8,6 +8,7 @@ import { formatPassageEstimatedMinutes, resolvePassageListStatus } from "@/featu
 import { defineClassNames } from "@/libs/class-names"
 
 import { DIFFICULTY_LABELS } from "./labels"
+import { PassageInlineText } from "./PassageInlineText"
 import { SourceKindIcon } from "./SourceKindIcon"
 import { SourceMeta } from "./SourceMeta"
 import { TechTagList } from "./TechTagList"
@@ -85,7 +86,7 @@ export function PassageListRow({ passage }: { passage: PassageListItemResponse }
   const estimatedTimeText = formatPassageEstimatedMinutes(passage.time_limit_seconds)
   return (
     <Link className={ROW_CLASS} href={`/passages/${passage.id}`}>
-      <p className="line-clamp-2 font-reading text-base leading-snug font-semibold text-fg [grid-area:title]">{passage.title}</p>
+      <p className="line-clamp-2 font-reading text-base leading-snug font-semibold text-fg [grid-area:title]"><PassageInlineText text={passage.title} /></p>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-fg-muted [grid-area:meta]">
         <span className="inline-flex min-w-0 items-center gap-1.5">
           <SourceKindIcon kind={passage.source.kind} />

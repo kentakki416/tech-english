@@ -110,6 +110,20 @@ describe("VocabularyWordList", () => {
       expect(within(detail).getByText("回廊、画廊、見物人").closest("[hidden]")).not.toBeNull()
     })
 
+    it("問題の題名のバッククォートで囲んだ英語は、紙の上のコードの見た目にし、バッククォートを出さない", async () => {
+      const user = userEvent.setup()
+      const word = { ...DICTIONARY_WORD, passage: { id: 3944, title: "Constraint Checking in `UPDATE` Statements" } }
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [word] }} status="new" />)
+      const row = screen.getByRole("button", { name: /gallery/ })
+
+      await user.click(row)
+
+      const detail = document.getElementById(row.getAttribute("aria-controls")!)!
+      expect(within(detail).getByText("UPDATE").tagName).toBe("CODE")
+      expect(detail.textContent).toContain("— Constraint Checking in UPDATE Statements より")
+      expect(detail.textContent).not.toContain("`")
+    })
+
     it("用語集と最初の束の意味は短くしていないので、「全部の意味」を出さない", async () => {
       const user = userEvent.setup()
       render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD] }} status="learning" />)

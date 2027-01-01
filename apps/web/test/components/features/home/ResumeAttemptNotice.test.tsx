@@ -21,6 +21,16 @@ describe("ResumeAttemptNotice", () => {
       expect(within(notice).getByRole("link", { name: "続きを解く" }).getAttribute("href")).toBe("/attempts/42")
     })
 
+    it("題のバッククォートで囲んだ英語はコードの見た目にし、バッククォートを出さない", () => {
+      const notice = describeResumableAttempt({ attemptId: 42, questionCount: 3, remainingMs: 5 * 60 * 60 * 1000, title: "Use `CORSMiddleware`" })
+      render(<ResumeAttemptNotice notice={notice} variant="panel" />)
+
+      const region = screen.getByRole("region", { name: "挑戦中の読解" })
+      expect(within(region).getByText("CORSMiddleware").tagName).toBe("CODE")
+      expect(region.textContent).toContain("「Use CORSMiddleware」")
+      expect(region.textContent).not.toContain("`")
+    })
+
     it("端末に途中経過があれば、答えた数と設問の数を出す", () => {
       writeAttemptProgress(42, { answers: { 1: 0, 2: 1 }, elapsedSeconds: 60, translatedBlockIndexes: [], wordLookups: [] })
 

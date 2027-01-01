@@ -21,6 +21,15 @@ describe("ExpiredAttemptNotice", () => {
 
       expect(screen.getByRole("link", { name: "問題を開く" }).getAttribute("href")).toBe("/passages/119")
     })
+
+    it("題のバッククォートで囲んだ英語はコードの見た目にし、バッククォートを出さない", () => {
+      const attempt = buildExpiredAttempt(true)
+      render(<ExpiredAttemptNotice attempt={{ ...attempt, passage: { ...attempt.passage, title: "Constraint Checking in `UPDATE` Statements" } }} />)
+
+      expect(screen.getByText("UPDATE").tagName).toBe("CODE")
+      expect(screen.getByRole("main").textContent).toContain("Constraint Checking in UPDATE Statements")
+      expect(screen.getByRole("main").textContent).not.toContain("`")
+    })
   })
 
   describe("異常系", () => {

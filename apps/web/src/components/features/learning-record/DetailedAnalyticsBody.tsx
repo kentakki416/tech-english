@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { InlineSeparator } from "@/components/ui/InlineSeparator"
@@ -15,6 +16,7 @@ import {
   type MissedQuestionItem,
 } from "@/features/learning-record/detailed-analytics"
 import { formatMonthSlashDay } from "@/libs/format"
+import { removeInlineCodeMarks } from "@/libs/inline-code"
 
 import { AccuracyBarList } from "./AccuracyBarList"
 
@@ -88,9 +90,9 @@ function ReadingSpeedSection({ weeks }: { weeks: DetailedAnalytics["reading_spee
 function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: MissedQuestionItem }) {
   const content = (
     <>
-      <span className="line-clamp-2 max-w-[70ch] text-sm text-fg" lang="en">{item.prompt}</span>
+      <span className="line-clamp-2 max-w-[70ch] text-sm text-fg" lang="en"><PassageInlineText text={item.prompt} /></span>
       <span className="mt-1 block text-xs text-fg-muted">
-        <span lang="en">{item.passage_title}</span>
+        <span lang="en"><PassageInlineText text={item.passage_title} /></span>
         <InlineSeparator size="xs" />
         {QUESTION_TYPE_LABELS[item.question_type]}
         <InlineSeparator size="xs" />
@@ -108,7 +110,7 @@ function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: Missed
       {/* ボタンの下の外側の余白はボタンの厚みに使っているので、行の端との余白は包む要素に持たせる */}
       {retryHref !== null && (
         <div className="px-3 pb-3 sm:shrink-0 sm:p-0">
-          <ButtonLink aria-label={`${item.passage_title} をもう一度解く`} href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
+          <ButtonLink aria-label={`${removeInlineCodeMarks(item.passage_title)} をもう一度解く`} href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
         </div>
       )}
     </div>

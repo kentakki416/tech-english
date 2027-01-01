@@ -1,3 +1,4 @@
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
@@ -20,7 +21,7 @@ export function QuestionExplanation({
   return (
     <div className={className}>
       {/* 和文は 1 行が 45 字を超えると読みにくいので、広い幅でも 40 字で折り返す */}
-      <p className="max-w-[40em] text-[14px] leading-[1.85] text-fg">{explanation}</p>
+      <p className="max-w-[40em] text-[14px] leading-[1.85] text-fg"><PassageInlineText text={explanation} /></p>
       {evidence !== null && (
         <button
           aria-pressed={evidence.isShowing}

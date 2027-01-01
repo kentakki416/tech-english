@@ -157,6 +157,32 @@ describe("PassageReader", () => {
       expect(Array.from(document.querySelectorAll(`[${READING_WORD_ATTRIBUTE}]`), element => element.textContent)).toEqual(["run", "npm"])
     })
 
+    it("空白を含むインラインコードは、直後の句読点ごと inline-block の箱に入れ、読み上げ中の印はコードにだけ付ける", () => {
+      render(
+        <PassageReader
+          blocks={[{
+            ...BLOCKS[0],
+            segments: [
+              { can_look_up: true, kind: "word", text: "Use" },
+              { kind: "space", text: " " },
+              { kind: "code", text: "DELETE ... RETURNING" },
+              { kind: "punct", text: "." },
+            ],
+            text: "Use `DELETE ... RETURNING`.",
+          }]}
+          glossary={[]}
+          readAloud={{ activeBlockIndex: 0, isAvailable: true, playingBlockIndex: null, reading: { blockIndex: 0, segmentEnd: 3, segmentStart: 2 }, onPlayBlock: vi.fn() }}
+          translatedBlocks={new Set()}
+          onLookupDictionary={async () => null}
+        />,
+      )
+
+      const codeBox = screen.getByText("DELETE ... RETURNING").parentElement
+      expect(codeBox?.className.split(" ")).toEqual(expect.arrayContaining(["inline-block", "max-w-full"]))
+      expect(codeBox?.textContent).toBe("DELETE ... RETURNING.")
+      expect(Array.from(document.querySelectorAll(`[${READING_WORD_ATTRIBUTE}]`), element => element.textContent)).toEqual(["DELETE ... RETURNING"])
+    })
+
     it("同じ言語のコードが別の見出しの下と同じ見出しの下で並んではみ出しても、区画の名前が違う", () => {
       stubScrollAreaWidths({ clientWidth: 285, scrollWidth: 420 })
       renderReader([

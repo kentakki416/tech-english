@@ -85,6 +85,24 @@ describe("DetailedAnalytics", () => {
       expect(findObservedElements()).toEqual([])
     })
 
+    it("間違えたままの設問の設問文と問題の題のバッククォートで囲んだ英語はコードの見た目にし、「もう一度解く」の読み上げの名前からはバッククォートを外す", () => {
+      const analytics = buildAnalytics(true)
+      render(
+        <DetailedAnalytics
+          analytics={{
+            ...analytics,
+            missed_questions: [{ ...analytics.missed_questions[0], passage_title: "Constraint Checking in `UPDATE` Statements", prompt: "Why does the example `UPDATE` fail?" }],
+          }}
+          typeAccuracy={TYPE_ACCURACY}
+          weakestQuestionType="inference"
+        />,
+      )
+
+      expect(screen.getAllByText("UPDATE").map(element => element.tagName)).toEqual(["CODE", "CODE"])
+      expect(screen.getByRole("link", { name: /^Why does the example UPDATE fail\?/ })).toBeTruthy()
+      expect(screen.getByRole("link", { name: "Constraint Checking in UPDATE Statements をもう一度解く" })).toBeTruthy()
+    })
+
     it("見られない人には、設問の種類別だけを読ませ、見本は読み上げにも Tab にも出さずに、見本であることを添えた Pro の案内を重ねる", () => {
       render(<DetailedAnalytics analytics={buildAnalytics(false)} typeAccuracy={TYPE_ACCURACY} weakestQuestionType="inference" />)
 

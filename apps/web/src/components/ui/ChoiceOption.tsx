@@ -92,7 +92,7 @@ export function ChoiceOption({
   isUserChoice?: boolean
   lang: "en" | "ja"
   state: ChoiceOptionState
-  translation?: string
+  translation?: ReactNode
   onSelect?: () => void
 }) {
   const content = (

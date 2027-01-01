@@ -10,6 +10,7 @@ import { CompletionHero } from "@/components/features/learning-reward/Completion
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { PassageReader, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
@@ -278,7 +279,7 @@ export function ResultScreen({
           </svg>
           読解の一覧
         </Link>
-        <span className="hidden truncate font-reading text-[15px] text-fg md:block">{result.passage.title}</span>
+        <span className="hidden truncate font-reading text-[15px] text-fg md:block"><PassageInlineText text={result.passage.title} /></span>
         {/**
           * 控えめのボタンには厚みが無いので、上端でそろえてボタンの面の高さを合わせる
           */}
@@ -430,12 +431,12 @@ export function ResultScreen({
                   {isOpen && (
                     <div className="mt-4">
                       <div className="flex items-start gap-3">
-                        <p className="flex-1 font-reading text-[16px] leading-relaxed text-fg">{question.prompt}</p>
+                        <p className="flex-1 font-reading text-[16px] leading-relaxed text-fg"><PassageInlineText text={question.prompt} /></p>
                         {question.prompt_ja !== null && (
                           <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => toggleQuestionTranslation(question.id)} />
                         )}
                       </div>
-                      {isTranslated && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted">{question.prompt_ja}</p>}
+                      {isTranslated && question.prompt_ja !== null && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted"><PassageInlineText text={question.prompt_ja} /></p>}
                       <ul className="mt-3 space-y-2.5">
                         {question.choices.map((choice, choiceIndex) => (
                           <li key={choiceIndex}>
@@ -449,9 +450,9 @@ export function ResultScreen({
                                 correctIndex: question.correct_choice_index,
                                 selectedIndex: null,
                               })}
-                              translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
+                              translation={isTranslated && question.choices_ja !== null ? <PassageInlineText text={question.choices_ja[choiceIndex]} /> : undefined}
                             >
-                              {choice}
+                              <PassageInlineText text={choice} />
                             </ChoiceOption>
                           </li>
                         ))}

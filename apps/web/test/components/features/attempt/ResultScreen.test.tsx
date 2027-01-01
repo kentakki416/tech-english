@@ -123,6 +123,38 @@ describe("ResultScreen", () => {
   })
 
   describe("正常系", () => {
+    it("上のバーの題と、開いた設問の問い・選択肢・その和訳・解説のバッククォートで囲んだ英語はコードの見た目にし、バッククォートを出さない", async () => {
+      const user = userEvent.setup()
+      const [question] = RESULT.questions
+      render(
+        <ResultScreen
+          isJustSubmitted={false}
+          readAloudEntitlements={{ can_change_playback_rate: false, can_follow_highlight: false, can_play_by_paragraph: false }}
+          result={{
+            ...RESULT,
+            passage: { ...RESULT.passage, title: "Constraint Checking in `UPDATE` Statements" },
+            questions: [{
+              ...question,
+              choices: ["A `[CHANGE]` note is added.", "The version goes up.", "The repository moves.", "The release is skipped."],
+              choices_ja: ["`[CHANGE]` の印を付ける。", "バージョンが上がる。", "リポジトリが移る。", "リリースを飛ばす。"],
+              explanation_ja: "`DELETE` の後に `INSERT` が続きます。",
+              prompt: "Why does the example `UPDATE` fail?",
+              prompt_ja: "例の `UPDATE` が失敗するのはなぜですか。",
+            }],
+          }}
+          xpTotal={null}
+        />,
+      )
+
+      await user.click(screen.getByRole("button", { name: /^Q1/ }))
+      await user.click(screen.getByRole("button", { name: "設問の和訳を表示" }))
+
+      expect(screen.getAllByText("UPDATE").map(element => element.tagName)).toEqual(["CODE", "CODE", "CODE"])
+      expect(screen.getAllByText("[CHANGE]").map(element => element.tagName)).toEqual(["CODE", "CODE"])
+      expect(screen.getByText("DELETE").tagName).toBe("CODE")
+      expect(document.body.textContent).not.toContain("`")
+    })
+
     it("読み上げが止まっている間は、1024px 未満の高さ 500px 以下だけ読み上げのバーを張り付かせず本文の後に置く", () => {
       renderScreen()
 
