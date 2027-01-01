@@ -108,7 +108,7 @@ exercises:
 | --- | --- |
 | `because the tests failed` | 主語 + 動詞 |
 | `because of a bug` | 名詞 |
-| `due to a bug` | 名詞（because of より硬い） |
+| `due to a bug` | 名詞（because of より硬い。`owing to` も同じ） |
 
 ::example{#delayed-because-of}
 
