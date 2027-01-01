@@ -44,29 +44,25 @@ exercises:
     answer: 3
     explanation_ja: "本体の it is lost（消える）は現在形で、現在完了ではない。since の後ろの the token is stored in memory（メモリーに置かれている）は今の事実で、消える理由。「置くようにしてから…消えるようになった」は、since を時と読んだもの（時と読むのは、本体が現在完了のとき）。「置かれている間は…消えない」は、since を while と読み、本体の意味も逆にしたもの。「再起動したので、置かれた」は、理由と結果を入れ替えたもの。"
     mistake_ja: "since を「〜してから」と読むと、置き場所を変えた時点の話になる。本体が現在形なら、since は理由。"
-  - key: index-as-files-grow
+  - key: path-as-shown
+    type: fill_blank
+    source: api_reference
+    context_ja: パスの引数の説明
+    prompt_ja: "「下の例に示すように、パスは / で始める必要がある。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
+    sentence: "As ____ (show) in the example below, the path must start with `/`."
+    accepted: ["shown"]
+    explanation_ja: "As shown in the example below は As it is shown ... の it is を省いた形で、as + 過去分詞 は「〜のように」（下の例の中に示されているように）。As の後ろに主語が無いので、過去形の showed は置けない（主語を書いた As we showed なら置ける）。"
+    mistake_ja: "日本語の「示すように」につられて、show・showing・showed を入れやすい。as + 過去分詞 で「〜されているように」と読む形なので、過去分詞の shown。"
+  - key: retry-jitter-so-that
     type: choice
     source: docs
-    context_ja: 検索の説明
-    prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "As the number of files grows, the search index takes up more disk space."
-    choices:
-      - "ファイルが増えるにつれて、検索のインデックスが使うディスクの容量も増える"
-      - "検索のインデックスがディスクの容量を多く使うので、ファイルの数が増える"
-      - "ファイルが増えるように、検索のインデックスにディスクの容量を多く割り当てる"
-      - "ファイルの数と同じだけ、検索のインデックスがディスクの容量を使う"
+    context_ja: やり直しの設定の説明
+    prompt_ja: "「クライアントがみな同じ瞬間にやり直さないように、やり直しのたびに短いランダムな待ち時間を足してください。」という意味になるように、空所に入るものを選んでください。"
+    sentence: "Add a short random delay to each retry ____ the clients do not all retry at the same moment."
+    choices: ["so that", "because", "in order to", "as long as"]
     answer: 0
-    explanation_ja: "as の後ろの the number of files grows（ファイルの数が増える）も、本体の takes up more disk space（より多くのディスクの容量を使う）も、変わっていくことを書いているので、as は「〜につれて」。「多く使うので、ファイルの数が増える」は、as を理由と読み、さらに理由と結果を入れ替えたもの。「増えるように」は、as を so that（目的）と読んだもの。「同じだけ」は、as を as ... as（〜と同じだけ）と読んだもの。"
-    mistake_ja: "as を見て「〜なので」と決めやすい。後ろの文と本体に grows・more のような変わっていくことを表す語があれば、「〜につれて」と読む。"
-  - key: timeout-while-connecting
-    type: fill_blank
-    source: log
-    context_ja: アプリのログ
-    prompt_ja: "「データベースにつないでいる間に、タイムアウトした。」という意味になるように、（ ）の動詞を主語と be 動詞を省いた形にして、空所に入れてください（1 語）。"
-    sentence: "WARN A timeout occurred while ____ (connect) to the database."
-    accepted: ["connecting"]
-    explanation_ja: "while the app was connecting to the database（アプリがデータベースにつないでいる間に）の主語と be 動詞を省くと、-ing の connecting が残る。つないでいたのは、文に書かれていないこのアプリ。connected にすると「つながれて」の意味になり、つなぐ途中でタイムアウトしたことにならない。"
-    mistake_ja: "occurred が過去形なので、while の後ろも過去形の connected にしやすい。主語と be 動詞を省いた while の後ろには、be 動詞の後ろの形（ここでは進行形の -ing）が残る。"
+    explanation_ja: "待ち時間を足すのは、クライアントがみな同じ瞬間にやり直さないようにするため（目的）。空所の後ろに主語 the clients と動詞 do not retry が続くので、so that（〜するように）が入る。in order to も目的を表すが、後ろは動詞の原形で、主語 + 動詞 は続かない。because は理由（同じ瞬間にやり直さないので、待ち時間を足す）、as long as は条件（同じ瞬間にやり直さない限り、待ち時間を足す）になり、どちらも和文と合わない。"
+    mistake_ja: "「〜するように」を見て、目的の in order to を選びやすい。to の後ろは動詞の原形で、目的に主語を書きたいときは so that + 主語 + 動詞。"
   - key: old-page-this-is-because
     type: fill_blank
     source: docs
