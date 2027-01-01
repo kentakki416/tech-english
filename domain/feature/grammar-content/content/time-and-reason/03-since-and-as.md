@@ -57,7 +57,7 @@ exercises:
     answer: 1
     hint_ja: "「since の 2 つの意味」の表で、まず問いの文の since の意味を決める。次に選択肢ごとに、since の後ろが名詞か文か、本体が現在完了かを確かめる。"
     explanation_ja: "問いの文の本体は may take（助動詞）で現在完了ではなく、since の後ろの the file is large（ファイルが大きい）は、時間がかかる理由。同じ理由の since は「Since the API is public, do not put secrets in the response.」（API は公開されているので、レスポンスに秘密の値を入れない）で、本体は命令。「since version 2.1」と「Since the last deploy」は、後ろが時点の名詞なので時（〜から）。「since the database went down」は、本体が現在完了（has returned）で、後ろが過去形の文なので時（〜して以来）。"
-    mistake_ja: "Since で始まる文は、どれも同じ形に見える。後ろが名詞だけなら時。後ろが文なら、本体が現在完了かどうかで、時か理由かを決める。"
+    mistake_ja: "Since で始まる文は、どれも同じ形に見える。後ろが名詞だけなら時。後ろが文なら、本体が現在完了で後ろが過去形の文かどうかで、時か理由かを決める。"
   - key: connections-as-increases
     type: choice
     source: docs
@@ -104,7 +104,7 @@ since には、「〜から・〜して以来」（時）と「〜なので」�
 | --- | --- |
 | 後ろが時点の名詞（`since v4.0`） | 〜から（時） |
 | 本体が現在完了、後ろが過去形の文 | 〜して以来（時） |
-| 本体が現在形・命令・助動詞など | 〜なので（理由） |
+| 上の 2 つでない（後ろが今の事実、本体が命令など） | 〜なので（理由） |
 
 後ろが時点の名詞なら時で、6-2 の `This method has been deprecated since v4.0.`（v4.0 から非推奨になっている）の形。後ろが文のときは、本体の時制を見る。
 
@@ -116,10 +116,10 @@ since には、「〜から・〜して以来」（時）と「〜なので」�
 
 ::example{#since-read-only}
 
-本体は `cannot be used`（使えない）で、現在完了ではない。since の後ろの `this key is read-only` は今の事実で、使えない理由。理由の since は、読む人も知っている・当然の理由を、文の頭に置くことが多い。
+本体は `cannot be used`（使えない）で、現在完了ではない。since の後ろの `this key is read-only` は今の事実で、使えない理由。理由の since は、読む人も知っている・当然の理由を、文の頭に置くことが多い。本体が現在完了でも、後ろが今の事実（現在形の文）なら理由で、`Since this is a preview release, we have not published the docs yet.`（プレビュー版なので、文書はまだ公開していない）のように読む。
 
 :::note{tone="pitfall"}
-時の since を理由と読むと、原因を決めつけることになる。`Errors have increased since the cache was disabled.` は「キャッシュを無効にしてから、エラーが増えている」で、書かれているのは時の前後だけ。「無効にしたので増えた」とは言っていない。本体が現在完了なら、まず時と読む。
+時の since を理由と読むと、原因を決めつけることになる。`Errors have increased since the cache was disabled.` は「キャッシュを無効にしてから、エラーが増えている」で、書かれているのは時の前後だけ。「無効にしたので増えた」とは言っていない。本体が現在完了で、後ろが過去形の文なら、まず時と読む。
 :::
 
 ## as の 2 つの意味
