@@ -91,20 +91,20 @@ exercises:
     answer: 1
     explanation_ja: "Although の後ろの文（リクエストがタイムアウトした）を名詞の the timeout にするなら、in spite of か despite を使う。「In spite of the timeout, the order was saved.」（タイムアウトしたのに、注文は保存された）が同じ意味。「Despite of the timeout」は、despite に of を付けた形で、英語では言わない。「Although the timeout」は、although の後ろに名詞だけを置いた形で、although の後ろには主語 + 動詞 が要る。「Because of the timeout」は形は正しいが、「タイムアウトのせいで保存された」と理由になり、意味が替わる。"
     mistake_ja: "despite と in spite of を混ぜて、despite of と書きやすい。of が付くのは in spite of だけで、despite は後ろにすぐ名詞を置く。"
-  - key: password-instead-hash
+  - key: login-although-instead
     type: choice
-    source: docs
-    context_ja: パスワードの扱いの説明
-    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
-    sentence: "We do not store your password. Instead, we store a hash of it."
+    source: api_reference
+    context_ja: メソッドの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Although the old `login()` method still works, call `signIn()` instead in new code."
     choices:
-      - "パスワードと、その代わりに使えるハッシュの両方を保存する"
-      - "パスワードそのものは保存せず、その代わりにパスワードのハッシュを保存する"
-      - "パスワードのハッシュは保存せず、その代わりにパスワードを保存する"
-      - "パスワードを保存できないときだけ、パスワードのハッシュを保存する"
-    answer: 1
-    explanation_ja: "Instead, は、前の文で「しない」と言ったこと（パスワードを保存する）の代わりに、ということ。本題は Instead の後ろの we store a hash of it（そのハッシュを保存する）で、it は your password を指す。「両方を保存する」は、instead を also（〜も）と読んだもの。前の文で、パスワードは保存しないと言っている。「ハッシュは保存せず、…パスワードを保存する」は、instead が受けるものを逆にしたもの。「保存できないときだけ」は、instead を条件と読んだもの。"
-    mistake_ja: "文の頭の Instead を「さらに」と読み、後ろを付け足しと読みやすい。Instead, は前の文でしないと言ったことの代わりで、前のものはしない。"
+      - "古い `login()` メソッドは今も動くので、新しいコードでも `login()` を呼んでよい"
+      - "新しいコードでは、古い `login()` メソッドに加えて `signIn()` も呼ぶ"
+      - "`signIn()` の代わりに、古い `login()` メソッドを新しいコードで呼ぶ"
+      - "古い `login()` メソッドは今も動くが、新しいコードでは代わりに `signIn()` を呼ぶ"
+    answer: 3
+    explanation_ja: "Although の後ろの the old login() method still works（古い login() メソッドは今も動く）は認めていること。本題は本体の call signIn() instead in new code（新しいコードでは、代わりに signIn() を呼ぶ）で、instead は「login() の代わりに」。「今も動くので、…呼んでよい」は、although を because と読み、instead を読み落としたもの。「login() メソッドに加えて signIn() も」は、instead を also（〜も）と読んだもの。「signIn() の代わりに、…login() メソッドを」は、instead が受けるものを逆にしたもの。"
+    mistake_ja: "「今も動く」を読むと、古いメソッドのままでよいと考えやすい。although の後ろは認めることで、本題は本体の「代わりに signIn() を呼ぶ」。"
   - key: cause-not-but
     type: reorder
     source: issue
