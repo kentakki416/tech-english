@@ -4,7 +4,8 @@ import { defineClassNames } from "@/libs/class-names"
  * 1024px 以上は、バーが本文の列の下の余白（`pb-5`。20px）の上に止まり、その余白に裏の本文の行が見えるので、余白と同じ高さを `canvas` の地で埋める。
  * 余白より高くすると、一番下まで送ったときに帯が本文の列の下へはみ出し、その分だけ送れてしまう。
  * 帯はバーの下から始まり、角を丸めたバーの下の角の外が埋まらないので、外側の箱の地も、段落番号の列（padding）を除いた中身の下端から
- * バーの角の丸み（`rounded-xl`）の高さだけ `canvas` で塗り、バーの裏から角の外を埋める
+ * バーの角の丸み（`rounded-xl`）の高さだけ `canvas` で塗り、バーの裏から角の外を埋める。
+ * 段落番号の列まで塗ると、列の番号とボタンが帯より丸みの高さだけ上で切れるので、地は `bg-clip-content` で padding を除いて塗る
  */
 const GAP_FILL_CLASS = defineClassNames("lg:bg-clip-content lg:bg-[linear-gradient(to_top,var(--color-canvas)_var(--radius-xl),transparent_var(--radius-xl))] lg:after:absolute lg:after:inset-x-0 lg:after:top-full lg:after:h-5 lg:after:bg-canvas")
 
