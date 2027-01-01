@@ -11,7 +11,7 @@ import type { SavedGrammarTestProgress } from "@/features/grammar/test-progress-
 import { formatMonthDayInTimeZone } from "@/libs/format"
 
 import { GrammarTestResultList } from "./GrammarTestResultList"
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 章末テストを始める前のカードの枠。章の名前・問題の数・所要時間・合格の決まり・途中の答えを端末に保存することを出し、自分の結果とボタンは children で受ける
@@ -19,7 +19,7 @@ import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
 export function GrammarTestIntroFrame({ chapterLabel, children, exerciseCount, minutes }: { chapterLabel: string, children: ReactNode, exerciseCount: number, minutes: number }) {
   return (
     <section aria-labelledby="grammar-test-heading" className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
-      <p className="text-sm font-bold text-fg-muted"><LeadingHyphenNowrapText text={chapterLabel} /></p>
+      <p className="text-sm font-bold text-fg-muted"><NowrapHyphenText text={chapterLabel} /></p>
       <h1 className="mt-1 font-display text-[28px] leading-tight font-extrabold text-fg" id="grammar-test-heading">章末テスト</h1>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg tabular-nums">
         <span>{exerciseCount} 問</span>

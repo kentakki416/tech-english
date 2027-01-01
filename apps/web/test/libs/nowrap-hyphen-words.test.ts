@@ -42,6 +42,13 @@ describe("splitNowrapHyphenWords", () => {
       ])
     })
 
+    it("3 つ以上の数字をハイフンでつないだ語も、途中で分けずに 1 つの部品にする", () => {
+      expect(splitNowrapHyphenWords("2027-01-02 に更新")).toEqual([
+        { isNowrapWord: true, text: "2027-01-02" },
+        { isNowrapWord: false, text: " に更新" },
+      ])
+    })
+
     it("英字と数字の間のハイフンは、数字の間のハイフンとして分けない", () => {
       const text = "UTF-8 と v2-beta"
 
