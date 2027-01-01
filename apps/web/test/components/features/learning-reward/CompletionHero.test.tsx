@@ -471,6 +471,28 @@ describe("CompletionHero", () => {
       expect(lightStreakChip).toHaveBeenCalledWith(chip)
     })
 
+    it("灯し始めが長いタスクで 50ms 遅れても、灯り終える時刻（1960ms）にナビの連続学習日数の札の止めを解き、札に出す値が替わったときに札の明かりを灯す", () => {
+      const fakeSetTimeout = window.setTimeout
+      // 灯し始めの待ち（1400ms）だけを 50ms 延ばし、灯し始めのタイマーが長いタスクで遅れた回にする
+      const setTimeoutSpy = vi.spyOn(window, "setTimeout").mockImplementation(((handler: TimerHandler, timeoutMs?: number) =>
+        fakeSetTimeout(handler, timeoutMs === 1400 ? 1450 : timeoutMs)) as typeof window.setTimeout)
+      const chip = registerShownHudChip(streakHudHold)
+      renderHero({ streak: buildStreak() })
+      setTimeoutSpy.mockRestore()
+
+      act(() => vi.advanceTimersByTime(1450))
+      expect(readStreakLampPhase()).toBe("lighting")
+      act(() => vi.advanceTimersByTime(509))
+      expect(streakHudHold.isHeld()).toBe(true)
+      act(() => vi.advanceTimersByTime(1))
+      expect(streakHudHold.isHeld()).toBe(false)
+      expect(readStreakLampPhase()).toBe("lit")
+
+      streakHudHold.notifyShownValueChange()
+      expect(lightStreakChip).toHaveBeenCalledTimes(1)
+      expect(lightStreakChip).toHaveBeenCalledWith(chip)
+    })
+
     it("連続日数が区画を出して 300ms 後に分かったときも、区画を出した時刻から数えて 1400ms に明かりを灯し始め、2 秒で最後の状態にする", () => {
       const { rerender } = render(buildHeroWithStreak(null))
       act(() => vi.advanceTimersByTime(300))
