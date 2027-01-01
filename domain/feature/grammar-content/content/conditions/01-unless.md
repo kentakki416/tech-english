@@ -40,7 +40,7 @@ figures:
       - { text: "does not start", role: verb, label_ja: "本体（起動しない。ふつうはこちら）" }
       - { text: "unless", role: connector, label_ja: "〜でない限り" }
       - { text: "QUEUE_URL is set", role: modifier, label_ja: "例外（設定されている）" }
-    caption_ja: "本体は「起動しない」で、unless の後ろは例外。QUEUE_URL が設定されているときだけ「起動しない」が成り立たず、ワーカーは起動する。"
+    caption_ja: "本体は「起動しない」で、unless の後ろは例外。QUEUE_URL が設定されているときだけ「起動しない」が成り立たず、ワーカーは起動できる。"
 exercises:
   - key: sync-unless-signed-in
     type: choice
@@ -123,7 +123,7 @@ exercises:
 | 場合 | ワーカーは |
 | --- | --- |
 | `QUEUE_URL` 無し（ふつう） | 起動しない |
-| `QUEUE_URL` 有り（例外） | 起動する |
+| `QUEUE_URL` 有り（例外） | 起動できる |
 
 命令の `Do not A unless B.` も同じで、「B のときだけ A してよい」。
 
