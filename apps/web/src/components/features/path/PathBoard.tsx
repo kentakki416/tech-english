@@ -25,6 +25,7 @@ import {
   buildUnavailableTileHint,
   findLastUnlockedTileKey,
   hasLockedTile,
+  isTileSectionEntry,
   type LearningPathUnit,
   resolveLockedTileReadHref,
   resolveTileHref,
@@ -105,19 +106,21 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   const [stickyBand, setStickyBand] = useState<{ isShown: boolean, unitKey: string | null }>({ isShown: false, unitKey: units[0]?.key ?? null })
   // 演出の後に替える先と、開き直したときの絵を同じにする
   const settledLumiPose: LumiPose = isCompleted ? "proud" : lumiPose
+  // 全部の章を終えたときは、カードを最後のマス（後ろの章が鍵なら、その前の最後のマス）に置く。
+  // カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
+  const cardTileKey = currentTileKey ?? findLastUnlockedTileKey(units)
   const celebration = useJumpCelebration({
     acknowledgeAction,
     boardRef,
+    cardTileKey,
     currentTileKey,
     pendingTileKeys: pendingCelebrationTileKeys,
     settledLumiPose,
     units,
   })
   const { display, hasCelebration } = celebration
-  // 全部の章を終えたときは、ルミとカードを最後のマス（後ろの章が鍵なら、その前の最後のマス）に置き、達成を地図に残す。
-  // カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
+  // 全部の章を終えたときは、ルミもカードと同じ最後のマスに置き、達成を地図に残す
   const lumiTileKey = celebration.lumiTileKey ?? findLastUnlockedTileKey(units)
-  const cardTileKey = currentTileKey ?? findLastUnlockedTileKey(units)
   const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
   // 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
   const initialLumiTileKeyRef = useRef(lumiTileKey)
@@ -327,9 +330,11 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                     <PathNextCard
                       key={tile.key}
                       action={primaryAction}
+                      arrival={celebration.nextCardArrival}
                       eyebrow={buildNextCardEyebrow({ isPathCompleted: isCompleted, tileCount: unit.tiles.length, tileIndex, unitOrder: unit.order })}
                       footer={cardFooter}
                       isReward={tileIndex === lastTileIndex}
+                      isSectionEntry={isTileSectionEntry({ actionHref: primaryAction.href, tile })}
                       offset={offset}
                       top={calculateTileTop(tileIndex)}
                     />

@@ -17,6 +17,7 @@ import {
 import type { ResultLink } from "@/features/learning-reward/path-progress"
 import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
+import { markPageTransition } from "@/libs/page-transition"
 
 import type { CompletedResult } from "./use-exercise-session"
 
@@ -54,6 +55,9 @@ export function SectionCompletePanel({
   const reaction = resolveGrammarSectionReaction({ exerciseCount: exerciseKeys.length, firstCorrectCount, isFirstCompletion, sectionLabel })
   const hasCompletedTile = rewards.path.completed_tiles.length > 0
   const actions = resolveSectionCompleteActions({ hasCompletedTile, isNextGradedTest, next, nextUp })
+  const primaryPageTransition = actions.primary.pageTransition
+  // 主要ボタンで移るときに、頁の切り替えの動きの種類を付ける
+  const markPrimaryPageTransition = primaryPageTransition ? () => markPageTransition(primaryPageTransition) : undefined
 
   /**
    * 確認問題のカードの場所（ページの下の方）に出るので、区画の上端までスクロールする
@@ -101,7 +105,7 @@ export function SectionCompletePanel({
         </CompletionStats>
       </CompletionHero>
       <div className={`mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center ${hasCompletedTile ? "max-sm:hidden" : ""}`}>
-        <ButtonLink href={actions.primary.href} size="lg" variant="primary">{actions.primary.label}</ButtonLink>
+        <ButtonLink href={actions.primary.href} size="lg" variant="primary" onNavigate={markPrimaryPageTransition}>{actions.primary.label}</ButtonLink>
         {actions.secondary.map(link => (
           <ButtonLink key={link.href} href={link.href} size="md" variant="secondary">{link.label}</ButtonLink>
         ))}
@@ -114,7 +118,7 @@ export function SectionCompletePanel({
           {actions.secondary.map(link => (
             <ButtonLink key={link.href} isBlock href={link.href} variant="secondary">{link.label}</ButtonLink>
           ))}
-          <ButtonLink isBlock href={actions.primary.href} variant="primary">{actions.primary.label}</ButtonLink>
+          <ButtonLink isBlock href={actions.primary.href} variant="primary" onNavigate={markPrimaryPageTransition}>{actions.primary.label}</ButtonLink>
         </BottomActionBar>
       )}
     </div>

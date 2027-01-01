@@ -242,6 +242,10 @@
   --animate-submit-hop: submit-hop 240ms var(--ease-back) both;
   --animate-submit-glow: submit-glow 240ms var(--ease-out-soft) both;
   /**
+   * ボードに戻って、ルミが次のマスに着地した後に、次の 1 マスのカードが縮んだ形から出る
+   */
+  --animate-next-card-arrive: next-card-arrive 240ms var(--ease-back) both;
+  /**
    * 連続日数の節目のお祝い（2 秒）。幕は不透明度だけで出て消えるので、動きを減らす設定でも付ける。ルミは下から浮き上がる
    */
   --animate-milestone-veil: milestone-veil 2000ms linear both;
@@ -465,6 +469,13 @@
     from {
       opacity: 0;
       translate: var(--question-enter-x) 0;
+    }
+  }
+
+  @keyframes next-card-arrive {
+    from {
+      opacity: 0;
+      scale: 0.92;
     }
   }
 
@@ -1011,5 +1022,107 @@
     .firefly-cage .cage-glass-shine {
       transition: opacity 200ms;
     }
+  }
+}
+
+/**
+ * 頁をまたぐ動き（View Transitions）。React の <ViewTransition> が頁の切り替えを始め、ここで動きを決める。
+ * リンクが html の data-page-transition に付けた種類（libs/page-transition.ts の PAGE_TRANSITION_TYPES と同じ名前）のときだけ動かし、ほかの行き来は切り替わるだけにする。
+ * 頁全体は根（root）の写しで動かし、縦に長い頁を名前で写さない（写すと重い）。写しは画面の大きさなので、縮める・寄せる中心が画面の中心になる
+ */
+::view-transition-group(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+/**
+ * ナビ（サイドバー・上のバー・下のタブ）は、名前を付けて根の写しから外し、縮む・寄る動きに入れない（場面が替わっても HUD は動かない）
+ */
+::view-transition-group(app-nav-side),
+::view-transition-group(app-nav-top),
+::view-transition-group(app-nav-bottom),
+::view-transition-new(app-nav-side),
+::view-transition-new(app-nav-top),
+::view-transition-new(app-nav-bottom) {
+  animation: none;
+}
+
+::view-transition-old(app-nav-side),
+::view-transition-old(app-nav-top),
+::view-transition-old(app-nav-bottom) {
+  display: none;
+}
+
+/**
+ * マスから出る：節の頁が縮んで薄くなり、ボードが手前から寄ってくる（カメラが引く向き）
+ */
+:root[data-page-transition="board-return"]::view-transition-old(root) {
+  animation: board-return-leave 240ms var(--ease-out-soft) both;
+  display: block;
+}
+
+:root[data-page-transition="board-return"]::view-transition-new(root) {
+  animation: board-return-arrive 240ms var(--ease-out-soft) both;
+}
+
+/**
+ * マスに入る：次の 1 マスのカードが節の見出しの区画へ広がって形を変え、ほかは重ねて替える
+ */
+:root[data-page-transition="tile-enter"] [data-tile-enter-morph] {
+  view-transition-name: tile-enter-morph;
+}
+
+:root[data-page-transition="tile-enter"]::view-transition-old(root) {
+  animation: page-transition-fade-out 280ms var(--ease-out-soft) both;
+  display: block;
+}
+
+:root[data-page-transition="tile-enter"]::view-transition-new(root) {
+  animation: page-transition-fade-in 280ms var(--ease-out-soft) both;
+}
+
+::view-transition-group(tile-enter-morph),
+::view-transition-old(tile-enter-morph),
+::view-transition-new(tile-enter-morph) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+@keyframes board-return-leave {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes board-return-arrive {
+  from {
+    opacity: 0;
+    scale: 1.04;
+  }
+}
+
+@keyframes page-transition-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-transition-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
   }
 }

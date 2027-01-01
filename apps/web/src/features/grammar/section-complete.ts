@@ -1,5 +1,6 @@
 import { type LumiReactionContent, resolveCompletionMotion } from "@/features/learning-reward/completion-reaction"
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
+import { PAGE_TRANSITION_TYPES, type PageTransitionType } from "@/libs/page-transition"
 
 import { findGrammarTestProgress, type GrammarProgress, type GrammarSectionPosition, resolveAdjacentGrammarPages } from "./grammar-toc"
 
@@ -19,7 +20,12 @@ export type SectionNextStep = {
 
 export type SectionCompleteActions = {
   nextUp: NextUp | null
-  primary: ResultLink
+  primary: ResultLink & {
+    /**
+     * 移るときの頁の切り替えの動きの種類。無ければ切り替わるだけ
+     */
+    pageTransition?: PageTransitionType
+  }
   secondary: ResultLink[]
 }
 
@@ -67,7 +73,8 @@ export const resolveGrammarSectionReaction = ({
 
 /**
  * 文法の節の完了の画面のボタンを決める。学習パスのマスが埋まっていなければ次の節（章末テスト）を主にし、
- * 埋まっていればボードに戻るのを主にして次の節を補助に回す（次が採点済みの章末テストなら、補助のボタンにも「次は」の一言にも出さない）
+ * 埋まっていればボードに戻るのを主にして次の節を補助に回す（次が採点済みの章末テストなら、補助のボタンにも「次は」の一言にも出さない）。
+ * ボードに戻るボタンには、節の頁から引いてボードへ戻る切り替えの動き（PAGE_TRANSITION_TYPES.boardReturn）を付ける
  */
 export const resolveSectionCompleteActions = ({
   hasCompletedTile,
@@ -81,7 +88,7 @@ export const resolveSectionCompleteActions = ({
   nextUp: NextUp
 }): SectionCompleteActions => {
   if (!hasCompletedTile) return { nextUp, primary: next, secondary: [] }
-  const boardLink = { href: BOARD_HREF, label: "ボードに戻る" }
+  const boardLink = { href: BOARD_HREF, label: "ボードに戻る", pageTransition: PAGE_TRANSITION_TYPES.boardReturn }
   // 採点済みの章末テストの受け直しの入口は、章末テストの結果と章のトップにある
   return isNextGradedTest ? { nextUp: null, primary: boardLink, secondary: [] } : { nextUp, primary: boardLink, secondary: [next] }
 }

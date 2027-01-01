@@ -39,15 +39,18 @@ export function GrammarSectionHeader({
         </nav>
         <GrammarTranslationToggle />
       </div>
-      <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-        <span className="rounded-md bg-ink px-2 py-0.5 font-display text-xs font-bold text-paper tabular-nums">{sectionNumber}</span>
-        <span className="inline-flex items-center gap-1 font-bold text-ink">
-          <GrammarKindIcon kind={section.kind} />
-          {GRAMMAR_SECTION_KIND_LABELS[section.kind].long}
-        </span>
-        <span>{formatGrammarMinutes(section.minutes)}</span>
-      </p>
-      <h1 className="mt-3 text-[24px] leading-[1.5] font-bold text-ink sm:text-[28px]">{section.title}</h1>
+      {/* ホームの次の 1 マスのカードから入ったときに、カードが広がって形を変える先（章の札・目安の分・節の見出し） */}
+      <div className="mt-4" data-tile-enter-morph="">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+          <span className="rounded-md bg-ink px-2 py-0.5 font-display text-xs font-bold text-paper tabular-nums">{sectionNumber}</span>
+          <span className="inline-flex items-center gap-1 font-bold text-ink">
+            <GrammarKindIcon kind={section.kind} />
+            {GRAMMAR_SECTION_KIND_LABELS[section.kind].long}
+          </span>
+          <span>{formatGrammarMinutes(section.minutes)}</span>
+        </p>
+        <h1 className="mt-3 text-[24px] leading-[1.5] font-bold text-ink sm:text-[28px]">{section.title}</h1>
+      </div>
       <p className="mt-3 text-[15px] leading-[1.85] text-ink-muted">{section.summary}</p>
     </header>
   )

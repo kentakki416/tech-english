@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
-import { cache, Suspense } from "react"
+import { cache, Suspense, ViewTransition } from "react"
 
 import { type GetGrammarCatalogResponse, getGrammarSectionPathParamSchema } from "@repo/api-schema"
 
@@ -90,34 +90,38 @@ export default async function GrammarSectionPage({ params }: Props) {
   )
 
   return (
-    // 1024px 未満は「目次」ボタンの区画（44px）が上に張り付くので、Tab で移った要素がその裏に隠れないよう scroll-margin に足す
-    <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] max-lg:[--top-sticky-bar-h:2.75rem] sm:max-lg:**:scroll-mt-12">
-      <div className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto">{toc}</div>
-      <div className="min-w-0">
-        <div className="sticky top-(--nav-bar-h) z-20 sm:top-0 lg:hidden">
-          <GrammarTocDrawer label={`${sectionNumber} / ${chapter.sections.length} ${chapter.title}`}>{toc}</GrammarTocDrawer>
-        </div>
-        <GrammarTranslationScope isInitiallyHidden={isTranslationHiddenCookie(cookieStore.get(GRAMMAR_TRANSLATION_COOKIE)?.value)}>
-          <GrammarSolvingScope>
-            <main className="mx-auto max-w-[720px] px-2 py-4 sm:px-6 sm:py-8">
-              <article className="rounded-card bg-linear-to-b from-paper to-paper-deep px-5 py-6 text-ink shadow-[0_2px_0_var(--color-paper-edge)] sm:px-14 sm:py-12">
-                <GrammarSectionHeader chapter={chapter} section={section} sectionNumber={sectionNumber} />
-                <Suspense fallback={<GrammarSectionBodySkeleton />}>
-                  <GrammarSectionBody sectionKey={section.key} />
+    // 節へ移ったときに頁の切り替えの動き（View Transitions）を始める。ホームの次の 1 マスのカードから入ったときは、カードが見出しの区画へ広がる（globals.css）。
+    // 頁は名前で写さず（default="none"）、頁全体は根の写しで動かす
+    <ViewTransition default="none">
+      {/* 1024px 未満は「目次」ボタンの区画（44px）が上に張り付くので、Tab で移った要素がその裏に隠れないよう scroll-margin に足す */}
+      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] max-lg:[--top-sticky-bar-h:2.75rem] sm:max-lg:**:scroll-mt-12">
+        <div className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto">{toc}</div>
+        <div className="min-w-0">
+          <div className="sticky top-(--nav-bar-h) z-20 sm:top-0 lg:hidden">
+            <GrammarTocDrawer label={`${sectionNumber} / ${chapter.sections.length} ${chapter.title}`}>{toc}</GrammarTocDrawer>
+          </div>
+          <GrammarTranslationScope isInitiallyHidden={isTranslationHiddenCookie(cookieStore.get(GRAMMAR_TRANSLATION_COOKIE)?.value)}>
+            <GrammarSolvingScope>
+              <main className="mx-auto max-w-[720px] px-2 py-4 sm:px-6 sm:py-8">
+                <article className="rounded-card bg-linear-to-b from-paper to-paper-deep px-5 py-6 text-ink shadow-[0_2px_0_var(--color-paper-edge)] sm:px-14 sm:py-12">
+                  <GrammarSectionHeader chapter={chapter} section={section} sectionNumber={sectionNumber} />
+                  <Suspense fallback={<GrammarSectionBodySkeleton />}>
+                    <GrammarSectionBody sectionKey={section.key} />
+                  </Suspense>
+                </article>
+                <Suspense fallback={<GrammarExerciseSkeleton />}>
+                  <GrammarExerciseLoader position={position} />
                 </Suspense>
-              </article>
-              <Suspense fallback={<GrammarExerciseSkeleton />}>
-                <GrammarExerciseLoader position={position} />
-              </Suspense>
-              <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
-              {/* 鍵の章かは自分の進みで決まるので、本文と確認問題と同じく骨組みの後に流す。枠は画面の末尾なので、後から出ても上の要素はずれない */}
-              <Suspense fallback={null}>
-                <GrammarSectionAdSlot chapterKey={chapter.key} sectionKey={section.key} />
-              </Suspense>
-            </main>
-          </GrammarSolvingScope>
-        </GrammarTranslationScope>
+                <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
+                {/* 鍵の章かは自分の進みで決まるので、本文と確認問題と同じく骨組みの後に流す。枠は画面の末尾なので、後から出ても上の要素はずれない */}
+                <Suspense fallback={null}>
+                  <GrammarSectionAdSlot chapterKey={chapter.key} sectionKey={section.key} />
+                </Suspense>
+              </main>
+            </GrammarSolvingScope>
+          </GrammarTranslationScope>
+        </div>
       </div>
-    </div>
+    </ViewTransition>
   )
 }

@@ -95,6 +95,7 @@ describe("PathBoard", () => {
 
       const card = screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })
       expect(within(card).getByText("3 / 5 マス目")).toBeTruthy()
+      expect(card.hasAttribute("inert")).toBe(false)
       expect(within(card).getAllByRole("link")).toHaveLength(1)
       expect(within(card).getByRole("link", { name: "続きから" }).getAttribute("href")).toBe("/grammar/passive-voice/by-and-phrases")
       const links = screen.getAllByRole("link")
@@ -471,6 +472,23 @@ describe("PathBoard", () => {
       expect(readLumiSrc()).toContain("lumi-celebrate")
       await vi.advanceTimersByTimeAsync(400)
       expect(readLumiSrc()).toContain("lumi-proud")
+    })
+
+    it("ルミが跳ぶ間は次の 1 マスのカードを見せずに押せなくし（inert）、ルミが着地したら出す", async () => {
+      renderUnitCompletion()
+
+      const card = screen.getByRole("region", { name: ALL_DONE_ACTION.heading })
+      expect(card.hasAttribute("inert")).toBe(true)
+      await vi.advanceTimersByTimeAsync(400)
+      expect(card.hasAttribute("inert")).toBe(false)
+    })
+
+    it("ルミが着地する前に押して飛ばしたら、次の 1 マスのカードをすぐに出す", async () => {
+      renderUnitCompletion()
+
+      fireEvent.keyDown(window, { key: "Enter" })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(screen.getByRole("region", { name: ALL_DONE_ACTION.heading }).hasAttribute("inert")).toBe(false)
     })
 
     it("喜ぶ絵の間に押して飛ばしたら、すぐに待機の絵に替える", async () => {
