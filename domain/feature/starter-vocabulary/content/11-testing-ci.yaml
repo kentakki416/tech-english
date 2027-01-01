@@ -339,8 +339,8 @@ entries:
     note_ja: "PR に付く CI などの結果。必須（required）にした確認が通らないと、マージできない設定にできる。"
     difficulty: 2
     surface: status checks
-    sentence: "All required status checks must pass before the pull request can be merged."
-    sentence_ja: "PR をマージするには、必須の自動の確認がすべて通る必要があります。"
+    sentence: "The merge button stays disabled until the required status checks are green."
+    sentence_ja: "必須の自動の確認が通るまで、マージのボタンは押せません。"
     source: docs
     citation: 自作
 
