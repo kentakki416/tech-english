@@ -24,8 +24,8 @@ exercises:
     prompt_ja: "「`export` コマンドは `out.json` に書き出す。そのファイルがすでにあれば、確認せずに上書きする。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "The `export` command writes to `out.json`. If the file already ____ (exist), the command overwrites it without asking."
     accepted: ["exists"]
-    explanation_ja: "本体は現在形の overwrites（上書きする）で、コマンドの決まりを言っている。ファイルがすでにあることは実際に起きうるので、そうなりうる条件で、if の中も現在形にする（3-4）。主語の the file は 1 つなので、-s を付けて exists。「existed」は事実と違う仮定の形で、そのときの本体は would overwrite になり、overwrites と合わない。「exist」は、主語が 1 つなので -s が要る。"
-    mistake_ja: "この章の過去形の if につられて、existed を入れやすい。本体が現在形の overwrites なら、そうなりうる条件で、if の中も現在形。"
+    explanation_ja: "本体は現在形の overwrites（上書きする）で、コマンドの決まりを言っている。ファイルがすでにあることは実際に起きうるので、そうなりうる条件で、if の中も現在形にする（3-4）。主語の the file は 1 つなので、-s を付けて exists。「existed」は過去形で、この文はコマンドが今どう動くかの決まりを言っているので、時が合わない。「exist」は、主語が 1 つなので -s が要る。"
+    mistake_ja: "この章の過去形の if につられて、existed を入れやすい。この文はコマンドの今の決まりで、ファイルがすでにあることは実際に起きうるので、if の中も現在形。"
   - key: workspace-were-to-or-deleted
     type: choice
     source: docs
