@@ -47,21 +47,21 @@ exercises:
     hint_ja: "「手順：どちらが本題かを決める」の 2 と 4 のとおり、although の本体と、instead が何の代わりかを確かめる。"
     explanation_ja: "Although の後ろの the export is free（エクスポートは無料だ）は認めていることで、本体の it is limited to 10,000 rows（1 万行までに限られる）が本題。次の文の instead は「エクスポートの代わりに」で、1 万行より多いときは、エクスポートではなく API を使う。「1 万行までなら無料で、…料金がかかる」は、although を条件と読み、無料であることを 1 万行に掛けたもの。文は、無料だと認めたうえで、出せる行の数を限っている。「無料なので、…API を使わなくてよい」は、although を because と読み、本題を読み落としたもの。「API の代わりにエクスポートを使えば」は、instead が受けるものを逆にしたもの。"
     mistake_ja: "「無料」を見て、どれだけ出しても無料で済むと読みやすい。although の後ろは認めることで、本題は本体の「1 万行まで」と、instead の後ろの「API を使う」。"
-  - key: client-whereas-get
+  - key: cron-whereas-worker
     type: choice
-    source: changelog
-    context_ja: リリースノート
-    prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Whereas the old client retried every request, the new client retries only `GET` requests."
+    source: docs
+    context_ja: ジョブの動かし方の説明
+    prompt_ja: "この文から分かることとして正しいものはどれですか。"
+    sentence: "Whereas the scheduled task runs only at fixed times, the queue worker starts as soon as a new message arrives."
     choices:
-      - "古いクライアントはどのリクエストもやり直したが、一方で新しいクライアントは `GET` のリクエストだけをやり直す"
-      - "古いクライアントがどのリクエストもやり直していた間は、新しいクライアントは `GET` のリクエストだけをやり直していた"
-      - "古いクライアントがどのリクエストもやり直したので、新しいクライアントは `GET` のリクエストだけをやり直すようにした"
-      - "古いクライアントも新しいクライアントも、`GET` のリクエストだけをやり直す"
-    answer: 0
+      - "定期実行のタスクが決まった時刻に動いている間に、キューのワーカーが動き出す"
+      - "新しいメッセージが届くと、キューのワーカーはすぐに動き出すが、定期実行のタスクは次の決まった時刻まで動かない"
+      - "キューのワーカーと同じく、定期実行のタスクも、新しいメッセージが届くとすぐに動き出す"
+      - "定期実行のタスクが決まった時刻にだけ動くので、キューのワーカーは新しいメッセージが届くとすぐに動き出す"
+    answer: 1
     hint_ja: "「対比と譲歩の語の物差し」の表の whereas の行で、前後のどちらが本題かを確かめ、比べる 2 つと物差しを 2 行の表に直す。"
-    explanation_ja: "Whereas の前の the old client（古いクライアント）と、後ろの the new client（新しいクライアント）を、どのリクエストをやり直すかという同じ物差しで比べている。前後のどちらも成り立つ事実で、古いほうはすべて、新しいほうは GET だけ。「やり直していた間は」は、whereas を while の時（〜の間）と読んだもの。「やり直したので、…ようにした」は、whereas を理由と読んだもの。文には、なぜ変えたかは書いていない。「古いクライアントも新しいクライアントも」は、Whereas の後ろのかたまりを読み落としたもの。"
-    mistake_ja: "Whereas の後ろが過去形（retried）で、本体が現在形（retries）なので、時の前後を書いていると読みやすい。whereas は時ではなく、古いものと新しいものを比べている。"
+    explanation_ja: "Whereas の後ろの the scheduled task runs only at fixed times（定期実行のタスクは決まった時刻にだけ動く）と、本体の the queue worker starts as soon as a new message arrives（キューのワーカーは新しいメッセージが届くとすぐに動き出す）は、どちらも成り立つ事実で、いつ動き出すかという同じ物差しで比べている。そのため、メッセージが届くと、ワーカーはすぐに動き、定期実行のタスクは次の決まった時刻まで動かない。「動いている間に」は、whereas を while の時（〜の間）と読んだもの。「同じく、定期実行のタスクも」は、whereas の前を although のように認めるだけの部分と読み、本体の動きを両方に当てはめたもの。「動くので」は、whereas を理由と読んだもの。文には、なぜそう分けたかは書いていない。"
+    mistake_ja: "whereas の前のかたまりを読み飛ばし、本体だけで考えやすい。whereas の前後は同じ重さの事実で、比べた 2 つを合わせて読むと、それぞれがいつ動くかが分かる。"
   - key: cli-even-if-missing
     type: fill_blank
     source: cli
