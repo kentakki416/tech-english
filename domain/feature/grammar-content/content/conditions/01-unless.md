@@ -132,7 +132,7 @@ exercises:
 バックアップが無ければ動かさない。新しいバックアップがあるときだけ、本番で動かしてよい。
 
 :::note{tone="pitfall"}
-「〜でない限り〜しない」と訳すと、not が 2 つあるように感じて、どちらの場合に動くのかを見失いやすい。本体に not がある unless の文は、先に「B のときだけ A する」に言い換える。`The worker does not start unless QUEUE_URL is set.` は「QUEUE_URL が設定されているときだけ、ワーカーは起動する」。
+「〜でない限り〜しない」と訳すと、not が 2 つあるように感じて、どちらの場合に動くのかを見失いやすい。本体に not がある unless の文は、先に「B のときだけ A する」に言い換える。`The worker does not start unless QUEUE_URL is set.` は「QUEUE_URL が設定されているときだけ、ワーカーは起動できる」。
 :::
 
 ## unless otherwise specified ── 「特に指定が無ければ」
