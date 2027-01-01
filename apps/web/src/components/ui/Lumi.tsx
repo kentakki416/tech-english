@@ -1,4 +1,5 @@
 import Image, { getImageProps } from "next/image"
+import type { ReactEventHandler } from "react"
 
 import { buildLumiMotionSrc, buildLumiStillSrc, type LumiPose } from "./lumi-poses"
 
@@ -13,6 +14,7 @@ export function Lumi({
   className = "",
   isAnimated = true,
   isEager = false,
+  onLoad,
   pose,
   size,
 }: {
@@ -24,6 +26,10 @@ export function Lumi({
    */
   isAnimated?: boolean
   isEager?: boolean
+  /**
+   * 絵を読み終えたときに呼ぶ。渡すと、<ViewTransition> の中で新しく出す・絵を替えるときも、React が読み終わるまで待たない
+   */
+  onLoad?: ReactEventHandler<HTMLImageElement>
   pose: LumiPose
   /**
    * width / height の属性（読み込む前に取る場所）。画面の幅で表示の大きさを変えるときは、className の size-* で上書きする
@@ -39,7 +45,7 @@ export function Lumi({
     width: size,
   } as const
 
-  if (!isAnimated) return <Image {...imageProps} alt={alt} src={buildLumiStillSrc(pose)} />
+  if (!isAnimated) return <Image {...imageProps} alt={alt} src={buildLumiStillSrc(pose)} onLoad={onLoad} />
 
   const { props: motionImgProps } = getImageProps({ ...imageProps, alt, src: buildLumiMotionSrc(pose) })
   return (
@@ -49,7 +55,8 @@ export function Lumi({
         * source は display: none ではないので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
         */}
       <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
-      <img {...motionImgProps} alt={alt} />
+      {/* getImageProps は onLoad を返さないので、img に直接付ける */}
+      <img {...motionImgProps} alt={alt} onLoad={onLoad} />
     </picture>
   )
 }

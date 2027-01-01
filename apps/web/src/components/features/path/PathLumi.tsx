@@ -12,6 +12,11 @@ const SQUASH_STYLE = { transformOrigin: `50% ${PATH_LUMI_HEAD_HEIGHT}px` }
 const POSE_BOX_CLASS = defineClassNames("absolute inset-0 will-change-transform")
 
 /**
+ * 絵（img）を読み終えた知らせを受け取り、何もしない
+ */
+const ignoreImageLoad = () => undefined
+
+/**
  * 現在地のマスに立つルミと影を、読み上げない飾りとして出す。動かす箱（影を含む）・跳ねる箱・つぶれる箱（足元を支点）を入れ子にし、いちばん内側に今の絵（pose）を置く。
  * その上に、替える前の絵（fadingPose）と、hasJumpPose のときは jump の絵（ふだんは不透明度 0）を重ね、preloadPoses（演出の途中で替える絵）は隠して先に読む
  */
@@ -57,9 +62,13 @@ export function PathLumi({
                 <MotionSettingLumi isEager pose={fadingPose} size={PATH_LUMI_SIZE} />
               </span>
             )}
+            {/*
+              * 隠して先に読む絵（jump の絵と preloadPoses）は、onLoad を渡して React に読み終わりを待たせない。ホームの ViewTransition の中で img を足す描き直しの優先度が低いと
+              * （頁を直接開いた後、ハイドレーションの effect から足すとき）、React は読み終わるまで頁を読み込み中の骨組みに戻し、頁が縮んで WebKit では現在地へ送った画面が上へ戻るため
+              */}
             {hasJumpPose && (
               <span className={`${POSE_BOX_CLASS} opacity-0`} data-lumi-part="jump">
-                <MotionSettingLumi isEager pose="jump" size={PATH_LUMI_SIZE} />
+                <MotionSettingLumi isEager pose="jump" size={PATH_LUMI_SIZE} onLoad={ignoreImageLoad} />
               </span>
             )}
           </div>
@@ -67,7 +76,7 @@ export function PathLumi({
       </div>
       {preloadPoses.length > 0 && (
         <span hidden>
-          {preloadPoses.map(preloadPose => <MotionSettingLumi key={preloadPose} isEager pose={preloadPose} size={PATH_LUMI_SIZE} />)}
+          {preloadPoses.map(preloadPose => <MotionSettingLumi key={preloadPose} isEager pose={preloadPose} size={PATH_LUMI_SIZE} onLoad={ignoreImageLoad} />)}
         </span>
       )}
     </div>
