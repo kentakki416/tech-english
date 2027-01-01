@@ -137,8 +137,8 @@ entries:
 
   - lemma: smoke test
     part_of_speech: 名詞
-    meaning_ja: "（出した直後の）最低限の動作確認"
-    note_ja: "機器に電気を通して煙が出ないかを見たことから。リリースの直後に、主な画面が開くかだけを見るテスト。"
+    meaning_ja: "（主な機能が動くかの）最低限の動作確認"
+    note_ja: "機器に電気を通して煙が出ないかを見たことから。ビルドやデプロイの直後に、画面が開く・API が応答する・データベースにつながるなど、主な機能がそもそも動くかだけを確かめる簡単なテスト。"
     difficulty: 2
     surface: smoke test
     sentence: "After each deploy, a smoke test checks that the login page loads."
