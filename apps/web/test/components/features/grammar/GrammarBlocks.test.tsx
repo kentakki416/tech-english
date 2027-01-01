@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 
-import type { GrammarBlock } from "@repo/api-schema"
+import type { GrammarBlock, GrammarExample } from "@repo/api-schema"
 
 import { GrammarBlocks } from "@/components/features/grammar/GrammarBlocks"
 
@@ -18,6 +18,14 @@ const buildMeaningTable = (exampleText: string): GrammarBlock => ({
   header: ["意味", "例", "訳"].map(text => [{ bold: false, code: false, text }]),
   rows: [["推量", exampleText, "〜かもしれない"].map(text => [{ bold: false, code: false, text }])],
   type: "table",
+})
+
+/**
+ * コードの無い（英文を紙の上に出す）例文のブロックを、英文の区切り（enSegments）を変えて作る
+ */
+const buildPaperExample = (enSegments: GrammarExample["en_segments"]): GrammarBlock => ({
+  example: { id: "paper-example", code: null, context_ja: null, en_segments: enSegments, ja: "例文の和訳。", source: "docs" },
+  type: "example",
 })
 
 describe("GrammarBlocks", () => {
@@ -164,6 +172,47 @@ describe("GrammarBlocks", () => {
 
       expect(screen.getByText("--force").closest("code")).not.toBeNull()
       expect(screen.getByText(/の説明$/).textContent).toBe("コマンドの --force の説明")
+    })
+
+    it("例文の英文のハイフンを含む 1 語のコードは、行の途中で折り返さない", () => {
+      render(<GrammarBlocks blocks={[buildPaperExample([
+        { highlight: false, text: "The `v1` endpoints still work, " },
+        { highlight: true, text: "provided" },
+        { highlight: false, text: " you send the `X-Api-Version` header." },
+      ])]}
+      />)
+
+      expect(screen.getByText("X-Api-Version").closest(".whitespace-nowrap")).not.toBeNull()
+    })
+
+    it("例文の英文の空白を含むコードは、直後の句点と同じ箱に入れて丸ごと次の行へ送り、学ぶ部分の外の句点には蛍光ペンを付けない", () => {
+      const { container } = render(<GrammarBlocks blocks={[buildPaperExample([
+        { highlight: false, text: "Responses are cached for five minutes " },
+        { highlight: true, text: "unless the request sets `Cache-Control: no-store`" },
+        { highlight: false, text: "." },
+      ])]}
+      />)
+
+      const code = screen.getByText("Cache-Control: no-store")
+      expect(code.closest(".inline-block")?.textContent).toBe("Cache-Control: no-store.")
+      expect(code.closest("mark")).not.toBeNull()
+      expect([...container.querySelectorAll("mark")].map(mark => mark.textContent).join("")).toBe("unless the request sets Cache-Control: no-store")
+    })
+
+    it("例文の英文の語句のコードと直後の句点は、行の外へはみ出せる中身の幅の箱に入れ、それでも入らないときはコードの中でなく句点の前で折れるようにし、1 語のコードは句点の前でも折らない", () => {
+      render(<GrammarBlocks blocks={[
+        buildPaperExample([{ highlight: false, text: "To install the dependencies, " }, { highlight: true, text: "run" }, { highlight: false, text: " `npm install`." }]),
+        buildPaperExample([{ highlight: false, text: "Ensure that your Node.js version matches the one in " }, { highlight: true, text: "`.nvmrc`" }, { highlight: false, text: "." }]),
+      ]}
+      />)
+
+      // jsdom は幅を計算しないので、中身の幅にする箱（w-max）を探し、句点がコードと同じ箱に入っていることを確かめる
+      const phraseCodeBox = screen.getByText("npm install").closest(".w-max")
+      expect(phraseCodeBox?.textContent).toBe("npm install.")
+      expect(phraseCodeBox?.querySelector("wbr")?.nextSibling?.textContent).toBe(".")
+      const wordCodeBox = screen.getByText(".nvmrc").closest(".whitespace-nowrap")
+      expect(wordCodeBox?.textContent).toBe(".nvmrc.")
+      expect(wordCodeBox?.querySelector("wbr")).toBeNull()
     })
   })
 

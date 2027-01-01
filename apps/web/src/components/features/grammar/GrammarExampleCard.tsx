@@ -3,21 +3,15 @@ import { Fragment } from "react"
 import type { GrammarExample } from "@repo/api-schema"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
-import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
+import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextParts, isExampleTextInCode } from "@/features/grammar/grammar-example"
 import { GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/grammar-labels"
 import { defineClassNames } from "@/libs/class-names"
 
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
-import { InkCode } from "./GrammarInlineCode"
+import { GrammarInlineCode } from "./GrammarInlineCode"
 import { GrammarInlineText } from "./GrammarInlineText"
 import { NowrapHyphenText } from "./NowrapHyphenText"
-
-/**
- * 蛍光ペン（文字の高さの 12〜92% だけ塗る）と太字。色の見分けに頼らないよう太さでも区別する
- */
-const PAPER_MARK_CLASS = defineClassNames(
-  "bg-transparent bg-[linear-gradient(transparent_12%,var(--color-marker)_12%,var(--color-marker)_92%,transparent_92%)] font-semibold text-ink",
-)
+import { PAPER_MARK_CLASS } from "./paper-mark-class-name"
 
 /**
  * 暗いコードの箱の中は、紙の上の蛍光ペンだと文字が読めないので、黄緑の地に濃い文字にする
@@ -25,17 +19,34 @@ const PAPER_MARK_CLASS = defineClassNames(
 const CODE_MARK_CLASS = defineClassNames("rounded-[2px] bg-primary font-semibold text-on-primary")
 
 /**
- * 紙の上に出す例文の英文を描く。学ぶ部分（highlight の区切り）は蛍光ペンの mark で囲み、バッククォートで囲んだ所はインラインコードにする
+ * 紙の上に出す例文の英文を描く。学ぶ部分（highlight の区切り）は蛍光ペンの mark で囲み、バッククォートで囲んだ所は本文・和訳と同じ折り方のインラインコードにする。
+ * コードの箱に移した前後の約物（before・after）は、元の部分の蛍光ペンの有無のまま描く
  */
 function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
-  return buildExampleTextSegments(segments).map((segment, index) => {
-    const parts = segment.parts.map((part, partIndex) =>
-      part.isCode ? <InkCode key={partIndex}>{part.text}</InkCode> : <NowrapHyphenText key={partIndex} text={part.text} />,
+  return buildExampleTextParts(segments).map((part, index) => {
+    if (!part.isCode) return <PaperExampleWords key={index} isHighlighted={part.highlight} text={part.text} />
+    // 英文の字は和訳より大きく、語句のコードと直後の句点を合わせると 1 行に入らないことがある（320px の `Cache-Control: no-store.`）。
+    // 箱の中でコードを折ると 2 つのコードに見えるので、句点をカードの余白（16px 以上）へはみ出させ、それでも入らなければ句点の前で折る
+    return (
+      <GrammarInlineCode
+        key={index}
+        canBreakBeforeAfter
+        isOnPaper
+        after={part.after && <PaperExampleWords isHighlighted={part.after.highlight} text={part.after.text} />}
+        before={part.before && <PaperExampleWords isHighlighted={part.before.highlight} text={part.before.text} />}
+        isHighlighted={part.highlight}
+        text={part.text}
+      />
     )
-    return segment.highlight
-      ? <mark key={index} className={PAPER_MARK_CLASS}>{parts}</mark>
-      : <Fragment key={index}>{parts}</Fragment>
   })
+}
+
+/**
+ * 紙の上の例文の英文の文字を、isHighlighted なら学ぶ部分の蛍光ペンの mark で囲んで描く。ハイフンの後で折らない語（`-ing`・`13-1` など）は、ハイフンの後で行を分けない
+ */
+function PaperExampleWords({ isHighlighted, text }: { isHighlighted: boolean, text: string }) {
+  const words = <NowrapHyphenText text={text} />
+  return isHighlighted ? <mark className={PAPER_MARK_CLASS}>{words}</mark> : words
 }
 
 /**
