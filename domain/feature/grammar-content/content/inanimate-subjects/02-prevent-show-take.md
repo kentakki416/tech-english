@@ -4,7 +4,7 @@ title: prevent・show・take ── 日本語では動詞ごと言い換える
 summary: prevent・stop・keep + X + from -ing は「S があるので、X は〜しない（できない）」、require + 名詞 は「〜には…が要る」。show・tell は、後ろが which などのかたまりなら「S を見ると…と分かる」、画面・表が主語で後ろが名詞なら「S には…が表示される」。mean は「…ということだ」「…することになる」、walk you through は「S では…を順に説明する」、take you to は「S を押すと…に移る」、take + 時間・save は「かかる」「省ける」。物が主語の文は、主語を読み替えるだけでなく、動詞も日本語に合う語に言い換えると読みやすい。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: lock-prevents-two-workers
     source: code_comment

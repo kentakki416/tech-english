@@ -4,7 +4,7 @@ title: It is ... to / that ── 形だけの it は、後ろの中身から訳
 summary: It is recommended that ...・It is possible to ...・It takes ... to ... の It は、後ろの to・that のかたまりの代わりに先に置いた形だけの語（19-1）。日本語では It を訳さず、後ろのかたまりから「〜することは」「〜するのに」と読み、「〜するとよい」「〜できる」「〜かかる」と言い直す。It seems that ... は「〜らしい」、It turns out that ... は「〜と分かった」。make it easy to ... の it も、後ろの to のかたまりの代わり。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: recommended-rotate-keys
     source: docs

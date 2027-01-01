@@ -1,7 +1,7 @@
 key: inanimate-subjects.test
 title: 章末テスト：無生物主語と it 構文
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: dropping-node-lets-us
     type: choice

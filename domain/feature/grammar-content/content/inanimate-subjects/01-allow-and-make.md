@@ -4,7 +4,7 @@ title: allow と make ── 物が主語の文は「〜で」「〜すると」
 summary: 技術文書は、オプション・変更・-ing のかたまりのような物・ことを主語にして、allow・let・enable（〜できるようにする）や make（〜にする・〜させる）で、人や物がどうなるかを言うことが多い。日本語にするときは、主語を「〜を使うと」「〜で」「〜すると」と読み替え、動詞の後ろの人・物を日本語の主語にすると、自然に読める。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: dry-run-lets-you
     source: cli

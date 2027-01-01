@@ -4,7 +4,7 @@ title: 練習：主語を読み替えて、自然な日本語にする
 summary: 物・ことが主語の文は、主語を「〜で」「〜すると」にし、動詞の後ろの人・物を日本語の主語にする。形だけの It の文は、後ろのかたまりから読む。動詞は、日本語に合う語（できる・しない・分かる・かかる）に言い換える。言い換えた後に、誰が何をするか・どれだけ強いか・どれだけ確かかが、英文と同じかを確かめる。
 kind: practice
 minutes: 9
-status: draft
+status: published
 examples:
   - id: feature-flags-let-easy
     source: docs
