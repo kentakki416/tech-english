@@ -21,3 +21,8 @@ parts:
     key: modifiers
     level: intermediate
     title: 修飾編：長い名詞句をほどく
+  - chapters:
+      - conditions
+    key: connectives
+    level: intermediate
+    title: つなぐ編：文と文の論理を追う

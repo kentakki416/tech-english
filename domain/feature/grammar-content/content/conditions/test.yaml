@@ -1,0 +1,122 @@
+key: conditions.test
+title: 章末テスト：条件の接続詞
+minutes: 10
+status: published
+exercises:
+  - key: retried-unless-timeout
+    type: choice
+    source: docs
+    context_ja: ジョブのやり直しの説明
+    prompt_ja: "失敗したジョブがやり直されるのはどんなときですか。"
+    sentence: "Failed jobs are not retried unless the error is a timeout."
+    choices:
+      - "タイムアウト以外のエラーで失敗したとき"
+      - "タイムアウトのエラーで失敗したときだけ"
+      - "どんなエラーで失敗しても、やり直される"
+      - "どんなエラーで失敗しても、やり直されない"
+    answer: 1
+    explanation_ja: "本体は are not retried（やり直されない）で、ふつうはこちら。unless の後ろの the error is a timeout（エラーがタイムアウト）が例外で、そのときだけ「やり直されない」が成り立たない。つまり、タイムアウトで失敗したときだけやり直される。「タイムアウト以外のとき」は、ふつうの場合と例外を入れ替えたもの。「どんなエラーでもやり直される」は本体の not を、「どんなエラーでもやり直されない」は unless の例外を読み落としたもの。"
+    mistake_ja: "「タイムアウトでない限りやり直さない」と訳したところで、どちらの場合にやり直すのかを見失いやすい。本体に not がある unless の文は「B のときだけ A」と言い換える。"
+  - key: deleted-provided-not-downloaded
+    type: choice
+    source: docs
+    context_ja: 共有のファイルの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Files are deleted after 7 days, provided they have not been downloaded."
+    choices:
+      - "ダウンロードされたファイルは、7 日後に消される"
+      - "7 日以内にダウンロードされたファイルが提供される"
+      - "ダウンロードされたかどうかに関係なく、ファイルは 7 日後に消される"
+      - "ダウンロードされていなければ、ファイルは 7 日後に消される"
+    answer: 3
+    explanation_ja: "provided の後ろに主語 they と動詞 have not been downloaded が続くので、provided は条件（〜という条件で）。「ダウンロードされていないという条件で、7 日後に消される」。「ダウンロードされたファイルは消される」は、not を読み落としたもの。「提供される」は、provided を provide（提供する）の過去分詞と読んだもの。後ろに主語と動詞が続くので、名詞の説明ではない。「ダウンロードされたかどうかに関係なく」は、provided の後ろの条件を読み落としたもの。"
+    mistake_ja: "provided を見て「提供された」と読みやすい。後ろに主語と動詞が続いたら、provided は条件の接続詞。"
+  - key: compress-when-enabled
+    type: choice
+    source: api_reference
+    context_ja: "`compress` オプションの説明"
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "When enabled, responses larger than 1 KB are sent in gzip format."
+    choices:
+      - "compress オプションを有効にすると、1 KB より大きいレスポンスを gzip で送る"
+      - "レスポンスを有効にすると、1 KB より大きいものを gzip で送る"
+      - "compress オプションを有効にすると、1 KB より小さいレスポンスを gzip で送る"
+      - "gzip が有効なときは、1 KB より大きいレスポンスを送らない"
+    answer: 0
+    explanation_ja: "When enabled は When it is enabled（有効にしたら）の主語と be 動詞を省いた形で、有効にするのは、この文が説明している compress オプション。本体は responses larger than 1 KB are sent in gzip format（1 KB より大きいレスポンスは gzip で送られる）。「レスポンスを有効にすると」は、省かれた主語をカンマの後ろの responses と取り違えたもの。「1 KB より小さい」は、larger than（〜より大きい）を逆に読んだもの。「gzip が有効なときは送らない」は、enabled を gzip に付けて読み、本体の意味も変えたもの。"
+    mistake_ja: "省かれた主語を、いつもカンマの後ろの主語（responses）だと決めると、「レスポンスを有効にする」という意味の通らない読み方になる。API リファレンスでは、説明している項目のことが多い。"
+  - key: dry-run-otherwise
+    type: choice
+    source: cli
+    context_ja: コマンドのヘルプ
+    prompt_ja: "ファイルがすぐに上書きされるのはどんなときですか。"
+    sentence: "Use `--dry-run` to preview the changes. Otherwise, the files are overwritten immediately."
+    choices:
+      - "`--dry-run` を付けて実行したとき"
+      - "ほかのファイルも一緒に変えたとき"
+      - "`--dry-run` を付けずに実行したとき"
+      - "どんなときも、すぐには上書きされない"
+    answer: 2
+    explanation_ja: "Otherwise は、前の文の命令（--dry-run を付けて変更を先に見る）を受けて「そうしないと」。--dry-run を付けずに実行すると、ファイルはすぐに上書きされる。「付けて実行したとき」は、otherwise が受ける向きを逆にしたもの。「ほかのファイルも」は、otherwise を「ほかに」と読んだもの。「どんなときも上書きされない」は、Otherwise の後ろの文を読み落としたもの。"
+    mistake_ja: "otherwise を「ほかに」と読み、前の文とのつながりを見落としやすい。文の頭の otherwise は、前の命令や条件を受けて「そうしないと・そうでなければ」。"
+  - key: old-server-in-case
+    type: choice
+    source: docs
+    context_ja: 移行の手順
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Keep the old server running for a week in case you need to roll back."
+    choices:
+      - "ロールバックが必要になったら、古いサーバーを 1 週間動かす"
+      - "ロールバックが必要になるときに備えて、古いサーバーを 1 週間動かしたままにする"
+      - "ロールバックが必要にならない限り、古いサーバーを 1 週間動かしたままにする"
+      - "古いサーバーを 1 週間動かした後で、ロールバックする"
+    answer: 1
+    explanation_ja: "in case you need to roll back は「ロールバックが要るといけないので」で、条件ではなく、古いサーバーを今から動かしたままにしておく理由。「必要になったら動かす」は、in case を if と読んだもの（止めた後では間に合わない）。「必要にならない限り」は、in case を unless と読み、意味も逆にしたもの。「動かした後でロールバックする」は、in case を順番と読んだもの。"
+    mistake_ja: "in case を if と読むと、ロールバックが要ると分かってから古いサーバーを動かすことになる。命令形の後ろの in case ... は、先にやっておくことの理由。"
+  - key: checked-unless-skip
+    type: fill_blank
+    source: cli
+    context_ja: リンターのヘルプ
+    prompt_ja: "「`--skip-tests` を付けない限り、テストのファイルも検査される。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Test files are also checked ____ you pass `--skip-tests`."
+    accepted: ["unless"]
+    explanation_ja: "ふつうはテストのファイルも検査され、--skip-tests を付けたときだけ例外になる（検査されない）。例外を後ろに書く 1 語は unless（〜でない限り）。if を入れると「--skip-tests を付けたら検査される」になり、意味が逆になる。"
+    mistake_ja: "日本語の「付けない限り」の「ない」につられて、if を入れて not を書き足したくなる。空所の後ろに not が無いので、1 語で例外を書く unless を使う。"
+  - key: token-as-long-as-week
+    type: fill_blank
+    source: docs
+    context_ja: アクセストークンの説明
+    prompt_ja: "「少なくとも週に 1 回使っている限り、トークンは有効なままになる。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The token stays valid as ____ as you use it at least once a week."
+    accepted: ["long"]
+    explanation_ja: "as long as で「〜である限り・〜している間は」。週に 1 回使うことが、トークンが有効なままでいるための条件。使わない週があれば、トークンは有効でなくなる。"
+    mistake_ja: "as soon as（〜したらすぐに）と取り違えて soon を入れやすい。as soon as では「週に 1 回使ったらすぐに有効なままになる」となり、続く間の条件にならない。"
+  - key: field-if-left-empty
+    type: fill_blank
+    source: api_reference
+    context_ja: フォームの項目の説明
+    prompt_ja: "（ ）の動詞を、主語と be 動詞を省いた条件の形にして、空所に入れてください（1 語）。"
+    sentence: "If ____ (leave) empty, the field uses the default value."
+    accepted: ["left"]
+    explanation_ja: "If it is left empty（空のままにされたら）の it is を省いた形なので、leave の過去分詞 left が入る。項目は空のままに「される」側。If left empty で「空のままなら」。"
+    mistake_ja: "If の後ろに動詞の原形や -ing を置いて If leave / If leaving としやすい。主語と be 動詞を省いた条件では、be 動詞の後ろの形（ここでは過去分詞）が残る。"
+  - key: merge-as-long-as-tests
+    type: reorder
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「テストが通っている限り、このブランチはマージしてよい。」という意味になるように並べ替えてください。"
+    tokens: ["as", "can", "the", "merge", "long", "You", "branch", "this", "as", "tests", "pass."]
+    answers:
+      - ["You", "can", "merge", "this", "branch", "as", "long", "as", "the", "tests", "pass."]
+    explanation_ja: "本体は You can merge this branch（このブランチをマージしてよい）。その条件の as long as the tests pass（テストが通っている限り）を後ろに付ける。テストが落ちたら、マージしてよいとは言えない。"
+    mistake_ja: "日本語の「〜の限り」が文の頭にあるので、as long as を先に置きたくなる。大文字で始まるのは You だけなので、本体から始め、条件を後ろに付ける。"
+  - key: once-merged-migration
+    type: reorder
+    source: docs
+    context_ja: マイグレーションの決まり
+    prompt_ja: "「一度マージしたら、マイグレーションは編集できない。」という意味になるように並べ替えてください。"
+    tokens: ["cannot", "Once", "the", "edited.", "merged,", "be", "migration"]
+    answers:
+      - ["Once", "merged,", "the", "migration", "cannot", "be", "edited."]
+    explanation_ja: "Once merged,（一度マージされたら）は Once it is merged の it is を省いた形で、省かれた主語はカンマの後ろの the migration。本体は the migration cannot be edited（マイグレーションは編集できない）。マージした後はずっと編集できないので、マージの前に見直す必要がある。"
+    mistake_ja: "Once を「一度だけ」と読み、merged を文の動詞にして組もうとしやすい。Once のすぐ後ろの過去分詞は、主語と be 動詞を省いた条件。"
