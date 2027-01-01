@@ -50,7 +50,7 @@ exercises:
       - "夜間のエクスポートは火曜に失敗し、その後 1 回だけエラーなく動いた"
     answer: 2
     hint_ja: "「過去形は『その時』、現在完了は『今』」の表で、1 つめの文と 2 つめの文が、それぞれいつのことを言っているかを確かめる。"
-    explanation_ja: "1 つめの文の failed on Tuesday は過去形で、火曜の 1 回のこと。2 つめの文の Since then（それから）は、火曜の失敗を起点にし、has run without errors（エラーなく動いている）は、その時から今までのこと。今はエラーなく動いている。「火曜から今まで、ずっと失敗し続けている」は、過去形の failed を、今まで続いていることと読んだもの。そう言うなら has been failing since Tuesday（20-2）になる。「火曜まではエラーなく動いていた」は、Since then（それから）を「それまで」と読み、時の向きを逆にしたもの。「その後 1 回だけ」は、has run を 1 回の出来事と読んだもの。since + 現在完了 は、起点から今までずっとのこと。"
+    explanation_ja: "1 つめの文の failed on Tuesday は過去形で、火曜の 1 回のこと。2 つめの文の Since then（それから）は、火曜の失敗を起点にし、has run without errors（エラーなく動いている）は、その時から今までのこと。今はエラーなく動いている。「火曜から今まで、ずっと失敗し続けている」は、過去形の failed を、今まで続いていることと読んだもの。そう言うなら has been failing since Tuesday（20-2）になる。「火曜まではエラーなく動いていた」は、Since then（それから）を「それまで」と読み、時の向きを逆にしたもの。「その後 1 回だけ」は、has run を 1 回の出来事と読んだもの。この文は回数を言っておらず（once のような語は無い）、has run without errors は、火曜からの夜間の実行がエラーなく動いていることを言う。"
     mistake_ja: "1 つめの文の failed だけを読んで、今も失敗していると考えやすい。過去形は火曜のことだけを言い、今どうなっているかは、2 つめの文の現在完了（has run）が言っている。"
   - key: endpoint-deprecated-since
     type: choice
