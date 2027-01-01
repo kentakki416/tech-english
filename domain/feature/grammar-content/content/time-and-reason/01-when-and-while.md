@@ -76,10 +76,10 @@ exercises:
       - "スクリプトの中で CLI を使うときは、`--yes` を付けて確認を飛ばす"
       - "`--yes` を付けると、CLI がスクリプトの中で使われるようになる"
       - "CLI がスクリプトを使っている間は、`--yes` が確認を飛ばす"
-      - "スクリプトの中で CLI を使い終えてから、`--yes` を付けて確認を飛ばす"
+      - "スクリプトの中で CLI を使うときは、`--yes` はパスして（付けずに）確認を飛ばす"
     answer: 0
     hint_ja: "「when / while + -ing ── 主語と be 動詞を省いた形」の表で、命令の文の -ing をするのが誰かを確かめる。"
-    explanation_ja: "When using the CLI in a script は When you are using ... の you are を省いた形で、CLI を使うのは読む人。本体は pass --yes to skip the prompts（--yes を付けて、確認を飛ばす。to は目的。12-2）。「--yes を付けると、…使われるようになる」は、when のかたまりと本体の向きを入れ替えたもの。「CLI がスクリプトを使っている間は」は、using をするのを CLI と取り違えたもの。「使い終えてから」は、when を after と読んだもの。"
+    explanation_ja: "When using the CLI in a script は When you are using ... の you are を省いた形で、CLI を使うのは読む人。本体は pass --yes to skip the prompts（--yes を付けて、確認を飛ばす。to は目的。12-2）。「--yes を付けると、…使われるようになる」は、when のかたまりと本体の向きを入れ替えたもの。「CLI がスクリプトを使っている間は」は、using をするのを CLI と取り違えたもの。「`--yes` はパスして」は、pass を日本語の「パスする」（見送る）と読んだもの。pass は、ここでは引数を「渡す」（付ける）。"
     mistake_ja: "When のすぐ後ろが -ing なので、using を文の動詞や「〜すること」と読みやすい。When + -ing, は「〜するときは」で、-ing をするのは、命令の文なら読む人。"
   - key: button-disabled-while-loading
     type: reorder
