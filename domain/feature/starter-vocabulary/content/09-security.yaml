@@ -60,12 +60,12 @@ entries:
 
   - lemma: breach
     part_of_speech: 名詞
-    meaning_ja: "（不正な侵入による）情報の流出"
-    note_ja: "data breach は、不正に入られて情報が外に出た事故。動詞では「（約束・規則を）破る」。"
+    meaning_ja: "（不正な侵入による）侵害、情報の流出"
+    note_ja: "守りが破られたこと。data breach は、不正に入られて情報が外に出た事故。動詞では「（約束・規則を）破る」。"
     difficulty: 2
     surface: breach
     sentence: "After the breach, all API keys were replaced with new ones."
-    sentence_ja: "流出の後、すべての API キーを新しいものに替えました。"
+    sentence_ja: "不正アクセスの後、すべての API キーを新しいものに替えました。"
     source: issue
     citation: 自作
 
