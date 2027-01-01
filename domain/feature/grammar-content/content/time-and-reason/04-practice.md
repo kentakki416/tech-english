@@ -46,7 +46,7 @@ exercises:
     answer: 3
     hint_ja: "「手順：つなぐ語を見たら、後ろと本体を見る」の 3 のとおり、本体の時制を確かめてから since の意味を決める。"
     explanation_ja: "本体は命令の add a short delay between requests（リクエストの間に短い待ち時間を入れて）で、現在完了ではない。since の後ろの this endpoint is rate-limited（回数の制限がある）は今の事実で、待ち時間を入れる理由。「制限が付いてから…入れるようになった」は、since を時と読んだもの（時と読むのは、後ろが時点の名詞か、本体が現在完了で後ろが過去形の文のとき）。「制限が付くように」は、since を so that（目的）と読んだもの。「入れたので、制限が付いた」は、理由と結果を入れ替えたもの。"
-    mistake_ja: "since を「〜してから」と覚えていると、制限が付いた時点の話と読みやすい。本体が命令や現在形なら、since は理由。"
+    mistake_ja: "since を「〜してから」と覚えていると、制限が付いた時点の話と読みやすい。since の後ろが文で、本体が命令や現在形なら、since は理由。"
   - key: plans-while-contrast
     type: choice
     source: docs
