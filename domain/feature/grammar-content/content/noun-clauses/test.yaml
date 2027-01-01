@@ -115,5 +115,5 @@ exercises:
     tokens: ["its", "skipped", "Whether", "on", "test", "tags.", "is", "depends", "a"]
     answers:
       - ["Whether", "a", "test", "is", "skipped", "depends", "on", "its", "tags."]
-    explanation_ja: "主語は Whether a test is skipped（テストが飛ばされるかどうか）で、本体の動詞は depends on（〜で決まる）。何で決まるかを its tags（そのテストのタグ）で後ろに付ける。文の頭の Whether のかたまりは、本体の動詞の depends の手前まで。depends on its tags をかたまりの中に入れた Whether a test depends on its tags is skipped. も語は並ぶが、「タグで決まるかどうか」が飛ばされるという、和文と合わない文になる。"
+    explanation_ja: "主語は Whether a test is skipped（テストが飛ばされるかどうか）で、本体の動詞は depends on（〜で決まる）。何で決まるかを its tags（そのテストのタグ）で後ろに付ける。文の頭の Whether のかたまりは、本体の動詞の depends の手前まで。ピリオドの付いた tags. が文の終わりなので、depends on its tags. を後ろに置き、その手前で Whether のかたまりを終える。"
     mistake_ja: "日本語の「〜で決まる」の「決まる」が文の終わりにあるので、depends on を後ろに置きたくなる。主語の Whether のかたまりのすぐ後ろに本体の動詞 depends on を置き、決め手の its tags を最後に置く。"
