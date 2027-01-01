@@ -1,0 +1,119 @@
+key: noun-clauses.test
+title: 章末テスト：名詞節
+minutes: 10
+status: published
+exercises:
+  - key: script-assumes-sorted
+    type: choice
+    source: docs
+    context_ja: 集計のスクリプトの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The script assumes the files it reads are sorted by name."
+    choices:
+      - "このスクリプトは、読み込むファイルを名前の順に並べ替えてから使う"
+      - "このスクリプトは、ファイルが名前の順に並んでいるかどうかを確かめてから読み込む"
+      - "このスクリプトは、読み込むファイルが名前の順に並んでいることを前提にしている"
+      - "このスクリプトは、名前の順に並んだファイルだけを読み込み、ほかのファイルは飛ばす"
+    answer: 2
+    explanation_ja: "assumes のすぐ後ろに the files と、その後ろの are sorted が続く。間の it reads は、the files を説明する that の省かれたかたまり（10-2。スクリプトが読み込むファイル）で、assumes の後ろの that も省かれている。the files it reads are sorted by name（読み込むファイルが名前の順に並んでいること）が、assumes の「何を」。「並べ替えてから使う」は、assumes（前提にする）を読み落とし、are sorted を、スクリプトがすることと読んだもの。「並んでいるかどうかを確かめてから」は、assumes を確かめることと読み、省かれた that を whether（〜かどうか）と読んだもの。assumes は、そうだとして動くことで、確かめるとは書いていない。「並んだファイルだけを読み込み」は、assumes を読み落とし、the files it reads are sorted を、読み込むファイルを絞る条件と読んだもの。並んでいないファイルをどう扱うかは、この文に書いていない。"
+    mistake_ja: "the files it reads are sorted には動詞が 2 つ（reads と are sorted）あり、どこで切るかに迷いやすい。assumes のすぐ後ろで that を補い、the files の後ろの it reads を名詞の説明とくくると、残る are sorted が that のかたまりの動詞になる。"
+  - key: risk-that-same-job
+    type: fill_blank
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "「2 つのワーカーが同じジョブを同時に処理するおそれがある。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "There is a risk ____ two workers process the same job at the same time."
+    accepted: ["that"]
+    explanation_ja: "空所の後ろの two workers process the same job at the same time は、主語の two workers、動詞の process、「何を」の the same job がそろった欠けの無い文で、a risk（おそれ）の中身。名詞の後ろで中身を言うのは that（〜という）。which は、後ろに主語か「何を」が欠けたかたまりを続ける説明の語（10 章）で、ここには入らない。"
+    mistake_ja: "名詞の a risk のすぐ後ろなので、説明の which を入れやすい。risk のような中身を持つ名詞の後ろで、後ろが欠けの無い文なら、名詞の中身を言う that。"
+  - key: know-if-migration-will
+    type: choice
+    source: chat
+    context_ja: 作業の前の相談
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Let me know if the migration will take more than an hour."
+    choices:
+      - "マイグレーションに 1 時間より長くかかったら、教えてください"
+      - "マイグレーションに 1 時間より長くかかるかどうか、教えてください"
+      - "マイグレーションに 1 時間より長くかかったかどうか、教えてください"
+      - "マイグレーションに 1 時間より長くかかることを、教えてください"
+    answer: 1
+    explanation_ja: "let me know（知らせて）は「分かる・知らせる」の語で、後ろの if が知らせる中身なら「〜かどうか」、知らせるときの条件なら「〜なら」になる。ここでは if の中に will take があるのが決め手。条件の if の中は、これからのことでも will を使わない（3-4 の「気をつけること」）ので、if the migration will take more than an hour は「1 時間より長くかかるかどうか」で、始める前に見込みを知らせてほしいと言っている。「かかったら、教えてください」は、if の中の will を読み落とし、条件と読んだもの。will の無い if the migration takes more than an hour なら、この読み方もできる。「かかったかどうか」は、will take（これからかかる）を済んだことと読んだもの。「かかることを、教えてください」は、if を that（〜ということ）と読み、長くかかると決めたもの。かかるかどうかは、まだ決まっていない。"
+    mistake_ja: "if を見ると「もし〜なら」と読みやすい。let me know・not sure・check のような「知らせる・分かる・確かめる」の語の後ろで、if の中に will があれば、これからのことの「〜かどうか」。"
+  - key: price-depends-whether
+    type: fill_blank
+    source: docs
+    context_ja: 料金の説明
+    prompt_ja: "「料金は、月ごとに払うか年ごとに払うかで変わる。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The price depends on ____ you pay monthly or yearly."
+    accepted: ["whether"]
+    explanation_ja: "depends on の on は前置詞で、後ろに「月ごとに払うか年ごとに払うか」を 1 つの名詞として置く。whether A or B で「A か B か」。前置詞の後ろの「〜かどうか」「〜か〜か」は、ふつう if ではなく whether。くだけた文章では depends on if も見かけるが、この教材では前置詞の後ろは whether にそろえる。that（〜ということ）のかたまりは、決まった形を除いて前置詞の後ろにほぼ置けない（18-2）。how を入れると「どう払うか」になり、後ろの monthly or yearly（月ごとか年ごとか）の or と合わない。"
+    mistake_ja: "後ろの or だけで「A か B か」が言えると考えて that を、チャットでよく見る if を入れやすい。前置詞の後ろで「A か B か」と言うときは、whether A or B。"
+  - key: backup-how-often-long
+    type: choice
+    source: docs
+    context_ja: バックアップの設定の画面の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "This page shows how often the backup runs and how long old backups are kept."
+    choices:
+      - "このページには、バックアップの動かし方と、古いバックアップの残し方が出る"
+      - "このページには、バックアップがこれまでに何回動いたかと、古いバックアップがいくつ残っているかが出る"
+      - "このページには、バックアップにどれほど時間がかかるかと、古いバックアップをどれほどの間隔で残すかが出る"
+      - "このページには、バックアップがどれほどの間隔で動くかと、古いバックアップがどれほどの期間残されるかが出る"
+    answer: 3
+    explanation_ja: "shows の「何を」は、and で並んだ 2 つのかたまり。how often the backup runs は「バックアップがどれほどの間隔で動くか」、how long old backups are kept は「古いバックアップがどれほどの期間残されるか」。「動かし方と…残し方」は、often と long を読み落とし、how（どう〜か）と読んだもの。「これまでに何回動いたかと…いくつ残っているか」は、現在形の runs・are kept（いつもの決まり）を読み落とし、済んだことの数と読んだもの。「どれほど時間がかかるかと…どれほどの間隔で残すか」は、often と long の掛かる先を入れ替えたもの。often は runs に、long は are kept に付いている。"
+    mistake_ja: "how を見ると「どう・どのように」と読み、often・long を読み飛ばしやすい。how の後ろの語が、何をたずねるか（間隔・長さ・数）を決める。"
+  - key: explain-why-fails-ci
+    type: reorder
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「このテストがなぜ CI でだけ落ちるのか、説明してもらえますか。」という意味になるように並べ替えてください。"
+    tokens: ["the", "fails", "why", "in", "Can", "test", "explain", "CI?", "only", "you"]
+    answers:
+      - ["Can", "you", "explain", "why", "the", "test", "fails", "only", "in", "CI?"]
+      - ["Can", "you", "explain", "why", "the", "test", "only", "fails", "in", "CI?"]
+    explanation_ja: "本体は頼む文の Can you explain（説明してもらえますか）。explain の「何を」は why the test fails only in CI（このテストがなぜ CI でだけ落ちるのか）。かたまりの中は疑問文の語順にせず、主語の the test の後ろに動詞の fails を置く。only は in CI の前に置いても、fails の前に置いてもよい（どちらも「CI でだけ落ちる」）。why only the test fails（そのテストだけが落ちる）や Can you only explain（説明だけしてもらえますか）も文としては組めるが、和文と意味が合わない。"
+    mistake_ja: "文の終わりが ? なので、かたまりの中も疑問文にしたくなり、why does the test fail のように組みたくなる。疑問文になるのは本体の Can you explain だけで、why の後ろは主語 + 動詞 の順。"
+  - key: tool-cannot-tell-whether
+    type: choice
+    source: issue
+    context_ja: ツールの制限の説明
+    prompt_ja: "「このツールには、ファイルを変えたのが人かスクリプトかが見分けられない。」という意味になるように、空所に入るものを選んでください。"
+    sentence: "The tool cannot tell ____ a file was changed by a user or by a script."
+    choices: ["whether", "that", "what", "which"]
+    answer: 0
+    explanation_ja: "tell（見分ける）の「何を」は、「ファイルを変えたのが人かスクリプトか」。空所の後ろの a file was changed by a user or by a script は欠けの無い文で、or で 2 つを並べているので、whether A or B（A か B か）。「that」を選ぶのは、後ろの or で「人かスクリプトか」が言えると考えたとき。that は「〜ということ」と言い切る語で、人とスクリプトのどちらかを決めずに置けない。「what」を選ぶのは、空所の後ろの文に欠けが無いことを読み落としたとき。what の後ろの文には欠けがある（18-3）。「which」を選ぶのも、空所の後ろの文に欠けが無いことを読み落としたとき。which のかたまり（どれが・どれを〜か）の中にも、what と同じく欠けがある。"
+    mistake_ja: "「人かスクリプトか」を、後ろの or だけで言えると考えて、that を選びやすい。2 つのうちどちらかを決めずに「A か B か」と言うのは、whether A or B。"
+  - key: report-why-rolled-back
+    type: fill_blank
+    source: docs
+    context_ja: 障害の報告書
+    prompt_ja: "「報告書には、デプロイがロールバックされたことだけでなく、なぜロールバックされたのかが書いてある。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The incident report explains ____ the deploy was rolled back, not just that it was."
+    accepted: ["why"]
+    explanation_ja: "explains の「何を」に当たるかたまりを、空所から始める。空所の後ろの the deploy was rolled back には欠けが無いので、what は入らない。後ろの not just that it was（ロールバックされたということだけでなく）は、that it was rolled back の rolled back を省いた形で、ロールバックされたことはもう分かっている。that を入れると、同じことを 2 回言うことになる。whether（〜かどうか）を入れると、ロールバックされたと分かっているのに「ロールバックされたかどうか」を説明することになる。how（どう）・when（いつ）も文としては入るが、和文の「なぜ」に当たるのは why。"
+    mistake_ja: "explains のすぐ後ろなので、「〜ということ」の that を入れやすい。後ろの not just that it was が that のかたまりをもう言っていて、空所のかたまりはそれとは別のこと（なぜか）を言う。"
+  - key: readme-what-whether
+    type: choice
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The README explains what the script does but not whether it is safe to run in production."
+    choices:
+      - "README には、スクリプトが何をするかと、本番で動かしても安全かどうかの両方が書いてある"
+      - "README には、本番で動かしても安全かどうかは書いてあるが、スクリプトが何をするかは書いていない"
+      - "README には、スクリプトが何をするかは書いてあるが、本番で動かしても安全かどうかは書いていない"
+      - "README には、スクリプトが何をするかが書いてあるが、本番で動かすのは安全ではない"
+    answer: 2
+    explanation_ja: "explains の「何を」は、what the script does（スクリプトが何をするか）。but not の後ろの whether it is safe to run in production（本番で動かしても安全かどうか）は、but not（だが〜は…ない）で explains から外されている。「両方が書いてある」は、but not の not を読み落としたもの。「安全かどうかは書いてあるが、何をするかは書いていない」は、not が外すかたまりを取り違えたもの。not は後ろの whether のかたまりに付いている。「本番で動かすのは安全ではない」は、whether（〜かどうか）を読み落とし、安全ではないと言い切ったもの。安全かどうかは、この文では決めていない。"
+    mistake_ja: "whether のかたまりの中の it is safe だけを読むと、安全と書いてあるか、安全ではないと書いてあるかのどちらかに読みやすい。whether は、どちらかを決めずに「〜かどうか」と置く語。"
+  - key: whether-test-skipped
+    type: reorder
+    source: docs
+    context_ja: CI の設定の説明
+    prompt_ja: "「テストが飛ばされるかどうかは、そのテストのタグで決まる。」という意味になるように並べ替えてください。"
+    tokens: ["its", "skipped", "Whether", "on", "test", "tags.", "is", "depends", "a"]
+    answers:
+      - ["Whether", "a", "test", "is", "skipped", "depends", "on", "its", "tags."]
+    explanation_ja: "主語は Whether a test is skipped（テストが飛ばされるかどうか）で、本体の動詞は depends on（〜で決まる）。何で決まるかを its tags（そのテストのタグ）で後ろに付ける。文の頭の Whether のかたまりは、本体の動詞の depends の手前まで。ピリオドの付いた tags. が文の終わりなので、depends on its tags. を後ろに置き、その手前で Whether のかたまりを終える。"
+    mistake_ja: "日本語の「〜で決まる」の「決まる」が文の終わりにあるので、depends on を後ろに置きたくなる。主語の Whether のかたまりのすぐ後ろに本体の動詞 depends on を置き、決め手の its tags を最後に置く。"

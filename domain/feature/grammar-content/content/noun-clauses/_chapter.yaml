@@ -1,0 +1,15 @@
+key: noun-clauses
+title: 名詞節
+description: "`that` / `whether` / `if` / `what` / `how`。「〜ということ」「〜かどうか」「何を〜か」のかたまりを 1 つの名詞として読み、文の骨組みを取り出す"
+required_plan: pro
+goals_ja:
+  - 動詞や be 動詞の後ろの that + 文 を「〜ということ」のかたまりと読み、that が省かれていても、動詞のすぐ後ろの主語 + 動詞 から補える
+  - fact・assumption のような中身を持つ名詞の後ろの that を、後ろが欠けの無い文なら名詞の中身（the fact that ...）、欠けがあれば名詞の説明（10 章）と見分けられる
+  - whether / if を「〜かどうか」と読み、動詞の後ろの if を条件の if（15 章）と取り違えず、文の頭の Whether が主語か「〜でも〜でなくても」かを見分けられる
+  - what（〜するもの・何を〜か）と how（どう〜か・どれほど〜か）のかたまりを、疑問文でない語順のまま 1 つの名詞として読める
+  - 文の頭の名詞のかたまりの後ろにある本体の動詞を見つけ、かたまりをくくって文の骨組みを読める
+sections:
+  - noun-clauses.that-clauses
+  - noun-clauses.whether-and-if
+  - noun-clauses.what-and-how
+  - noun-clauses.practice
