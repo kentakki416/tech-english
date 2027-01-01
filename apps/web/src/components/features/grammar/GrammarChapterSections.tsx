@@ -3,13 +3,13 @@ import Link from "next/link"
 import type { GrammarChapter } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import { buildGrammarSectionHref, formatGrammarSectionNumber, type GrammarSectionState } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
 import { GrammarStateBadge } from "./GrammarStateBadge"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 const ROW_CLASS = defineClassNames(
   `flex min-h-14 items-start gap-3 rounded-control px-3 py-3 transition-[background-color] duration-[160ms] hover:bg-raised sm:px-4 ${FOCUS_RING_CLASS}`,

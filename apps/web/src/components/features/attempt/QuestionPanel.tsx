@@ -88,7 +88,7 @@ export function QuestionPanel({
             */}
           <h2 ref={promptRef} className={`flex-1 rounded-control font-reading text-[17px] leading-relaxed text-fg ${FOCUS_RING_CLASS}`} tabIndex={-1}>
             <span className="sr-only">{`Q${currentIndex + 1}（${questions.length} 問中）`}</span>
-            <PassageInlineText text={question.prompt} />
+            <PassageInlineText canHangAfter text={question.prompt} />
           </h2>
           {question.prompt_ja !== null && (
             <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => onToggleTranslation(question.id)} />
@@ -105,7 +105,7 @@ export function QuestionPanel({
                 translation={isTranslated && question.choices_ja !== null ? <PassageInlineText text={question.choices_ja[choiceIndex]} /> : undefined}
                 onSelect={() => onChoose(question.id, choiceIndex)}
               >
-                <PassageInlineText text={choice} />
+                <PassageInlineText canHangAfter text={choice} />
               </ChoiceOption>
             </li>
           ))}

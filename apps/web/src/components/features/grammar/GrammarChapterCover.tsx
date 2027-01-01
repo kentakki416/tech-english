@@ -1,10 +1,10 @@
 import type { GrammarChapter } from "@repo/api-schema"
 
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { formatGrammarSectionKindCounts, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 
 import { GrammarInlineText } from "./GrammarInlineText"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 文法の章のトップの扉（紙の地の見出し）。章の番号・名前・説明・節の数と種類・所要時間・章末テストの問題の数と、読んでいるルミを出す

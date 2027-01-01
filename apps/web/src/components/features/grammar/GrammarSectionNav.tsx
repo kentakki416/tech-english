@@ -1,10 +1,9 @@
 import Link from "next/link"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import type { GrammarPageLink } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
-
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 節の名前は長く 2 行に折り返すので、高さの決まった ButtonLink ではなく、折り返せるカードの形にする

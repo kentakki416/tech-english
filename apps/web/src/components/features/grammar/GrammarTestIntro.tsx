@@ -5,13 +5,13 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import type { GetGrammarTestProgressResponse, GetGrammarTestResponse } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 import { countAnsweredTestExercises, describeLastTestSubmission, describeTestAnsweredCount, formatTestScore } from "@/features/grammar/test-flow"
 import type { SavedGrammarTestProgress } from "@/features/grammar/test-progress-storage"
 import { formatMonthDayInTimeZone } from "@/libs/format"
 
 import { GrammarTestResultList } from "./GrammarTestResultList"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 章末テストを始める前のカードの枠。章の名前・問題の数・所要時間・合格の決まり・途中の答えを端末に保存することを出し、自分の結果とボタンは children で受ける

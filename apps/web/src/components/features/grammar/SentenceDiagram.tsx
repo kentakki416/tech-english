@@ -1,9 +1,8 @@
 import type { GrammarSentenceDiagram } from "@repo/api-schema"
 
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { GRAMMAR_ROLE_DISPLAY, type GrammarRoleTone } from "@/features/grammar/grammar-labels"
 import { defineClassNames } from "@/libs/class-names"
-
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 役割ごとの、キーキャップの形の箱（学習パスのマスと同じ形の言葉）

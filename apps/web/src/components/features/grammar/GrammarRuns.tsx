@@ -1,9 +1,9 @@
 import type { GrammarRun } from "@repo/api-schema"
 
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { attachAdjacentPunctuationToCode } from "@/libs/inline-code"
 
 import { GrammarInlineCode } from "./GrammarInlineCode"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 教材の文の連なり（run）を描く。code の run は紙の上のインラインコードに、bold の run は太字にする。

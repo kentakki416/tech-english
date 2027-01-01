@@ -3,6 +3,7 @@ import Image from "next/image"
 import type { GrammarBlock } from "@repo/api-schema"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { listSectionHeadings } from "@/features/grammar/grammar-table"
 import { formatScrollRegionLabel } from "@/libs/format"
 
@@ -12,7 +13,6 @@ import { GrammarList } from "./GrammarList"
 import { GrammarNote } from "./GrammarNote"
 import { GrammarRuns } from "./GrammarRuns"
 import { GrammarTable } from "./GrammarTable"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 import { SentenceDiagram } from "./SentenceDiagram"
 
 /**
