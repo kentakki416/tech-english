@@ -63,7 +63,7 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
         <span className="rounded-md border border-ink-primary/40 px-2 py-0.5 text-xs font-bold text-ink-primary">
           {GRAMMAR_SOURCE_LABELS[example.source]}
         </span>
-        {example.context_ja && <span className="text-xs text-ink-muted"><LeadingHyphenNowrapText text={example.context_ja} /></span>}
+        {example.context_ja && <span className="text-xs text-ink-muted"><GrammarInlineText isOnPaper text={example.context_ja} /></span>}
       </p>
       {codeLines.length > 0 && (
         <HorizontalScrollArea className="mt-3" frameClassName={CODE_FRAME_CLASS} ground="canvas" label={buildExampleCodeLabel(example)}>
