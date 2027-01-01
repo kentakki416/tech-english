@@ -228,10 +228,14 @@ describe("calculateScrollTarget", () => {
     it("長いページから戻ってルミが上のバーより上に隠れていれば、ルミが見える位置まで戻す", () => {
       expect(calculateScrollTarget({ action: { bottom: 350, top: 296 }, actionTopInset: 60, bottomInset: 72, cardBottom: 400, elementTop: 100, lumiTop: 10, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBe(550)
     })
+
+    it("今の位置で主要ボタンが上の帯の裏に隠れていれば、主要ボタンの上端が帯の下に来る位置まで戻す", () => {
+      expect(calculateScrollTarget({ action: { bottom: 104, top: 50 }, actionTopInset: 116, bottomInset: 72, cardBottom: 120, elementTop: -20, scrollY: 900, topInset: 116, viewportHeight: 667 })).toBe(834)
+    })
   })
 
   describe("異常系", () => {
-    it("ジャンプの演出が無ければルミの頭では止めず、カードの下端まで送る。上には戻さない", () => {
+    it("ジャンプの演出が無ければルミの頭では止めず、カードの下端まで送る。主要ボタンが見えていれば上には戻さない", () => {
       expect(calculateScrollTarget({ action: { bottom: 1150, top: 1096 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
       expect(calculateScrollTarget({ action: { bottom: 350, top: 296 }, actionTopInset: 60, bottomInset: 72, cardBottom: 400, elementTop: 100, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBeNull()
     })
@@ -240,7 +244,7 @@ describe("calculateScrollTarget", () => {
       expect(calculateScrollTarget({ action: { bottom: 380, top: 326 }, actionTopInset: 0, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBeNull()
     })
 
-    it("今の位置が 40% の位置より下でも、ルミが見えていれば戻さない", () => {
+    it("今の位置が 40% の位置より下でも、ルミと主要ボタンが見えていれば戻さない", () => {
       expect(calculateScrollTarget({ action: { bottom: 380, top: 326 }, actionTopInset: 60, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 300, topInset: 60, viewportHeight: 800 })).toBeNull()
     })
   })
