@@ -47,8 +47,8 @@ exercises:
     prompt_ja: "「料金は、月ごとに払うか年ごとに払うかで変わる。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The price depends on ____ you pay monthly or yearly."
     accepted: ["whether"]
-    explanation_ja: "depends on の on は前置詞で、後ろに「月ごとに払うか年ごとに払うか」を 1 つの名詞として置く。whether A or B で「A か B か」。前置詞の後ろの「〜かどうか」「〜か〜か」は、ふつう if ではなく whether。くだけた文章では depends on if も見かけるが、この教材では前置詞の後ろは whether にそろえる。how を入れると「どう払うか」になり、後ろの monthly or yearly（月ごとか年ごとか）の or と合わない。"
-    mistake_ja: "「〜か〜か」を、後ろの or だけで言えると考えて、that や if を入れやすい。前置詞の後ろで「A か B か」と言うときは、whether A or B。"
+    explanation_ja: "depends on の on は前置詞で、後ろに「月ごとに払うか年ごとに払うか」を 1 つの名詞として置く。whether A or B で「A か B か」。前置詞の後ろの「〜かどうか」「〜か〜か」は、ふつう if ではなく whether。くだけた文章では depends on if も見かけるが、この教材では前置詞の後ろは whether にそろえる。that（〜ということ）のかたまりは、決まった形を除いて前置詞の後ろにほぼ置けない（18-2）。how を入れると「どう払うか」になり、後ろの monthly or yearly（月ごとか年ごとか）の or と合わない。"
+    mistake_ja: "後ろの or だけで「A か B か」が言えると考えて that を、チャットでよく見る if を入れやすい。前置詞の後ろで「A か B か」と言うときは、whether A or B。"
   - key: backup-how-often-long
     type: choice
     source: docs
