@@ -147,7 +147,7 @@ cached・were を見て、すぐに「キャッシュした」「〜だった」
 
 仮に置いたことは、主語の Changing the default timeout（既定のタイムアウトを変えること）。まだ変えてはいない。変えたら今のクライアントが動かなくなる、という心配を言っている。
 
-would・could は、仮定のほかに、過去のことを言うときにも使う。`We would deploy every Friday back then.`（そのころは毎週金曜にデプロイしていた。過去の習慣）や、`I could not reproduce it yesterday.`（昨日は再現できなかった。5-1 の「できた」の could）のように、back then・yesterday のような過去の時の語があれば、仮定ではなく過去のことと読むことが多い。`The release note said the fix would ship in v2.`（リリースノートには、直しは v2 で出ると書いてあった）のように、said・thought の後ろの would は、過去から見たこれからのことを言う。これも仮定ではない。
+would・could は、仮定のほかに、過去のことを言うときにも使う。`We would deploy every Friday back then.`（そのころは毎週金曜にデプロイしていた。過去の習慣）や、`I could not reproduce it yesterday.`（昨日は再現できなかった。5-1 の「できた」の could）のように、back then・yesterday のような過去の時の語があれば、仮定ではなく過去のことと読むことが多い。`The release note said the fix would ship in v2.`（リリースノートには、直しは v2 で出ると書いてあった）のように、said・thought の後ろの would は、過去から見たこれからのことを言うことが多い。これも仮定ではない。
 
 ## If you were to ... ── 仮に〜するとしたら
 
