@@ -85,6 +85,8 @@ describe("HorizontalScrollArea", () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+    // 書体の読み込みを知らせるテストが足した document.fonts を消す（jsdom は持たない）
+    Reflect.deleteProperty(document, "fonts")
   })
 
   describe("正常系", () => {
@@ -147,7 +149,28 @@ describe("HorizontalScrollArea", () => {
       })
 
       expect(screen.getByRole("region", { name: "表：型・意味" }).classList).toContain("overflow-x-auto")
-      Reflect.deleteProperty(document, "fonts")
+    })
+
+    it("ignoreBlankEdges なら、字を包むインラインの要素のうち、いちばん外の要素（コードの地）の箱で右の空きを測り、地が隠れるときは区画にして右の端を透かす", () => {
+      stubScrollAreaWidths({ clientWidth: 322, scrollWidth: 332 })
+      vi.spyOn(HTMLTableElement.prototype, "getBoundingClientRect").mockReturnValue(toRect({ left: 0, right: 332 }))
+      vi.spyOn(Range.prototype, "getClientRects").mockReturnValue([toRect({ left: 8, right: 320 })] as unknown as DOMRectList)
+      // 字の箱では右の空きが 12px でも、コードの地の右の余白 4px を含めると 8px になり、はみ出し 10px のうち 2px の地が隠れる
+      vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (this: Element) {
+        if (this.tagName === "CODE") return [toRect({ left: 292, right: 324 })] as unknown as DOMRectList
+        if (this.tagName === "SPAN") return [toRect({ left: 296, right: 320 })] as unknown as DOMRectList
+        return [] as unknown as DOMRectList
+      })
+
+      render(
+        <HorizontalScrollArea ignoreBlankEdges ground="backdrop" label="表：型・オプション">
+          <table><tbody><tr><td>SV</td><td><code><span>--verbose</span></code></td></tr></tbody></table>
+        </HorizontalScrollArea>,
+      )
+
+      const region = screen.getByRole("region", { name: "表：型・オプション" })
+      expect(region.classList).toContain("mask-r-from-[calc(100%-var(--edge-fade-width))]")
+      expect(region.classList).toContain("overflow-x-auto")
     })
 
     it("ignoreBlankEdges でも、はみ出しが右の字の無い空きより広く、字が隠れるときは、区画にして右の端を透かす", () => {

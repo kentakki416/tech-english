@@ -43,16 +43,20 @@ const BACKDROP_FRAME_CLASS = defineClassNames({
 })
 
 /**
- * 中身の中の字の箱を、画面の位置で集める。字を包む要素がインライン（コード・太字など）なら、地の色と余白も含めてその要素の箱にする
+ * 中身の中の字の箱を、画面の位置で集める。字を包むインラインの要素（コード・太字など）があれば、そのうちいちばん外の要素の箱にし、地の色と余白も含める
  */
 const listTextBoxRects = (content: Element): DOMRect[] => {
   const textBoxRects: DOMRect[] = []
   const textWalker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
   for (let textNode = textWalker.nextNode(); textNode !== null; textNode = textWalker.nextNode()) {
     if (textNode.textContent?.trim() === "") continue
-    const textParent = textNode.parentElement
-    if (textParent !== null && getComputedStyle(textParent).display === "inline") {
-      textBoxRects.push(...textParent.getClientRects())
+    // コードの中の語をさらに包む要素の箱では、コードの地の余白が入らないので、いちばん外のインラインの要素まで上る
+    let outermostInlineElement: Element | null = null
+    for (let element = textNode.parentElement; element !== null && element !== content && getComputedStyle(element).display === "inline"; element = element.parentElement) {
+      outermostInlineElement = element
+    }
+    if (outermostInlineElement !== null) {
+      textBoxRects.push(...outermostInlineElement.getClientRects())
       continue
     }
     const textRange = document.createRange()
