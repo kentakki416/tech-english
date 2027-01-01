@@ -57,7 +57,7 @@ exercises:
       - "昨日の障害は、期限の切れた証明書のせいだった。新しい証明書の期限が 90 日後に切れるかは、まだ分からない"
       - "昨日の障害は、期限の切れた証明書のせいだった。新しい証明書は、90 日後に期限が切れる予定だ"
     answer: 3
-    explanation_ja: "1 つめの文の was due to の後ろは、名詞の an expired certificate（期限の切れた証明書）。due to + 名詞 は理由（〜のせいで。16-2）で、障害の原因が、期限の切れた証明書だった。2 つめの文の is due to の後ろは、動詞の原形の expire。is due to + 動詞 は予定（21-3）で、新しい証明書は 90 日後に期限が切れる予定。「障害のせいで、証明書の期限が切れた」は、原因と結果を逆にしたもの。was due to の後ろが原因。「90 日たったせいで期限が切れた」は、2 つめの文の due to も理由と読んだもの。後ろが動詞の原形なら予定で、まだ切れていない。「切れるかは、まだ分からない」は、予定を言う is due to を、はっきりしない言い方と読んだもの。"
+    explanation_ja: "1 つめの文の was due to の後ろは、名詞の an expired certificate（期限の切れた証明書）。1 つめの文の due to + 名詞 は理由（〜のせいで。16-2）で、障害の原因が、期限の切れた証明書だった。2 つめの文の is due to の後ろは、動詞の原形の expire で、予定（21-3）。新しい証明書は 90 日後に期限が切れる予定。「障害のせいで、証明書の期限が切れた」は、原因と結果を逆にしたもの。was due to の後ろが原因。「90 日たったせいで期限が切れた」は、2 つめの文の due to も理由と読んだもの。ここは後ろが動詞の原形の expire で予定なので、まだ切れていない。「切れるかは、まだ分からない」は、予定を言う is due to を、はっきりしない言い方と読んだもの。"
     mistake_ja: "2 つの due to を、どちらも「〜のせいで」と読みやすい。1 つめの文の due to の後ろは名詞で理由、2 つめの文の due to の後ろは動詞の原形の expire で予定。"
   - key: retry-option-default-v3
     type: choice
@@ -95,7 +95,7 @@ exercises:
     sentence: "The build is ____ running, so the artifacts are not ready yet."
     accepted: ["still"]
     explanation_ja: "空所は is と running の間。進行形に「まだ」を足して、まだ終わっていないことを言うのは still（21-1）。後ろの not ... yet（まだ〜ない。20-1）も「まだ」と訳すが、yet はここでは否定の文の終わりに置く語で、is と -ing の間には入らない。currently（今）・now も文としては入るが、「まだ」が出ない。already（もう）は、もう始まっていることを言い、和文の「まだ」と合わない。"
-    mistake_ja: "文の終わりの not ... yet につられて、yet を入れやすい。yet は否定の文の終わりで「まだ〜ない」。進行形の途中に入れて「まだ〜している」と言うのは still。"
+    mistake_ja: "文の終わりの not ... yet につられて、yet を入れやすい。否定の文の終わりの yet は「まだ〜ない」。この空所は is と -ing の間で、「まだ〜している」と言うのは still。"
   - key: will-be-replacing-servers
     type: fill_blank
     source: docs

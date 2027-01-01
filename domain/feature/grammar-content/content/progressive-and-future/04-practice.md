@@ -88,7 +88,7 @@ exercises:
       - ["The", "fix", "is", "still", "being", "tested,", "so", "it", "will", "not", "be", "in", "today's", "release."]
     hint_ja: "この節の物差しの表を見直す。"
     explanation_ja: "1 つめのかたまりは、受け身の進行形に still を入れた The fix is still being tested（修正はまだテストされている途中）。still は is と being の間に置く。カンマの後ろの so は結果で、it will not be in today's release（今日のリリースには入らない）と続ける。it は the fix で、not は will の後ろに置く。"
-    mistake_ja: "still を being の後ろに置いて、is being still tested と組みやすい。still は、be 動詞の is のすぐ後ろ（is still being tested）に置く。"
+    mistake_ja: "still を being の後ろに置いて、is being still tested と組みやすい。この文では、still は be 動詞の is のすぐ後ろ（is still being tested）に置く。"
 ---
 
 ## いつのことかの物差し

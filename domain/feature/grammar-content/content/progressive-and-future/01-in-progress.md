@@ -93,7 +93,7 @@ exercises:
       - ["The", "old", "workers", "are", "still", "processing", "the", "jobs", "queued", "before", "the", "deploy."]
     hint_ja: "この節の「still」の見出しの段落を見直す。"
     explanation_ja: "主語は The old workers（古いワーカー）、動詞は進行形の are processing（処理している途中）。still（まだ）は、be 動詞の are と -ing の processing の間に置く。何を処理しているかは the jobs queued before the deploy（デプロイの前に積まれたジョブ）で、queued は jobs を後ろから説明する過去分詞（第 9 章）。old を jobs の前に置いた The workers are still processing the old jobs queued before the deploy. も語からは組めるが、「古いジョブ」になり、和文の「古いワーカー」と合わない。"
-    mistake_ja: "和文の「まだ」を、文の終わりに置きたくなる。still は、進行形なら be 動詞と -ing の間（are still processing）に置く。"
+    mistake_ja: "和文の「まだ」を、文の終わりに置きたくなる。この文では、still は be 動詞と -ing の間（are still processing）に置く。"
 ---
 
 ## 進行形は「途中で、まだ終わっていない」
@@ -126,7 +126,7 @@ exercises:
 
 ::example{#migration-still-running}
 
-still は「まだ」で、まだ終わっていないことを強める。進行形では、be 動詞と -ing の間に置く（`is still running`）。途中で止めると、作業が半端なところで止まることがある。だから 2 つめの文が、終わるまで止めないように言っている。
+still は「まだ」で、まだ終わっていないことを強める。肯定の進行形では、ふつう be 動詞と -ing の間に置く（`is still running`）。途中で止めると、作業が半端なところで止まることがある。だから 2 つめの文が、終わるまで止めないように言っている。
 
 ## 一時的なことと、変わっている途中
 
