@@ -26,19 +26,20 @@ exercises:
     accepted: ["that"]
     explanation_ja: "空所の後ろの two workers process the same job at the same time は、主語の two workers、動詞の process、「何を」の the same job がそろった欠けの無い文で、a risk（おそれ）の中身。名詞の後ろで中身を言うのは that（〜という）。which は、後ろに主語か「何を」が欠けたかたまりを続ける説明の語（10 章）で、ここには入らない。"
     mistake_ja: "名詞の a risk のすぐ後ろなので、説明の which を入れやすい。risk のような中身を持つ名詞の後ろで、後ろが欠けの無い文なら、名詞の中身を言う that。"
-  - key: not-sure-if-windows
+  - key: know-if-migration-will
     type: choice
     source: chat
+    context_ja: 作業の前の相談
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "I'm not sure if the fix works on Windows."
+    sentence: "Let me know if the migration will take more than an hour."
     choices:
-      - "この修正が Windows で効くなら、自信が持てない"
-      - "この修正が Windows で効くかどうか、分からない"
-      - "この修正は、Windows では効かないと分かっている"
-      - "この修正は、Windows でも効くと思う"
+      - "マイグレーションに 1 時間より長くかかったら、教えてください"
+      - "マイグレーションに 1 時間より長くかかるかどうか、教えてください"
+      - "マイグレーションに 1 時間より長くかかったかどうか、教えてください"
+      - "マイグレーションに 1 時間より長くかかることを、教えてください"
     answer: 1
-    explanation_ja: "not sure（分からない・確信が無い）は「分かる」の語で、すぐ後ろの if のかたまりは、何が分からないかという中身の「〜かどうか」。「効くなら、自信が持てない」は、if の前が分かる・分からないの語であることを読み落とし、if を条件と読んだもの。「効かないと分かっている」は、「〜かどうか」を「〜ではない」と言い切ったもの。効くとも効かないとも決めていない。「効くと思う」は、not を読み落としたもの。"
-    mistake_ja: "if を見ると「もし〜なら」と読みやすい。not sure・check・see・know のような「分かる・確かめる」の語のすぐ後ろの if は、その中身を言う「〜かどうか」。"
+    explanation_ja: "let me know（知らせて）は「分かる・知らせる」の語で、後ろの if が知らせる中身なら「〜かどうか」、知らせるときの条件なら「〜なら」になる。ここでは if の中に will take があるのが決め手。条件の if の中は、これからのことでも will を使わない（3-4 の「気をつけること」）ので、if the migration will take more than an hour は「1 時間より長くかかるかどうか」で、始める前に見込みを知らせてほしいと言っている。「かかったら、教えてください」は、if の中の will を読み落とし、条件と読んだもの。will の無い if the migration takes more than an hour なら、この読み方もできる。「かかったかどうか」は、will take（これからかかる）を済んだことと読んだもの。「かかることを、教えてください」は、if を that（〜ということ）と読み、長くかかると決めたもの。かかるかどうかは、まだ決まっていない。"
+    mistake_ja: "if を見ると「もし〜なら」と読みやすい。let me know・not sure・check のような「知らせる・分かる・確かめる」の語の後ろで、if の中に will があれば、これからのことの「〜かどうか」。"
   - key: price-depends-whether
     type: fill_blank
     source: docs

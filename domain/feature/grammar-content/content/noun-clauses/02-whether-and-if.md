@@ -123,7 +123,7 @@ see（見て確かめる）の中身は、if the error still happens（エラー
 1. if の前が、check・see・know・ask・find out・not sure のような「確かめる・分かる・たずねる」の語で、if の後ろがその中身なら「〜かどうか」
 2. 本体が「〜する」と言い切っていて、if の後ろがそれをするときの条件なら、15 章の条件の if
 
-check・find out のように「何を」を必ず取る語なら、if のかたまりを外すと「何を」が欠けるので、「〜かどうか」と決まる。ただし see・not sure は、外しても文が残る（`Let's see.`・`I'm not sure.`）ので、外して残るからといって条件とは決まらない。3-4 の「気をつけること」で読んだとおり、「〜かどうか」の if と whether の中は、これからのことなら will を使う（`I'm not sure if this change will break the build.`）。
+check・find out のように「何を」を必ず取る語なら、if のかたまりを外すと「何を」が欠けるので、「〜かどうか」と決まる。ただし see・not sure は、外しても文が残る（`Let's see.`・`I'm not sure.`）ので、外して残るからといって条件とは決まらない。3-4 の「気をつけること」で読んだとおり、「〜かどうか」の if と whether の中は、これからのことなら will を使う（`I'm not sure if this change will break the build.`）。条件の if の中は、これからのことでも will を使わないので、let me know（知らせて）の後ろの if のようにどちらにも読めるときは、if の中の will が「〜かどうか」のしるしになる。
 
 ## 文の頭と前置詞の後ろの「〜かどうか」
 
