@@ -64,7 +64,7 @@ exercises:
     sentence: "This page is shown regardless of ____ the user is logged in."
     accepted: ["whether"]
     hint_ja: "「文の頭と前置詞の後ろの『〜かどうか』」で、of のような前置詞の後ろに「〜かどうか」を置くときの語を確かめる。"
-    explanation_ja: "regardless of（〜に関係なく）の of は前置詞で、後ろに「ユーザーがログインしているかどうか」を 1 つの名詞として置く。前置詞の後ろの「〜かどうか」は、ふつう whether。if は check・see のような動詞の後ろでは「〜かどうか」になるが、前置詞の後ろにはふつう置かない。that（〜ということ）も前置詞の後ろにはふつう置かず、置けたとしても「ログインしているということに関係なく」になり、ログインしていない場合が抜ける。"
+    explanation_ja: "regardless of（〜に関係なく）の of は前置詞で、後ろに「ユーザーがログインしているかどうか」を 1 つの名詞として置く。前置詞の後ろの「〜かどうか」は、ふつう whether。if は check・see のような語の後ろでは「〜かどうか」になるが、前置詞の後ろにはふつう置かない。くだけた文章では regardless of if も見かけるが、この教材では前置詞の後ろは whether にそろえる。that（〜ということ）のかたまりは、in that・except that のような決まった形を除いて、前置詞の後ろにほぼ置けない。"
     mistake_ja: "「〜かどうか」を見て、チャットでよく見る if を入れやすい。of のような前置詞の後ろでは、whether を使う。"
   - key: whether-parallel-workers
     type: choice
