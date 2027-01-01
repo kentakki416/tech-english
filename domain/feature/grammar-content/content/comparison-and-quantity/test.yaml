@@ -1,0 +1,123 @@
+key: comparison-and-quantity.test
+title: 章末テスト：比較と数量
+minutes: 10
+status: draft
+exercises:
+  - key: attachment-up-to-edge
+    type: choice
+    source: docs
+    context_ja: チャットのファイルの添付の説明
+    prompt_ja: "ちょうど 25 MB のファイルについて、この文から言えるものはどれですか。"
+    sentence: "You can attach files of up to 25 MB to each message."
+    choices:
+      - "ふつうは添付できないと読むが、この文だけでは言い切れない"
+      - "添付できると決まる。up to は、at most と同じく端を言い切る語"
+      - "ふつうは添付できると読むが、この文だけでは言い切れない"
+      - "この文だけでは言い切れないが、25 MB より大きいものも、ふつうは添付できると読む"
+    answer: 2
+    explanation_ja: "up to 25 MB は「最大 25 MB まで」の上限で、ふつうは 25 MB を含むと読む（24-2）。ただ、at most・no more than と違って、端を言い切る語ではない。この文には、ちょうど 25 MB が入るかを決める文言（up to and including・inclusive）も、実際の値も無いので、言い切れない。端が問題になるなら、実際に添付するか、ほかの説明で確かめる。「ふつうは添付できないと読む」は、up to を less than（未満）と読んだもの。「添付できると決まる」は、up to を at most と同じ、端を言い切る語と読んだもの。「25 MB より大きいものも」は、up を「上」と読み、上限を下限と取り違えたもの。"
+    mistake_ja: "up to を at most と同じ語と覚えて、ちょうどの値も入ると言い切りやすい。up to はふつう含むと読むが、端が大事な所は、文言か実際の値で確かめる。"
+  - key: disk-twice-the-size
+    type: fill_blank
+    source: changelog
+    context_ja: サーバーの構成の変更のお知らせ
+    prompt_ja: "「新しいディスクは、古いものの 2 倍の大きさだ。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The new disk is ____ the size of the old one."
+    accepted: ["twice", "double"]
+    explanation_ja: "twice the size of the old one は「古いものの 2 倍の大きさ」。倍数の twice を the + 名詞（the size）の前に置く形で、of の後ろの the old one が元の値（24-3）。double も the + 名詞の前に置いて、同じ意味になる。two times も同じ意味だが、2 語なのでこの空所には入らない。half を入れると「半分の大きさ」で、和文と逆になる。"
+    mistake_ja: "和文の「2 倍」から two を入れやすい。the + 名詞の前に置いて「〜の 2 倍の…」と言う 1 語は twice（または double）。"
+  - key: timeout-between-exclusive
+    type: choice
+    source: api_reference
+    context_ja: 設定の値の説明
+    prompt_ja: "この設定に使える値として正しいものはどれですか。"
+    sentence: "`timeout` must be between 0 and 60 seconds, exclusive."
+    choices:
+      - "0 秒から 60 秒までの値（0 秒も 60 秒も使える）"
+      - "0 秒と 60 秒の間の値（0 秒も 60 秒も使えない）"
+      - "60 秒より長い値（0 秒も 60 秒も使えない）"
+      - "0 秒か 60 秒のどちらか（0 秒も 60 秒も使える）"
+    answer: 1
+    explanation_ja: "between 0 and 60, exclusive は「0 と 60 の間で、両端を含まない」。0 秒も 60 秒も使えず、その間の値（0.5 秒・59 秒など）が使える（24-2 の inclusive の逆）。「0 秒から 60 秒までの値」は、exclusive を inclusive（両端を含む）と読んだもの。「60 秒より長い値」は、exclusive を「その範囲を除く」と読み、0 から 60 の間を使えない値にしたもの。「0 秒か 60 秒のどちらか」は、exclusive を「排他的（どちらか一方）」と訳したもの。"
+    mistake_ja: "exclusive を「排他的」と訳して、0 か 60 のどちらか、と読みやすい。範囲の後ろの exclusive は「両端を含まない」で、inclusive（両端を含む）の逆。"
+  - key: affected-up-to-and-including
+    type: reorder
+    source: docs
+    context_ja: セキュリティの告知
+    prompt_ja: "「2.3 までの版（2.3 を含む）が、この不具合の影響を受ける。」という意味になるように並べ替えてください。"
+    tokens: ["affected", "and", "Versions", "2.3", "this", "up", "including", "are", "by", "to", "bug."]
+    answers:
+      - ["Versions", "up", "to", "and", "including", "2.3", "are", "affected", "by", "this", "bug."]
+    explanation_ja: "主語は Versions up to and including 2.3（2.3 までの版。2.3 を含む）。up to だけでは、端の版が入るかが文書によって違うことがあるので、and including を足して、2.3 も入ることをはっきり言う（24-2）。up to and including は、4 語をこの順でまとめて版の数の前に置く。動詞は are affected（影響を受ける）で、by this bug（この不具合によって）が続く。ピリオドの付いた bug. が文の終わり。"
+    mistake_ja: "和文の「（2.3 を含む）」の位置につられて、and including を 2.3 の後ろに置きやすい。up to and including は、まとめて数の前に置く。"
+  - key: plan-20-percent-more
+    type: choice
+    source: changelog
+    context_ja: 料金のプランの変更のお知らせ
+    prompt_ja: "前のプランが月 $10 で 50 GB のとき、新しいプランはどれですか。"
+    sentence: "The new plan costs 20% more than the old one but includes twice as much storage."
+    choices:
+      - "月 $8 で 100 GB"
+      - "月 $12 で 25 GB"
+      - "月 $2 で 100 GB"
+      - "月 $12 で 100 GB"
+    answer: 3
+    explanation_ja: "costs 20% more than the old one は「前のプランより 20% 高い」。元の値は than の後ろの the old one（$10）で、その 20%（$2）を足した $12（24-3）。but の後ろの twice as much storage は、as the old one を省いた形で、前のプランの 2 倍の容量（100 GB）。「$8」は、more を less と読み、20% を引いたもの。「25 GB」は、twice as much を、前のプランのほうが 2 倍と、元の値を逆にして読んだもの。「$2」は、20% more を「20% になる」と読んだもの。"
+    mistake_ja: "but の後ろの twice as much storage には as の相手が無いので、何の 2 倍かを取り違えやすい。省かれているのは as the old one で、前のプランの容量（50 GB）の 2 倍。"
+  - key: outage-as-many-as
+    type: fill_blank
+    source: issue
+    context_ja: 障害の報告
+    prompt_ja: "「この障害は、2,000 人ものユーザーに影響した。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The outage affected as ____ as 2,000 users."
+    accepted: ["many"]
+    explanation_ja: "as many as 2,000 users は「2,000 人もの利用者」。数の前に置いた as many as は、比べる相手を取らずに、数が多いことを強める（24-1）。users は数えられる名詞なので many。much は数えない名詞の量に使う（as much as 40 GB）。few を入れた as few as 2,000 users は「たった 2,000 人」で、少ないことを強め、和文の「〜も」と合わない。"
+    mistake_ja: "多さを強める和文から、much を入れやすい。数えられる名詞（users）の前は as many as、量なら as much as。"
+  - key: free-half-as-much-memory
+    type: choice
+    source: docs
+    context_ja: プランの違いの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The database on the Free plan has half as much memory as the one on the Pro plan, so large imports take about twice as long."
+    choices:
+      - "Free プランのデータベースのメモリは Pro プランの半分で、大きな取り込みには約 2 倍の時間がかかる"
+      - "Free プランのデータベースのメモリは Pro プランの 2 倍で、大きな取り込みは約半分の時間で終わる"
+      - "Free プランのデータベースのメモリは Pro プランの半分で、大きな取り込みは約 2 倍速く終わる"
+      - "Pro プランのデータベースのメモリは Free プランの半分で、大きな取り込みには約 2 倍の時間がかかる"
+    answer: 0
+    explanation_ja: "half as much memory as the one on the Pro plan は「Pro プランのもの（データベース）の半分のメモリ」。元の値は as の後ろの the one on the Pro plan で、one は前の database を受ける語（24-3）。so の後ろの take about twice as long は、as の相手を省いた形で、Pro プランのときの約 2 倍の時間がかかる。「メモリは Pro プランの 2 倍」は、half を twice と取り違え、後ろの時間も逆にしたもの。「約 2 倍速く終わる」は、twice as long（時間が 2 倍）を twice as fast（速さが 2 倍）と読んだもの。long は長さで、時間が延びる。「Pro プランの…メモリは Free プランの半分」は、as の後ろの元の値を逆にしたもの。メモリが半分の Free プランのほうが、時間がかかる。"
+    mistake_ja: "twice を見て「2 倍速い」と読みやすい。twice as long は、かかる時間が 2 倍で、遅くなる。倍数の後ろの long を見る。"
+  - key: pipeline-three-or-more
+    type: reorder
+    source: docs
+    context_ja: CI のパイプラインの設定の説明
+    prompt_ja: "「ジョブが 3 つ以上失敗すると、パイプラインは止まる。」という意味になるように並べ替えてください。"
+    tokens: ["or", "The", "three", "if", "stops", "more", "pipeline", "jobs", "fail."]
+    answers:
+      - ["The", "pipeline", "stops", "if", "three", "or", "more", "jobs", "fail."]
+      - ["The", "pipeline", "stops", "if", "three", "jobs", "or", "more", "fail."]
+    explanation_ja: "主語 The pipeline の後ろに stops（止まる）を置き、if のかたまりで条件を続ける。three or more jobs は「3 つ以上のジョブ」で、3 を含む（24-2）。or more は数の後ろに置く。three jobs or more の順でも同じ意味になる。more than three jobs（3 つより多い）なら 3 を含まず、和文の「3 つ以上」と合わないが、語に than は無い。ピリオドの付いた fail. が文の終わり。"
+    mistake_ja: "or more を three から離して、more を three の前に置きやすい。「3 つ以上」は three or more で、or more を数のすぐ後ろに続ける。"
+  - key: rfc-no-later-than-within
+    type: choice
+    source: docs
+    context_ja: 設計の提案（RFC）への意見の募集
+    prompt_ja: "5 月 10 日に意見を送ったとき、正しいものはどれですか。"
+    sentence: "Send your feedback on this RFC no later than May 10. We will post the final version within two weeks after that date."
+    choices:
+      - "締め切りを過ぎている。意見は 5 月 9 日までに送る"
+      - "締め切りに間に合っていて、最終版は 5 月 24 日までに出る"
+      - "締め切りに間に合っていて、最終版は 5 月 24 日より後に出る"
+      - "締め切りを過ぎている。意見は 5 月 11 日から受け付ける"
+    answer: 1
+    explanation_ja: "no later than May 10 は「遅くとも 5 月 10 日までに」で、10 日も入る（24-2）。10 日に送れば間に合う。within two weeks after that date は「その日（5 月 10 日）の後の 2 週間以内」で、最終版は 5 月 24 日までのどこかで出る。「5 月 9 日までに送る」は、no later than を before（より前に。その日はふつう入らない）と読んだもの。「5 月 24 日より後に出る」は、within（以内）を、2 週間たった後と読んだもの（7-1 の in two weeks は、ふつう「2 週間後に」）。「5 月 11 日から受け付ける」は、no later than を no earlier than（早くても〜から）と読み、向きを逆にしたもの。"
+    mistake_ja: "no later than を「〜より前に」と読んで、その日を外しやすい。no later than は「遅くとも〜までに」で、5 月 10 日も入る。"
+  - key: feature-not-as-often-as
+    type: fill_blank
+    source: issue
+    context_ja: 機能の使われ方の報告
+    prompt_ja: "「この機能は、モバイルのアプリでは、ウェブほどよく使われていない。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "This feature is not used as often in the mobile app ____ on the web."
+    accepted: ["as"]
+    explanation_ja: "not as often ... as は「〜ほど頻繁ではない」（24-1）。前の as often と組むのは、後ろの as。as の後ろの on the web は、it is used on the web（ウェブで使われている）を短くした形で、比べる相手。ウェブのほうがよく使われている。than は比較級（more often）と組む語で、as often の後ろには置かない。like も「〜のように」で、as ... as の形には入らない。"
+    mistake_ja: "和文の「〜ほど」から than を入れやすい。as often と組むのは as で、than は more often のような比較級と組む。"
