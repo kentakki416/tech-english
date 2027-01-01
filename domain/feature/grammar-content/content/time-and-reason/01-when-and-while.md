@@ -45,16 +45,16 @@ exercises:
     type: choice
     source: docs
     context_ja: ファームウェアの更新の手順
-    prompt_ja: "デバイスを抜いてはいけないのはいつですか。"
+    prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Do not unplug the device while the firmware is being updated."
     choices:
-      - "ファームウェアの更新が始まった時だけ"
-      - "ファームウェアの更新が済んだらすぐ"
-      - "ファームウェアを更新している間ずっと"
-      - "ファームウェアを更新していないとき"
+      - "ファームウェアの更新が始まる瞬間には、デバイスを抜かない"
+      - "ファームウェアの更新が済んだら、デバイスを抜かない"
+      - "ファームウェアを更新している間は、デバイスを抜かない"
+      - "デバイスを抜かずにいる間に、ファームウェアが更新される"
     answer: 2
     hint_ja: "「when は『その時』、while は『その間ずっと』」の表で、while の後ろが時点か、続いている間かを確かめる。is being updated（6-2）が何を表すかも手がかり。"
-    explanation_ja: "while the firmware is being updated は「ファームウェアが更新されている間」。is being updated（更新されている途中。6-2）が始まってから終わるまでずっと、デバイスを抜いてはいけない。「始まった時だけ」は、while を when（その時）と読んだもの。「済んだらすぐ」は、while を as soon as と読んだもの。「更新していないとき」は、Do not の not を while の後ろに掛けて読んだもの。"
+    explanation_ja: "while the firmware is being updated は「ファームウェアが更新されている間」。is being updated（更新されている途中。6-2）が始まってから終わるまでずっと、デバイスを抜いてはいけない。「始まる瞬間には」は、while を when（その時）と読んだもの。「済んだら」は、is being updated（更新されている途中）を、済んだこと（has been updated）と読んだもの。「抜かずにいる間に、更新される」は、本体と while の後ろを入れ替え、命令を説明の文と読んだもの。"
     mistake_ja: "while を「〜するとき」と訳すと、更新が始まる瞬間だけ気をつければよいように読める。while の後ろが進行形なら、その動作が続いている間ずっと。"
   - key: crashed-while-parsing
     type: fill_blank
