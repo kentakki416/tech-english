@@ -72,15 +72,15 @@ exercises:
     accepted: ["because"]
     explanation_ja: "2 つめの文は、1 つめの文（古いページが見える）の理由。前の文の理由を後ろに書くのは This is because（これは〜だからだ）。This is why にすると、「古いページが見えるので、CDN がまだキャッシュを消していない」になり、理由と結果が逆になる。"
     mistake_ja: "日本語の「〜ないためです」の「ため」につられて、This is why を使いたくなる。why の後ろは前の文から起きた結果なので、前の文の理由を書くときは because。"
-  - key: optional-since-v2
+  - key: memory-has-grown-since
     type: fill_blank
-    source: api_reference
-    context_ja: 引数の説明
-    prompt_ja: "「この引数は、v2 から省けるようになっている。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "This argument has been optional ____ v2."
-    accepted: ["since"]
-    explanation_ja: "本体の has been optional（省けるようになっている）は現在完了で、今も省ける。その始まりの時点を名詞の v2 で書くのは since（〜から）。from も「〜から」だが、現在完了の本体と組み合わせて「その時から今まで」を表すことはふつうしない。"
-    mistake_ja: "日本語の「〜から」につられて from を入れやすい。現在完了の本体に「いつから」を付けるときは since。"
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "「新しいキャッシュを有効にしてから、メモリーの使用量が少しずつ増えてきている。」という意味になるように、（ ）の動詞を 2 語の形にして空所に入れてください。"
+    sentence: "Memory usage ____ (grow) steadily since we enabled the new cache."
+    accepted: ["has grown"]
+    explanation_ja: "since の後ろの we enabled the new cache は過去形の文で、増え始めた時点を書く。その時点から今まで続いていることを書く本体は、現在完了の has grown（増えてきている）。本体が現在完了で、since の後ろが過去形の文なので、since は時（〜して以来）。進行形の is growing は今のことだけを書く形で、since の「その時から」とは組み合わせない。"
+    mistake_ja: "「増えてきている」につられて、進行形の is growing にしやすい。since の後ろが過去形の文で、その時から今まで続いていることを書くなら、本体は現在完了（has + 過去分詞）。"
   - key: retried-because-of
     type: reorder
     source: log
