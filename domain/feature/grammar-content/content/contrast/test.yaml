@@ -1,0 +1,123 @@
+key: contrast.test
+title: 章末テスト：対比と譲歩
+minutes: 10
+status: published
+exercises:
+  - key: cancel-however-refund
+    type: choice
+    source: docs
+    context_ja: 解約の説明
+    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
+    sentence: "You can cancel your subscription at any time. However, payments that have already been made are not refunded."
+    choices:
+      - "いつでも解約でき、解約すると、すでに払った分も返金される"
+      - "いつでも解約できるが、すでに払った分は返金されない"
+      - "すでに払った分は返金されないので、いつでも解約できるわけではない"
+      - "すでに払った分が返金されるまでは、解約できない"
+    answer: 1
+    explanation_ja: "前の文は「いつでも解約できる」。However の後ろの payments that have already been made are not refunded（すでに払った分は返金されない）が、前の文を受けて限っている本題。解約はいつでもできるが、払った分は戻らない。「すでに払った分も返金される」は、However の後ろを読み落とし、not refunded を逆に読んだもの。「いつでも解約できるわけではない」は、However を前の文を打ち消す語と読んだもの。However は前の文を受けて限るだけで、いつでも解約できることはそのまま成り立つ。「返金されるまでは、解約できない」は、2 つの文を時の前後と読んだもの。"
+    mistake_ja: "前の文の「いつでも解約できる」だけを読んで、払った分も戻ると考えやすい。However の後ろが、読む人が知っておくべき本題。"
+  - key: request-although-saved
+    type: choice
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Although the request returned `200`, the data was not saved."
+    choices:
+      - "リクエストが 200 を返したので、データは保存されなかった"
+      - "データが保存されなかったので、リクエストは 200 を返した"
+      - "リクエストが 200 を返すまで、データは保存されなかった"
+      - "リクエストは 200 を返したが、データは保存されていなかった"
+    answer: 3
+    explanation_ja: "Although の後ろの the request returned 200（リクエストは 200〈成功〉を返した）は、書き手が認めている事実。本体の the data was not saved（データは保存されなかった）が本題で、成功を返したのに保存されていない、という不具合を報告している。「返したので」は、although を because（理由）と読んだもの。「保存されなかったので、…返した」は、理由と読んだうえで向きも逆にしたもの。「返すまで」は、although を until（〜まで）と読んだもの。"
+    mistake_ja: "「200 を返した」を読むと、うまくいった話だと思いやすい。although の後ろは認めることで、本題は本体の「保存されなかった」。"
+  - key: search-however-network
+    type: fill_blank
+    source: docs
+    context_ja: オフラインでの動きの説明
+    prompt_ja: "「ほとんどの機能はオフラインで動く。ただし、検索にはネットワークへの接続が要る。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Most features work offline. Search, ____, needs a network connection."
+    accepted: ["however", "though"]
+    explanation_ja: "2 つめの文の主語 Search の後ろに、カンマで挟んで置く「ただし」は however。前の文の Most features（ほとんどの機能）と比べて、検索だけはネットワークが要る、と限っている。though も同じ位置に置けて、くだけた書き方。but は 2 つの文の間に置く語なので、主語の後ろにカンマで挟んでは置けない。"
+    mistake_ja: "「ただし」から but を入れやすい。but は 2 つの文の間に置く語で、主語の後ろにカンマで挟むのは however。"
+  - key: token-even-if-support
+    type: choice
+    source: docs
+    context_ja: アクセストークンの注意書き
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Do not share this token, even if someone from support asks for it."
+    choices:
+      - "サポートの人に求められたときは、このトークンを渡してよい"
+      - "サポートの人がこのトークンを求めることは無いので、渡さなくてよい"
+      - "サポートの人に求められても、このトークンを人に渡さない"
+      - "サポートの人に求められたけれども、このトークンは渡さなかった"
+    answer: 2
+    explanation_ja: "even if someone from support asks for it は「サポートの人に求められても」。求められても求められなくても、本体の Do not share this token（このトークンを渡さない）は変わらない。「求められたときは、渡してよい」は、even if を unless（〜でない限り）のように、本体の例外と読んだもの。「求めることは無いので」は、even if を理由と読んだもの。「求められたけれども、…渡さなかった」は、even if を even though と読み、求められたことを過去の事実と読んだもの。even if の後ろは、そうなるかどうか分からない場合。"
+    mistake_ja: "サポートからの頼みなら例外だと考えやすい。even if の本体（渡さない）は、条件に当てはまっても変わらない。"
+  - key: job-even-though-memory
+    type: fill_blank
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "「メモリーを増やしたのに、ジョブは落ち続けている。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The job keeps failing ____ though we increased the memory."
+    accepted: ["even"]
+    explanation_ja: "メモリーを増やしたことは本当にした事実で、それでも落ち続けている。事実を認めて「〜なのに」と言うのは even though で、空所には even が入る。even if にすると「たとえ増やしても」になり、増やしたかどうか分からない書き方になる。as though は「まるで〜かのように」で、意味が合わない。"
+    mistake_ja: "「〜のに」から although を入れたくなるが、空所の後ろに though がある。though の前に置いて「〜なのに」と強める 1 語は even。"
+  - key: delete-whereas
+    type: choice
+    source: docs
+    context_ja: データの削除の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Whereas a soft delete only marks the row as deleted, a hard delete removes it from the table."
+    choices:
+      - "論理削除は行に削除済みの印を付けるだけだが、一方で物理削除は行をテーブルから消す"
+      - "論理削除が行に削除済みの印を付けている間に、物理削除が行をテーブルから消す"
+      - "論理削除は行に印を付けるだけなので、物理削除で行をテーブルから消す必要がある"
+      - "論理削除も物理削除も、行に削除済みの印を付けるだけで、行はテーブルに残る"
+    answer: 0
+    explanation_ja: "Whereas の後ろの a soft delete（論理削除）と、本体の a hard delete（物理削除）を、行をどうするかという同じ物差しで比べている。前後のどちらも成り立つ事実で、論理削除は印を付けるだけ（行は残る）、物理削除は行を消す。「付けている間に」は、whereas を while の時（〜の間）と読んだもの。「付けるだけなので、…必要がある」は、whereas を理由と読んだもの。「どちらも…印を付けるだけ」は、本体を読み落としたもの。"
+    mistake_ja: "Whereas で始まるので、前のかたまりを although と同じく認めることと読み、本体だけが大事だと考えやすい。whereas の前後は同じ重さで、2 つの削除の違いを比べている。"
+  - key: build-in-spite-of
+    type: fill_blank
+    source: log
+    context_ja: ビルドのログ
+    prompt_ja: "「警告が出ていたが、ビルドは通った。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The build passed in spite ____ the warnings."
+    accepted: ["of"]
+    explanation_ja: "in spite of は 3 語で「〜にもかかわらず」で、後ろに名詞（the warnings）を続ける。despite と同じ意味で、despite には of を付けない。"
+    mistake_ja: "despite と混ぜて、in spite の後ろの of を落としやすい。in spite of は of まで 3 語で 1 つ。"
+  - key: password-instead-hash
+    type: choice
+    source: docs
+    context_ja: パスワードの扱いの説明
+    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
+    sentence: "We do not store your password. Instead, we store a hash of it."
+    choices:
+      - "パスワードと、その代わりに使えるハッシュの両方を保存する"
+      - "パスワードそのものは保存せず、その代わりにパスワードのハッシュを保存する"
+      - "パスワードのハッシュは保存せず、その代わりにパスワードを保存する"
+      - "パスワードを保存できないときだけ、パスワードのハッシュを保存する"
+    answer: 1
+    explanation_ja: "Instead, は、前の文で「しない」と言ったこと（パスワードを保存する）の代わりに、ということ。本題は Instead の後ろの we store a hash of it（そのハッシュを保存する）で、it は your password を指す。「両方を保存する」は、instead を also（〜も）と読んだもの。前の文で、パスワードは保存しないと言っている。「ハッシュは保存せず、…パスワードを保存する」は、instead が受けるものを逆にしたもの。「保存できないときだけ」は、instead を条件と読んだもの。"
+    mistake_ja: "文の頭の Instead を「さらに」と読み、後ろを付け足しと読みやすい。Instead, は前の文でしないと言ったことの代わりで、前のものはしない。"
+  - key: cause-not-but
+    type: reorder
+    source: issue
+    context_ja: 障害の振り返り
+    prompt_ja: "「原因は、ネットワークではなく、設定だった。」という意味になるように並べ替えてください。"
+    tokens: ["the", "was", "network", "The", "config.", "not", "cause", "but", "the"]
+    answers:
+      - ["The", "cause", "was", "not", "the", "network", "but", "the", "config."]
+    explanation_ja: "本体は The cause was（原因は〜だった）。not the network（ネットワークではなく）で打ち消すほうを書き、but the config（設定）で正しいほうを続ける。not A but B の B が本題。"
+    mistake_ja: "日本語の「〜ではなく」が名詞の後ろにあるので、the network not のように not を後ろに置きやすい。not は打ち消す名詞の前に置き、but の後ろに正しいほうを続ける。"
+  - key: api-however-only
+    type: reorder
+    source: api_reference
+    context_ja: API の使い方の決まり
+    prompt_ja: "「この API は無料で使えます。ただし、1 分に 60 回までしか呼べません。」の「ただし」からの文になるように並べ替えてください。"
+    tokens: ["call", "can", "However,", "it", "only", "you", "a", "minute.", "60", "times"]
+    answers:
+      - ["However,", "you", "can", "call", "it", "only", "60", "times", "a", "minute."]
+      - ["However,", "you", "can", "only", "call", "it", "60", "times", "a", "minute."]
+    explanation_ja: "However, を文の頭に置き、前の文（無料で使える）を受けて限る本題を続ける。本体は you can call it only 60 times a minute（1 分に 60 回だけ呼べる）で、it はこの API を指す。only を call の前に置いた However, you can only call it 60 times a minute. も同じ意味なので正解にする。"
+    mistake_ja: "日本語の「〜までしか〜ない」につられて not を探しやすいが、英語は only（〜だけ）で回数を限る。only は 60 times の前か、call の前に置く。"

@@ -1,0 +1,15 @@
+key: contrast
+title: 対比と譲歩
+description: "`however` / `but` / `although` / `even if` / `whereas` / `instead`。「ただし」「〜だが」の後ろにある本題を読み落とさない"
+required_plan: pro
+goals_ja:
+  - but / However, の後ろを、前に書いたことを受けて限る「ただし」（読む人が守ること・本当の動き）と読み、文の中ほどの , however, も前の文と比べていると読み取れる
+  - although / even though + 文 と despite / in spite of + 名詞 を見分け、認めている部分と本題（本体）を取り違えない
+  - even if（たとえ〜でも。本体は変わらない）を、if（〜なら。条件で本体が変わる）と even though（〜なのに。後ろは事実）と読み分けられる
+  - whereas（一方で）が 2 つのものを同じ物差しで比べ、前後のどちらも成り立つことを読み取れる
+  - instead（代わりに）が何の代わりかを前の文から補い、not A but B（A ではなく B）と合わせて、入れ替えた後のものを本題と読める
+sections:
+  - contrast.however-and-but
+  - contrast.although-and-even-if
+  - contrast.whereas-and-instead
+  - contrast.practice
