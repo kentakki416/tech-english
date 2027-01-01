@@ -25,5 +25,12 @@ describe("GrammarInlineText", () => {
 
       expect(screen.getByText("config.json").closest(".whitespace-nowrap")).not.toBeNull()
     })
+
+    it("コードの直前の開き括弧と直後の閉じ括弧・句読点・中黒は、コードと同じ箱に入れる", () => {
+      render(<p><GrammarInlineText text="説明（`the value returned`）。`in Tokyo`・`at noon` を読む" /></p>)
+
+      expect(screen.getByText("the value returned").closest(".inline-block")?.textContent).toBe("（the value returned）。")
+      expect(screen.getByText("in Tokyo").closest(".inline-block")?.textContent).toBe("in Tokyo・")
+    })
   })
 })
