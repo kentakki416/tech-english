@@ -175,7 +175,7 @@ entries:
     difficulty: 1
     surface: recovered
     sentence: "The service recovered on its own after the payment provider came back."
-    sentence_ja: "決済の事業者が戻った後、サービスは自然に復旧しました。"
+    sentence_ja: "決済の事業者の障害が直った後、こちらのサービスも自然に復旧しました。"
     source: chat
     citation: 自作
 

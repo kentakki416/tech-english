@@ -43,7 +43,7 @@ entries:
     difficulty: 2
     surface: IMO
     sentence: "IMO this check belongs in the service layer, not in the controller."
-    sentence_ja: "私の意見では、この確認はコントローラーではなくサービスの層に置くのがよいと思います。"
+    sentence_ja: "私の意見では、この確認はコントローラーではなくサービスの層に置くべきです。"
     source: code_review
     citation: 自作
 
