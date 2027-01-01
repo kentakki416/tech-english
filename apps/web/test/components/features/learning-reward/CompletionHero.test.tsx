@@ -672,41 +672,49 @@ describe("CompletionHero", () => {
       expect(onShow).toHaveBeenCalledTimes(1)
     })
 
-    it("幅 360px 未満と高さ 500px 以下の窓では、ルミを小さくして見出しと一言の左に並べる", () => {
+    it("狭い窓・低い窓では、ルミを小さくして見出しと一言の左に並べる", () => {
       renderHero()
 
       const header = screen.getByRole("heading", { name: "全問正解" }).parentElement?.parentElement
       const lumi = screen.getByRole("img", { name: CELEBRATE.alt }).closest("div.relative.mx-auto")
       expect(header?.contains(lumi ?? null)).toBe(true)
-      expect(header?.className).toContain("max-[360px]:flex")
-      expect(header?.className).toContain("short-window:flex")
+      expect(header?.className).toContain("cramped-window:flex")
       expect(lumi?.className).toContain("max-[360px]:size-12")
-      expect(lumi?.className).toContain("short-window:size-16")
-      expect(screen.getByRole("heading", { name: "全問正解" }).className).not.toMatch(/(^|\s)\[word-break:auto-phrase\]/)
+      expect(lumi?.className).toContain("cramped-window:min-[360px]:size-16")
     })
 
-    it("640px 以上で高さ 500px 以下の窓では、得たものの札と、連続日数・レベル・間違えた問題の行を 2 列に並べ、札を列の上の端にそろえる", () => {
+    it("見出しを句の単位で折り返すのは、狭い窓・低い窓だけにする", () => {
+      renderHero()
+
+      const headingClassNames = screen.getByRole("heading", { name: "全問正解" }).className.split(" ")
+      expect(headingClassNames).toContain("cramped-window:[word-break:auto-phrase]")
+      expect(headingClassNames).not.toContain("[word-break:auto-phrase]")
+    })
+
+    it("640px 以上の低い窓で区画の幅が 448px 以上のときは、得たものの札と、連続日数・レベル・間違えた問題の行を 2 列に並べ、札と見出しの行を左の端にそろえる", () => {
       renderHero({ isAnimated: false, levelUp: 5, streak: buildStreak(), wrongAnswers: { count: 1, onShow: vi.fn() } })
 
+      const header = screen.getByRole("heading", { name: "全問正解" }).parentElement?.parentElement
       const statsColumn = screen.getByText("正解").closest("dl")?.parentElement?.parentElement
       const afterStatsColumn = screen.getByText("連続 5 日目").closest("div.flex-col")?.parentElement
+      expect(findSection().className).toContain("@container")
       expect(statsColumn?.parentElement).toBe(afterStatsColumn?.parentElement)
-      expect(statsColumn?.parentElement?.className).toContain("sm:short-window:grid-cols-5")
-      expect(statsColumn?.className).toContain("sm:short-window:col-span-3")
-      expect(statsColumn?.parentElement?.className).toContain("sm:short-window:items-start")
-      expect(afterStatsColumn?.className).toContain("sm:short-window:col-span-2")
-      expect(afterStatsColumn?.className).toContain("sm:short-window:self-center")
+      expect(statsColumn?.parentElement?.className).toContain("sm:cramped-window:@md:grid-cols-5")
+      expect(statsColumn?.parentElement?.className).toContain("sm:cramped-window:@md:items-start")
+      expect(statsColumn?.className).toContain("sm:cramped-window:@md:col-span-3")
+      expect(afterStatsColumn?.className).toContain("sm:cramped-window:@md:col-span-2")
+      expect(afterStatsColumn?.className).toContain("sm:cramped-window:@md:self-center")
+      expect(header?.className).toContain("sm:cramped-window:@md:justify-start")
       expect(afterStatsColumn?.contains(screen.getByText(LEVEL_UP_TEXT))).toBe(true)
       expect(afterStatsColumn?.contains(screen.getByRole("button", { name: "間違えた 1 問の解説を見る" }))).toBe(true)
     })
 
-    it("区画の右上の XP の札は、幅 360px 未満の窓と 640px 未満で高さ 500px 以下の窓では、ルミの横の見出しと重ならないよう見出しの上の行に置く", () => {
+    it("区画の右上の XP の札は、640px 未満の狭い窓・低い窓では、ルミの横の見出しと重ならないよう見出しの上の行に置く", () => {
       renderHeroWithXp({ earned: 10, target: "chip", totalAfter: 60 })
 
       const chipPlace = screen.getByText(/^累計 \d+ XP$/).closest("[aria-hidden]")
       expect(chipPlace?.className).toContain("absolute")
-      expect(chipPlace?.className).toContain("max-[360px]:static")
-      expect(chipPlace?.className).toContain("short-window:max-sm:static")
+      expect(chipPlace?.className).toContain("cramped-window:max-sm:static")
     })
   })
 

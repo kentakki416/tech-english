@@ -25,9 +25,9 @@ const LABEL_TONE_CLASS: Record<CompletionStatTone, string> = defineClassNames({
 const RESERVED_LINE_CLASS = defineClassNames("min-h-[1lh]")
 
 /**
- * 幅 360px 未満の窓と高さ 500px 以下の窓では、完了の区画を低い画面に収めるため、札の上下の余白を 8px に詰める
+ * 狭い窓・低い窓では、完了の区画を低い画面に収めるため、札の上下の余白を 8px に詰める
  */
-const STAT_CARD_COMPACT_CLASS = defineClassNames("max-[360px]:pt-2 max-[360px]:pb-2 short-window:pt-2 short-window:pb-2")
+const STAT_CARD_COMPACT_CLASS = defineClassNames("cramped-window:pt-2 cramped-window:pb-2")
 
 /**
  * 札は 240ms から 120ms ずつずらして出し、出た所から数える。内訳の行は 3 つの札が数え始めた後に出す

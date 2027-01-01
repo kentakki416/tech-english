@@ -28,7 +28,8 @@ export default function ResultLoading() {
         <div className="bg-surface lg:border-l lg:border-line">
           <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
             {/*
-              * 完了の区画のルミの丸・見出し（26px、行の高さ 1.25）・一言（14px）と同じ高さを取る。連続日数の行は出ない日もあるので取らない。
+              * 幅 360px 以上で高さ 500px を超える窓では、完了の区画のルミの丸・見出し（26px、行の高さ 1.25）・一言（14px）と同じ高さを取る。
+              * 狭い窓・低い窓では、完了の区画はルミを見出しの横に小さく置くので、この骨組みの方が高い。連続日数の行は出ない日もあるので取らない。
               * 待ちのルミは、読み込み後にルミが出るこの場所に出す
               */}
             <div className="relative">
