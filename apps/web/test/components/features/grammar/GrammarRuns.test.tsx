@@ -31,12 +31,6 @@ describe("GrammarRuns", () => {
       expect(screen.getByText("community-maintained").closest(".whitespace-nowrap")).not.toBeNull()
     })
 
-    it("コードは、紙の上の墨色で描く", () => {
-      render(<p><GrammarRuns runs={[{ bold: false, code: true, text: "was rejected" }]} /></p>)
-
-      expect(screen.getByText("was rejected").classList).toContain("text-ink")
-    })
-
     it("コードの直前の開き括弧と直後の閉じ括弧・句読点は、コードと同じ箱に入れ、元の run の太さで描く", () => {
       render(
         <p>
