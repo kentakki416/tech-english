@@ -2178,6 +2178,7 @@ flowchart LR
 - **M9-G15：#507 でマージ済み（2027-01-01 23:52。合格。follow-up なし。D325）**。第 3 部「つなぐ編：文と文の論理を追う」（`connectives`）を本に足し、第 15 章を `published` にした。表 12 個は 2 列で C14 の 7 つの幅で枠に収まる。第 16 章の PR は `_book.yaml` の `connectives` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 15 章の後ろで足す
 - **M9-G16：#514 でマージ済み（2027-01-02 01:14。合格。follow-up なし。D331）**。第 16 章「時と理由の接続詞」（`time-and-reason`）を `published` にした。表 9 個は 2 列で C14 の 7 つの幅で枠に収まる。並べ替えで、和文と同じことを言う別の並びが語から組めるときは `answers` に足す（16-3 問 4。直しは正解を足すだけなので G2 の解き直しは要らない）。第 17 章の PR は `_book.yaml` の `connectives` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 16 章の後ろで足す
 - **M9-G17：#520 でマージ済み（2027-01-02 02:29。合格。follow-up なし。D339）**。第 17 章「対比と譲歩」（`contrast`）を `published` にした。表 7 個は 2 列で C14 の 7 つの幅で枠に収まる。4 択の誤答を読み違えの型に当て、正解だけに語（「一方で」）が入らないようにし、解説と「よくある間違い」の理由をそろえる（見直しの推奨 5・相互レビューの imo 2）。第 18 章の PR は `_book.yaml` の `connectives` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 17 章の後ろで足す
+- **M9-G18：#526 でマージ済み（2027-01-02 03:45。合格。follow-up なし。D344）**。第 18 章「名詞節」（`noun-clauses`）を `published` にした。表 7 個は 2 列で C14 の 7 つの幅で枠に収まる。if の「〜かどうか」と条件は前の語と if の中の will で見分け、名詞の中身を言う that は中身を持つ名詞の後ろに限る（見直しの誤り 1・2）。解説とよくある間違いの誤答の理由をそろえる（相互レビューの imo 2。第 17 章と同じ点）。第 19 章の PR は `_book.yaml` の `connectives` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 18 章の後ろで足す
 
 ### M9-G9a 第 1〜8 章を終えた Free の人のホームの札で、Pro の第 9 章を案内する（#395 の follow-up。web）
 
