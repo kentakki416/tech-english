@@ -133,7 +133,7 @@ describe("GrammarBlocks", () => {
           example: {
             id: "run-with-verbose",
             code: null,
-            context_ja: "`--verbose` の説明",
+            context_ja: "--verbose の説明",
             en_segments: [{ highlight: true, text: "For more information" }, { highlight: false, text: ", run the command with --verbose." }],
             ja: "くわしい情報は、コマンドを `--verbose` 付きで実行して確かめる。",
             source: "docs",
