@@ -28,6 +28,20 @@ describe("STREAK_LAMP_MS", () => {
   })
 })
 
+describe("streak-lamp-light（globals.css）", () => {
+  describe("正常系", () => {
+    it("ふくらむ側の速さの変化は --ease-out-soft と同じ値を、var() でなく値で書く", () => {
+      const css = readFileSync(GLOBALS_CSS_PATH, "utf8")
+      const easeOutSoft = /--ease-out-soft: ([^;]+);/.exec(css)?.[1]
+      const lampLightKeyframes = /@keyframes streak-lamp-light \{[\s\S]*?\n {2}\}/.exec(css)?.[0] ?? ""
+      const growingEasing = /animation-timing-function: ([^;]+);/.exec(lampLightKeyframes)?.[1]
+
+      expect(easeOutSoft).toBe("cubic-bezier(0.2, 0.8, 0.2, 1)")
+      expect(growingEasing).toBe(easeOutSoft)
+    })
+  })
+})
+
 describe("STREAK_LAMP_START_MS", () => {
   describe("正常系", () => {
     it("得た XP の粒が札に着いて札がふくらみ終わる 1400ms に灯し始める", () => {

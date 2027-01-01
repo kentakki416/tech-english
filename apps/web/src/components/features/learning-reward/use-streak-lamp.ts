@@ -13,12 +13,12 @@ export type StreakLampPhase = "lighting" | "lit" | "unlit"
 
 /**
  * 完了の区画の出る順の中で、連続日数の行の明かりを灯す時刻を、区画を出した時刻（shownAtRef）から数えて決め、今の明かりの形を返す。
- * isLighting の間はナビの HUD の連続学習日数の札を前の値のまま止め、灯り終えたら解いて、札に出す値が替わったときに札の明かりを灯す。
- * isLighting でないときと、灯し始める時刻を過ぎてから isLighting になったときは、灯った形にする
+ * shouldLight の間はナビの HUD の連続学習日数の札を前の値のまま止め、灯り終えたら解いて、札に出す値が替わったときに札の明かりを灯す。
+ * shouldLight でないときと、灯し始める時刻を過ぎてから shouldLight になったときは、灯った形にする
  */
-export function useStreakLamp(isLighting: boolean, shownAtRef: RefObject<number | null>): StreakLampPhase {
+export function useStreakLamp(shouldLight: boolean, shownAtRef: RefObject<number | null>): StreakLampPhase {
   const [stage, setStage] = useState<"done" | "lighting" | "waiting">("waiting")
-  const isHolding = isLighting && stage !== "done"
+  const isHolding = shouldLight && stage !== "done"
 
   // 完了の後の描き直しでナビの札が新しい値を受け取っても、灯り終えるまで前の値のまま出す
   useEffect(() => {
@@ -50,6 +50,6 @@ export function useStreakLamp(isLighting: boolean, shownAtRef: RefObject<number 
     }
   }, [isHolding, shownAtRef])
 
-  if (!isLighting || stage === "done") return "lit"
+  if (!shouldLight || stage === "done") return "lit"
   return stage === "lighting" ? "lighting" : "unlit"
 }

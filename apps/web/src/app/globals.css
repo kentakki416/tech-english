@@ -361,8 +361,11 @@
     0% {
       opacity: 0;
       transform: scale(0.6);
-      /* ふくらむ側は行き過ぎずに 1.25 倍で止め、落ち着く側だけ ease-back で小さく揺らす */
-      animation-timing-function: var(--ease-out-soft);
+      /*
+       * ふくらむ側は行き過ぎずに 1.25 倍で止め、落ち着く側だけ ease-back で小さく揺らす。値は --ease-out-soft と同じ。
+       * キーフレームの中の animation-timing-function は var() にすると Chrome で効かず、ease-back のまま 1.31 倍までふくらむ
+       */
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     60% {
       opacity: 1;

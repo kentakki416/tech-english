@@ -28,7 +28,10 @@ vi.mock("@/components/features/path/LightBurst", () => ({ LightBurst: () => null
  * ナビの札の明かりを灯す動きは、灯したことだけを調べる
  */
 const lightStreakChip = vi.hoisted(() => vi.fn())
-vi.mock("@/components/features/streak/light-streak-chip", () => ({ lightStreakChip }))
+vi.mock("@/components/features/streak/light-streak-chip", async importOriginal => ({
+  ...await importOriginal<typeof import("@/components/features/streak/light-streak-chip")>(),
+  lightStreakChip,
+}))
 
 vi.mock("@/libs/sound-effects", () => ({
   useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
@@ -447,6 +450,16 @@ describe("CompletionHero", () => {
       expect(findSection().hasAttribute("data-completion-still")).toBe(false)
       act(() => vi.advanceTimersByTime(1))
       expect(findSection().hasAttribute("data-completion-still")).toBe(true)
+    })
+
+    it("連続日数が区画を出して 700ms 後に分かったら、連続日数の行は区画を出して 1000ms の時刻から出し始める（行が加わってから 300ms 後）", () => {
+      const { rerender } = render(buildHeroWithStreak(null))
+      act(() => vi.advanceTimersByTime(700))
+
+      rerender(buildHeroWithStreak(buildStreak()))
+
+      const streakRow = screen.getByText(/^連続 \d+ 日目$/).closest("p")?.parentElement
+      expect(streakRow?.style.animationDelay).toBe("300ms")
     })
 
     it("wrongAnswers を渡すと「間違えた N 問の解説を見る」を出し、押すと onShow を呼ぶ", () => {

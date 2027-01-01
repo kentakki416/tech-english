@@ -1,6 +1,6 @@
 "use client"
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react"
 
 import { rescueNoticeStore } from "@/components/features/streak/rescue-notice-store"
 import { StreakMilestoneCelebration } from "@/components/features/streak/StreakMilestoneCelebration"
@@ -94,10 +94,20 @@ export function CompletionHero({
   const rewardLines = streak ? describeStreakRewardLines(streak) : []
   const lastRescuedDate = streakDay?.rescuedDates.at(-1) ?? null
 
-  // 連続日数は区画を出した後に分かることがある（単語帳の保存の後）ので、明かりを灯す時刻と出る順の終わりを、区画を出した時刻から数える。
-  // useStreakLamp の effect より先に動くよう、その呼び出しより前に置く
+  // 得た XP と連続日数は区画を出した後に分かることがある（単語帳の保存の後）ので、粒を飛ばす時刻・連続日数の行が出る時刻・明かりを灯す時刻・出る順の終わりを、
+  // 区画を出した時刻から数える。useStreakLamp と useXpFlight の effect より先に動くよう、その呼び出しより前に置く
   useEffect(() => {
     shownAtRef.current = performance.now()
+  }, [])
+
+  /**
+   * 連続日数の行が出始める時刻を、区画を出した時刻から AFTER_STATS_DELAY_MS 後にする。行が区画を出した後から加わったときは、経った分だけ遅れを縮める
+   */
+  const delayStreakRowFromShown = useCallback((streakRow: HTMLDivElement | null) => {
+    if (!streakRow) return
+    const elapsedMs = performance.now() - (shownAtRef.current ?? performance.now())
+    // 行が加わってから AFTER_STATS_DELAY_MS 待つと、連続日数が 400ms より後に分かったときに、明かりが灯る間（1400ms から）に行がまだ出ていない
+    streakRow.style.animationDelay = `${Math.max(0, AFTER_STATS_DELAY_MS - elapsedMs)}ms`
   }, [])
 
   const isStreakLampMoving = streakDay !== null && !isReducedMotion
@@ -108,6 +118,7 @@ export function CompletionHero({
     earned: xpFlight?.earned ?? 0,
     isMoving,
     sectionRef,
+    shownAtRef,
     target: xpFlight?.target ?? null,
   })
 
@@ -177,6 +188,7 @@ export function CompletionHero({
         <div className="mt-5 text-left">{children}</div>
         {(streakDay !== null || rewardLines.length > 0) && (
           <div
+            ref={delayStreakRowFromShown}
             className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
             style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
           >
