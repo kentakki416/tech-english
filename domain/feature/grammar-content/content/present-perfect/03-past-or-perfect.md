@@ -112,7 +112,7 @@ exercises:
 
 | 時を表す語 | 動詞の形 |
 | --- | --- |
-| `yesterday`・`last night`・`two days ago`・`in 2024`・`when` + 過去形の文 | 過去形（その時に起きた） |
+| `yesterday`・`last night`・`last week`・`last month`・`two days ago`・`in 2024`・`when` + 過去形の文 | 過去形（その時に起きた） |
 | `since`・`for`（今までの長さ）・`already`・`yet`・`just`・`so far`・`never` | 現在完了がふつう（今につながる） |
 
 just・already・yet・never は、米国英語やチャットでは過去形とも使う（`I just pushed the fix.`・`Did you update it yet?`）。意味は現在完了のときとほぼ同じで、yesterday・ago のように過去形に決まる語とは違う。
