@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useRef } from "react"
 
+import { buildReadingWordAttributes } from "@/components/features/read-aloud/reading-word-attribute"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 
 type Rect = { bottom: number, top: number }
@@ -70,7 +71,7 @@ function ReadingHarness({ isPageScroll = false, readingSegmentStart }: { isPageS
       <section data-testid="section" id="block-1" style={{ scrollMarginTop: "96px" }}>
         <p style={{ lineHeight: "30px" }}>
           {WORD_INDEXES.map(index => (
-            <span key={index} data-reading-word={readingSegmentStart === index ? "" : undefined} data-testid={`word-${index}`}>word</span>
+            <span key={index} data-testid={`word-${index}`} {...buildReadingWordAttributes(readingSegmentStart === index)}>word</span>
           ))}
         </p>
       </section>

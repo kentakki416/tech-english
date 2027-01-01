@@ -4,6 +4,8 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
+import { READING_WORD_ATTRIBUTE } from "./reading-word-attribute"
+
 /**
  * 本文をスクロールするキー。読み上げ中に押されたら自動スクロールを止める
  */
@@ -27,10 +29,15 @@ const isActivatableTarget = (target: EventTarget | null): boolean =>
 const readScrollBehavior = (): ScrollBehavior => (readPrefersReducedMotion() ? "auto" : "smooth")
 
 /**
- * blockIndex の段落（id が `block-{blockIndex}` の要素）の始まりが画面の上の方に来るまで、本文をスクロールし、段落の要素を返す（無ければ null）
+ * blockIndex の段落の要素（id が `block-{blockIndex}` の要素）を返す（無ければ null）
+ */
+const findBlockSection = (blockIndex: number): HTMLElement | null => document.getElementById(`block-${blockIndex}`)
+
+/**
+ * blockIndex の段落の始まりが画面の上の方に来るまで、本文をスクロールし、段落の要素を返す（無ければ null）
  */
 const scrollToBlock = (blockIndex: number): HTMLElement | null => {
-  const section = document.getElementById(`block-${blockIndex}`)
+  const section = findBlockSection(blockIndex)
   section?.scrollIntoView({ behavior: readScrollBehavior(), block: "start" })
   return section
 }
@@ -65,7 +72,7 @@ const scrollWordAboveDock = ({ dock, followed, section, word }: { dock: Element,
 
 /**
  * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。段落が変わると段落の頭を上へ送り、
- * 読み上げ中の語（PassageReader が data-reading-word を付けた要素）の次の行が読み上げのバーの上端を越えるなら、語の行を段落の頭と同じ所まで送る。
+ * 読み上げ中の語（READING_WORD_ATTRIBUTE の付いた要素）の次の行が読み上げのバーの上端を越えるなら、語の行を段落の頭と同じ所まで送る。
  * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
 export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegmentStart }: {
@@ -107,8 +114,8 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
 
   useEffect(() => {
     if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing) return
-    const section = document.getElementById(`block-${activeBlockIndex}`)
-    const word = section?.querySelector("[data-reading-word]")
+    const section = findBlockSection(activeBlockIndex)
+    const word = section?.querySelector(`[${READING_WORD_ATTRIBUTE}]`)
     if (!section || !word || !dockRef.current) return
     if (scrollWordAboveDock({ dock: dockRef.current, followed: followedRef.current ?? section, section, word })) followedRef.current = word
   }, [activeBlockIndex, dockRef, isFollowing, readingSegmentStart])

@@ -5,6 +5,7 @@ import type { AttemptBlock } from "@repo/api-schema"
 
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import type { DictionaryLookupResult } from "@/components/features/passage/use-dictionary-lookup"
+import { READING_WORD_ATTRIBUTE } from "@/components/features/read-aloud/reading-word-attribute"
 
 import { stubScrollAreaWidths } from "../../../helpers/stub-scroll-area-widths"
 
@@ -132,7 +133,7 @@ describe("PassageReader", () => {
       expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
     })
 
-    it("読み上げ中の範囲の単語とインラインコードにだけ data-reading-word を付ける", () => {
+    it("読み上げ中の範囲の単語とインラインコードにだけ、読み上げ中の語の属性を付ける", () => {
       render(
         <PassageReader
           blocks={[{
@@ -153,7 +154,7 @@ describe("PassageReader", () => {
         />,
       )
 
-      expect(Array.from(document.querySelectorAll("[data-reading-word]"), element => element.textContent)).toEqual(["run", "npm"])
+      expect(Array.from(document.querySelectorAll(`[${READING_WORD_ATTRIBUTE}]`), element => element.textContent)).toEqual(["run", "npm"])
     })
 
     it("同じ言語のコードが別の見出しの下と同じ見出しの下で並んではみ出しても、区画の名前が違う", () => {
