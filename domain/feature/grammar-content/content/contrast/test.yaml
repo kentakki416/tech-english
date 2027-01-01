@@ -96,14 +96,14 @@ exercises:
     source: api_reference
     context_ja: メソッドの説明
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Although the old `login()` method still works, call `signIn()` instead in new code."
+    sentence: "Although the old `login()` method still works, in new code, call `signIn()` instead."
     choices:
       - "古い `login()` メソッドは今も動くので、新しいコードでも `login()` を呼んでよい"
       - "新しいコードでは、古い `login()` メソッドに加えて `signIn()` も呼ぶ"
       - "`signIn()` の代わりに、古い `login()` メソッドを新しいコードで呼ぶ"
       - "古い `login()` メソッドは今も動くが、新しいコードでは代わりに `signIn()` を呼ぶ"
     answer: 3
-    explanation_ja: "Although の後ろの the old login() method still works（古い login() メソッドは今も動く）は認めていること。本題は本体の call signIn() instead in new code（新しいコードでは、代わりに signIn() を呼ぶ）で、instead は「login() の代わりに」。「今も動くので、…呼んでよい」は、although を because と読み、instead を読み落としたもの。「login() メソッドに加えて signIn() も」は、instead を also（〜も）と読んだもの。「signIn() の代わりに、…login() メソッドを」は、instead が受けるものを逆にしたもの。"
+    explanation_ja: "Although の後ろの the old login() method still works（古い login() メソッドは今も動く）は認めていること。本題は本体の in new code, call signIn() instead（新しいコードでは、代わりに signIn() を呼ぶ）で、文の終わりの instead は「login() の代わりに」。「今も動くので、…呼んでよい」は、although を because と読み、instead を読み落としたもの。「login() メソッドに加えて signIn() も」は、instead を also（〜も）と読んだもの。「signIn() の代わりに、…login() メソッドを」は、instead が受けるものを逆にしたもの。"
     mistake_ja: "「今も動く」を読むと、古いメソッドのままでよいと考えやすい。although の後ろは認めることで、本題は本体の「代わりに signIn() を呼ぶ」。"
   - key: cause-not-but
     type: reorder
