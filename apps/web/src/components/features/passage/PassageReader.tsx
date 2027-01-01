@@ -6,6 +6,7 @@ import { createPortal } from "react-dom"
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
 import { buildReadingWordAttributes } from "@/components/features/read-aloud/reading-word-attribute"
+import { READING_WORD_CLASS } from "@/components/features/read-aloud/reading-word-class-name"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
@@ -13,10 +14,11 @@ import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { listPassageCodeLabels } from "@/features/passage/passage-code-label"
 import { defineClassNames } from "@/libs/class-names"
+import { attachAdjacentPunctuationToCode } from "@/libs/inline-code"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
 import { splitDictionarySenses } from "./passage-text"
-import { PassageInlineCode, PassageInlineText, READING_WORD_CLASS } from "./PassageInlineText"
+import { PassageInlineCode, PassageInlineText } from "./PassageInlineText"
 import type { LookupDictionary } from "./use-dictionary-lookup"
 
 export type ReaderFontSize = "lg" | "md" | "sm"
@@ -125,29 +127,31 @@ type ReadingRange = { end: number, start: number } | null
 
 /**
  * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せ（クリックは article で data-word を拾う）、用語集の語句には点線の下線を引く。
- * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。
+ * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。インラインコードの直前の開き括弧と直後の閉じ括弧・句読点は、コードと一緒に出す。
  * 読み上げの印と読み上げ中の語の属性（READING_WORD_ATTRIBUTE）は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
  */
 const renderSegments = (segments: PassageSegmentResponse[], offset: number, reading: ReadingRange): React.ReactNode[] =>
-  segments.map((segment, index) => {
-    const key = offset + index
+  attachAdjacentPunctuationToCode(segments.map((segment, index) => ({ ...segment, isCode: segment.kind === "code", key: offset + index }))).map(part => {
+    const { key } = part
     const isReading = reading !== null && key >= reading.start && key < reading.end
-    if (segment.kind === "code") return <PassageInlineCode key={key} isReading={isReading}>{segment.text}</PassageInlineCode>
-    if (segment.kind !== "word") return <Fragment key={key}>{segment.text}</Fragment>
-    if (segment.can_look_up === false) {
-      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} {...buildReadingWordAttributes(isReading)}>{segment.text}</span>
+    if (part.kind === "code") {
+      return <PassageInlineCode key={key} after={part.after?.text} before={part.before?.text} isReading={isReading}>{part.text}</PassageInlineCode>
+    }
+    if (part.kind !== "word") return <Fragment key={key}>{part.text}</Fragment>
+    if (part.can_look_up === false) {
+      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} {...buildReadingWordAttributes(isReading)}>{part.text}</span>
     }
     return (
       <span
         key={key}
         className={`cursor-pointer rounded-[3px] transition-colors hover:bg-primary-wash hover:text-primary-bright data-[active=true]:bg-primary/25 data-[active=true]:text-primary-bright ${
-          segment.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
+          part.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
         } ${isReading ? READING_WORD_CLASS : ""}`}
-        data-glossary-entry-id={segment.glossary_entry_id}
-        data-word={segment.text}
+        data-glossary-entry-id={part.glossary_entry_id}
+        data-word={part.text}
         {...buildReadingWordAttributes(isReading)}
       >
-        {segment.text}
+        {part.text}
       </span>
     )
   })
