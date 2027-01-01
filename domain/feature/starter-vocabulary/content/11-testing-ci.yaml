@@ -248,7 +248,7 @@ entries:
   - lemma: parallelize
     part_of_speech: 動詞
     meaning_ja: "並列に実行する"
-    note_ja: "parallel（並行の）の動詞。処理を分けて同時に動かすこと。"
+    note_ja: "parallel（並列の）の動詞。処理を分けて同時に動かすこと。"
     difficulty: 2
     surface: parallelize
     sentence: "We can parallelize the integration tests across four runners."
