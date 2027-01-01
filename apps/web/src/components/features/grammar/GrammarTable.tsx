@@ -34,7 +34,7 @@ const BODY_CELL_CLASS = defineClassNames(`min-w-20 align-top md:min-w-28 ${CELL_
 export function GrammarTable({ header, rows, sectionHeading }: { header: GrammarRun[][], rows: GrammarRun[][][], sectionHeading: string | undefined }) {
   const hasRowHeaders = hasRowHeaderColumn(header)
   return (
-    <HorizontalScrollArea className="mt-5" frameClassName="rounded-control border border-paper-edge" ground="paper" label={buildGrammarTableLabel(header, sectionHeading)}>
+    <HorizontalScrollArea ignoreBlankEdges className="mt-5" frameClassName="rounded-control border border-paper-edge" ground="paper" label={buildGrammarTableLabel(header, sectionHeading)}>
       <table className="w-full border-collapse text-left text-[15px] leading-[1.7] text-ink">
         <thead className="bg-paper-deep">
           <tr>

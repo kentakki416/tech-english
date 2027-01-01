@@ -6,6 +6,7 @@ import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { CHILD_FOCUS_RING_CLASS, FOCUS_RING_CLASS } from "./focus-ring-class-name"
+import { NO_HORIZONTAL_BLANK_EDGES, resolveHorizontalBlankEdges } from "./horizontal-scroll-blank-edges"
 import { resolveFocusRevealScrollDelta } from "./horizontal-scroll-reveal"
 import { resolveHorizontalScrollState } from "./horizontal-scroll-state"
 
@@ -42,12 +43,37 @@ const BACKDROP_FRAME_CLASS = defineClassNames({
 })
 
 /**
+ * 中身の中の字の箱を、画面の位置で集める。字を包むインラインの要素（コード・太字など）があれば、そのうちいちばん外の要素の箱にし、地の色と余白も含める
+ */
+const listTextBoxRects = (content: Element): DOMRect[] => {
+  const textBoxRects: DOMRect[] = []
+  const textWalker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+  for (let textNode = textWalker.nextNode(); textNode !== null; textNode = textWalker.nextNode()) {
+    if (textNode.textContent?.trim() === "") continue
+    // コードの中の語をさらに包む要素の箱では、コードの地の余白が入らないので、いちばん外のインラインの要素まで上る
+    let outermostInlineElement: Element | null = null
+    for (let element = textNode.parentElement; element !== null && element !== content && getComputedStyle(element).display === "inline"; element = element.parentElement) {
+      outermostInlineElement = element
+    }
+    if (outermostInlineElement !== null) {
+      textBoxRects.push(...outermostInlineElement.getClientRects())
+      continue
+    }
+    const textRange = document.createRange()
+    textRange.selectNodeContents(textNode)
+    textBoxRects.push(...textRange.getClientRects())
+  }
+  return textBoxRects
+}
+
+/**
  * 中身（表・コード）を枠で包み、中身が枠より広いとき（375px など）は枠の中だけを横に動かす。左・右に隠れた中身がある間だけ、その側の端を ground の地に
  * 溶かして（backdrop なら中身を透かして）続きを示し、動かせる間は label を名前にした区画にして、Tab で移って矢印キーでも動かせるようにする。
+ * ignoreBlankEdges なら、中身の端の字の無い空きは隠れた中身に数えず、左端に置いたまま字が全部見えるときは、はみ出した空きを枠で切って動かさない。
  * 動かせる間は、中の要素に Tab で移ったとき（移った後に要素の幅が変わったときも）、その要素と輪が端の地・透かしに掛からないところまで枠を動かす。
  * startAtEnd なら、最初は右端まで動かしておく
  */
-export function HorizontalScrollArea({ children, className = "", frameClassName = "", ground, label, startAtEnd = false }: {
+export function HorizontalScrollArea({ children, className = "", frameClassName = "", ground, ignoreBlankEdges = false, label, startAtEnd = false }: {
   children: ReactNode
   /**
    * 包み全体の置き方（上下の間など）
@@ -58,6 +84,10 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
    */
   frameClassName?: string
   ground: HorizontalScrollGround
+  /**
+   * 中身の端に字の無い空き（表のセルの余白など）があり、字のほかに端で切れて困る物（絵・枠線のある札など）が無いとき true
+   */
+  ignoreBlankEdges?: boolean
   label: string
   /**
    * 新しいものを右に並べた中身（日付の列など）で、最初に右端の最新を見せるとき true
@@ -66,6 +96,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
 }) {
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const [canScroll, setCanScroll] = useState(false)
+  const [isBlankOverflowClipped, setIsBlankOverflowClipped] = useState(false)
   const [hasMoreOnLeft, setHasMoreOnLeft] = useState(false)
   const [hasMoreOnRight, setHasMoreOnRight] = useState(false)
 
@@ -74,22 +105,42 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
     // ResizeObserver の無い環境（テストの jsdom など）では測らず、手がかりを出さない
     if (scrollArea === null || typeof ResizeObserver === "undefined") return
     if (startAtEnd) scrollArea.scrollLeft = scrollArea.scrollWidth
+    const content = scrollArea.firstElementChild
+    let blankEdges = NO_HORIZONTAL_BLANK_EDGES
     const updateScrollState = () => {
-      const scrollState = resolveHorizontalScrollState(scrollArea)
+      const scrollState = resolveHorizontalScrollState(scrollArea, blankEdges)
       setCanScroll(scrollState.canScroll)
       setHasMoreOnLeft(scrollState.hasMoreOnLeft)
       setHasMoreOnRight(scrollState.hasMoreOnRight)
     }
+    /**
+     * ignoreBlankEdges なら中身の端の字の無い空きを測り直し、左端に置いたまま字が全部見えるなら、枠を左端に戻して動かせないようにする。
+     * そのあと今の位置での状態を決める
+     */
+    const measureBlankEdgesAndUpdate = () => {
+      if (ignoreBlankEdges && content !== null) {
+        blankEdges = resolveHorizontalBlankEdges({ contentRect: content.getBoundingClientRect(), textBoxRects: listTextBoxRects(content) })
+        // はみ出しが右の空きの中だけでも、動かせると、動かした分だけ左の空きが隠れ、左の空きより動かせば左の字が隠れる
+        const isTextVisibleFromLeft = !resolveHorizontalScrollState(scrollArea, blankEdges).canScroll
+        setIsBlankOverflowClipped(isTextVisibleFromLeft)
+        if (isTextVisibleFromLeft) scrollArea.scrollLeft = 0
+      }
+      updateScrollState()
+    }
     // observe した直後にも 1 回呼ばれる。画面の幅と、書体の読み込みで中身の幅が変わったときにも測り直す
-    const resizeObserver = new ResizeObserver(updateScrollState)
+    const resizeObserver = new ResizeObserver(measureBlankEdgesAndUpdate)
     resizeObserver.observe(scrollArea)
-    if (scrollArea.firstElementChild !== null) resizeObserver.observe(scrollArea.firstElementChild)
+    if (content !== null) resizeObserver.observe(content)
     scrollArea.addEventListener("scroll", updateScrollState, { passive: true })
+    // 書体の読み込みで字の位置だけが変わり、枠と中身の幅が変わらないときは ResizeObserver が知らせないので、読み込みが終わるたびにも測り直す。
+    // jsdom は document.fonts を持たない
+    if (ignoreBlankEdges) document.fonts?.addEventListener("loadingdone", measureBlankEdgesAndUpdate)
     return () => {
       resizeObserver.disconnect()
       scrollArea.removeEventListener("scroll", updateScrollState)
+      document.fonts?.removeEventListener("loadingdone", measureBlankEdgesAndUpdate)
     }
-  }, [startAtEnd])
+  }, [ignoreBlankEdges, startAtEnd])
 
   useEffect(() => {
     const scrollArea = scrollAreaRef.current
@@ -152,7 +203,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
       <div
         ref={scrollAreaRef}
         aria-label={canScroll ? label : undefined}
-        className={`overflow-x-auto ${frameEdgeClassName} ${frameClassName}`}
+        className={`${isBlankOverflowClipped ? "overflow-x-hidden" : "overflow-x-auto"} ${frameEdgeClassName} ${frameClassName}`}
         role={canScroll ? "region" : undefined}
         tabIndex={canScroll ? 0 : undefined}
       >

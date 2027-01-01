@@ -174,6 +174,18 @@ describe("SolvingScreen", () => {
       expect(screen.getByRole("main").className.split(" ")).toContain("pb-20")
     })
 
+    it("どの幅でも、張り付いた読み上げのバーの下の角の丸みの外に裏の本文の字の端が見えないよう、バーの裏の下端を丸みの高さだけ `canvas` の地で塗る", () => {
+      renderScreen()
+
+      const classNames = findReadAloudDock("全文を読み上げ")?.className.split(" ") ?? []
+      expect(classNames).toEqual(expect.arrayContaining([
+        "lg:bg-clip-content",
+        "lg:bg-[linear-gradient(to_top,var(--color-canvas)_var(--radius-xl),transparent_var(--radius-xl))]",
+        "max-lg:bg-clip-content",
+        "max-lg:bg-[linear-gradient(to_top,var(--color-canvas)_var(--radius-xl),transparent_var(--radius-xl))]",
+      ]))
+    })
+
     it("段落ごとに読み上げられない人が段落の読み上げを押して Pro の案内を開いている間は、読み上げが止まっていても 1024px 未満の高さ 500px 以下で読み上げのバーを張り付かせ、案内を押した段落のそばに出す", async () => {
       const user = userEvent.setup()
       renderScreen()
