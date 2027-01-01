@@ -324,7 +324,7 @@ entries:
 
   - lemma: compromise
     part_of_speech: 動詞
-    meaning_ja: "（攻撃者に）破られる、乗っ取られる"
+    meaning_ja: "（攻撃者に）破られる、漏れる"
     note_ja: "一般の英語では「妥協する」。compromised account は、攻撃者に入られたアカウント。受け身の形で使うことが多い。"
     difficulty: 3
     surface: compromised

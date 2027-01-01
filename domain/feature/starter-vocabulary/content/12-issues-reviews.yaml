@@ -269,7 +269,7 @@ entries:
 
   - lemma: approve
     part_of_speech: 動詞
-    meaning_ja: "承認する"
+    meaning_ja: "（PR・変更を）承認する"
     note_ja: "PR のレビューでは、Approve（承認）・Request changes（直してほしい）・Comment（意見だけ）から選ぶ。"
     difficulty: 1
     surface: approved
