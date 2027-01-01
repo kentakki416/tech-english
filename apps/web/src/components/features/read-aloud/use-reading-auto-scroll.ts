@@ -43,16 +43,34 @@ const scrollToBlock = (blockIndex: number): HTMLElement | null => {
 }
 
 /**
- * element を縦にスクロールする一番近い箱（overflow-y が auto・scroll で、中身が縦にはみ出している祖先）と、その上端（画面の上からの px）を返す。
+ * element が縦に送れる箱（overflow-y が auto・scroll で、中身が縦にはみ出している要素）かを返す
+ */
+const isVerticallyScrollable = (element: Element): boolean => {
+  const { overflowY } = getComputedStyle(element)
+  // overflow-x だけを auto・hidden にした箱も overflow-y が auto になるので、はみ出しているかも見る
+  return (overflowY === "auto" || overflowY === "scroll") && element.scrollHeight > element.clientHeight
+}
+
+/**
+ * element を縦にスクロールする一番近い箱（縦に送れる祖先）と、その上端（画面の上からの px）を返す。
  * そういう箱が無ければ（ページ全体がスクロールする）、ページと 0 を返す
  */
 const findScrollport = (element: Element): { scroller: Element, top: number } => {
   for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
-    const { overflowY } = getComputedStyle(ancestor)
-    // overflow-x だけを auto・hidden にした箱も overflow-y が auto になるので、はみ出しているかも見る
-    if ((overflowY === "auto" || overflowY === "scroll") && ancestor.scrollHeight > ancestor.clientHeight) return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
+    if (isVerticallyScrollable(ancestor)) return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
   }
   return { scroller: document.scrollingElement ?? document.documentElement, top: 0 }
+}
+
+/**
+ * target の上のホイール・タッチで送られる箱を返す。target 自身から祖先をたどった最初の縦に送れる箱で、無ければ、ページが縦に送れるならページ、送れなければ null を返す
+ */
+const findWheelScrollTarget = (target: Element): Element | null => {
+  for (let element: Element | null = target; element !== null; element = element.parentElement) {
+    if (isVerticallyScrollable(element)) return element
+  }
+  const page = document.scrollingElement ?? document.documentElement
+  return page.scrollHeight > page.clientHeight ? page : null
 }
 
 /**
@@ -199,14 +217,14 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, isWordCardOpen
 
   const scrollHandlers = useMemo(() => {
     /**
-     * 読み上げ中に、本文か、本文を含む箱（ページ）を送るホイール・タッチが起きたら、段落を追うのをやめる
+     * 読み上げ中に、本文か、本文を含む送れる箱（ページ）を送るホイール・タッチが起きたら、段落を追うのをやめる
      */
     const stopFollowing = (event: SyntheticEvent<HTMLElement>) => {
       if (!isReading) return
       const target = event.target as Element
-      // portal で本文の外に描いた単語のカードの中の送りも、React の木をたどって届く。語義の一覧のように本文を含まない箱を送るときは本文が動かないので見ないが、
-      // それ以外はページへ伝わり、ページがスクロールする画面では本文が動く
-      if (!event.currentTarget.contains(target) && !findScrollport(target).scroller.contains(event.currentTarget)) return
+      // portal で本文の外に描いた単語のカードの中の送りも、React の木をたどって届く。送られるのが語義の一覧か、送れる箱が無い（本文の列だけが送られる画面）ときは本文が動かないので見ない。
+      // ページ全体が送れる画面では、一覧の外の送りがページへ伝わって本文が動く
+      if (!event.currentTarget.contains(target) && !findWheelScrollTarget(target)?.contains(event.currentTarget)) return
       setIsFollowing(false)
     }
     return { onTouchMove: stopFollowing, onWheel: stopFollowing }

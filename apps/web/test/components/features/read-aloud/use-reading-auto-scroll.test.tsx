@@ -81,16 +81,29 @@ const stubLineRects = () => {
 const WORD_CARD_MEANINGS_HEIGHTS = { clientHeight: 176, scrollHeight: 400 }
 
 /**
+ * ページの見える高さ
+ */
+const PAGE_CLIENT_HEIGHT = 667
+
+/**
+ * ページの中身の高さ。PAGE_CLIENT_HEIGHT より大きければページ全体が縦に送れる
+ */
+let pageScrollHeight = 0
+
+/**
  * jsdom は大きさを計算しないので、本文のスクロール領域の scrollHeight・clientHeight を scrollportScrollHeight・SCROLLPORT_CLIENT_HEIGHT に、
- * 単語のカードの語義の一覧を WORD_CARD_MEANINGS_HEIGHTS にする
+ * 単語のカードの語義の一覧を WORD_CARD_MEANINGS_HEIGHTS に、ページを pageScrollHeight・PAGE_CLIENT_HEIGHT にする
  */
 const stubScrollportHeights = () => {
+  const page = document.scrollingElement ?? document.documentElement
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
+    if (this === page) return pageScrollHeight
     const testId = this.getAttribute("data-testid")
     if (testId === "word-card-meanings") return WORD_CARD_MEANINGS_HEIGHTS.scrollHeight
     return testId === "scrollport" ? scrollportScrollHeight : 0
   })
   vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+    if (this === page) return PAGE_CLIENT_HEIGHT
     const testId = this.getAttribute("data-testid")
     if (testId === "word-card-meanings") return WORD_CARD_MEANINGS_HEIGHTS.clientHeight
     return testId === "scrollport" ? SCROLLPORT_CLIENT_HEIGHT : 0
@@ -158,6 +171,7 @@ describe("useReadingAutoScroll", () => {
     rects = { ...SETTLED_RECTS }
     lineRects = {}
     scrollportScrollHeight = 1000
+    pageScrollHeight = 0
     stubRects()
     stubLineRects()
     stubScrollportHeights()
@@ -376,12 +390,36 @@ describe("useReadingAutoScroll", () => {
       expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 160 }]])
     })
 
-    it("単語のカードの、語義の一覧の外でホイールを回したら（ページへ伝わる）、追いかけを止め、閉じた後も送らない", () => {
+    it("単語のカードの語義の一覧そのもの（一覧の端）でホイールを回しても、追いかけを止めない", () => {
+      const { rerender } = render(<ReadingHarness isWordCardOpen readingSegmentStart={1} />)
+      fireEvent.wheel(screen.getByTestId("word-card-meanings"))
+      rerender(<ReadingHarness readingSegmentStart={1} />)
+      screen.getByTestId("scrollport").scrollTop = 100
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 160 }]])
+    })
+
+    it("本文のスクロール領域だけが送れる画面で、単語のカードの語義の一覧の外でホイールを回しても（本文もページも動かない）、追いかけを止めない", () => {
       const { rerender } = render(<ReadingHarness isWordCardOpen readingSegmentStart={1} />)
       fireEvent.wheel(screen.getByTestId("word-card"))
       rerender(<ReadingHarness readingSegmentStart={1} />)
+      screen.getByTestId("scrollport").scrollTop = 100
 
       rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 160 }]])
+    })
+
+    it("ページ全体が送れる画面で、単語のカードの語義の一覧の外でホイールを回したら（ページへ伝わって本文が動く）、追いかけを止め、閉じた後も送らない", () => {
+      pageScrollHeight = 2000
+      const { rerender } = render(<ReadingHarness isPageScroll isWordCardOpen readingSegmentStart={1} />)
+      fireEvent.wheel(screen.getByTestId("word-card"))
+      rerender(<ReadingHarness isPageScroll readingSegmentStart={1} />)
+      rects = { ...PAGE_SCROLL_RECTS }
+
+      rerender(<ReadingHarness isPageScroll readingSegmentStart={2} />)
 
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
     })
