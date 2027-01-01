@@ -70,8 +70,8 @@ exercises:
     sentence: "The sample data provided with the SDK is for testing only."
     choices:
       - "後ろの with the SDK を条件にしていて、「SDK があるという条件で」という意味"
-      - "直前の名詞 data を後ろから説明していて、「SDK に付けて渡された（データ）」という意味"
-      - "文の動詞で、「サンプルのデータが SDK を渡した」という意味"
+      - "data を後ろから説明していて、「SDK に付けて渡された」という意味"
+      - "文の動詞になっていて、「サンプルのデータが SDK を渡した」という意味"
       - "後ろの the SDK を説明していて、「用意された SDK」という意味"
     answer: 1
     hint_ja: "「provided が条件か、名詞の説明か」の表で、provided の直前の語と、後ろに主語と動詞が続くかを確かめる。"
