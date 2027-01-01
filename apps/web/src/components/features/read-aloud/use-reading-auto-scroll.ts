@@ -81,7 +81,7 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
    */
   activeBlockIndex: number | null
   /**
-   * 本文の列の下端に張り付く読み上げのバーの外側の要素
+   * 本文の下に張り付く読み上げのバーの外側の要素。読み上げ中の語はこの要素の上端より下に入れない
    */
   dockRef: RefObject<HTMLElement | null>
   /**
