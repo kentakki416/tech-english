@@ -76,12 +76,12 @@ exercises:
     type: fill_blank
     source: code_review
     context_ja: PR のレビューのコメント
-    prompt_ja: "「このテストが何を確かめているかを、コメントで書いてもらえると助かります。」という意味になるように、空所に入る助動詞を 1 語で入れてください。"
+    prompt_ja: "「このテストが何を確かめているかを、コメントで書いてもらえると助かります。」という意味になるように、前の would に合わせた過去の形の助動詞を、空所に 1 語で入れてください。"
     sentence: "It would be great if you ____ add a comment about what this test checks."
     accepted: ["could", "would"]
     hint_ja: "物差しの表の、依頼の行の形を確かめる。"
-    explanation_ja: "It would be great if you could + 原形は、「〜してもらえると助かります」という依頼。形は 22-1 と同じで、仮にそうしてもらえたら、と一歩引いて頼んでいるが、if の中を逆にして「書けない」とは読まない。if you would + 原形も、同じ意味の丁寧な依頼として使う。can は話し言葉では見かけるが、前の It would be great に合わせて、過去の形の could・would にすることが多い。「should」を入れると「（万一）足すなら」になり、頼みにならない。"
-    mistake_ja: "和文の「書いてもらえると」から、can を入れやすい。It would be great if you ... の後ろは、前の would に合わせて過去の形の could（would）にする。"
+    explanation_ja: "It would be great if you could + 原形は、「〜してもらえると助かります」という依頼。形は 22-1 と同じで、仮にそうしてもらえたら、と一歩引いて頼んでいるが、if の中を逆にして「書けない」とは読まない。if you would + 原形も、同じ意味の丁寧な依頼として使う。can も話し言葉では見かけるが、この問は、前の It would be great に合わせた過去の形を聞いている。「should」を入れると「（万一）足すなら」になり、頼みにならない。"
+    mistake_ja: "和文の「書いてもらえると」から、can を入れやすい。It would be great if you ... の後ろは、前の would に合わせて過去の形の could（would）にすることが多い。"
   - key: make-sense-own-function
     type: reorder
     source: code_review
