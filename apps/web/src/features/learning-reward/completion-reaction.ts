@@ -51,9 +51,14 @@ export const resolveSessionReaction = ({ answerCount, rememberedCount }: { answe
 }
 
 /**
+ * 「連続 N 日目」の文の、日数の前と後の語
+ */
+export const STREAK_DAY_WORDS = { after: "日目", before: "連続" } as const
+
+/**
  * 連続学習日数を「連続 N 日目」の文にする
  */
-export const describeStreakDay = (current: number): string => `連続 ${current} 日目`
+export const describeStreakDay = (current: number): string => `${STREAK_DAY_WORDS.before} ${current} ${STREAK_DAY_WORDS.after}`
 
 /**
  * 間違えた設問の解説へのリンクの文（「間違えた N 問の解説を見る」）を作る

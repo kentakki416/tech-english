@@ -7,7 +7,7 @@ import { defineClassNames } from "@/libs/class-names"
 /**
  * 強制カラーでは地のグラデーションと縁（ring）が消えて後ろのマスが透けるので、不透明な Canvas の地と CanvasText の枠に替える
  */
-const BAND_CLASS = defineClassNames("relative flex h-12 items-center gap-2 rounded-[14px] bg-linear-135 from-unit-band-from/95 to-unit-band-to/95 px-3 shadow-float ring-1 ring-inset backdrop-blur-sm [transition:opacity_160ms_var(--ease-out-soft),translate_160ms_var(--ease-out-soft),box-shadow_600ms_var(--ease-out-soft)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-glow-primary after:transition-opacity after:duration-[600ms] after:ease-out-soft sm:h-13 motion-reduce:[transition:opacity_160ms_var(--ease-out-soft)] motion-reduce:after:transition-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]")
+const BAND_CLASS = defineClassNames("relative flex h-12 items-center gap-2 rounded-[14px] bg-linear-135 from-unit-band-from/95 to-unit-band-to/95 px-3 shadow-float ring-1 ring-inset backdrop-blur-sm [transition:opacity_var(--sticky-band-swap-duration)_var(--ease-out-soft),translate_var(--sticky-band-swap-duration)_var(--ease-out-soft),box-shadow_600ms_var(--ease-out-soft)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-glow-primary after:transition-opacity after:duration-[600ms] after:ease-out-soft sm:h-13 motion-reduce:[transition:opacity_var(--sticky-band-swap-duration)_var(--ease-out-soft)] motion-reduce:after:transition-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]")
 
 const HIDDEN_CLASS = defineClassNames("pointer-events-none -translate-y-2 opacity-0 motion-reduce:translate-y-0")
 

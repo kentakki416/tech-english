@@ -4,6 +4,8 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { GrammarPageLink } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
 
+import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+
 /**
  * 節の名前は長く 2 行に折り返すので、高さの決まった ButtonLink ではなく、折り返せるカードの形にする
  */
@@ -20,12 +22,12 @@ export function GrammarSectionNav({ next, previous }: { next: GrammarPageLink, p
       {previous ? (
         <Link className={PAGE_LINK_CLASS} href={previous.href} rel="prev">
           <span className="text-xs text-fg-muted">← 前へ</span>
-          <span className="font-bold">{previous.label}</span>
+          <span className="font-bold"><LeadingHyphenNowrapText text={previous.label} /></span>
         </Link>
       ) : <span aria-hidden className="max-sm:hidden" />}
       <Link className={`${PAGE_LINK_CLASS} items-end text-right`} href={next.href} rel="next">
         <span className="text-xs text-fg-muted">次へ →</span>
-        <span className="font-bold">{next.label}</span>
+        <span className="font-bold"><LeadingHyphenNowrapText text={next.label} /></span>
       </Link>
     </nav>
   )

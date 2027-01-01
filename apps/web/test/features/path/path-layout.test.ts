@@ -294,6 +294,72 @@ describe("calculateScrollTarget", () => {
       expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 903, top: 700 }, viewportHeight: 812 })).toBe(575)
     })
   })
+
+  describe("カードの字の行と縮めた帯の下端", () => {
+    // 667×375 の画面で、縮めた帯が 16〜68px、上の限り（scroll-margin-top）が 72px、下の知らせの上端が 207px（16px 空けて 191px まで）。
+    // 行が無ければ、カードの下端を知らせの上に出す 893 へ送り、ユニットの帯（〜700）は縮めた帯の裏に隠れている
+    const SHORT_WINDOW = {
+      action: { bottom: 1070, top: 1016 },
+      actionTopInset: 72,
+      bottomInset: 184,
+      cardBottom: 1084,
+      elementTop: 860,
+      scrollY: 0,
+      stickyBand: { bottom: 68, top: 16 },
+      topInset: 72,
+      unitHeader: { bottom: 700, top: 500 },
+      viewportHeight: 375,
+    }
+    // 小見出し・見出し・説明の 2 行。893 では見出し（59〜79px）を縮めた帯の下端が横切る
+    const HEADING_LINES = [{ bottom: 946, top: 935 }, { bottom: 972, top: 952 }, { bottom: 990, top: 974 }, { bottom: 1006, top: 990 }]
+
+    it("帯の下端が行の途中を横切るなら、行を帯の下に全部出す位置と帯の裏に全部入れる位置のうち、近いほう（出す位置）へずらす", () => {
+      expect(calculateScrollTarget({ ...SHORT_WINDOW })).toBe(893)
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: HEADING_LINES })).toBe(884)
+    })
+
+    it("帯の裏に入れる位置のほうが近ければ、そちらへずらす", () => {
+      // 893 では見出し（57〜73px）の下の 5px を帯の下端が横切る
+      const headingLines = [{ bottom: 944, top: 933 }, { bottom: 966, top: 950 }, { bottom: 984, top: 968 }]
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines })).toBe(898)
+    })
+
+    it("行を帯の下に出すと、ユニットの帯が縮めた帯の下から出てくるときは、帯の裏に入れる位置へずらす", () => {
+      // 893 で見出し（67〜87px）の上の 1px を帯の下端が横切る。ユニットの帯は 893 でちょうど隠れるので、上へは戻せない
+      const headingLines = [{ bottom: 954, top: 943 }, { bottom: 980, top: 960 }, { bottom: 998, top: 982 }]
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines, unitHeader: { bottom: 961, top: 761 } })).toBe(912)
+    })
+
+    it("行を帯の下に出すと主要ボタンの下端が知らせに隠れるときは、帯の裏に入れる位置へずらす（主要ボタンの上端は上の限りの下に残る）", () => {
+      // カードの下端が主要ボタンの下端と同じで、主要ボタンの下端を知らせの上に出す 879 へ送る。879 では見出し（67〜87px）の上の 1px を帯の下端が横切る
+      const headingLines = [{ bottom: 940, top: 929 }, { bottom: 966, top: 946 }, { bottom: 984, top: 968 }]
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, cardBottom: 1070, headingLines })).toBe(898)
+    })
+
+    it("帯の裏に入れると主要ボタンの上端が上の限りを越えるときは、遠くても出す位置へずらす", () => {
+      // 主要ボタンの上端を縮めた帯の下端から 12px 下に残す（976 − 80 = 896 まで）。893 では説明（57〜73px）の下の 5px を帯の下端が横切り、入れる位置 898 のほうが近い
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, action: { bottom: 1030, top: 976 }, actionTopInset: 80, headingLines: [{ bottom: 966, top: 950 }] })).toBe(882)
+    })
+
+    it("帯の裏に入れるとルミの頭が上のバーの裏に入るときは、遠くても出す位置へずらす", () => {
+      // ルミの頭（968px）を上のバー（72px）の下に残す（896 まで）。893 では説明（57〜73px）の下の 5px を帯の下端が横切り、入れる位置 898 のほうが近い
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 966, top: 950 }], lumiTop: 968 })).toBe(882)
+    })
+
+    it("行の位置が小数なら、出す位置は切り捨て、入れる位置は切り上げる", () => {
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 972.6, top: 952.6 }] })).toBe(884)
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 965.4, top: 949.4 }] })).toBe(898)
+    })
+
+    it("出す位置も入れる位置も限りを越えるときは、ずらさない", () => {
+      expect(calculateScrollTarget({ ...SHORT_WINDOW, headingLines: [{ bottom: 980, top: 960 }], maxScrollY: 905, unitHeader: { bottom: 961, top: 761 } })).toBe(893)
+    })
+
+    it("送った位置でユニットの帯が見えていて縮めた帯が出ないなら、行は見ない", () => {
+      // 帯を隠すとルミの頭が縮めた帯の下に入らず、帯が丸ごと見える 441 へ戻す。441 では行（99〜119px）を縮めた帯の下端（112px）の高さが横切るが、縮めた帯は出ない
+      expect(calculateScrollTarget({ action: { bottom: 960, top: 906 }, actionTopInset: 60, bottomInset: 72, cardBottom: 1000, elementTop: 900, headingLines: [{ bottom: 560, top: 540 }], lumiTop: 780, scrollY: 0, stickyBand: { bottom: 112, top: 64 }, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
+    })
+  })
 })
 
 describe("calculateStepRevealTarget", () => {
