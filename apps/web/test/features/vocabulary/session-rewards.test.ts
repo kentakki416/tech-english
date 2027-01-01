@@ -1,6 +1,6 @@
 import type { LearningActivityRewards } from "@repo/api-schema"
 
-import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
+import { summarizeSessionLevelUp, summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 
 /**
  * XP（xp）だけを変えた報酬を作る（連続日数と埋まったマスは固定）
@@ -98,6 +98,30 @@ describe("summarizeSessionStreak", () => {
     it("保存できた答えが無ければ null", () => {
       expect(summarizeSessionStreak([{ rewards: null }])).toBeNull()
       expect(summarizeSessionStreak([])).toBeNull()
+    })
+  })
+})
+
+describe("summarizeSessionLevelUp", () => {
+  describe("正常系", () => {
+    it("どれか 1 枚の答えでレベルが上がったら、その上がった先のレベルを返す", () => {
+      expect(summarizeSessionLevelUp([{ rewards: ONE_CARD }, { rewards: { ...ONE_CARD, level_up: 3 } }, { rewards: ONE_CARD }])).toBe(3)
+    })
+
+    it("1 回分の途中で 2 回上がったら、一番上のレベルを返す", () => {
+      expect(summarizeSessionLevelUp([{ rewards: { ...ONE_CARD, level_up: 3 } }, { rewards: { ...ONE_CARD, level_up: 4 } }])).toBe(4)
+    })
+  })
+
+  describe("異常系", () => {
+    it("どの答えでも上がっていなければ null", () => {
+      expect(summarizeSessionLevelUp([{ rewards: ONE_CARD }, { rewards: ONE_CARD }])).toBeNull()
+    })
+
+    it("保存できていない答えは飛ばし、保存できた答えが無ければ null", () => {
+      expect(summarizeSessionLevelUp([{ rewards: null }, { rewards: { ...ONE_CARD, level_up: 2 } }])).toBe(2)
+      expect(summarizeSessionLevelUp([{ rewards: null }])).toBeNull()
+      expect(summarizeSessionLevelUp([])).toBeNull()
     })
   })
 })
