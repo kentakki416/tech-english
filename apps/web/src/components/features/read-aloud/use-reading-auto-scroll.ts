@@ -117,7 +117,7 @@ const keepWordLineInView = ({ dock, followed, section, word }: { dock: Element, 
  * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。段落が変わると段落の頭を上へ送り、
  * 読み上げ中の語（READING_WORD_ATTRIBUTE の付いた要素）の次の行が読み上げのバーの上端を越えるか、語が段落の頭を送る位置より上に外れたら、語の行を段落の頭と同じ所まで送る。
  * 窓の大きさが変わったときは、一時停止中でも読み上げ中の語を見直す。
- * 単語のカードを開いている間は送らず、閉じたら、開いている間に段落が変わっていれば段落の頭を送り、語の行も同じ決まりで送る。
+ * 単語のカードを開いている間は送らず、閉じたら、開いている間に段落が変わっていれば段落の頭を送り、語の行は今の位置で同じ決まりで見て送る。
  * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
 export function useReadingAutoScroll({ activeBlockIndex, dockRef, isWordCardOpen, readingSegmentStart }: {
