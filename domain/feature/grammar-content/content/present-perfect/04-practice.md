@@ -79,7 +79,7 @@ exercises:
       - "デプロイはロールバックされたが、設定の変更はまだ入っていない"
       - "デプロイはロールバックされたが、設定の変更はまだロールバックされていない"
     answer: 3
-    hint_ja: "「今の状態と、いつからの物差し」の表で 's been が何の短い形かを確かめ、hasn't の後ろに、前のかたまりのどの語が省かれているかを補う。"
+    hint_ja: "「今の状態と、いつからの物差し」の表で 's been が何の短い形かを確かめ、「手順」の 2 で、hasn't で終わる文に何を補うかを確かめる。"
     explanation_ja: "The deploy's been rolled back は The deploy has been rolled back の短い形で、デプロイはロールバックされた（今は前の版に戻っている）。but の後ろの the config change hasn't は、前と同じ been rolled back を省いた形（hasn't been rolled back）で、設定の変更はまだロールバックされていない。「ロールバックしているところ」は、's been を is being（6-2）と読んだもの。's の後ろが been なら has。「どちらもロールバックされた」は、hasn't の not を読み落としたもの。「設定の変更はまだ入っていない」は、hasn't の後ろに、前のかたまりに無い been applied（入った）を補ったもの。省いた語は、前と同じ been rolled back。"
     mistake_ja: "hasn't で文が終わっているので、設定の変更の何がまだなのかを、前のかたまりと関係なく補いやすい。but の後ろの hasn't は、前の has been の後ろ（been rolled back）を省いた形で、前と同じことがまだ、と言っている。"
   - key: setting-never-changed
@@ -110,7 +110,7 @@ exercises:
 ## 手順：動詞の形から、今といつを読む
 
 1. 文の動詞を見つけ、現在完了（have / has + 過去分詞。短い形の 's been・'ve も）か、過去形かを決める。has to be は現在完了ではない
-2. 現在完了なら、今の状態を取り出す：済んだ（already・just）、まだ（not ... yet）、続いている（has been + -ing・形容詞）、今までの回数（so far・never）
+2. 現在完了なら、今の状態を取り出す：済んだ（already・just）、まだ（not ... yet）、続いている（has been + -ing・形容詞）、今までの回数（so far・never）。hasn't・haven't で文が終わっていたら、前と同じ been ... を補って読む（`The API has been updated, but the SDK hasn't.` は「API は更新されたが、SDK はまだ更新されていない」）
 3. since の後ろを起点、for の後ろを長さと読む。since の後ろに yesterday などがあっても、起点の中の語で、本体の時は決めない
 4. 過去形なら、時の語（yesterday・ago・last week・`at 09:30`・when ...）でいつのことかを決め、今どうなっているかは、ほかの文（現在完了の文）で探す
 
