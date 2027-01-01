@@ -425,6 +425,17 @@ describe("PathBoard", () => {
       expect(band?.querySelector("a")?.getAttribute("href")).toBe("/grammar/passive-voice")
     })
 
+    it("低い画面で縮めた帯の上を埋める地は、帯が上に隠れるまで消しておき、縮めた帯と一緒に出す", () => {
+      renderBoard()
+      const ground = findStickyBand()?.parentElement
+      expect(ground?.className).toContain("short-window:before:block")
+      expect(ground?.className).toContain("before:opacity-0")
+
+      scrollUnitHeaderAbove()
+
+      expect(findStickyBand()?.parentElement?.className).not.toContain("before:opacity-0")
+    })
+
     it("縮めた帯は読み上げとタブの移動に入らない（元の帯のボタンだけを使う）", async () => {
       const user = userEvent.setup()
       renderBoard()
