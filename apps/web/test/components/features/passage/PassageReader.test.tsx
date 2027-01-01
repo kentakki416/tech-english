@@ -132,6 +132,30 @@ describe("PassageReader", () => {
       expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
     })
 
+    it("読み上げ中の範囲の単語とインラインコードにだけ、追いかけが位置を測る印（data-reading-word）を付ける", () => {
+      render(
+        <PassageReader
+          blocks={[{
+            ...BLOCKS[0]!,
+            segments: [
+              { can_look_up: true, kind: "word", text: "run" },
+              { kind: "space", text: " " },
+              { kind: "code", text: "npm" },
+              { kind: "space", text: " " },
+              { can_look_up: false, kind: "word", text: "install" },
+            ],
+            text: "run `npm` install",
+          }]}
+          glossary={[]}
+          readAloud={{ activeBlockIndex: 0, isAvailable: true, playingBlockIndex: null, reading: { blockIndex: 0, segmentEnd: 3, segmentStart: 0 }, onPlayBlock: vi.fn() }}
+          translatedBlocks={new Set()}
+          onLookupDictionary={async () => null}
+        />,
+      )
+
+      expect(Array.from(document.querySelectorAll("[data-reading-word]"), element => element.textContent)).toEqual(["run", "npm"])
+    })
+
     it("同じ言語のコードが別の見出しの下と同じ見出しの下で並んではみ出しても、区画の名前が違う", () => {
       stubScrollAreaWidths({ clientWidth: 285, scrollWidth: 420 })
       renderReader([

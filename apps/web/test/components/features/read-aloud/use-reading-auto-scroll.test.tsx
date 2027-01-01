@@ -1,0 +1,170 @@
+import { fireEvent, render, screen } from "@testing-library/react"
+
+import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
+
+type Rect = { bottom: number, top: number }
+
+/**
+ * 段落の中の語の添字。0 は 1 行目、1 は 2 行目、2 と 3 は 3 行目、4 は 4 行目に置く
+ */
+const WORD_INDEXES = [0, 1, 2, 3, 4]
+
+/**
+ * 本文のスクロール領域の上端が 56px、段落の scroll-margin-top が 96px、行の高さが 30px、読み上げのバーの上端が 250px の配置。
+ * 段落を送り終えると段落の上端は 152px（56 + 96）に来る
+ */
+const SETTLED_RECTS: Record<string, Rect> = {
+  "dock": { bottom: 298, top: 250 },
+  "scrollport": { bottom: 375, top: 56 },
+  "section": { bottom: 302, top: 152 },
+  "word-0": { bottom: 180, top: 152 },
+  "word-1": { bottom: 210, top: 182 },
+  "word-2": { bottom: 240, top: 212 },
+  "word-3": { bottom: 240, top: 212 },
+  "word-4": { bottom: 270, top: 242 },
+}
+
+let rects: Record<string, Rect> = {}
+
+/**
+ * jsdom は配置を計算しないので、getBoundingClientRect を data-testid ごとの rects の位置に差し替える
+ */
+const stubRects = () => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const rect = rects[this.getAttribute("data-testid") ?? ""] ?? { bottom: 0, top: 0 }
+    return { ...rect, height: rect.bottom - rect.top, left: 0, right: 0, toJSON: () => rect, width: 0, x: 0, y: rect.top }
+  })
+}
+
+/**
+ * rects の全部の要素を distance だけ上へずらす（送っている途中の位置にする）
+ */
+const shiftRects = (distance: number) => {
+  rects = Object.fromEntries(Object.entries(rects).map(([key, rect]) => [
+    key,
+    key === "dock" || key === "scrollport" ? rect : { bottom: rect.bottom - distance, top: rect.top - distance },
+  ]))
+}
+
+/**
+ * jsdom は matchMedia を持たない。動きを減らす設定か（isReduced）を返す偽物に差し替える
+ */
+const stubMatchMedia = (isReduced: boolean) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    addEventListener: vi.fn(),
+    matches: query.includes("reduce") ? isReduced : false,
+    removeEventListener: vi.fn(),
+  }))
+}
+
+/**
+ * 本文のスクロール領域に段落 1 つ（id が block-1）と読み上げのバーを置き、読み上げ中の語（readingSegmentStart の添字の語）に印を付けて、追いかけのフックを使う。
+ * isPageScroll なら、スクロール領域を作らずにページ全体をスクロールさせる
+ */
+function ReadingHarness({ isPageScroll = false, readingSegmentStart }: { isPageScroll?: boolean, readingSegmentStart: number | null }) {
+  const { dockRef, scrollHandlers } = useReadingAutoScroll({ activeBlockIndex: 1, readingSegmentStart })
+  return (
+    <main data-testid="scrollport" style={isPageScroll ? undefined : { overflowY: "auto" }} {...scrollHandlers}>
+      <section data-testid="section" id="block-1" style={{ scrollMarginTop: "96px" }}>
+        <p style={{ lineHeight: "30px" }}>
+          {WORD_INDEXES.map(index => (
+            <span key={index} data-reading-word={readingSegmentStart === index ? "" : undefined} data-testid={`word-${index}`}>word</span>
+          ))}
+        </p>
+      </section>
+      <div ref={dockRef} data-testid="dock" />
+    </main>
+  )
+}
+
+describe("useReadingAutoScroll", () => {
+  beforeEach(() => {
+    rects = { ...SETTLED_RECTS }
+    stubRects()
+    stubMatchMedia(false)
+    // jsdom は scrollIntoView・scrollTo を持たない
+    Element.prototype.scrollIntoView = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  describe("正常系", () => {
+    it("段落が変わると、段落の頭を上へ送る", () => {
+      render(<ReadingHarness readingSegmentStart={null} />)
+
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls).toEqual([[{ behavior: "smooth", block: "start" }]])
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([screen.getByTestId("section")])
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("読み上げ中の語の次の行がバーの上端を越えるなら、語の行を段落の頭を送る位置まで送る", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+      screen.getByTestId("scrollport").scrollTop = 100
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 160 }]])
+      expect(vi.mocked(Element.prototype.scrollTo).mock.contexts).toEqual([screen.getByTestId("scrollport")])
+    })
+
+    it("読み上げ中の語の次の行もバーの上に収まるなら送らない", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={0} />)
+
+      rerender(<ReadingHarness readingSegmentStart={1} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("語の行を送っている途中に同じ行の次の語へ進んでも、送り終えた後の位置で見て送り直さない", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={2} />)
+      shiftRects(5)
+
+      rerender(<ReadingHarness readingSegmentStart={3} />)
+
+      expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1)
+    })
+
+    it("ページ全体がスクロールするときは、画面の上端から段落の scroll-margin-top の所へ語の行を送る", () => {
+      const { rerender } = render(<ReadingHarness isPageScroll readingSegmentStart={1} />)
+      rects = { ...SETTLED_RECTS, "section": { bottom: 246, top: 96 }, "word-2": { bottom: 244, top: 216 } }
+
+      rerender(<ReadingHarness isPageScroll readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 120 }]])
+      expect(vi.mocked(Element.prototype.scrollTo).mock.contexts).toEqual([document.scrollingElement ?? document.documentElement])
+    })
+
+    it("動きを減らす設定では、語の行をすぐに送る", () => {
+      stubMatchMedia(true)
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "auto", top: 60 }]])
+    })
+  })
+
+  describe("異常系", () => {
+    it("段落の頭を送っている途中に 1 行目の語が読まれても、送り終えた後の位置で見て語の行を送らない", () => {
+      // 段落の頭は 400px から 152px へ送っている途中で、1 行目の語はまだバーより下にある
+      shiftRects(-248)
+
+      render(<ReadingHarness readingSegmentStart={0} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("利用者が本文を送った後は、読み上げ中の語がバーに近づいても送らない", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+      fireEvent.wheel(screen.getByTestId("scrollport"))
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+  })
+})
