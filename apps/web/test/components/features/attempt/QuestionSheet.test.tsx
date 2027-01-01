@@ -60,7 +60,7 @@ describe("QuestionSheet", () => {
     it("開いているときは、提出の区画の上に、裏へ続く設問の切れ目を淡くする層を、読み上げと押す操作から外して重ねる", () => {
       renderSheet()
 
-      // jsdom はスタイルを計算しないので、淡い層の位置を決めるクラスで確かめる
+      // jsdom はスタイルを計算しないので、淡い層の位置と、押す操作を通すかを決めるクラスで確かめる
       const submitArea = screen.getByRole("button", { name: "提出する" }).parentElement
       const fade = submitArea?.parentElement?.querySelector(":scope > span[aria-hidden]")
       expect(fade?.className).toContain(FADE_ABOVE_BAR_CLASS)
