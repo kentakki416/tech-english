@@ -2012,7 +2012,7 @@ flowchart LR
 - 目的：Pro（カードの上限なし）と毎日続ける人に、最初の束の後も新しい単語を出す。317 語は 1 日の上限 20 語で続けると 16 日で尽きる（調べた単語・用語集が先に出るので、実際はもっと長い）
 - 範囲：`domain/feature/starter-vocabulary/content/` に分野のファイルを 4〜5 つ足す（例：インフラと運用・セキュリティ・データ・テストと CI・Issue と PR のやりとり。分野のキーは PR で決める）。最初の束と見出し語が重ならない（検査が止める）。確かめは M9-V1 の (a)(b)。`status: published` で入れる
 - 完了条件：M9-V1 と同じ。新しいユーザーの単語帳で、新しい分野の語が難しさの順・分野の順（package の README の「新しい単語として出す順」）で混ざって出る
-- 依存：M9-V1 ／ 並行：✅
+- 依存：M9-V1 ／ 並行：✅。**#508 は合格（2027-01-01 23:54 の判定。D327）。CodeRabbit の古い CHANGES_REQUESTED〈`55fa068b`〉を統括が取り下げてからマージする**。5 分野・200 語を `published` で足し、単語帳は 517 語・12 分野。follow-up：(1) マージの後に統括がオーナーの DB に取り込む（#508 の判定のコメントの手順。package の build が先） (2) 本番の `import:starter-vocabulary` と `generate:word-audio` はデプロイの後（統括かオーナー） (3) 統括が 8 語（lgtm・ptal・fyi・imo・wip・eta と e.g.・i.e.）の発音を聞き、1 文字ずつ読まれていなければ、略語を SSML の `<say-as interpret-as="characters">` で読ませる step（cron。その語の `word_audios` テーブルの行を `pending` に戻す）を立てる
 
 ### M9-R0 読解のソースに分野と技術のタグを付ける（運用。コードの変更なし）
 
