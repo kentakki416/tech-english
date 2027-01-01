@@ -34,7 +34,7 @@ export function GrammarInlineCode({ after, before, canBreakBeforeAfter = false, 
   // whitespace-nowrap にすると行より長い語句が枠の縁で切れるので、max-w-full で行の幅の中で折り返す。
   // inline-block の前後では括弧・句読点の禁則が効かず、「（」が行末に、「）。」が行頭に残るので、前後の約物も同じ箱に入れる
   // wbr は、箱が語句と after の幅より狭くなった（行の幅で頭打ちになった）ときにだけ使われる
-  if (/\s/.test(text)) return <span className="inline-block max-w-full">{before}{markedCode}{canBreakBeforeAfter && <wbr />}{after}</span>
+  if (/\s/.test(text)) return <span className="inline-block max-w-full">{before}{markedCode}{canBreakBeforeAfter && after && <wbr />}{after}</span>
   // `community-maintained` のような 1 語も、ハイフンの後で折り返すと 2 つのコードに見えるので折り返さない。
   // Chrome は whitespace-nowrap の中の wbr でも行を分け、行末で句点だけが次の行へ送られるので、1 語のコードには wbr を入れない
   return <span className="whitespace-nowrap">{before}{markedCode}{after}</span>
