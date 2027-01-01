@@ -3,7 +3,7 @@ key: noun-clauses.that-clauses
 title: that + 文 ── 「〜ということ」のかたまり
 summary: 動詞の後ろの that + 主語 + 動詞 は「〜ということ」で、かたまり全体が 1 つの名詞として動詞の「何を」になる。be 動詞の後ろにも来る。that はよく省かれ、動詞のすぐ後ろに主語 + 動詞 が続いたら that を補って読む。fact・assumption のような中身を持つ名詞の後ろの that は、後ろが欠けの無い文なら、その名詞の中身を言う。
 kind: read
-minutes: 9
+minutes: 10
 status: published
 examples:
   - id: assumes-that-sorted
@@ -25,6 +25,11 @@ examples:
     source: chat
     en: "The docs say [[the default timeout is 30 seconds]]."
     ja: "ドキュメントには、タイムアウトの既定は 30 秒だと書いてある。"
+  - id: aware-that-backups
+    source: docs
+    context_ja: プロジェクトの削除の説明
+    en: "Be aware [[that deleting a project also deletes its backups]]."
+    ja: "プロジェクトを消すと、そのバックアップも消えることに気をつけてください。"
   - id: rely-on-fact-that
     source: code_review
     context_ja: PR のレビューのコメント
@@ -111,6 +116,12 @@ that のかたまりは、文の終わりまで続くことが多い。この文
 | `mean that ...` | 〜ということを表す・〜ということになる |
 | `verify that ...` / `make sure that ...` | 〜ということを確かめる（4-2） |
 | `say that ...` | 〜と言う・〜と書いてある |
+
+be aware・be sure のように、形容詞の後ろにも that のかたまりが来る。
+
+::example{#aware-that-backups}
+
+aware（気づいている・知っている）の中身が、that のかたまり（プロジェクトを消すとバックアップも消えること）。`I'm sure (that) ...`（きっと〜だと思う）も同じ形。主語の位置に it を置いて、that のかたまりを後ろに回す `It is important that ...` の形は、後の章で扱う。
 
 ## be 動詞の後ろに来る「〜ということ」
 
