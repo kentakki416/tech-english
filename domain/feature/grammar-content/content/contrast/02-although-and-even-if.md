@@ -121,7 +121,7 @@ even though は although より強く、「〜なのに」。テストが通る�
 
 ::example{#build-despite-warnings}
 
-despite の後ろは名詞の `3 warnings` だけ。文を続けるなら、`although there were 3 warnings` のように although にする。`despite of` とは言わない（of が付くのは `in spite of`）。
+despite の後ろは名詞の `3 warnings` だけ。文を続けるなら、`although there were 3 warnings` のように although にする。`despite of` とは言わない（of が付くのは `in spite of`）。契約書のような硬い文では、despite と同じ意味で `notwithstanding` も使う。
 
 ## even if ── 「たとえ〜でも」、本体は変わらない
 
