@@ -34,6 +34,7 @@ exercises:
   - key: beta-since-disabled
     type: choice
     source: changelog
+    context_ja: リリースノート
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Since this feature is still in beta, we have disabled it by default."
     choices:
