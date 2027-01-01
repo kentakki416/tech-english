@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ComponentProps } from "react"
+import { renderToString } from "react-dom/server"
 
 import { PathBoard } from "@/components/features/path/PathBoard"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
@@ -549,6 +550,68 @@ describe("PathBoard", () => {
       fireEvent.keyDown(window, { key: "Enter" })
       await vi.advanceTimersByTimeAsync(0)
       expect(screen.getByRole("region", { name: ALL_DONE_ACTION.heading }).hasAttribute("inert")).toBe(false)
+    })
+
+    it("画面を押して飛ばしたら、1 秒を過ぎても押しの click が届くまでは次の 1 マスのカードを出さない（同じ押しでカードのボタンを押させない）", async () => {
+      renderUnitCompletion()
+      const card = screen.getByRole("region", { name: ALL_DONE_ACTION.heading })
+
+      fireEvent.pointerDown(window)
+      await act(async () => vi.advanceTimersByTimeAsync(1000))
+      expect(card.classList.contains("invisible")).toBe(true)
+      expect(card.hasAttribute("inert")).toBe(true)
+      fireEvent.click(document.body)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(card.classList.contains("invisible")).toBe(false)
+      expect(card.hasAttribute("inert")).toBe(false)
+    })
+
+    it("画面を押して飛ばした指を離して click が来なければ（長押し）、0.3 秒で次の 1 マスのカードを出す", async () => {
+      renderUnitCompletion()
+      const card = screen.getByRole("region", { name: ALL_DONE_ACTION.heading })
+
+      fireEvent.pointerDown(window)
+      fireEvent.pointerUp(window)
+      await act(async () => vi.advanceTimersByTimeAsync(299))
+      expect(card.hasAttribute("inert")).toBe(true)
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      expect(card.hasAttribute("inert")).toBe(false)
+    })
+
+    it("ルミの着地が遅れても、演出を始めてから 1 秒で次の 1 マスのカードを出す", async () => {
+      // 動きが終わらないので、ルミは着地しない
+      Object.defineProperty(Element.prototype, "animate", { configurable: true, value: () => ({ cancel: vi.fn(), finish: vi.fn(), finished: new Promise(() => undefined) }) })
+      renderUnitCompletion()
+      const card = screen.getByRole("region", { name: ALL_DONE_ACTION.heading })
+
+      await act(async () => vi.advanceTimersByTimeAsync(999))
+      expect(card.hasAttribute("inert")).toBe(true)
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      expect(card.classList.contains("invisible")).toBe(false)
+      expect(card.hasAttribute("inert")).toBe(false)
+    })
+
+    it("サーバーで描いた頁をハイドレートしたとき（ホームを直接開いたとき）は、次の 1 マスのカードを初めから出しておく", async () => {
+      const serverBoard = (
+        <PathBoard
+          acknowledgeAction={vi.fn().mockResolvedValue({ status: "failed" })}
+          currentTileKey={null}
+          isCompleted
+          lumiPose="idle"
+          pendingCelebrationTileKeys={["passive-voice.test"]}
+          primaryAction={ALL_DONE_ACTION}
+          units={[buildUnit(["completed", "completed", "completed", "completed", "completed"])]}
+        />
+      )
+      const container = document.createElement("div")
+      container.innerHTML = renderToString(serverBoard)
+      document.body.append(container)
+
+      render(serverBoard, { container, hydrate: true })
+
+      const card = screen.getByRole("region", { name: ALL_DONE_ACTION.heading })
+      expect(card.classList.contains("invisible")).toBe(false)
+      expect(card.hasAttribute("inert")).toBe(false)
     })
 
     it("喜ぶ絵の間に押して飛ばしたら、すぐに待機の絵に替える", async () => {

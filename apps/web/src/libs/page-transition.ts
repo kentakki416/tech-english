@@ -4,7 +4,7 @@
  */
 export const PAGE_TRANSITION_TYPES = {
   /**
-   * 完了の区画の「ボードに戻る」。節の頁が縮んで薄くなり、ボードが寄ってくる
+   * 完了の区画の「ボードに戻る」。節の頁が縮んで薄くなり、ホームの頁（読み込み中なら骨組み）が寄ってくる
    */
   boardReturn: "board-return",
   /**
@@ -58,9 +58,11 @@ const waitForAnimationsSettled = async (animations: Animation[]): Promise<void> 
 
 /**
  * 次の頁の切り替えの動きの種類（type）を html の data-page-transition に付け、切り替えの動きが終わったら外す。
- * 切り替えが始まらないまま PAGE_TRANSITION_MARK_LIMIT_MS 経ったときも外す
+ * 切り替えが始まらないまま PAGE_TRANSITION_MARK_LIMIT_MS 経ったときも外す。View Transitions の無いブラウザでは何もしない
  */
 export const markPageTransition = (type: PageTransitionType) => {
+  // 切り替えが始まらないので、種類を付けると PAGE_TRANSITION_MARK_LIMIT_MS の間、毎コマ animation を調べ続けることになる
+  if (typeof document.startViewTransition !== "function") return
   const root = document.documentElement
   const markId = ++latestMarkId
   const markedAt = performance.now()

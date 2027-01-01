@@ -40,12 +40,18 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  Reflect.deleteProperty(document, "startViewTransition")
   Reflect.deleteProperty(document.documentElement, "getAnimations")
   delete document.documentElement.dataset.pageTransition
   vi.useRealTimers()
 })
 
 describe("markPageTransition", () => {
+  // jsdom に View Transitions が無いので、ある振りをする（呼ばれはしない）
+  beforeEach(() => {
+    Object.defineProperty(document, "startViewTransition", { configurable: true, value: vi.fn() })
+  })
+
   describe("正常系", () => {
     it("種類を html の data-page-transition に付け、頁の切り替えの動きが終わったら外す", async () => {
       const transition = createPendingFinished()
@@ -99,6 +105,18 @@ describe("markPageTransition", () => {
       await vi.advanceTimersByTimeAsync(200)
 
       expect(readMark()).toBeUndefined()
+    })
+
+    it("View Transitions の無いブラウザでは種類を付けず、animation も調べない", () => {
+      Reflect.deleteProperty(document, "startViewTransition")
+      const getAnimations = vi.fn(() => [])
+      Object.defineProperty(document.documentElement, "getAnimations", { configurable: true, value: getAnimations })
+
+      markPageTransition("tile-enter")
+      vi.advanceTimersToNextFrame()
+
+      expect(readMark()).toBeUndefined()
+      expect(getAnimations).not.toHaveBeenCalled()
     })
   })
 })
