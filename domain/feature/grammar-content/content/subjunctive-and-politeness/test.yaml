@@ -61,8 +61,8 @@ exercises:
     prompt_ja: "「運よく、ジョブは支払いのリクエストをやり直さなかった。やり直していたら、顧客に 2 回請求されていた。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "Luckily, the job did not retry the payment request. If the job ____ retried the request, the customer would have been charged twice."
     accepted: ["had"]
-    explanation_ja: "1 つめの文が過去の事実（やり直さなかった）で、2 つめの文の本体は would have been charged（請求されていた）。過去の事実と違うことを仮に置くので、if の中は had + 過去分詞の had。「has」を入れた has retried は、今につながっていることを言う形で、if の中に置くと、そうなりうる条件になり、would have been charged と合わない。「would」は、本体の would have を if の中にも置いたもの。話し言葉では見かけるが、書き言葉では if の中を had にする。「did」は、後ろに原形を取る語で、過去分詞の retried とは並べて置けない。"
-    mistake_ja: "本体の would have につられて、if の中にも would を入れやすい。過去の事実と違う仮定では、if の中は had + 過去分詞にする。"
+    explanation_ja: "1 つめの文が過去の事実（やり直さなかった）で、2 つめの文の本体は would have been charged（請求されていた）。過去の事実と違うことを仮に置くので、if の中は had + 過去分詞の had。「has」を入れた has retried は、やり直したかをまだ知らずに条件にする形になり、1 つめの文（やり直さなかったと分かっている）と合わない。「would」を入れた would retried は、would の後ろに過去分詞を置いた形で、成り立たない（話し言葉の if の中の would have retried は 2 語で、この空所には入らない）。「did」は、後ろに原形を取る語で、過去分詞の retried とは並べて置けない。"
+    mistake_ja: "本体の would have につられて、if の中にも would を入れやすい。would の後ろに過去分詞の retried は置けない。過去の事実と違う仮定では、if の中を had + 過去分詞にする。"
   - key: setting-should-have-been-reviewed
     type: reorder
     source: docs
