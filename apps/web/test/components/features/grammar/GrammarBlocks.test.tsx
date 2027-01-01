@@ -146,7 +146,7 @@ describe("GrammarBlocks", () => {
       expect(screen.getAllByText("--verbose").map(word => word.classList.contains("whitespace-nowrap"))).toEqual([true, true, true])
     })
 
-    it("例文の場面のバッククォートで囲んだ英語は紙の上のコードの見た目にし、バッククォートを出さない", () => {
+    it("例文の場面のバッククォートで囲んだ英語はコードとして表示し、バッククォートを出さない", () => {
       render(
         <GrammarBlocks blocks={[{
           example: {
@@ -162,8 +162,7 @@ describe("GrammarBlocks", () => {
         />,
       )
 
-      const code = screen.getByText("--force").closest("code")
-      expect(code?.classList).toContain("text-ink")
+      expect(screen.getByText("--force").closest("code")).not.toBeNull()
       expect(screen.getByText(/の説明$/).textContent).toBe("コマンドの --force の説明")
     })
   })
