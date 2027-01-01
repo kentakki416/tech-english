@@ -25,7 +25,7 @@ exercises:
     sentence: "There is a risk ____ two workers process the same job at the same time."
     accepted: ["that"]
     explanation_ja: "空所の後ろの two workers process the same job at the same time は、主語の two workers、動詞の process、「何を」の the same job がそろった欠けの無い文で、a risk（おそれ）の中身。名詞の後ろで中身を言うのは that（〜という）。which は、後ろに主語か「何を」が欠けたかたまりを続ける説明の語（10 章）で、ここには入らない。"
-    mistake_ja: "名詞の a risk のすぐ後ろなので、説明の which を入れやすい。後ろが欠けの無い文なら、名詞の中身を言う that。"
+    mistake_ja: "名詞の a risk のすぐ後ろなので、説明の which を入れやすい。risk のような中身を持つ名詞の後ろで、後ろが欠けの無い文なら、名詞の中身を言う that。"
   - key: not-sure-if-windows
     type: choice
     source: chat

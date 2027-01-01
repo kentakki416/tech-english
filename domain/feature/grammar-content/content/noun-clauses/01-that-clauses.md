@@ -1,7 +1,7 @@
 ---
 key: noun-clauses.that-clauses
 title: that + 文 ── 「〜ということ」のかたまり
-summary: 動詞の後ろの that + 主語 + 動詞 は「〜ということ」で、かたまり全体が 1 つの名詞として動詞の「何を」になる。be 動詞の後ろにも来る。that はよく省かれ、動詞のすぐ後ろに主語 + 動詞 が続いたら that を補って読む。名詞の後ろの that は、後ろが欠けの無い文なら、その名詞の中身を言う。
+summary: 動詞の後ろの that + 主語 + 動詞 は「〜ということ」で、かたまり全体が 1 つの名詞として動詞の「何を」になる。be 動詞の後ろにも来る。that はよく省かれ、動詞のすぐ後ろに主語 + 動詞 が続いたら that を補って読む。fact・assumption のような中身を持つ名詞の後ろの that は、後ろが欠けの無い文なら、その名詞の中身を言う。
 kind: read
 minutes: 9
 status: published
@@ -74,9 +74,9 @@ exercises:
     sentence: "The script relies on the fact ____ the files are sorted by name."
     choices: ["which", "what", "that", "if"]
     answer: 2
-    hint_ja: "「名詞の後ろの that：中身を言うか、説明するか」の表で、空所の後ろの文に主語か「何を」が欠けているかを確かめる。"
+    hint_ja: "「名詞の後ろの that：中身を言うか、説明するか」の表で、空所の前の名詞が何かと、空所の後ろの文に主語か「何を」が欠けているかを確かめる。"
     explanation_ja: "空所の後ろの the files are sorted by name（ファイルが名前の順に並んでいる）は、主語も動詞もそろった欠けの無い文で、the fact（事実）の中身を言っている。名詞の後ろで中身を言うのは that（〜という）。「which」を選ぶのは、後ろの文に欠けが無いことを読み落とし、10 章の名詞の説明と読んだとき。which の後ろには、主語か「何を」が欠けたかたまりが続く。「what」を選ぶのは、空所の前に名詞の the fact があることを読み落としたとき。what は前に名詞を置かない（18-3）。「if」は「〜かどうか」か「〜なら」（18-2）で、「〜かどうかという事実」「〜なら事実」では、和文の「〜ということ」と合わない。"
-    mistake_ja: "名詞のすぐ後ろなので、10 章の説明の which と同じと考えて which を選びやすい。後ろが欠けの無い文なら、名詞の中身を言う that で、which には置き換えられない。"
+    mistake_ja: "名詞のすぐ後ろなので、10 章の説明の which と同じと考えて which を選びやすい。fact のような中身を持つ名詞の後ろで、後ろが欠けの無い文なら、名詞の中身を言う that で、which には置き換えられない。"
   - key: docs-say-removed
     type: reorder
     source: chat
@@ -137,7 +137,7 @@ The problem（問題）と、that のかたまり（キャッシュが一度も�
 
 ## 名詞の後ろの that：中身を言うか、説明するか
 
-10-1 の「気をつけること」で、名詞の説明の that は、後ろのかたまりに主語か「何を」が欠けている、と読んだ。名詞の後ろの that には、もう 1 つ、**後ろが欠けの無い文で、名詞の中身を言う** 使い方がある。fact（事実）・assumption（前提）・guarantee（保証）・risk（おそれ）のような、中身を持つ名詞の後ろに多い。
+10-1 の「気をつけること」で、名詞の説明の that は、後ろのかたまりに主語か「何を」が欠けている、と読んだ。fact（事実）・assumption（前提）・guarantee（保証）・risk（おそれ）・possibility（見込み）のような **中身を持つ名詞** の後ろの that には、もう 1 つ、**後ろが欠けの無い文で、名詞の中身を言う** 使い方がある。
 
 ::example{#rely-on-fact-that}
 
@@ -147,7 +147,8 @@ The problem（問題）と、that のかたまり（キャッシュが一度も�
 | --- | --- |
 | `the fact that IDs are assigned in order` | 後ろに欠けが無い。fact の中身（ID が順に振られるという事実） |
 | `the IDs that the database assigns` | assigns の「何を」が欠けている。IDs の説明（10-2） |
+| `the reason that the build fails` | 後ろに欠けは無いが、reason の後ろなので説明（11-2。ビルドが落ちる理由） |
 
 :::note{tone="pitfall"}
-中身を言う that は、which に置き換えられない。`the fact which IDs are assigned in order` とは書かない。迷ったら which（人なら who）に置き換えてみて、文として通れば説明の that（10 章）、通らなければ中身を言う that と読む。
+reason（理由）・time（時）・day（日）・way（しかた）の後ろの that は、後ろが欠けの無い文でも、11 章の「〜する理由・時・しかた」の説明で、that は why・when に置き換えられる（`the reason why the build fails`）。中身を言う that は、which にも why・when にも置き換えられない（`the fact which IDs are assigned in order` とは書かない）。
 :::
