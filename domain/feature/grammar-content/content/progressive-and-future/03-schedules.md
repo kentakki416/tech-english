@@ -1,7 +1,7 @@
 ---
 key: progressive-and-future.schedules
 title: 予定の言い方 ── is scheduled to と、時の語の付いた進行形
-summary: 日時の決まった予定は、is scheduled to + 動詞・is scheduled for + 日時や名詞 で書くことが多い。is due to + 動詞 も「〜する予定」で、due to + 名詞（〜のせいで。16-2）とは違う。進行形は、後ろに next week・in v4 のようなこれからの時の語があり、人が決めて行う動作なら、決まった予定を言う。日時の決まった予定は、現在形で書くこともある。will be + -ing は、これからのある時に〜している最中であることと、やわらかく知らせる予定を言う。
+summary: 日時の決まった予定は、is scheduled to + 動詞・is scheduled for + 日時や名詞 で書くことが多い。is due to + 動詞 も「〜する予定」で、due to + 名詞（〜のせいで。16-2）とは違う。進行形は、後ろの next week・in v4 のようなこれからの時の語が、その動作の起きる時を言い、人が決めて行う動作なら、決まった予定を言うことが多い。日時の決まった予定は、現在形で書くこともある。will be + -ing は、これからのある時に〜している最中であることと、やわらかく知らせる予定を言う。
 kind: read
 minutes: 10
 status: published
@@ -55,8 +55,8 @@ exercises:
       - "TLS 1.0 のサポートは v4 で終わる予定で、上げる前に、クライアントを TLS 1.2 以上に移す"
     answer: 3
     hint_ja: "この節の「進行形と現在形で書く予定」の見出しの例文と表を見直す。"
-    explanation_ja: "is ending は進行形で、後ろに in v4（v4 で）というこれからの時の語があり、サポートを終えるのは開発する側が決めて行うことなので、決まった予定と読む。今終わろうとしている途中ではない。2 つめの文は、上げる前に、クライアントを TLS 1.2 以上に移すように言っている。「今終わろうとしている途中で…もう使えないことがある」は、時の語を見ずに、進行形を今の途中（21-1）と読んだもの。「v4 でもう終わった」は、進行形を、済んだことを言う has ended（20-1）と読んだもの。「終えるかどうかを、今決めている途中」は、is ending を、今考えていることと読んだもの。is ending は、終わることそのものを、予定として言っている。"
-    mistake_ja: "is ending を見ると、今終わろうとしている途中と読みやすい。進行形の後ろに in v4・next week のようなこれからの時の語があり、決めて行うことなら、決まった予定と読む。"
+    explanation_ja: "is ending は進行形で、後ろの in v4（v4 で）は、サポートが終わる時を言う時の語。サポートを終えるのは開発する側が決めることなので、v4 での予定と読む。今終わろうとしている途中ではない。2 つめの文は、上げる前に、クライアントを TLS 1.2 以上に移すように言っている。「今終わろうとしている途中で…もう使えないことがある」は、時の語を見ずに、進行形を今の途中（21-1）と読んだもの。「v4 でもう終わった」は、進行形を、済んだことを言う has ended（20-1）と読んだもの。「終えるかどうかを、今決めている途中」は、is ending を、今考えていることと読んだもの。is ending は、終わることそのものを、予定として言っている。"
+    mistake_ja: "is ending を見ると、今終わろうとしている途中と読みやすい。この文の in v4 は、サポートが終わる時を言う時の語で、終えるのは開発する側が決めることなので、v4 での予定と読む。"
   - key: scheduled-for-removal
     type: fill_blank
     source: api_reference
@@ -88,7 +88,7 @@ exercises:
       - ["We", "are", "shutting", "down", "the", "old", "dashboard", "next", "week."]
       - ["We", "are", "shutting", "the", "old", "dashboard", "down", "next", "week."]
     hint_ja: "この節の「進行形と現在形で書く予定」の見出しの例文を見直す。"
-    explanation_ja: "来週の予定を、進行形とこれからの時の語で言う。主語 We の後ろに are shutting down（止める）、何を止めるかの the old dashboard、最後に next week（来週）。next week があり、止めるのはチームが決めて行うことなので、今止めている途中ではなく、来週の予定と読む。shut down は句動詞で、the old dashboard を down の前に置いた We are shutting the old dashboard down next week. も同じ意味（8-2）。"
+    explanation_ja: "来週の予定を、進行形とこれからの時の語で言う。主語 We の後ろに are shutting down（止める）、何を止めるかの the old dashboard、最後に next week（来週）。next week は止める時を言い、止めるのはチームが決めることなので、今止めている途中ではなく、来週の予定と読む。shut down は句動詞で、the old dashboard を down の前に置いた We are shutting the old dashboard down next week. も同じ意味（8-2）。"
     mistake_ja: "和文の「来週」が先にあるので、next を文の頭に置きたくなる。ここでは、大文字で始まる We が文の頭で、ピリオドの付いた week. が文の終わり。"
 ---
 
@@ -124,13 +124,13 @@ is due to + 動詞の原形 は「〜する予定だ」。証明書は 14 日後
 
 ## 進行形と現在形で書く予定
 
-進行形（21-1）の後ろに、これからの時の語（next week・in v4・on Saturday）があり、人や組織が決めて行う動作（消す・止める・出す）なら、決まった予定を言う。
+進行形（21-1）の後ろのこれからの時の語（next week・in v4・on Saturday）が、その動作の起きる時を言い、人や組織が決めて行う動作（消す・止める・出す）なら、決まった予定を言うことが多い。
 
 ::example{#removing-classic-theme}
 
-are removing は進行形だが、in v4 が付いていて、テーマを消すのは開発する側が決めて行うことなので、v4 で消す予定と読む。今消している途中ではない。今の v3.6 では、まだ classic のテーマを使える、と読める。
+are removing は進行形だが、in v4 はテーマを消す時を言い、消すのは開発する側が決めることなので、v4 で消す予定と読む。今消している途中ではない。今の v3.6 では、まだ classic のテーマを使える、と読める。
 
-時の語があっても、予定とは限らない。`The migration is running until 5 p.m.` の until 5 p.m. は、今の途中がいつまで続くかを言っていて、今のこと。時の語が、いつを指しているかを見る。
+時の語があっても、予定とは限らない。`We are monitoring the service until 9 a.m.` の until 9 a.m. は、見ている途中の動作がいつまで続くかを言っていて、今のこと。8-3 の `over the next two weeks` も、公開している途中がいつまで続くかを言う。時の語が、動作の起きる時を言うのか、今の動作がいつまで続くかを言うのかを見る。
 
 ::example{#window-starts-saturday}
 
@@ -139,7 +139,7 @@ starts・ends は現在形だが、3-1 の「いつもそうなる」ではな�
 | 書かれている形 | 読み方 |
 | --- | --- |
 | 進行形（これからの時の語が無い） | 今、途中のこと（21-1） |
-| 進行形 + これからの時の語（決めて行う動作：`are removing ... in v4`） | 決まった予定 |
+| 進行形 + 動作の起きる時を言う時の語（決めて行う動作：`are removing ... in v4`） | 決まった予定のことが多い |
 | 現在形 + これからの日時（`starts at 2 a.m. on Saturday`） | 日時の決まった予定（時刻表のような書き方） |
 
 if・when のかたまりの中では、予定でなくても、これからのことを現在形で書く（3-4）。この表で読むのは、文の本体の動詞。
