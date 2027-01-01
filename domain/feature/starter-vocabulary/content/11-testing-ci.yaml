@@ -317,8 +317,8 @@ entries:
     note_ja: "テストの skip は、消さずに一時的に実行から外すこと。"
     difficulty: 1
     surface: skipped
-    sentence: "These tests are skipped on Windows because the paths are different."
-    sentence_ja: "パスの形が違うので、Windows ではこれらのテストを飛ばしています。"
+    sentence: "These tests are skipped when `DATABASE_URL` is not set."
+    sentence_ja: "`DATABASE_URL` が設定されていないときは、これらのテストを飛ばします。"
     source: code_comment
     citation: 自作
 
@@ -350,8 +350,8 @@ entries:
     note_ja: "一般の英語では「行列・母体」。build matrix は、OS やバージョンの組み合わせごとに同じジョブを動かす設定。"
     difficulty: 2
     surface: matrix
-    sentence: "The build matrix covers Node.js 22 and 24 on Linux and macOS."
-    sentence_ja: "ビルドの組み合わせの一覧で、Node.js 22 と 24 を、Linux と macOS の上で確かめます。"
+    sentence: "The build matrix runs the tests on two operating systems and two versions of the runtime."
+    sentence_ja: "ビルドの組み合わせの一覧で、2 つの OS とランタイムの 2 つの版の組み合わせごとにテストを動かします。"
     source: docs
     citation: 自作
 
@@ -394,8 +394,8 @@ entries:
     note_ja: "break the build は「ビルドを通らない状態にする」。breaking change は、互換を壊す変更。"
     difficulty: 1
     surface: broke
-    sentence: "The last commit broke the build on Windows."
-    sentence_ja: "最後のコミットで、Windows のビルドが通らなくなりました。"
+    sentence: "The last commit broke the build on the release branch."
+    sentence_ja: "最後のコミットで、リリースのブランチのビルドが通らなくなりました。"
     source: chat
     citation: 自作
 
