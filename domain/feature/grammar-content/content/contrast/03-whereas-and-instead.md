@@ -77,10 +77,10 @@ exercises:
       - "データベースだけでなく、遅い DNS の名前解決もタイムアウトの原因だ"
       - "タイムアウトの原因は、データベースではなく、遅い DNS の名前解決だ"
       - "タイムアウトの原因はデータベースで、遅い DNS の名前解決ではない"
-      - "タイムアウトの原因は、データベースでも、遅い DNS の名前解決でもない"
+      - "タイムアウトの原因がデータベースなのか、遅い DNS の名前解決なのかは、まだ分からない"
     answer: 1
     hint_ja: "「not A but B ── 『A ではなく B』」で、not の後ろと but の後ろのどちらが正しいほうかを確かめる。"
-    explanation_ja: "not by the database but by a slow DNS lookup は「データベースによってではなく、遅い DNS の名前解決によって」。not の後ろ（データベース）は打ち消されたほうで、but の後ろ（遅い DNS の名前解決）が本当の原因。「データベースだけでなく…も」は、not only A but also B（A だけでなく B も）と読んだもの。only が無いので、データベースは原因ではない。「データベースで、…ではない」は、打ち消すほうを入れ替えたもの。「どちらでもない」は、not が but の後ろまで掛かると読んだもの。"
+    explanation_ja: "not by the database but by a slow DNS lookup は「データベースによってではなく、遅い DNS の名前解決によって」。not の後ろ（データベース）は打ち消されたほうで、but の後ろ（遅い DNS の名前解決）が本当の原因。「データベースだけでなく…も」は、not only A but also B（A だけでなく B も）と読んだもの。only が無いので、データベースは原因ではない。「データベースで、…ではない」は、打ち消すほうを入れ替えたもの。「まだ分からない」は、not A but B を「A か B か」と読んだもの。but の後ろで、原因を遅い DNS の名前解決と言い切っている。"
     mistake_ja: "not を見て、文全体を打ち消していると読みやすい。not A but B では、not が打ち消すのは A だけで、but の後ろの B が正しいほう。"
   - key: logs-whereas-metrics
     type: reorder
