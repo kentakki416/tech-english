@@ -31,7 +31,7 @@ entries:
     note_ja: "capacity planning は、先の負荷を見積もってサーバーの数などを決めること。"
     difficulty: 1
     surface: capacity
-    sentence: "We are running close to the capacity of the current database instance."
+    sentence: "We are running close to capacity on the current database instance."
     sentence_ja: "今のデータベースのインスタンスは、処理できる上限の近くで動いています。"
     source: issue
     citation: 自作
@@ -240,7 +240,7 @@ entries:
     note_ja: "scale up は 1 台を強くする、scale out は台数を増やす。scale well は「規模が大きくなってもうまく動く」。"
     difficulty: 2
     surface: scales
-    sentence: "The service scales to ten replicas when the queue gets long."
+    sentence: "The service scales out to ten replicas when the queue gets long."
     sentence_ja: "キューが長くなると、サービスは 10 個のレプリカまで増えます。"
     source: docs
     citation: 自作

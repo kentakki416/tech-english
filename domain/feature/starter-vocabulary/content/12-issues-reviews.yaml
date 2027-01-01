@@ -195,8 +195,8 @@ entries:
     meaning_ja: "（先へ進めない）妨げ"
     note_ja: "block（止める）の名詞。リリースを止めるほど重い不具合は release blocker。"
     difficulty: 2
-    surface: blocker
-    sentence: "Is there any blocker for merging this today?"
+    surface: blockers
+    sentence: "Are there any blockers for merging this today?"
     sentence_ja: "今日これをマージするのに、何か妨げはありますか？"
     source: chat
     citation: 自作

@@ -196,8 +196,8 @@ entries:
     note_ja: "principle of least privilege は、仕事に要る最小の権限だけを与える考え方。"
     difficulty: 2
     surface: least privilege
-    sentence: "Following the principle of least privilege, the worker can only read from the bucket."
-    sentence_ja: "最小権限の考え方に従い、ワーカーはバケットを読むことしかできません。"
+    sentence: "Following the principle of least privilege, we only let the worker read from the bucket."
+    sentence_ja: "最小権限の考え方に従い、ワーカーにはバケットの読み取りしか許していません。"
     source: docs
     citation: 自作
 
