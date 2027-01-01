@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react"
+import { useRef } from "react"
 
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 
@@ -62,7 +63,8 @@ const stubMatchMedia = (isReduced: boolean) => {
  * isPageScroll なら、スクロール領域を作らずにページ全体をスクロールさせる
  */
 function ReadingHarness({ isPageScroll = false, readingSegmentStart }: { isPageScroll?: boolean, readingSegmentStart: number | null }) {
-  const { dockRef, scrollHandlers } = useReadingAutoScroll({ activeBlockIndex: 1, readingSegmentStart })
+  const dockRef = useRef<HTMLDivElement>(null)
+  const { scrollHandlers } = useReadingAutoScroll({ activeBlockIndex: 1, dockRef, readingSegmentStart })
   return (
     <main data-testid="scrollport" style={isPageScroll ? undefined : { overflowY: "auto" }} {...scrollHandlers}>
       <section data-testid="section" id="block-1" style={{ scrollMarginTop: "96px" }}>

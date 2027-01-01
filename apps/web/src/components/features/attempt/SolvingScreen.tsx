@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { unstable_rethrow } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
 
 import {
   type InProgressAttempt,
@@ -264,7 +264,13 @@ function SolvingSession({
     onBlockListened: recordListenedBlock,
   })
   const { pause: pauseReadAloud, playBlock: playReadAloudBlock, stop: stopReadAloud } = readAloud
-  const autoScroll = useReadingAutoScroll(readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
+  const followedReading = readAloudEntitlements.can_follow_highlight ? readAloud.reading : null
+  const readAloudDockRef = useRef<HTMLDivElement>(null)
+  const autoScroll = useReadingAutoScroll({
+    activeBlockIndex: readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null,
+    dockRef: readAloudDockRef,
+    readingSegmentStart: followedReading?.segmentStart ?? null,
+  })
   const { resumeFollowing } = autoScroll
   const [readAloudUpsell, setReadAloudUpsell] = useState<ProUpsell | null>(null)
 
@@ -520,7 +526,7 @@ function SolvingSession({
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
+    reading: followedReading,
     onPlayBlock: playBlock,
   }
 
@@ -635,7 +641,7 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            <div className={`pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })} ${READ_ALOUD_SHEET_GAP_FILL_CLASS}`}>
+            <div ref={readAloudDockRef} className={`pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })} ${READ_ALOUD_SHEET_GAP_FILL_CLASS}`}>
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar

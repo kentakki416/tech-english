@@ -132,11 +132,11 @@ describe("PassageReader", () => {
       expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
     })
 
-    it("読み上げ中の範囲の単語とインラインコードにだけ、追いかけが位置を測る印（data-reading-word）を付ける", () => {
+    it("読み上げ中の範囲の単語とインラインコードにだけ data-reading-word を付ける", () => {
       render(
         <PassageReader
           blocks={[{
-            ...BLOCKS[0]!,
+            ...BLOCKS[0],
             segments: [
               { can_look_up: true, kind: "word", text: "run" },
               { kind: "space", text: " " },

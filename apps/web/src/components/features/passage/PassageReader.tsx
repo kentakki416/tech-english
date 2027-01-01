@@ -121,11 +121,14 @@ function HighlightedCode({ code }: { code: string }) {
 }
 
 /**
- * インラインコードをコードの見た目で表示する。isReading なら読み上げ中の印を付ける
+ * インラインコードをコードの見た目で表示する。isReading なら読み上げ中の印と data-reading-word を付ける
  */
 function InlineCode({ children, isReading = false }: { children: string, isReading?: boolean }) {
   return (
-    <code className={`rounded border border-line px-1 py-px font-code text-[0.82em] text-fg ${isReading ? READING_WORD_CLASS : "bg-surface"}`}>
+    <code
+      className={`rounded border border-line px-1 py-px font-code text-[0.82em] text-fg ${isReading ? READING_WORD_CLASS : "bg-surface"}`}
+      data-reading-word={isReading || undefined}
+    >
       {children}
     </code>
   )
@@ -139,7 +142,7 @@ type ReadingRange = { end: number, start: number } | null
 /**
  * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せ（クリックは article で data-word を拾う）、用語集の語句には点線の下線を引く。
  * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。
- * 読み上げの印は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
+ * 読み上げの印と data-reading-word は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
  */
 const renderSegments = (segments: PassageSegmentResponse[], offset: number, reading: ReadingRange): React.ReactNode[] =>
   segments.map((segment, index) => {
@@ -148,7 +151,7 @@ const renderSegments = (segments: PassageSegmentResponse[], offset: number, read
     if (segment.kind === "code") return <InlineCode key={key} isReading={isReading}>{segment.text}</InlineCode>
     if (segment.kind !== "word") return <Fragment key={key}>{segment.text}</Fragment>
     if (segment.can_look_up === false) {
-      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined}>{segment.text}</span>
+      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} data-reading-word={isReading || undefined}>{segment.text}</span>
     }
     return (
       <span
@@ -157,6 +160,7 @@ const renderSegments = (segments: PassageSegmentResponse[], offset: number, read
           segment.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
         } ${isReading ? READING_WORD_CLASS : ""}`}
         data-glossary-entry-id={segment.glossary_entry_id}
+        data-reading-word={isReading || undefined}
         data-word={segment.text}
       >
         {segment.text}

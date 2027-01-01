@@ -1,6 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
+
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 /**
  * 本文をスクロールするキー。読み上げ中に押されたら自動スクロールを止める
@@ -20,19 +22,66 @@ const isActivatableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && target.closest("a, button, [role='button'], [role='menuitemradio']") !== null
 
 /**
- * blockIndex の段落（id が `block-{blockIndex}` の要素）の始まりが画面の上の方に来るまで、本文をスクロールする。
- * 動きを減らす設定のときはアニメーションさせない
+ * 本文を送るときの動き方を返す。動きを減らす設定のときはアニメーションさせない
  */
-const scrollToBlock = (blockIndex: number) => {
-  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-  document.getElementById(`block-${blockIndex}`)?.scrollIntoView({ behavior, block: "start" })
+const readScrollBehavior = (): ScrollBehavior => (readPrefersReducedMotion() ? "auto" : "smooth")
+
+/**
+ * blockIndex の段落（id が `block-{blockIndex}` の要素）の始まりが画面の上の方に来るまで、本文をスクロールし、段落の要素を返す（無ければ null）
+ */
+const scrollToBlock = (blockIndex: number): HTMLElement | null => {
+  const section = document.getElementById(`block-${blockIndex}`)
+  section?.scrollIntoView({ behavior: readScrollBehavior(), block: "start" })
+  return section
 }
 
 /**
- * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。
+ * element を縦にスクロールする一番近い箱と、その上端（画面の上からの px）を返す。そういう箱が無ければ（ページ全体がスクロールする）、ページと 0 を返す
+ */
+const findScrollport = (element: Element): { scroller: Element, top: number } => {
+  for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
+    const { overflowY } = getComputedStyle(ancestor)
+    if (overflowY === "auto" || overflowY === "scroll") return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
+  }
+  return { scroller: document.scrollingElement ?? document.documentElement, top: 0 }
+}
+
+/**
+ * 読み上げ中の語（word）の次の行が読み上げのバー（dock）の上端を越えるなら、語の行を段落（section）の頭を送る位置（スクロール領域の上端から段落の scroll-margin-top の所）まで送り、true を返す。
+ * followed は最後に送った先（段落の頭か語）で、送っている途中でも、followed がその位置に着いた後の位置で見る
+ */
+const scrollWordAboveDock = ({ dock, followed, section, word }: { dock: Element, followed: Element, section: Element, word: Element }): boolean => {
+  const { scroller, top: scrollportTop } = findScrollport(section)
+  const targetTop = scrollportTop + Number.parseFloat(getComputedStyle(section).scrollMarginTop)
+  const wordRect = word.getBoundingClientRect()
+  // 送っている途中の位置で見ると、段落の頭を送り始めた直後に 1 行目の語で、語の行を送り始めた直後に同じ行の語で、送り直してしまう
+  const settlingDistance = followed.isConnected ? targetTop - followed.getBoundingClientRect().top : 0
+  // インラインコードは字が小さく行の高さも低いので、語を包む段落の行の高さを使う
+  const lineHeight = Number.parseFloat(getComputedStyle(word.parentElement ?? word).lineHeight) || wordRect.height
+  if (wordRect.bottom + settlingDistance + lineHeight <= dock.getBoundingClientRect().top) return false
+  scroller.scrollTo({ behavior: readScrollBehavior(), top: scroller.scrollTop + wordRect.top - targetTop })
+  return true
+}
+
+/**
+ * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。段落が変わると段落の頭を上へ送り、
+ * 読み上げ中の語（PassageReader が data-reading-word を付けた要素）の次の行が読み上げのバーの上端を越えるなら、語の行を段落の頭と同じ所まで送る。
  * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
-export function useReadingAutoScroll(activeBlockIndex: number | null): {
+export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegmentStart }: {
+  /**
+   * 読み上げ中（一時停止中を含む）の段落。null なら追わない
+   */
+  activeBlockIndex: number | null
+  /**
+   * 本文の列の下端に張り付く読み上げのバーの外側の要素
+   */
+  dockRef: RefObject<HTMLElement | null>
+  /**
+   * 読み上げ中の語の、段落の中のセグメントの添字。単語の時刻が無いときと最初の語の前は null で、段落の頭だけを送る
+   */
+  readingSegmentStart: number | null
+}): {
   isFollowing: boolean
   /**
    * 本文のスクロール領域に付ける
@@ -43,6 +92,7 @@ export function useReadingAutoScroll(activeBlockIndex: number | null): {
   const [isFollowing, setIsFollowing] = useState(true)
   const [previousBlockIndex, setPreviousBlockIndex] = useState(activeBlockIndex)
   const isReading = activeBlockIndex !== null
+  const followedRef = useRef<Element | null>(null)
 
   // 読み上げが終わったら追う状態に戻す（描画中に前の値と比べて直す。Effect で直すと 1 回余分に描き直すため）
   if (previousBlockIndex !== activeBlockIndex) {
@@ -52,8 +102,16 @@ export function useReadingAutoScroll(activeBlockIndex: number | null): {
 
   useEffect(() => {
     if (activeBlockIndex === null || !isFollowing) return
-    scrollToBlock(activeBlockIndex)
+    followedRef.current = scrollToBlock(activeBlockIndex)
   }, [activeBlockIndex, isFollowing])
+
+  useEffect(() => {
+    if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing) return
+    const section = document.getElementById(`block-${activeBlockIndex}`)
+    const word = section?.querySelector("[data-reading-word]")
+    if (!section || !word || !dockRef.current) return
+    if (scrollWordAboveDock({ dock: dockRef.current, followed: followedRef.current ?? section, section, word })) followedRef.current = word
+  }, [activeBlockIndex, dockRef, isFollowing, readingSegmentStart])
 
   // scrollIntoView が起こすスクロールは scroll イベントだけなので、利用者が動かしたことは wheel / touchmove / キーで見分ける
   useEffect(() => {

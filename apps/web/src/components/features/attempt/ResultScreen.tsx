@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { type ReactNode, useCallback, useState } from "react"
+import { type ReactNode, useCallback, useRef, useState } from "react"
 
 import type { PassageAttributionResponse, SubmittedAttempt } from "@repo/api-schema"
 
@@ -168,7 +168,13 @@ export function ResultScreen({
    */
   const readAloud = useReadAloud({ attemptId: result.id, blocks: result.blocks, canChangeRate: readAloudEntitlements.can_change_playback_rate })
   const { playBlock: playReadAloudBlock } = readAloud
-  const autoScroll = useReadingAutoScroll(readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
+  const followedReading = readAloudEntitlements.can_follow_highlight ? readAloud.reading : null
+  const readAloudDockRef = useRef<HTMLDivElement>(null)
+  const autoScroll = useReadingAutoScroll({
+    activeBlockIndex: readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null,
+    dockRef: readAloudDockRef,
+    readingSegmentStart: followedReading?.segmentStart ?? null,
+  })
   const { resumeFollowing } = autoScroll
   const [readAloudUpsell, setReadAloudUpsell] = useState<ProUpsell | null>(null)
 
@@ -254,7 +260,7 @@ export function ResultScreen({
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
+    reading: followedReading,
     onPlayBlock: playBlock,
   }
 
@@ -306,7 +312,7 @@ export function ResultScreen({
             />
           </div>
           {/* 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px） */}
-          <div className={`pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })}`}>
+          <div ref={readAloudDockRef} className={`pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })}`}>
             <div className="pointer-events-auto">
               {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
