@@ -9,7 +9,7 @@ import { isPageTransitionMarked, PAGE_TRANSITION_TYPES } from "@/libs/page-trans
  */
 export function TodayPanelSkeletonSlot({ children }: { children: ReactNode }) {
   // 種類は切り替えの動きが終わると外れるので、骨組みを描き始めた時の種類で決めたままにする。
-  // 直接開いた頁（サーバーの描画とハイドレーション）には種類が付いていないので、どちらも出す側になる
+  // 直接開いた頁には種類が付いていないので、サーバーの描画とハイドレーションのどちらでも今日の記録を出し、食い違わない
   const [isBoardReturn] = useState(() => isPageTransitionMarked(PAGE_TRANSITION_TYPES.boardReturn))
   // 「ボードに戻る」では、ボードが現在地のマスへ送った位置で出る。1024px 未満でボードの上に来る今日の記録を外し、骨組みの並び（ユニットの見出しとマスが上）をそろえる
   return <div className={isBoardReturn ? "contents max-lg:hidden" : "contents"}>{children}</div>
