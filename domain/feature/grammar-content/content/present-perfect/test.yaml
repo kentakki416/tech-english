@@ -1,0 +1,121 @@
+key: present-perfect.test
+title: 章末テスト：現在完了
+minutes: 10
+status: published
+exercises:
+  - key: billing-page-built-not-on
+    type: choice
+    source: pull_request
+    context_ja: PR の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The new billing page has been built but has not been turned on yet."
+    choices:
+      - "新しい請求のページは作られ、もう有効にされている"
+      - "新しい請求のページはまだ作られていないが、有効にする準備はできている"
+      - "新しい請求のページは作られたが、まだ有効にされていない"
+      - "新しい請求のページはこれから作られ、その後に有効にされる"
+    answer: 2
+    explanation_ja: "but の前の has been built は受け身の現在完了で、ページはもう作られている（20-1）。but の後ろの has not been turned on yet は「まだ有効にされていない」で、否定の文の終わりの yet が、今の時点でまだ済んでいないことを言う。turn on は「（機能を）有効にする」（8 章）。「もう有効にされている」は、not を読み落とし、yet を already（もう）と読んだもの。「まだ作られていないが」は、not ... yet を、前の has been built にかけたもの。not と yet が付いているのは、but の後ろの turned on だけ。「これから作られ」は、has been built を will be built（6-2）と読んだもの。"
+    mistake_ja: "yet を「もう」と覚えていて、もう有効になっていると読みやすい。否定の文の yet は「まだ」で、has not been ... yet は、今の時点でまだ済んでいないこと。"
+  - key: version-just-published
+    type: fill_blank
+    source: chat
+    context_ja: リリースの知らせ
+    prompt_ja: "「新しい版は、たった今公開されました。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The new version has ____ been published."
+    accepted: ["just"]
+    explanation_ja: "has just been published で「たった今公開された（今は公開されている）」。just は has と過去分詞の間に置いて、済んだのがついさっきであることを言う（20-1）。already（もう）も文としては入るが、「もう公開されている」で、和文の「たった今」の近さが抜ける。now を入れた has now been published も文になるが、「今は公開されている」と今の状態を言うだけで、「たった今」には当たらない。2 語の just now（たった今）は、過去形と組む（It was published just now.）。"
+    mistake_ja: "「たった今」を just now と覚えていて、now を入れやすい。現在完了の has と been の間に置いて「たった今」を言うのは just。"
+  - key: api-returned-errors-for
+    type: choice
+    source: docs
+    context_ja: 障害のお知らせ
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "After the deploy, the API returned 500 errors for about ten minutes."
+    choices:
+      - "デプロイの後の 10 分ほどのあいだ、API は 500 エラーを返した"
+      - "デプロイの後、API は 10 分ほど前から今まで 500 エラーを返し続けている"
+      - "API は、デプロイの 10 分ほど後に 500 エラーを返し始めた"
+      - "デプロイの後、API は 10 分ほどごとに 500 エラーを返した"
+    answer: 0
+    explanation_ja: "returned は過去形で、デプロイの後のあの時に起きたこと。for about ten minutes は、そのとき続いた長さ（10 分ほど）。過去形に付いた for + 長さ は、もう終わったことの長さで、今も返しているとは言っていない（20-3）。「10 分ほど前から今まで…返し続けている」は、過去形の returned を、現在完了の has been returning と読んだもの。「10 分ほど後に…返し始めた」は、for を、これからのことに付ける in（7-1）の「〜後に」と読んだもの。「10 分ほどごとに」は、for を every と読んだもの。"
+    mistake_ja: "for + 長さ を見ると、20-2 の「〜前から今まで」と読みやすい。そう読むのは動詞が現在完了のときで、過去形の returned に付いた for は、終わったことの長さ。"
+  - key: job-failed-three-times
+    type: reorder
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "「このジョブは、今週 3 回失敗しています。」という意味になるように並べ替えてください。"
+    tokens: ["times", "This", "failed", "week.", "has", "job", "three", "this"]
+    answers:
+      - ["This", "job", "has", "failed", "three", "times", "this", "week."]
+    explanation_ja: "主語 This job の後ろに、現在完了の has failed（失敗した）を置き、回数の three times（3 回）を続ける（20-2）。this week（今週）は、まだ終わっていない期間なので、今までの回数を言う現在完了と組む。last week（先週）のように終わった期間なら、過去形の failed three times last week になる（20-3）。回数の three times は動詞の has failed のすぐ後ろに置き、ピリオドの付いた week. が文の終わりになるので、this week は最後に来る。"
+    mistake_ja: "和文の「今週」が前にあるので、this week を主語の前に置きたくなる。大文字で始まる This が主語の頭で、ピリオドの付いた week. が文の終わり。"
+  - key: account-locked-short-form
+    type: choice
+    source: error_message
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Your account's been locked after too many failed sign-in attempts."
+    choices:
+      - "サインインの失敗が多すぎると、いつもアカウントがロックされる"
+      - "サインインの失敗が多すぎた後に、アカウントは一度ロックされたが、今はもう使える"
+      - "サインインの失敗が多すぎた後は、アカウントをロックしなければならない"
+      - "サインインの失敗が多すぎた後に、アカウントはロックされ、今もロックされたままだ"
+    answer: 3
+    explanation_ja: "account's been locked は account has been locked の短い形（20-1）。's の後ろが been なら has で、受け身の現在完了「ロックされた（その結果、今ロックされている）」。このエラーメッセージが出ている今、このアカウントではサインインできない。「いつもアカウントがロックされる」は、's を is と読み、いつもの決まりの is locked と読んだもの。been があるので is ではない。「一度ロックされたが、今はもう使える」は、has been locked を、済んで終わった過去の出来事と読んだもの。「ロックしなければならない」は、's been を has to be（5 章）と読んだもの。"
+    mistake_ja: "短い形の 's を見ると、it's と同じく is と読みやすい。後ろが been なら has の短い形で、has been + 過去分詞（〜された。今もそう）。"
+  - key: week-since-last-backup
+    type: fill_blank
+    source: chat
+    context_ja: バックアップの確かめ
+    prompt_ja: "「前のバックアップから、1 週間たっています。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "It has been a week ____ the last backup."
+    accepted: ["since"]
+    explanation_ja: "It has been + 長さ + since + 起点 で「〜から、これだけの時間がたつ」（20-2）。a week が長さ、the last backup（前のバックアップ）が起点で、起点の前には since を置く。from は from A to B のように終わりと組んで使うことが多く、この形には使わない。after は「〜の後に」で、It has been a week after ... とは言わない。for は後ろに長さを取る語で、a week はもう has been の後ろにある。"
+    mistake_ja: "和文の「〜から」から from を入れやすい。It has been + 長さ の後ろで起点を言うのは since。"
+  - key: vendor-not-replied-yet
+    type: choice
+    source: issue
+    context_ja: 不具合の調べの途中の報告
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "I asked the vendor about this last week, but they have not replied yet."
+    choices:
+      - "先週このことをベンダーに問い合わせ、もう返事があった"
+      - "先週このことをベンダーに問い合わせたが、今もまだ返事が無い"
+      - "先週このことをベンダーに問い合わせたが、その週のうちは返事が無かった"
+      - "先週からこのことをベンダーに問い合わせ続けているが、まだ返事が無い"
+    answer: 1
+    explanation_ja: "asked ... last week は過去形で、先週に 1 回問い合わせたこと。but の後ろの have not replied yet は、現在完了の否定 + yet で、今の時点でもまだ返事が無い（20-1）。「もう返事があった」は、not を読み落とし、yet を already と読んだもの。「その週のうちは返事が無かった」は、現在完了の have not replied を、過去形の did not reply（その時のこと。20-3）と読んだもの。現在完了なので、今もまだ。「先週から問い合わせ続けている」は、過去形の asked ... last week を、今まで続いていること（20-2）と読んだもの。問い合わせたのは先週の 1 回。"
+    mistake_ja: "先週の話なので、but の後ろも先週のことと読み、今はもう返事が来ているかもしれないと考えやすい。have not replied yet は現在完了で、今の時点でまだ返事が無いことを言う。"
+  - key: worker-has-been-processing
+    type: fill_blank
+    source: cli
+    context_ja: ワーカーの状態の表示
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。「このワーカーは、今朝からずっとジョブを処理しています。」"
+    sentence: "This worker has been ____ (process) jobs since this morning."
+    accepted: ["processing"]
+    explanation_ja: "has been の後ろに、「何を」の jobs が続いている。ワーカーは処理する側で、前から今まで処理し続けているので、has been + -ing の processing（20-2）。過去分詞の processed を入れると has been processed（処理された）の受け身になり、ワーカーが処理される側の文になる。ワーカーは jobs を処理する側なので、受け身ではなく has been + -ing。原形の process は、has been の後ろに置けない。"
+    mistake_ja: "has been の後ろは過去分詞、と覚えていて processed を入れやすい。has been の後ろが -ing なら「ずっと〜している」で、後ろに「何を」を続けられる。"
+  - key: bug-existed-since-cache
+    type: choice
+    source: issue
+    context_ja: 不具合の原因の報告
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The bug has existed since the cache was added, but nobody noticed it until last week."
+    choices:
+      - "キャッシュが足されたので不具合が起き、先週まで誰も気づかなかった"
+      - "不具合はキャッシュが足されるまであり、先週から誰も気づいていない"
+      - "不具合はキャッシュが足された時から今まであり、先週まで誰も気づかなかった"
+      - "不具合はキャッシュが足された時にあったが今は無く、先週まで誰も気づかなかった"
+    answer: 2
+    explanation_ja: "本体の has existed は現在完了で、since の後ろの the cache was added（キャッシュが足された）は過去形の文なので、since は時（16-3）。キャッシュが足された時から今まで、不具合はずっとある。but の後ろの noticed ... until last week は過去形で、先週まで誰も気づかなかったこと（先週、気づいた）。「キャッシュが足されたので」は、since を理由と読んだもの。本体が現在完了で後ろが過去形の文なら、まず時と読む（16-3）。「キャッシュが足されるまで」は、since を until と読んだもの。「今は無く」は、has existed を過去形の existed と読んだもの。現在完了なので、今もある。"
+    mistake_ja: "since を「〜なので」と読み、キャッシュが不具合の原因だと決めつけやすい。現在完了の本体 + since + 過去形の文 は「〜して以来」で、書かれているのは時の前後だけ。"
+  - key: fixed-in-version-upgrade
+    type: reorder
+    source: issue
+    context_ja: 不具合の報告への返事
+    prompt_ja: "「この不具合は v3.1 で直ったので、上げてください。」という意味になるように並べ替えてください。"
+    tokens: ["fixed", "so", "This", "was", "in", "please", "bug", "v3.1,", "upgrade."]
+    answers:
+      - ["This", "bug", "was", "fixed", "in", "v3.1,", "so", "please", "upgrade."]
+    explanation_ja: "語に was があるので、過去形の受け身 was fixed（直された）で、v3.1 で直したという出来事を言う。どの版かの in v3.1 は fixed の後ろに付ける。has been fixed in v3.1（v3.1 で直っている）とも書き、どちらでも v3.1 以降の版なら直っている、と読む（20-3）。v3.1 より前の版を使っている人には、まだ起きることがある。だから so please upgrade（だから上げてください）と続く。カンマの付いた v3.1, が前のかたまりの終わり、ピリオドの付いた upgrade. が文の終わり。"
+    mistake_ja: "「直った」から今の状態を考え、has を探しやすい。has been fixed in v3.1 とも書けるが、語に has は無く、was がある。この文は過去形の was fixed で、v3.1 で直した出来事を言っている。"
