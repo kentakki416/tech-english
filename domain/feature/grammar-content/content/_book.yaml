@@ -23,6 +23,7 @@ parts:
     title: 修飾編：長い名詞句をほどく
   - chapters:
       - conditions
+      - time-and-reason
     key: connectives
     level: intermediate
     title: つなぐ編：文と文の論理を追う

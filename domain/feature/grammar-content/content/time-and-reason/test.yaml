@@ -1,0 +1,121 @@
+key: time-and-reason.test
+title: 章末テスト：時と理由の接続詞
+minutes: 10
+status: published
+exercises:
+  - key: disk-full-while-writing
+    type: choice
+    source: error_message
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Error: The disk became full while writing the backup."
+    choices:
+      - "ディスクがいっぱいになったので、バックアップを書いた"
+      - "ディスクがいっぱいになった後で、バックアップを書き始めた"
+      - "バックアップを書いている間に、ディスクがいっぱいになった"
+      - "バックアップを書くために、ディスクをいっぱいにした"
+    answer: 2
+    explanation_ja: "while writing the backup は、while の後ろの主語と be 動詞を省いた形で、「バックアップを書いている間に」。書いていたのはディスクではなく、このエラーを出したプログラム。その間にディスクがいっぱいになった。「いっぱいになったので」は while を理由と、「いっぱいになった後で」は while を after と、「書くために」は while を目的と読んだもの。"
+    mistake_ja: "writing をするのを文の主語の the disk と決めると、ディスクが書いていることになり、意味が通らない。エラーメッセージの while + -ing は、書かれていないプログラムのすることが多い。"
+  - key: uploads-this-is-because
+    type: choice
+    source: docs
+    context_ja: よくある質問
+    prompt_ja: "この 2 つの文の関係として正しいものはどれですか。"
+    sentence: "Uploads larger than 10 MB fail. This is because the proxy limits the size of the request body."
+    choices:
+      - "10 MB より大きいアップロードが失敗するので、プロキシがリクエストの本文の大きさを制限している"
+      - "プロキシがリクエストの本文の大きさを制限しているので、10 MB より大きいアップロードが失敗する"
+      - "リクエストの本文の大きさを制限するために、10 MB より大きいアップロードを失敗させている"
+      - "プロキシが制限しているかどうかに関係なく、10 MB より大きいアップロードは失敗する"
+    answer: 1
+    explanation_ja: "This is because の後ろは、前の文（10 MB より大きいアップロードが失敗する）の理由。プロキシが本文の大きさを制限しているので、失敗する。「失敗するので、プロキシが制限している」は、This is because を This is why と読み、理由と結果を入れ替えたもの。「制限するために」は、理由を目的と読んだもの。「関係なく」は、This is because が 2 つの文をつないでいることを読み落としたもの。"
+    mistake_ja: "This is を「これは〜だ」と訳し、後ろの文を前の文と関係の無い説明と読みやすい。This は前の文を指し、This is because ... で「それは〜だからだ」。"
+  - key: token-since-memory
+    type: choice
+    source: docs
+    context_ja: セッションの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Since the token is stored in memory, it is lost when the server restarts."
+    choices:
+      - "トークンをメモリーに置くようにしてから、サーバーを再起動するたびに消えるようになった"
+      - "トークンがメモリーに置かれている間は、サーバーを再起動しても消えない"
+      - "サーバーが再起動したので、トークンがメモリーに置かれた"
+      - "トークンはメモリーに置かれているので、サーバーを再起動すると消える"
+    answer: 3
+    explanation_ja: "本体の it is lost（消える）は現在形で、現在完了ではない。since の後ろの the token is stored in memory（メモリーに置かれている）は今の事実で、消える理由。「置くようにしてから…消えるようになった」は、since を時と読んだもの（時と読むのは、本体が現在完了のとき）。「置かれている間は…消えない」は、since を while と読み、本体の意味も逆にしたもの。「再起動したので、置かれた」は、理由と結果を入れ替えたもの。"
+    mistake_ja: "since を「〜してから」と読むと、置き場所を変えた時点の話になる。本体が現在形なら、since は理由。"
+  - key: index-as-files-grow
+    type: choice
+    source: docs
+    context_ja: 検索の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "As the number of files grows, the search index takes up more disk space."
+    choices:
+      - "ファイルが増えるにつれて、検索のインデックスが使うディスクの容量も増える"
+      - "検索のインデックスがディスクの容量を多く使うので、ファイルの数が増える"
+      - "ファイルが増えるように、検索のインデックスにディスクの容量を多く割り当てる"
+      - "ファイルの数と同じだけ、検索のインデックスがディスクの容量を使う"
+    answer: 0
+    explanation_ja: "as の後ろの the number of files grows（ファイルの数が増える）も、本体の takes up more disk space（より多くのディスクの容量を使う）も、変わっていくことを書いているので、as は「〜につれて」。「多く使うので、ファイルの数が増える」は、as を理由と読み、さらに理由と結果を入れ替えたもの。「増えるように」は、as を so that（目的）と読んだもの。「同じだけ」は、as を as ... as（〜と同じだけ）と読んだもの。"
+    mistake_ja: "as を見て「〜なので」と決めやすい。後ろの文と本体に grows・more のような変わっていくことを表す語があれば、「〜につれて」と読む。"
+  - key: timeout-while-connecting
+    type: fill_blank
+    source: log
+    context_ja: アプリのログ
+    prompt_ja: "「データベースにつないでいる間に、タイムアウトした。」という意味になるように、（ ）の動詞を主語と be 動詞を省いた形にして、空所に入れてください（1 語）。"
+    sentence: "WARN A timeout occurred while ____ (connect) to the database."
+    accepted: ["connecting"]
+    explanation_ja: "while the app was connecting to the database（アプリがデータベースにつないでいる間に）の主語と be 動詞を省くと、-ing の connecting が残る。つないでいたのは、文に書かれていないこのアプリ。connected にすると「つながれて」の意味になり、つなぐ途中でタイムアウトしたことにならない。"
+    mistake_ja: "occurred が過去形なので、while の後ろも過去形の connected にしやすい。主語と be 動詞を省いた while の後ろには、be 動詞の後ろの形（ここでは進行形の -ing）が残る。"
+  - key: old-page-this-is-because
+    type: fill_blank
+    source: docs
+    context_ja: よくある質問
+    prompt_ja: "「一部の人には古いページが見えています。これは、CDN がまだキャッシュを消していないためです。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Some users still see the old page. This is ____ the CDN has not cleared its cache yet."
+    accepted: ["because"]
+    explanation_ja: "2 つめの文は、1 つめの文（古いページが見える）の理由。前の文の理由を後ろに書くのは This is because（これは〜だからだ）。This is why にすると、「古いページが見えるので、CDN がまだキャッシュを消していない」になり、理由と結果が逆になる。"
+    mistake_ja: "日本語の「〜ないためです」の「ため」につられて、This is why を使いたくなる。why の後ろは前の文から起きた結果なので、前の文の理由を書くときは because。"
+  - key: optional-since-v2
+    type: fill_blank
+    source: api_reference
+    context_ja: 引数の説明
+    prompt_ja: "「この引数は、v2 から省けるようになっている。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "This argument has been optional ____ v2."
+    accepted: ["since"]
+    explanation_ja: "本体の has been optional（省けるようになっている）は現在完了で、今も省ける。その始まりの時点を名詞の v2 で書くのは since（〜から）。from も「〜から」だが、現在完了の本体と組み合わせて「その時から今まで」を表すことはふつうしない。"
+    mistake_ja: "日本語の「〜から」につられて from を入れやすい。現在完了の本体に「いつから」を付けるときは since。"
+  - key: retried-because-of
+    type: reorder
+    source: log
+    context_ja: ジョブのログ
+    prompt_ja: "「ネットワークのエラーのせいで、ジョブがやり直された。」という意味になるように並べ替えてください。"
+    tokens: ["network", "The", "because", "was", "error.", "job", "a", "retried", "of"]
+    answers:
+      - ["The", "job", "was", "retried", "because", "of", "a", "network", "error."]
+    explanation_ja: "本体は The job was retried（ジョブがやり直された）。理由の a network error（ネットワークのエラー）は名詞だけなので、because of で後ろに付ける。"
+    mistake_ja: "日本語の「〜のせいで」が文の頭にあるので、because of のかたまりを先に置きたくなる。大文字で始まるのは The だけなので、本体から始め、because of + 名詞 を後ろに付ける。"
+  - key: preview-as-soon-as
+    type: reorder
+    source: pull_request
+    context_ja: PR の自動のコメントの説明
+    prompt_ja: "「ビルドが終わるとすぐに、プレビューのリンクが投稿される。」という意味になるように並べ替えてください。"
+    tokens: ["soon", "link", "the", "as", "posted", "The", "build", "is", "as", "preview", "finishes."]
+    answers:
+      - ["The", "preview", "link", "is", "posted", "as", "soon", "as", "the", "build", "finishes."]
+    explanation_ja: "本体は The preview link is posted（プレビューのリンクが投稿される）。その時を as soon as the build finishes（ビルドが終わるとすぐに）で後ろに付ける。as soon as は、when より「待たずにすぐ」が強い。"
+    mistake_ja: "as を 2 つ離して置き、as the build finishes soon のように組みやすい。as soon as は 3 語で 1 つのつなぐ語で、後ろに主語 + 動詞が続く。"
+  - key: disk-almost-full-so
+    type: choice
+    source: log
+    context_ja: 定期実行のログ
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "INFO The disk was almost full, so logs older than 30 days were deleted."
+    choices:
+      - "30 日より古いログを消したので、ディスクがほぼいっぱいになった"
+      - "30 日より古いログを消すと、ディスクがほぼいっぱいになる"
+      - "ディスクがほぼいっぱいだったので、30 日より古いログが消された"
+      - "ディスクがほぼいっぱいになるように、30 日より古いログが消された"
+    answer: 2
+    explanation_ja: "カンマの後ろの so は「だから」で、前に書いたこと（ディスクがほぼいっぱいだった）から起きた結果を書く。ディスクがほぼいっぱいだったので、30 日より古いログが消された。「ログを消したので、いっぱいになった」は、理由と結果を入れ替えたもの。「消すと、いっぱいになる」は、so を条件と読み、向きも逆にしたもの。「いっぱいになるように」は、so を so that（目的）と読んだもの。"
+    mistake_ja: "so を見て so that と同じく「〜するように」と読みやすい。カンマの後ろで that が無く、前に書いたことから起きたことが続くなら、so は「だから」。"
