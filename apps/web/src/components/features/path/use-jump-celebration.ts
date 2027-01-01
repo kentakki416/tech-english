@@ -173,9 +173,8 @@ export function useJumpCelebration({
   // 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置（ルミのいるマスとカードが入る位置）。送っていなければ null。
   // 最初の歩の分は、演出が始まる前に scrollToFirstStep が覚える
   const scrollYBeforeRevealRef = useRef<number | null>(null)
-  // 演出の歩（跳ぶ・塗る）を始めたら true
   const hasStartedStepsRef = useRef(false)
-  // scrollToFirstStep を描き直しのたびに作り直すと、それを使う画面の送りが描き直しのたびにやり直されるので、演出の並びは ref から読む
+  // scrollToFirstStep の参照を描き直しで変えないよう、演出の並びは ref から読む
   const planRef = useRef(plan)
 
   useLayoutEffect(() => {
