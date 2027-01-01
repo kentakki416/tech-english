@@ -34,7 +34,7 @@ exercises:
   - key: compress-when-enabled
     type: choice
     source: api_reference
-    context_ja: "`compress` オプションの説明"
+    context_ja: compress オプションの説明
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "When enabled, responses larger than 1 KB are sent in gzip format."
     choices:

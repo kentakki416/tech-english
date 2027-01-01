@@ -18,7 +18,7 @@ examples:
     ja: "サーバーが `503` を返している間は、クライアントはやり直し続ける。"
   - id: if-set-overrides
     source: api_reference
-    context_ja: "`timeout` 引数の説明"
+    context_ja: timeout 引数の説明
     en: "[[If set]], this value overrides the `TIMEOUT` environment variable."
     ja: "設定すると、この値が環境変数の `TIMEOUT` より優先される。"
   - id: pin-in-case

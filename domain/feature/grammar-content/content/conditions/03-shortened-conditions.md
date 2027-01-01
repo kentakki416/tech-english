@@ -8,7 +8,7 @@ status: published
 examples:
   - id: if-enabled
     source: api_reference
-    context_ja: "`retry` オプションの説明"
+    context_ja: retry オプションの説明
     en: "[[If enabled]], failed requests are retried up to three times."
     ja: "有効にすると、失敗したリクエストを最大 3 回までやり直す。"
   - id: once-created
@@ -28,7 +28,7 @@ examples:
     ja: "ポート 8080 が空いているかを確かめる。空いていれば、サーバーを起動する。空いていなければ、そのポートを使っているプロセスを止める。"
   - id: otherwise-null
     source: api_reference
-    context_ja: "`findUser` の説明"
+    context_ja: findUser の説明
     en: "Returns the user if one is found; [[otherwise]], returns `null`."
     ja: "ユーザーが見つかればそのユーザーを返し、見つからなければ `null` を返す。"
   - id: otherwise-node-env
@@ -51,7 +51,7 @@ exercises:
   - key: decode-if-disabled
     type: choice
     source: api_reference
-    context_ja: "`decode` オプションの説明"
+    context_ja: decode オプションの説明
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "If disabled, the function returns raw bytes instead of a string."
     choices:
@@ -76,7 +76,7 @@ exercises:
   - key: verify-when-set
     type: reorder
     source: api_reference
-    context_ja: "`verify` オプションの説明"
+    context_ja: verify オプションの説明
     prompt_ja: "「false にすると、クライアントは証明書を確かめない。」という意味になるように並べ替えてください。"
     tokens: ["the", "When", "client", "to", "not", "set", "does", "false,", "verify", "certificates."]
     answers:
