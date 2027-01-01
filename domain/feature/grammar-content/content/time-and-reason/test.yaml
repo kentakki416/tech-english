@@ -3,19 +3,20 @@ title: 章末テスト：時と理由の接続詞
 minutes: 10
 status: published
 exercises:
-  - key: disk-full-while-writing
+  - key: terminal-while-when
     type: choice
-    source: error_message
-    prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Error: The disk became full while writing the backup."
+    source: docs
+    context_ja: 移行のスクリプトの手順
+    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
+    sentence: "Keep the terminal open while running the script. You can close it when it prints `Done`."
     choices:
-      - "ディスクがいっぱいになったので、バックアップを書いた"
-      - "ディスクがいっぱいになった後で、バックアップを書き始めた"
-      - "バックアップを書いている間に、ディスクがいっぱいになった"
-      - "バックアップを書くために、ディスクをいっぱいにした"
+      - "スクリプトを動かし始めるまでターミナルを開いておき、動かし始めたら閉じてよい"
+      - "スクリプトを動かしている間にターミナルを開き、`Done` と出るまでは閉じてもよい"
+      - "スクリプトを動かしている間はターミナルを開いたままにし、`Done` と出たら閉じてよい"
+      - "スクリプトがターミナルを開いたままにし、`Done` と出したらスクリプトがターミナルを閉じる"
     answer: 2
-    explanation_ja: "while writing the backup は、while の後ろの主語と be 動詞を省いた形で、「バックアップを書いている間に」。書いていたのはディスクではなく、このエラーを出したプログラム。その間にディスクがいっぱいになった。「いっぱいになったので」は while を理由と、「いっぱいになった後で」は while を after と、「書くために」は while を目的と読んだもの。"
-    mistake_ja: "writing をするのを文の主語の the disk と決めると、ディスクが書いていることになり、意味が通らない。エラーメッセージの while + -ing は、書かれていないプログラムのすることが多い。"
+    explanation_ja: "while running the script は while you are running the script の you are を省いた形で、スクリプトを動かすのは読む人。その間ずっと、ターミナルを開いたままにする（Keep ... open）。when it prints Done は「Done と出した時」で、その時から閉じてよい。「動かし始めるまで…動かし始めたら閉じてよい」は、while を until（〜するまで）と読んだもの。「動かしている間に開き、Done と出るまでは閉じてもよい」は、Keep ... open を「開く」と読み、when を until と読んだもの。「スクリプトが…閉じる」は、running と close をするのを、読む人ではなくスクリプトと取り違えたもの。"
+    mistake_ja: "while を「〜するまで」と読むと、スクリプトを動かし始めた途端にターミナルを閉じてしまう。while の後ろは続いている間で、その間ずっと本体（開いたままにする）を守る。"
   - key: uploads-this-is-because
     type: choice
     source: docs
@@ -30,20 +31,19 @@ exercises:
     answer: 1
     explanation_ja: "This is because の後ろは、前の文（10 MB より大きいアップロードが失敗する）の理由。プロキシが本文の大きさを制限しているので、失敗する。「失敗するので、プロキシが制限している」は、This is because を This is why と読み、理由と結果を入れ替えたもの。「制限するために」は、理由を目的と読んだもの。「関係なく」は、This is because が 2 つの文をつないでいることを読み落としたもの。"
     mistake_ja: "This is を「これは〜だ」と訳し、後ろの文を前の文と関係の無い説明と読みやすい。This は前の文を指し、This is because ... で「それは〜だからだ」。"
-  - key: token-since-memory
+  - key: beta-since-disabled
     type: choice
-    source: docs
-    context_ja: セッションの説明
+    source: changelog
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Since the token is stored in memory, it is lost when the server restarts."
+    sentence: "Since this feature is still in beta, we have disabled it by default."
     choices:
-      - "トークンをメモリーに置くようにしてから、サーバーを再起動するたびに消えるようになった"
-      - "トークンがメモリーに置かれている間は、サーバーを再起動しても消えない"
-      - "サーバーが再起動したので、トークンがメモリーに置かれた"
-      - "トークンはメモリーに置かれているので、サーバーを再起動すると消える"
+      - "この機能がベータ版になってから、既定では無効にしてある"
+      - "この機能をベータ版にするために、既定では無効にしてある"
+      - "既定で無効にしてあるので、この機能はまだベータ版のままだ"
+      - "この機能はまだベータ版なので、既定では無効にしてある"
     answer: 3
-    explanation_ja: "本体の it is lost（消える）は現在形で、現在完了ではない。since の後ろの the token is stored in memory（メモリーに置かれている）は今の事実で、消える理由。「置くようにしてから…消えるようになった」は、since を時と読んだもの（時と読むのは、本体が現在完了のとき）。「置かれている間は…消えない」は、since を while と読み、本体の意味も逆にしたもの。「再起動したので、置かれた」は、理由と結果を入れ替えたもの。"
-    mistake_ja: "since を「〜してから」と読むと、置き場所を変えた時点の話になる。本体が現在形なら、since は理由。"
+    explanation_ja: "本体の we have disabled it by default（既定で無効にしてある）は現在完了だが、since の後ろの this feature is still in beta（まだベータ版だ）は現在形の文で、始まった時点ではなく今の事実。なので since は理由。「ベータ版になってから」は、本体の現在完了だけを見て時と読んだもの。時と読むのは、後ろが時点の名詞か過去形の文のとき。「ベータ版にするために」は、since を so that（目的）と読んだもの。「無効にしてあるので、まだベータ版のまま」は、理由と結果を入れ替えたもの。"
+    mistake_ja: "本体が現在完了なので、since を「〜してから」と読みやすい。since の後ろも確かめ、過去形の文や時点の名詞ではなく、今の事実（現在形の文）なら理由と読む。"
   - key: path-as-shown
     type: fill_blank
     source: api_reference
