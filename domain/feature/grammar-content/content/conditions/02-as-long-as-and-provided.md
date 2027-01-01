@@ -137,12 +137,12 @@ exercises:
 
 ## provided が条件か、名詞の説明か
 
-`provided` は provide（渡す・用意する）の過去分詞でもあり、9-1 のように名詞を後ろから説明する（`the data provided by the user`。ユーザーが渡したデータ）。どちらかは、`provided` の前後を見て決める。
+`provided` は provide（渡す・用意する）の過去分詞でもあり、9-1 のように名詞を後ろから説明する（`the data provided by the user`。ユーザーが渡したデータ）。どちらかは、`provided` の後ろに主語 + 動詞が続くかを先に見て決める。
 
 | 見る所 | 読み方 |
 | --- | --- |
 | 後ろに主語 + 動詞（`provided it exists`） | 条件：〜という条件で |
-| 直前が名詞（`the key provided by ~`） | 9-1 の説明：渡された（名詞） |
+| 直前が名詞で、後ろに主語 + 動詞が無い（`the key provided by ~`） | 9-1 の説明：渡された（名詞） |
 
 ::example{#token-provided-header}
 
