@@ -106,6 +106,7 @@ exercises:
 | `Do A if B.` | B のとき |
 | `Do A unless B.` | B でないとき |
 | `Do not A unless B.` | B のときだけ |
+| `Do A only when B.` | B のときだけ（`Do not A unless B.` と同じ） |
 | `A as long as B` | B の間・B を満たす限り |
 | `A provided (that) B` | B を満たすとき |
 | `Do A in case B.` | 今（B に備えて） |
