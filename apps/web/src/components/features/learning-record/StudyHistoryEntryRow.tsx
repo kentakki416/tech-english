@@ -52,7 +52,7 @@ export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryRespon
           {entry.kind === "reading" && (
             <>
               <ScoreSquares results={Array.from({ length: entry.question_count }, (_, index) => index < entry.correct_count)} size="sm" />
-              {entry.correct_count}/{entry.question_count}
+              {entry.correct_count} / {entry.question_count}
             </>
           )}
           {result}

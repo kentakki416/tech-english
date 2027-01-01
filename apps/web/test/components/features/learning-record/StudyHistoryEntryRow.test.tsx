@@ -55,7 +55,7 @@ describe("StudyHistoryEntryRow", () => {
       const linkText = screen.getByRole("link").textContent
       expect(linkText).toContain("16:40")
       expect(linkText).toContain("読解")
-      expect(linkText).toContain("2/3")
+      expect(linkText).toContain("2 / 3")
       expect(linkText).toContain("5:12")
       expect(linkText).toContain("アシストなし")
     })
