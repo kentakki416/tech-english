@@ -92,7 +92,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
 }) {
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const [canScroll, setCanScroll] = useState(false)
-  const [clipsBlankOverflow, setClipsBlankOverflow] = useState(false)
+  const [isBlankOverflowClipped, setIsBlankOverflowClipped] = useState(false)
   const [hasMoreOnLeft, setHasMoreOnLeft] = useState(false)
   const [hasMoreOnRight, setHasMoreOnRight] = useState(false)
 
@@ -118,19 +118,23 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
         blankEdges = resolveHorizontalBlankEdges({ contentRect: content.getBoundingClientRect(), textBoxRects: listTextBoxRects(content) })
         // はみ出しが右の空きの中だけでも、動かせると、動かした分だけ左の空きが隠れ、左の空きより動かせば左の字が隠れる
         const isTextVisibleFromLeft = !resolveHorizontalScrollState(scrollArea, blankEdges).canScroll
-        setClipsBlankOverflow(isTextVisibleFromLeft)
+        setIsBlankOverflowClipped(isTextVisibleFromLeft)
         if (isTextVisibleFromLeft) scrollArea.scrollLeft = 0
       }
       updateScrollState()
     }
-    // observe した直後にも 1 回呼ばれる。画面の幅と、書体の読み込みで中身の幅（と字の位置）が変わったときにも測り直す
+    // observe した直後にも 1 回呼ばれる。画面の幅と、書体の読み込みで中身の幅が変わったときにも測り直す
     const resizeObserver = new ResizeObserver(measureBlankEdgesAndUpdate)
     resizeObserver.observe(scrollArea)
     if (content !== null) resizeObserver.observe(content)
     scrollArea.addEventListener("scroll", updateScrollState, { passive: true })
+    // 書体の読み込みで字の位置だけが変わり、枠と中身の幅が変わらないときは ResizeObserver が知らせないので、読み込みが終わるたびにも測り直す。
+    // jsdom は document.fonts を持たない
+    if (ignoreBlankEdges) document.fonts?.addEventListener("loadingdone", measureBlankEdgesAndUpdate)
     return () => {
       resizeObserver.disconnect()
       scrollArea.removeEventListener("scroll", updateScrollState)
+      document.fonts?.removeEventListener("loadingdone", measureBlankEdgesAndUpdate)
     }
   }, [ignoreBlankEdges, startAtEnd])
 
@@ -195,7 +199,7 @@ export function HorizontalScrollArea({ children, className = "", frameClassName 
       <div
         ref={scrollAreaRef}
         aria-label={canScroll ? label : undefined}
-        className={`${clipsBlankOverflow ? "overflow-x-hidden" : "overflow-x-auto"} ${frameEdgeClassName} ${frameClassName}`}
+        className={`${isBlankOverflowClipped ? "overflow-x-hidden" : "overflow-x-auto"} ${frameEdgeClassName} ${frameClassName}`}
         role={canScroll ? "region" : undefined}
         tabIndex={canScroll ? 0 : undefined}
       >

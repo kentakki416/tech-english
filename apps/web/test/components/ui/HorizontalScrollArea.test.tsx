@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
@@ -122,15 +122,32 @@ describe("HorizontalScrollArea", () => {
       expect(container.querySelector("[aria-hidden]")).toBeNull()
     })
 
-    it("ignoreBlankEdges なら、はみ出しが表の右の字の無い空き（セルの余白など）の中だけのときは、区画にせず、端を透かさず、はみ出した空きを枠で切って動かせないようにする", () => {
+    it("ignoreBlankEdges なら、はみ出しが表の右の字の無い空き（セルの余白など）の中だけのときは、区画にせず、端を透かさず、枠を左端に戻し、はみ出した空きを枠で切って動かせないようにする", () => {
+      const setScrollLeft = vi.spyOn(Element.prototype, "scrollLeft", "set")
       const table = renderTableWithBlankEdges(332)
       const frame = table.parentElement
+
+      expect(setScrollLeft).toHaveBeenCalledWith(0)
 
       expect(screen.queryByRole("region")).toBeNull()
       expect(frame?.hasAttribute("tabindex")).toBe(false)
       expect(frame?.classList).not.toContain("mask-r-from-[calc(100%-var(--edge-fade-width))]")
       // jsdom はスタイルを計算しないので、枠が動かないことは、はみ出しを切るクラスで見る
       expect(frame?.classList).toContain("overflow-x-hidden")
+    })
+
+    it("ignoreBlankEdges なら、書体の読み込みが終わったときも、枠と表の幅が変わらなくても字の空きを測り直す", () => {
+      const fontFaceSet = new EventTarget()
+      Object.defineProperty(document, "fonts", { configurable: true, value: fontFaceSet })
+      renderTableWithBlankEdges(332)
+      vi.spyOn(Range.prototype, "getClientRects").mockReturnValue([toRect({ left: 8, right: 328 })] as unknown as DOMRectList)
+
+      act(() => {
+        fontFaceSet.dispatchEvent(new Event("loadingdone"))
+      })
+
+      expect(screen.getByRole("region", { name: "表：型・意味" }).classList).toContain("overflow-x-auto")
+      Reflect.deleteProperty(document, "fonts")
     })
 
     it("ignoreBlankEdges でも、はみ出しが右の字の無い空きより広く、字が隠れるときは、区画にして右の端を透かす", () => {
