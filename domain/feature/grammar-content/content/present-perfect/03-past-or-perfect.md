@@ -52,16 +52,17 @@ exercises:
     hint_ja: "「過去形は『その時』、現在完了は『今』」の表で、1 つめの文と 2 つめの文が、それぞれいつのことを言っているかを確かめる。"
     explanation_ja: "1 つめの文の failed on Tuesday は過去形で、火曜の 1 回のこと。2 つめの文の Since then（それから）は、火曜の失敗を起点にし、has run without errors（エラーなく動いている）は、その時から今までのこと。今はエラーなく動いている。「火曜から今まで、ずっと失敗し続けている」は、過去形の failed を、今まで続いていることと読んだもの。そう言うなら has been failing since Tuesday（20-2）になる。「火曜まではエラーなく動いていた」は、Since then（それから）を「それまで」と読み、時の向きを逆にしたもの。「その後 1 回だけ」は、has run を 1 回の出来事と読んだもの。since + 現在完了 は、起点から今までずっとのこと。"
     mistake_ja: "1 つめの文の failed だけを読んで、今も失敗していると考えやすい。過去形は火曜のことだけを言い、今どうなっているかは、2 つめの文の現在完了（has run）が言っている。"
-  - key: bug-introduced-ago
-    type: fill_blank
-    source: issue
-    context_ja: 不具合の原因の調べ
-    prompt_ja: "「このバグは、2 年前のコミットで入り込んだ。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "This bug ____ introduced by a commit two years ago."
-    accepted: ["was", "got"]
-    hint_ja: "「過去の時を決める語」の表で、文の終わりの two years ago が、どちらの動詞の形と組むかを確かめる。"
-    explanation_ja: "two years ago（2 年前）は、過去の時点を 1 つに決める語なので、動詞は過去形。バグは入れられた側なので、受け身の過去の was introduced（入れられた）。くだけた文では got introduced も同じ意味（6-2 の get + 過去分詞）。has を入れると has introduced になり、「バグが何かを入れた」という能動の現在完了で、意味が合わないうえ、ago とも組まない。has been introduced は 2 語になるうえ、6-2 の yesterday と同じく、ago のような過去の時点を決める語とは組まない。is を入れると「（いつも）入れられる」になり、two years ago と合わない。"
-    mistake_ja: "バグは今も残っているので、今につながる has been introduced にしたくなる。two years ago のように過去の時点を決める語があれば、今も残っていても、入った時のことは過去形で書く。"
+  - key: endpoint-deprecated-since
+    type: choice
+    source: docs
+    context_ja: API の移行の手引き
+    prompt_ja: "「`/v1/users` のエンドポイントは v2.4 から非推奨なので、新しいコードでは `/v2/users` を使ってください。」という意味になるように、空所に入るものを選んでください。"
+    sentence: "The `/v1/users` endpoint ____ deprecated since v2.4, so new code should use `/v2/users`."
+    choices: ["was", "has been", "will be", "is being"]
+    answer: 1
+    hint_ja: "「変更履歴と障害のお知らせ」の deprecated の表で、since + 版 と in + 版 が、それぞれどの形と組むかを確かめる。"
+    explanation_ja: "since v2.4（v2.4 から）は起点で、v2.4 から今まで非推奨のままであることを言うので、現在完了の has been deprecated。今も非推奨なので、so の後ろで、新しいコードには `/v2/users` を使うように言っている。「was」は、was deprecated in v2.4（v2.4 で非推奨になった。その版での出来事）のように in + 版 と組む形で、今までの起点を言う since とは組まない。「will be」は「これから非推奨になる」で、和文の「v2.4 から非推奨」と合わない。「is being」は「（今）非推奨にされている途中」（6-2）で、since の起点から今までのことを言わない。"
+    mistake_ja: "版の名前を見ると、その版で起きた 1 回のことと考えて was を選びやすい。was deprecated は in v2.4 と組む。since v2.4 なら、v2.4 から今までのことで has been deprecated。"
   - key: login-unavailable-since-update
     type: reorder
     source: issue
