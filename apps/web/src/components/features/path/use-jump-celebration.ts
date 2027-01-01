@@ -121,7 +121,8 @@ const readRevealTargetOfStep = ({ board, isReduced, plan, step }: { board: HTMLE
  * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に頁の切り替えの動きが終わるのを待ってから 1 マスずつ跳ばせて（取り残しを埋めたマスはルミを動かさずにその場で塗り）
  * api の状態にそろえ、キーか画面を押すと飛ばす。クライアントの遷移で開いた（ほかの頁から戻った）ボードでルミが跳ぶときは、次の 1 マスのカード（cardTileKey のマスに付く）を
  * ルミがそのマスに着地するまで出さない（NEXT_CARD_HOLD_LIMIT_MS まで。画面を押して飛ばしたときは、その押しの click が済むまで。
- * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れるときは、画面を戻すまで）。
+ * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れるときは、画面を戻すまで）。直接開いたボードでも、最初の歩を見せる位置へ送った画面で
+ * カードの主要ボタンが隠れるときは、画面を戻すまでカードを隠す。
  * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する。
  * 返す scrollToFirstStep は、演出の歩を始める前に、最初の歩が画面に入らなければ、その歩を見せる位置へ画面を送る
  */
@@ -165,7 +166,7 @@ export function useJumpCelebration({
   const [openingUnitKey, setOpeningUnitKey] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState("")
   const isAfterHydration = useIsClient()
-  // 隠したカードを出すタイマーはハイドレーションの後にしか動かず、直接開いた頁では遅い端末で主要ボタンが長く隠れるので、隠すのはクライアントの遷移で開いたときだけにする
+  // 隠したカードを出すタイマーはハイドレーションの後にしか動かず、直接開いた頁では遅い端末で主要ボタンが長く隠れるので、最初から隠すのはクライアントの遷移で開いたときだけにする
   const [nextCardArrival, setNextCardArrival] = useState<NextCardArrival>(() => (isAfterHydration && plan.steps.some(step => !step.isInPlace) ? "held" : "shown"))
   const sound = useSoundEffects()
   const soundRef = useRef(sound)
@@ -183,7 +184,7 @@ export function useJumpCelebration({
 
   /**
    * 演出の最初の歩（塗るマス・跳ぶところ・籠）が今の画面に入らなければ、その歩を見せる位置へ画面をすぐに送り、今の位置を演出の後に戻す位置として覚える。
-   * 入っていれば何もせず、演出の歩を始めた後も何もしない
+   * 送った画面で次の 1 マスのカードの主要ボタンが隠れるなら、出しているカードも画面を戻すまで隠す。入っていれば何もせず、演出の歩を始めた後も何もしない
    */
   const scrollToFirstStep = useCallback(() => {
     const board = boardRef.current
@@ -193,7 +194,10 @@ export function useJumpCelebration({
     if (!board || firstStep === undefined || hasStartedStepsRef.current) return
     const revealTarget = readRevealTargetOfStep({ board, isReduced: readPrefersReducedMotion(), plan: currentPlan, step: firstStep })
     scrollYBeforeRevealRef.current = revealTarget === null ? null : window.scrollY
-    if (revealTarget !== null) window.scrollTo({ behavior: "instant", top: revealTarget })
+    if (revealTarget === null) return
+    window.scrollTo({ behavior: "instant", top: revealTarget })
+    // 直接開いた頁ではカードを初めから出しているので、主要ボタンが下のタブの裏に隠れたカードを跳ぶ間ずっと見せないよう、ここで隠す
+    if (!isNextCardActionInView(board)) setNextCardArrival(current => (current === "shown" ? "held" : current))
   }, [boardRef])
 
   useEffect(() => {

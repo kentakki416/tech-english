@@ -431,6 +431,32 @@ describe("PathBoard", () => {
       expect(card?.hasAttribute("inert")).toBe(false)
     })
 
+    it("ホームを直接開いた（サーバーで描いた頁をハイドレートした）ときも、跳ぶところを見せる位置でカードの主要ボタンが画面に入らなければ、カードを見せる位置へ戻すまでカードを隠す", async () => {
+      mockScrollTo()
+      const serverBoard = (
+        <PathBoard
+          acknowledgeAction={vi.fn().mockResolvedValue({ status: "failed" })}
+          currentTileKey="passive-voice.practice"
+          isCompleted={false}
+          lumiPose="idle"
+          pendingCelebrationTileKeys={["passive-voice.by-and-phrases"]}
+          primaryAction={ACTION}
+          units={[buildUnit(["completed", "completed", "completed", "current", "upcoming"])]}
+        />
+      )
+      const container = document.createElement("div")
+      container.innerHTML = renderToString(serverBoard)
+      document.body.append(container)
+
+      render(serverBoard, { container, hydrate: true })
+      const card = document.querySelector("[data-next-card-side]")
+
+      expect(card?.hasAttribute("inert")).toBe(true)
+      await act(async () => vi.advanceTimersByTimeAsync(900))
+      expect(window.scrollY).toBe(979)
+      expect(card?.hasAttribute("inert")).toBe(false)
+    })
+
     it("跳ぶ前にボードを描き直しても（units を作り直しても）、画面を送り直さない", async () => {
       const scrollTo = mockScrollTo()
       const { rerender } = renderPendingJump()
