@@ -12,6 +12,7 @@ import { GrammarList } from "./GrammarList"
 import { GrammarNote } from "./GrammarNote"
 import { GrammarRuns } from "./GrammarRuns"
 import { GrammarTable } from "./GrammarTable"
+import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
 import { SentenceDiagram } from "./SentenceDiagram"
 
 /**
@@ -22,8 +23,8 @@ function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sect
   switch (block.type) {
   case "heading":
     return block.level === 2
-      ? <h2 className="mt-10 text-xl leading-[1.5] font-bold text-ink" id={block.anchor}>{block.text}</h2>
-      : <h3 className="mt-7 text-[17px] leading-[1.6] font-bold text-ink" id={block.anchor}>{block.text}</h3>
+      ? <h2 className="mt-10 text-xl leading-[1.5] font-bold text-ink" id={block.anchor}><LeadingHyphenNowrapText text={block.text} /></h2>
+      : <h3 className="mt-7 text-[17px] leading-[1.6] font-bold text-ink" id={block.anchor}><LeadingHyphenNowrapText text={block.text} /></h3>
   case "paragraph":
     return <p className="mt-4 text-base leading-[1.9] text-ink"><GrammarRuns runs={block.runs} /></p>
   case "list":
@@ -49,7 +50,7 @@ function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sect
         <figure className="my-8">
           {/* 挿絵は SVG があり、画像の最適化は SVG を受けない設定なので、最適化せずにそのまま出す */}
           <Image unoptimized alt={block.figure.alt} className="mx-auto h-auto max-w-full" height={block.figure.height} src={block.figure.src} width={block.figure.width} />
-          {block.figure.caption_ja && <figcaption className="mt-3 text-sm leading-[1.8] text-ink">{block.figure.caption_ja}</figcaption>}
+          {block.figure.caption_ja && <figcaption className="mt-3 text-sm leading-[1.8] text-ink"><LeadingHyphenNowrapText text={block.figure.caption_ja} /></figcaption>}
         </figure>
       )
   case "note":
