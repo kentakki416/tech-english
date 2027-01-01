@@ -2284,7 +2284,7 @@ flowchart LR
 | M10-13a | 640px 以上でも次の問題で「n / N」を見せ、解いている間は押せない完了のボタンを並べない | #430 の判定 | web | M10-13 | 済み（#499） |
 | M10-14 | ボードの地（彫った道と灯りの床） | G13 | web | M10-2a | 済み（#425） |
 | M10-15 | その日はじめての学習で連続の明かりが灯る | G14 | web | M10-6・M10-8 | 済み（#497） |
-| M10-15a | web のテストで色・見た目のクラスを見ている 4 ファイルを、テストの決まりに合わせる | #497・#506 の判定 | web | ― | 今すぐ切れる |
+| M10-15a | web のテストで色・見た目のクラスを見ている 4 ファイルを、テストの決まりに合わせる | #497・#506 の判定 | web | ― | 済み（#509） |
 | M10-16 | 読解の設問を選んだら次へ送り、全問答えたら確認なしで提出 | G15 | web | ― | 済み（#419） |
 | M10-16a | 解答のダイアログを閉じたらフォーカスを戻し、全問答えたら提出のキーを読み上げで伝える | ― | web | M10-16・M10-R3 | 済み（#489） |
 | M10-16b | 提出に失敗した確認のダイアログを閉じたら、押した「提出する」へフォーカスを戻す | ― | web | M10-16a | 済み（#496） |
@@ -2459,6 +2459,7 @@ flowchart LR
 - 範囲：web のテストだけ。`ResumeNotice.test.tsx` の `text-warning`（期限が近いかは `summarizeExpiry` の `isSoon` を `attempt-expiry.test.ts` が境界まで見ている）、`Panel.test.tsx` の variant の `shadow-card`・`shadow-slab`、`QuestionPanel.test.tsx`・`QuestionSheet.test.tsx` の `to-surface`・`border-t`（淡い地の層は `FADE_ABOVE_BAR_CLASS` の位置だけを見る）の assertion を外す。外すとテストが何も確かめなくなるもの（`Panel` の variant の 2 件）は、テストごと消してよい。`button-class-name`・`choice-option-class-name` の、地の色のクラスが 1 つだけかを数えるテストは、特定の色を見ないので直さない
 - 完了条件：`apps/web/test` で、色・見た目のクラス（`text-*` の色・`shadow-*`・`to-*`・`border-*`）を名指しで assertion する所が無い（grep の結果を動作確認のコメントに貼る）。web の lint と typecheck が通る。テストは CI
 - 依存：なし ／ 並行：✅（テストのファイルだけ）。画面を変えないので H・C は対象外
+- **#509 でマージ済み（2027-01-01 23:41。合格。D324）**。roadmap の 4 ファイルに加え、同じ決まりに当たる `GrammarRuns` の `text-ink`（テストごと）と `ProgressRing` の `stroke-select` も外した。角の外を塗るテストの `var(--color-canvas)` は D319 の例外のまま。follow-up なし
 
 ### M10-16 読解：設問を選んだら次の設問へ送り、全問答えたら確認なしで提出する（G15。操作を減らす）
 
