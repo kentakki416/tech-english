@@ -4,7 +4,7 @@ title: would have と should have ── 過去の、しなかったことを言
 summary: If + had + 過去分詞, would have + 過去分詞 は、過去の事実と違うことを仮に置いて、その時どうなっていたかを言うことが多い。そのときの事実は if の中の逆で、実際にはしなかった・起きた。障害の振り返りでは、should have（すべきだった）・could have（できた）で、実際にはしなかったことを書くことが多い。might have・could have は、分からない過去のことを推し量るときにも使う。'd の後ろが過去分詞なら had、原形か have なら would（原形と過去分詞が同じ形の動詞は、前後の形で決める）。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: test-would-have-caught
     source: pull_request

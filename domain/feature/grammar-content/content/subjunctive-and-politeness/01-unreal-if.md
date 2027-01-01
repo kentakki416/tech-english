@@ -4,7 +4,7 @@ title: if と過去形 ── 事実と違うことを仮に置く
 summary: if の中が過去形（be 動詞は were）で、本体に would・could・might + 原形があれば、今の事実と違うことを仮に置いた文のことが多い。そのときは過去の話ではなく、書かれていない今の事実は if の中の逆。If you were to ... は「仮に〜するとしたら」。if が無くても、would の文は仮に置いたことの結果を言うことが多い。書き手が事実を知らずに、過去のことや原因を条件にしているときは、逆にして読まない。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: cache-empty-takes
     source: docs

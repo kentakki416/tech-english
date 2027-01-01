@@ -4,7 +4,7 @@ title: 練習：事実と頼みごとを取り出して読む
 summary: would・could・might・should の後ろが have + 過去分詞なら過去のことが多く、原形なら今・これからのことが多い。if があれば中の動詞と本体の形で、そうなりうる条件か、事実と違う仮定か、書き手が分からないことを条件にしているかを決め、事実と違う仮定なら if の中を逆にして事実を取り出す。レビューのコメントは、頼んでいることと、強さの手がかり（札・任せる言葉・マージを止めない言葉・不具合を言う語・マージの条件）を分けて読む。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: were-to-remove-flag
     source: pull_request
