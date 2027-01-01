@@ -83,7 +83,7 @@ exercises:
       - ["Although", "it", "is", "optional,", "set", "the", "timeout", "in", "production."]
     hint_ja: "「対比と譲歩の語の物差し」の表の Although の行のとおり、認めること（省略できる）を Although のかたまりにし、カンマの後ろに本題（本番では設定する）を命令の形で置く。"
     explanation_ja: "Although the timeout is optional,（タイムアウトは省略できるが）のかたまりを先に置き、本題の set it in production（本番では設定する）を命令の形で続ける。it は the timeout を指す。the timeout と it を入れ替えた Although it is optional, set the timeout in production. も同じ意味なので正解にする。"
-    mistake_ja: "「省略できる」を本題と読み、set を Although のかたまりに入れやすい。Although のかたまりはカンマまでで、本題の命令（set ...）はカンマの後ろに置く。"
+    mistake_ja: "本題にも主語が要ると考えて、the timeout set in production のように、the timeout を set の前に置きやすい。本題は命令の形で、主語を置かずに set から始め、何を設定するか（it か the timeout）を set の後ろに置く。"
   - key: email-instead-link
     type: choice
     source: changelog
