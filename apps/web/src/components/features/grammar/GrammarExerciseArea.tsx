@@ -154,7 +154,8 @@ export function GrammarExerciseArea({
   return (
     <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <Panel as="div">
-        <div ref={exerciseHeaderRef} className="flex items-center justify-between gap-3">
+        {/* 1024px 以上は上に張り付くバーが無いので、次の問題でこの行を上へ送ったときに、カードの上端の線まで画面に残す */}
+        <div ref={exerciseHeaderRef} className="flex items-center justify-between gap-3 lg:scroll-mt-6">
           <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>
           <div className="flex items-center gap-1">
             {(flow.kind === "answering" || flow.kind === "feedback") && (
@@ -204,8 +205,8 @@ export function GrammarExerciseArea({
           <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
         ) : (
           <>
-            {/* 「次へ」の区画の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の問題の帯が出ている間は出さない */}
-            {!isLastFeedback && (
+            {/* 問題のカードの「答える」「次へ」と主要ボタンが 2 つ並んで見えないよう、問題を出している間は出さず、完了できる条件の文だけを出す */}
+            {!shownExercise && (
               <Button
                 ref={completeButtonRef}
                 aria-describedby={completeButtonDescriptionIds.length > 0 ? completeButtonDescriptionIds.join(" ") : undefined}
