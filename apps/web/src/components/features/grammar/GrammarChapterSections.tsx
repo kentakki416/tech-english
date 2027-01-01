@@ -28,7 +28,8 @@ export function GrammarChapterSections({ chapter, sectionStates }: { chapter: Gr
           return (
             <li key={section.key}>
               <Link className={ROW_CLASS} href={buildGrammarSectionHref(section.key)}>
-                <span className="min-w-8 shrink-0 pt-0.5 font-display text-sm font-bold whitespace-nowrap text-fg-muted tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
+                {/* 2 桁の章の番号（13-1）は列より広いが、列を広げると名前の列が狭まって名前の折れ方が変わるので、列は広げずに右の隙間へはみ出させる */}
+                <span className="w-8 shrink-0 pt-0.5 font-display text-sm font-bold whitespace-nowrap text-fg-muted tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] leading-snug font-bold text-fg [word-break:auto-phrase]"><LeadingHyphenNowrapText text={section.title} /></span>
                   <span className="mt-1 line-clamp-1 text-sm text-fg-muted"><LeadingHyphenNowrapText text={section.summary} /></span>
