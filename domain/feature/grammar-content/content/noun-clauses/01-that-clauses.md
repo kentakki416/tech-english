@@ -161,5 +161,5 @@ The problem（問題）と、that のかたまり（キャッシュが一度も�
 | `the reason that the build fails` | 後ろに欠けは無いが、reason の後ろなので説明（11-2。ビルドが落ちる理由） |
 
 :::note{tone="pitfall"}
-reason（理由）・time（時）・day（日）・way（しかた）の後ろの that は、後ろが欠けの無い文でも、11 章の「〜する理由・時・しかた」の説明で、that は why・when に置き換えられる（`the reason why the build fails`）。中身を言う that は、which にも why・when にも置き換えられない（`the fact which IDs are assigned in order` とは書かない）。
+reason（理由）・time（時）・day（日）・way（しかた）の後ろの that は、後ろが欠けの無い文でも、11 章の「〜する理由・時・しかた」の説明。reason の後ろなら why、time・day の後ろなら when に置き換えられる（`the reason why the build fails`）。中身を言う that は、which にも why・when にも置き換えられない（`the fact which IDs are assigned in order` とは書かない）。
 :::
