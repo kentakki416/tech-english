@@ -8,8 +8,8 @@ import { GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/gra
 import { defineClassNames } from "@/libs/class-names"
 
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
+import { InkCode } from "./GrammarInlineCode"
 import { GrammarInlineText } from "./GrammarInlineText"
-import { InkCode } from "./GrammarRuns"
 
 /**
  * 蛍光ペン（文字の高さの 12〜92% だけ塗る）と太字。色の見分けに頼らないよう太さでも区別する
