@@ -156,7 +156,7 @@ exercises:
 
 | 書かれている形 | A をするのは |
 | --- | --- |
-| `Do A if B.` | B のときだけ |
+| `Do A if B.` | B のとき |
 | `Do A in case B.` | 今（B に備えて） |
 | `In case of B, do A.` | B の場合（7-4） |
 
