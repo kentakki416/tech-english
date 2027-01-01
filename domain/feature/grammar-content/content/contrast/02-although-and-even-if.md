@@ -77,11 +77,11 @@ exercises:
     choices:
       - "メールの通知を切っているときだけ、セキュリティの警告が送られる"
       - "メールの通知を切っていても、セキュリティの警告は送られる"
-      - "メールの通知を切ると、セキュリティの警告も送られなくなる"
+      - "メールの通知を切ったのに、セキュリティの警告が送られてきた"
       - "メールの通知を切ったので、セキュリティの警告が送られるようになった"
     answer: 1
     hint_ja: "「even if ── 『たとえ〜でも』、本体は変わらない」の表で、A if B と A even if B の違いを確かめる。"
-    explanation_ja: "even if you have turned off email notifications は「メールの通知を切っていても」。通知を切っていてもいなくても、本体の Security alerts are sent（セキュリティの警告は送られる）は変わらない。「切っているときだけ」は、even を読み落とし、if（〜なら。15-4）の条件のときだけ送られると読んだもの。「警告も送られなくなる」は、even を「〜も」と読み、本体を逆にしたもの。「切ったので」は、even if を理由と読んだもの。"
+    explanation_ja: "even if you have turned off email notifications は「メールの通知を切っていても」。通知を切っていてもいなくても、本体の Security alerts are sent（セキュリティの警告は送られる）は変わらない。「切っているときだけ」は、even を読み落とし、if（〜なら。15-4）の条件のときだけ送られると読んだもの。「切ったのに、…送られてきた」は、even if を even though と読み、通知を切ったことを、起きた事実として読んだもの。この文は、切った場合の決まりを書いている。「切ったので」は、even if を理由と読んだもの。"
     mistake_ja: "even を読み落とすと、if の条件のときだけ本体が成り立つと読んでしまう。even if の本体は、条件に当てはまってもそうでなくても成り立つ。"
   - key: upload-even-if-retried
     type: reorder
