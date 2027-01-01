@@ -168,21 +168,20 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, isWordCardOpen
   }, [activeBlockIndex, isFollowing, isWordCardOpen])
 
   /**
-   * 段落を追っていて読み上げ中の語があれば、語の行を keepWordLineInView で見て、送ったら最後に送った先（followedRef）を語にする。
+   * 段落を追っていて、単語のカードを開いておらず、読み上げ中の語があれば、語の行を keepWordLineInView で見て、送ったら最後に送った先（followedRef）を語にする。
    * followed は送り終えた後の位置で見る基準の要素で、null なら今の位置で見る
    */
   const followReadingWord = useCallback((followed: Element | null) => {
-    if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing) return
+    if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing || isWordCardOpen) return
     const section = findBlockSection(activeBlockIndex)
     const word = section?.querySelector(`[${READING_WORD_ATTRIBUTE}]`)
     if (!section || !word || !dockRef.current) return
     if (keepWordLineInView({ dock: dockRef.current, followed, section, word })) followedRef.current = word
-  }, [activeBlockIndex, dockRef, isFollowing, readingSegmentStart])
+  }, [activeBlockIndex, dockRef, isFollowing, isWordCardOpen, readingSegmentStart])
 
   useEffect(() => {
-    if (isWordCardOpen) return
     followReadingWord(followedRef.current)
-  }, [followReadingWord, isWordCardOpen])
+  }, [followReadingWord])
 
   // 端末を回すなどで窓の大きさが変わると、本文の行が組み直されて最後に送った先も動き、送った位置に着くとは限らない。
   // 一時停止中は次の語が来ないので、次の語を待たずにその場で見直す
