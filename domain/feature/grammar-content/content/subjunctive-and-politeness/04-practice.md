@@ -91,7 +91,7 @@ exercises:
     answers:
       - ["Would", "it", "make", "sense", "to", "move", "this", "check", "into", "its", "own", "function?"]
     hint_ja: "物差しの表の、提案の行から「〜するのはどうでしょうか」に当たる形を探し、大文字で始まる語から組む。"
-    explanation_ja: "Would it make sense to + 原形? は、直訳は「〜するのは理にかなうでしょうか」で、レビューでは「〜するのはどうでしょうか」という提案。to の後ろは move this check into its own function（この確かめる処理を、それだけの関数に移す＝専用の関数に切り出す）。its は this check を指し、its own + 名詞で「それ専用の〜」。It は、後ろの to のかたまりの代わりに置いた形だけの語。"
+    explanation_ja: "Would it make sense to + 原形? は、直訳は「〜するのは理にかなうでしょうか」で、レビューでは「〜するのはどうでしょうか」という提案。to の後ろは move this check into its own function（この確かめる処理を、それだけの関数に移す＝専用の関数に切り出す）。its は this check を指し、its own + 名詞で「それ専用の〜」。It は、後ろの to のかたまりの代わりに置いた形だけの語。名詞を入れ替えた move its own check into this function も語からは組めるが、「この関数に、それ自身の確かめる処理を移す」になり、和文と合わない。"
     mistake_ja: "和文の「この確かめる処理を」から、this check を前に置きたくなる。大文字で始まるのは Would だけなので、Would it make sense to から始め、to の後ろに move this check を続ける。"
 ---
 
