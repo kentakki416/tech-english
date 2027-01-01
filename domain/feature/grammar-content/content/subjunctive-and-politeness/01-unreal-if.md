@@ -26,11 +26,11 @@ examples:
     context_ja: PR のレビューのコメント
     en: "Changing the default timeout [[would break]] existing clients."
     ja: "既定のタイムアウトを変えると、今のクライアントが動かなくなってしまう。"
-  - id: were-to-rotate-key
+  - id: were-to-revoke-key
     source: docs
     context_ja: 署名の鍵の説明
-    en: "[[If you were to rotate]] the signing key, every active session [[would be]] signed out."
-    ja: "仮に署名の鍵を入れ替えるとしたら、今あるセッションはすべてサインアウトされることになる。"
+    en: "[[If you were to revoke]] the signing key, every token signed with it [[would stop]] working."
+    ja: "仮に署名の鍵を失効させるとしたら、その鍵で署名したトークンはすべて使えなくなる。"
   - id: ran-migration-yesterday
     source: chat
     context_ja: マイグレーションについてのやりとり
@@ -151,9 +151,9 @@ cached・were を見て「キャッシュした」「〜だった」と過去に
 
 If + 主語 + were to + 原形は、「仮に〜するとしたら」。これから先の、まだ決めていないことや、起きてほしくないことを仮に置く。were があっても、過去の話ではない。
 
-::example{#were-to-rotate-key}
+::example{#were-to-revoke-key}
 
-鍵を入れ替えることは、まだしていない。仮に入れ替えたらどうなるかを先に言って、入れ替える前に知っておくことを書いている。
+鍵を失効させることは、まだしていない。仮に失効させたらどうなるかを先に言って、失効させる前に知っておくことを書いている。
 
 ## 過去の時の語があれば、本当の過去の条件
 
