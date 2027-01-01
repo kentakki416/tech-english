@@ -45,7 +45,7 @@ exercises:
     answer: 3
     hint_ja: "「手順：かたまりをくくって、骨組みを読む」の 3 のとおり、文の頭のかたまりを本体の動詞の手前でくくる。"
     explanation_ja: "What the linter reports（リンターが何を報告するか）が主語で、本体の動詞は depends on（〜で決まる）。reports の「何を」が欠けていて、what がそこに当たる。depends on の後ろの which rules are enabled（どのルールが有効か）も、1 つの名詞のかたまり。「リンターは、どのルールが有効かを報告する」は、What と depends on を読み落とし、reports を本体の動詞と読んだもの。「報告するかどうかは」は、reports の「何を」が欠けていることを読み落とし、What を whether と読んだもの。「どのルールを有効にするかは、…で決まる」は、depends on の向きを逆にしたもの。決まるのは主語の側（何を報告するか）。"
-    mistake_ja: "文の頭の What the linter reports の reports を、文の動詞と読みやすい。動詞が reports と depends の 2 つあり、間につなぐ語が無ければ、前の動詞はかたまりの中の動詞。"
+    mistake_ja: "文の頭の What the linter reports の reports を、文の動詞と読みやすい。文の頭の What・Whether から始まるかたまりは、本体の動詞の手前で終わる。reports の後ろに depends が続き、動詞が 2 つ並ぶので、前の reports がかたまりの中の動詞。"
   - key: check-whether-startup
     type: fill_blank
     source: code_review
