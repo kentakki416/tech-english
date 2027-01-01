@@ -40,21 +40,21 @@ figures:
       - { text: "to the Account page", role: modifier, label_ja: "どこへ（今ある所）" }
     caption_ja: "have は現在形で、文が今のことを言っているしるし。過去分詞の moved が、前に起きたこと。合わせて「移った（その結果、今はアカウントのページにある）」。"
 exercises:
-  - key: sign-in-disabled
+  - key: default-branch-changed
     type: choice
-    source: error_message
-    context_ja: サインインの画面の案内
+    source: docs
+    context_ja: リポジトリの README の冒頭の案内
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Password sign-in has been disabled for this workspace."
+    sentence: "The default branch of this repository has changed to main."
     choices:
-      - "このワークスペースでは、パスワードでのサインインがこれから無効にされる"
-      - "このワークスペースでは、パスワードでのサインインを無効にしている途中だ"
-      - "このワークスペースでは、パスワードでのサインインが無効にされていて、今は使えない"
-      - "このワークスペースでは、パスワードでのサインインが前に一度無効にされ、今はまた使える"
+      - "このリポジトリの既定のブランチは、これから main に変わる"
+      - "このリポジトリの既定のブランチは、main に変わっている途中だ"
+      - "このリポジトリの既定のブランチは main に変わり、今は main だ"
+      - "このリポジトリの既定のブランチは、前に一度 main に変わったが、今はまた別のブランチだ"
     answer: 2
-    hint_ja: "「have / has + 過去分詞 は『今そうなっている』」の表で、has been + 過去分詞 が今のどんな状態を言うかを確かめる。"
-    explanation_ja: "has been disabled は has been + 過去分詞 の受け身の現在完了で、「無効にされた（その結果、今も無効）」。文は今の状態を言っていて、今このワークスペースでは、パスワードでサインインできない。「これから無効にされる」は、has been disabled を will be disabled（6-2）と読んだもの。「無効にしている途中」は、is being disabled（6-2）と読んだもの。「前に一度無効にされ、今はまた使える」は、has been disabled を、済んで終わった過去の出来事とだけ読んだもの。has は現在形で、今もその状態だと言っている。"
-    mistake_ja: "「無効にされた」と訳すと、過去に一度あったことで、今は元に戻っていると考えやすい。have / has + 過去分詞 の have / has は現在形で、今その状態にあることを言う。"
+    hint_ja: "この節の最初の図で、have と過去分詞の moved がそれぞれ何を言っているかを確かめ、has changed に当てはめる。"
+    explanation_ja: "has changed は能動の現在完了で、「変わった（その結果、今は main になっている）」。has は現在形で、文は今の状態を言っている。今このリポジトリの既定のブランチは main。「これから main に変わる」は、has changed を will change と読んだもの。「変わっている途中」は、has changed を is changing（今変わりつつある）と読んだもの。日本語の「変わっている」は途中とも結果とも読めるが、has + 過去分詞 は、変化が済んだ後の今の状態。「前に一度 main に変わったが、今はまた別のブランチ」は、has changed を、済んで終わった過去の出来事とだけ読んだもの。"
+    mistake_ja: "「変わった」と過去のことに訳すと、今どうなっているかを読み落としやすい。変化を言う has + 過去分詞 は、その結果として今そうなっていることを言う。"
   - key: release-notes-not-written
     type: fill_blank
     source: pull_request
@@ -65,17 +65,17 @@ exercises:
     hint_ja: "「済んだか、まだか」の表で、have not been + 過去分詞 の文に「まだ」を足す形を確かめる。"
     explanation_ja: "have not been written は「書かれていない」。否定の現在完了の文の終わりに yet を置くと「まだ〜ない」で、今の時点でまだ済んでいないことを言う（have not yet been written と、not のすぐ後ろに置いてもよい）。タグは付いた（has been tagged）が、リリースノートはまだなので、リリースはまだできない。already（もう）は済んだことを言う語で、否定の文の「まだ」には使わない。still も「まだ」と訳すが、否定の文ではふつう not の前に置く（still have not been written）ので、文の終わりの空所には入らない。"
     mistake_ja: "「まだ」から still を入れやすい。否定の現在完了の文の終わりで「まだ〜ない」と言うのは yet。still を使うなら not の前に置く。"
-  - key: repository-moved
+  - key: changelog-updated-yet
     type: reorder
-    source: docs
-    context_ja: 古いリポジトリの README の冒頭
-    prompt_ja: "「このリポジトリは、別の組織に移されています。」という意味になるように並べ替えてください。"
-    tokens: ["moved", "This", "organization.", "has", "another", "repository", "been", "to"]
+    source: code_review
+    context_ja: リリースの PR へのレビューのコメント
+    prompt_ja: "「v2.1 の変更履歴は、もう更新しましたか。」という意味になるように並べ替えてください。"
+    tokens: ["updated", "Have", "v2.1", "changelog", "yet?", "you", "for", "the"]
     answers:
-      - ["This", "repository", "has", "been", "moved", "to", "another", "organization."]
-    hint_ja: "この節の最初の図の並び（主語 → has / have → 過去分詞 → どこへ）を手がかりにする。移されたのはリポジトリなので、受け身の現在完了（6-2）の形にする。"
-    explanation_ja: "移された側の This repository を主語にし、受け身の現在完了 has been moved（移された。今は別の組織にある）を続け、移った先を to another organization で後ろに付ける。現在完了なので、今このリポジトリは別の組織にあり、ここは古い場所。has と been の順は崩せず、been has や moved has been の並びは文にならない。"
-    mistake_ja: "和文の「移されています」の「ています」から、is を探したくなる。語に is は無く、has been + 過去分詞 で「移された（今もそうなっている）」を表す。"
+      - ["Have", "you", "updated", "the", "changelog", "for", "v2.1", "yet?"]
+    hint_ja: "「済んだか、まだか」の表の、疑問の文の並び（Has / Have → 主語 → 過去分詞 → … yet?）を手がかりにする。? の付いた語が文の終わり。"
+    explanation_ja: "現在完了の疑問文は、Have を主語の you の前に出し、過去分詞の updated を主語の後ろに置く。何を更新したかの the changelog for v2.1 を続け、文の終わりに yet? を置く。疑問の文の yet は「もう」で、今の時点で済んでいるかを聞いている。答えは Yes, I have.（もう更新した）か Not yet.（まだ）。米国英語のくだけた文では、過去形の Did you update ... yet? とも聞くが、語に did は無い。"
+    mistake_ja: "和文の「もう」につられて、yet を Have の近くに置きたくなる。疑問の文の yet は、文の終わりに置く。"
   - key: certificate-renewed
     type: choice
     source: chat
