@@ -127,7 +127,7 @@ but は 2 つの文を 1 つにつなぐ語（接続詞）で、however は前�
 
 ::example{#api-keys-however}
 
-however が主語の後ろに挟まっていても、意味は文の頭の However と同じで、前の文と比べている。however の直前の語（`API keys`）が、前の文の「ほとんどの設定」と比べられているもので、その API キーだけは作り直す、と読む。
+however が主語の後ろに挟まっていても、意味は文の頭の However と同じで、前の文と比べている。however の直前の語（`API keys`）が、前の文の「ほとんどの設定」と比べられているもので、その API キーだけは作り直す、と読む。くだけた文では、同じ位置に `, though,` を挟むこともあり、意味は however と同じ。
 
 :::note{tone="pitfall"}
 `However large the file is,` のように、However のすぐ後ろにカンマが無く、形容詞や副詞（large・many・often）が続いたら「どれほど〜でも」で、前の文との対比ではない。how large（どれほど大きい）に ever が付いた形と読む。`However, large files ...` のようにカンマがあれば、ふつうの「ただし」。
