@@ -140,7 +140,6 @@ export function GrammarExerciseArea({
   const completionBlocker = describeCompletionBlocker(session.completion)
   // フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
   const completeButtonDescriptionIds = [completionBlocker ? COMPLETE_BLOCKER_ID : null, session.completeStatus === "failed" ? COMPLETE_FAILED_ID : null].filter(id => id !== null)
-  const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
   const isLastFeedback = flow.kind === "feedback" && canComplete
 
   /**
@@ -154,7 +153,8 @@ export function GrammarExerciseArea({
   return (
     <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <Panel as="div">
-        <div ref={exerciseHeaderRef} className="flex items-center justify-between gap-3">
+        {/* 1024px 以上は上に張り付くバーが無いので、次の問題でこの行を上へ送ったときに、カードの上端を左の目次の列の中身の上端にそろえる */}
+        <div ref={exerciseHeaderRef} className="flex items-center justify-between gap-3 lg:scroll-mt-12">
           <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>
           <div className="flex items-center gap-1">
             {(flow.kind === "answering" || flow.kind === "feedback") && (
@@ -199,13 +199,13 @@ export function GrammarExerciseArea({
 
       <AnsweredExerciseList choiceOrders={choiceOrders} exercises={exercises} records={listedRecords} />
 
+      {/* 問題のカードの「答える」「次へ」より目立たないよう、問題を出している間（解き直し・「もう一度解く」も）はカードの下の lg のボタン（この節を完了する・次の節へ）を出さない。完了できる条件の文は出す */}
       <div className="mt-6">
         {progress.completed_at !== null ? (
-          <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
+          !shownExercise && <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant="primary">{next.label}</ButtonLink>
         ) : (
           <>
-            {/* 「次へ」の区画の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の問題の帯が出ている間は出さない */}
-            {!isLastFeedback && (
+            {!shownExercise && (
               <Button
                 ref={completeButtonRef}
                 aria-describedby={completeButtonDescriptionIds.length > 0 ? completeButtonDescriptionIds.join(" ") : undefined}
