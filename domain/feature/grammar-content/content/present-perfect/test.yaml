@@ -93,7 +93,7 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。「このワーカーは、今朝からずっとジョブを処理しています。」"
     sentence: "This worker has been ____ (process) jobs since this morning."
     accepted: ["processing"]
-    explanation_ja: "has been の後ろに、「何を」の jobs が続いている。ワーカーは処理する側で、前から今まで処理し続けているので、has been + -ing の processing（20-2）。過去分詞の processed を入れると has been processed（処理された）の受け身になり、後ろの jobs とつながらない（受け身の後ろに「何を」は来ない）。原形の process は、has been の後ろに置けない。"
+    explanation_ja: "has been の後ろに、「何を」の jobs が続いている。ワーカーは処理する側で、前から今まで処理し続けているので、has been + -ing の processing（20-2）。過去分詞の processed を入れると has been processed（処理された）の受け身になり、ワーカーが処理される側の文になる。ワーカーは jobs を処理する側なので、受け身ではなく has been + -ing。原形の process は、has been の後ろに置けない。"
     mistake_ja: "has been の後ろは過去分詞、と覚えていて processed を入れやすい。has been の後ろが -ing なら「ずっと〜している」で、後ろに「何を」を続けられる。"
   - key: bug-existed-since-cache
     type: choice
