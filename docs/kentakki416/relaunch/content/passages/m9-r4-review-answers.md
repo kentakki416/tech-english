@@ -1,5 +1,7 @@
 # M9-R4 で生成した 50 件の正解
 
+直した後の 50 件から書き出した。「検証モデル」の答えは直す前の選択肢に対するもので、選択肢を直した 3 問のうち 2145 Q3・3656 Q3 では正解と食い違って見える（一覧の「G2 の結果」）。
+
 ## 問題 2165：Adding a ref to your component（206 語）
 
 - React 公式ドキュメント（CC-BY-4.0）・Easy・https://github.com/reactjs/react.dev/blob/main/src/content/learn/referencing-values-with-refs.md
