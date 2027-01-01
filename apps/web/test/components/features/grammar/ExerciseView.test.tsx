@@ -476,6 +476,8 @@ describe("ExerciseView", () => {
     it("4 択で選ぶ前の Enter は、答えずに理由へもスクロールしない（問いの見出しを画面の外へ送らない）", async () => {
       const user = userEvent.setup()
       const { onSubmit } = renderView()
+      // 開いたときの送りは別のテストで確かめるので、Enter を押した後の呼び出しだけを見る
+      vi.mocked(Element.prototype.scrollIntoView).mockClear()
 
       await user.keyboard("{Enter}")
 

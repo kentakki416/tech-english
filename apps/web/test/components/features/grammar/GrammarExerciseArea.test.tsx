@@ -214,6 +214,26 @@ describe("GrammarExerciseArea", () => {
       expect(screen.getByText("解き終えました")).toBeTruthy()
       expect(completeAction).not.toHaveBeenCalled()
     })
+
+    it("完了済みの節をもう一度解いている間は、カードの下の「次の節へ」を出さず、解き終えたら出してフォーカスを移す", async () => {
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
+      const user = userEvent.setup()
+      renderArea({
+        completed_at: "2026-12-01T00:00:00.000Z",
+        completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] },
+        exercises: [],
+        section_key: SECTION_KEY,
+      })
+      expect(screen.getByRole("link", { name: "次の節へ" })).toBeTruthy()
+
+      await user.click(screen.getByRole("button", { name: "もう一度解く" }))
+      expect(screen.queryByRole("link", { name: "次の節へ" })).toBeNull()
+      await answerOnlyExercise(user)
+      expect(screen.queryByRole("link", { name: "次の節へ" })).toBeNull()
+      await user.click(screen.getByRole("button", { name: /^解き終える/ }))
+
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "次の節へ" }))
+    })
   })
 
   describe("異常系", () => {
