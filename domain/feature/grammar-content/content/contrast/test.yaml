@@ -89,7 +89,7 @@ exercises:
       - "Despite of the timeout, the order was saved."
       - "Although the timeout, the order was saved."
     answer: 1
-    explanation_ja: "Although の後ろの文（リクエストがタイムアウトした）を名詞の the timeout にするなら、in spite of か despite を使う。「In spite of the timeout, the order was saved.」（タイムアウトしたのに、注文は保存された）が同じ意味。「Despite of the timeout」は、despite に of を付けた形で、英語では言わない。「Although the timeout」は、although の後ろに名詞だけを置いた形で、although の後ろには主語 + 動詞 が要る。「Because of the timeout」は形は正しいが、「タイムアウトのせいで保存された」と理由になり、意味が替わる。"
+    explanation_ja: "Although の後ろの文（リクエストがタイムアウトした）を名詞の the timeout にするなら、in spite of か despite を使う。「In spite of the timeout, the order was saved.」（タイムアウトしたのに、注文は保存された）が同じ意味。「Despite of the timeout」は、despite に of を付けた形で、英語では言わない。「Although the timeout」は、although の後ろに名詞だけを置いた形で、although の後ろには主語 + 動詞 が要る。「Because of the timeout」は形は正しいが、「タイムアウトのせいで保存された」と理由になり、意味が変わる。"
     mistake_ja: "despite と in spite of を混ぜて、despite of と書きやすい。of が付くのは in spite of だけで、despite は後ろにすぐ名詞を置く。"
   - key: login-although-instead
     type: choice
