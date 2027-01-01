@@ -2,8 +2,14 @@ import { LUMI_SINK_WITH_TILE_CLASS } from "@/components/features/path/PathTile"
 import type { LumiPose } from "@/components/ui/lumi-poses"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { buildLumiStandLeft, PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
+import { defineClassNames } from "@/libs/class-names"
 
 const SQUASH_STYLE = { transformOrigin: `50% ${PATH_LUMI_HEAD_HEIGHT}px` }
+
+/**
+ * 絵の箱は、跳ぶ間の外でも合成の層に置く（will-change）。跳び終えて動きを外したときに絵の箱が合成の層から外れると、Chromium でその直後の 1 コマにルミの絵が描かれないことがある
+ */
+const POSE_BOX_CLASS = defineClassNames("absolute inset-0 will-change-transform")
 
 /**
  * 現在地のマスに立つルミと影を、読み上げない飾りとして出す。動かす箱（影を含む）・跳ねる箱・つぶれる箱（足元を支点）を入れ子にし、いちばん内側に今の絵（pose）を置く。
@@ -43,16 +49,16 @@ export function PathLumi({
         <div className="absolute inset-0" data-lumi-part="hop">
           <div className="absolute inset-0" data-lumi-part="squash" style={SQUASH_STYLE}>
             {/* 現在地はファーストビューにあり、ボードの中で一番大きい絵になるので、遅らせずに読む */}
-            <span className="absolute inset-0" data-lumi-part="idle">
+            <span className={POSE_BOX_CLASS} data-lumi-part="idle">
               <MotionSettingLumi isEager pose={pose} size={PATH_LUMI_SIZE} />
             </span>
             {fadingPose && (
-              <span className="absolute inset-0" data-lumi-part="fading">
+              <span className={POSE_BOX_CLASS} data-lumi-part="fading">
                 <MotionSettingLumi isEager pose={fadingPose} size={PATH_LUMI_SIZE} />
               </span>
             )}
             {hasJumpPose && (
-              <span className="absolute inset-0 opacity-0" data-lumi-part="jump">
+              <span className={`${POSE_BOX_CLASS} opacity-0`} data-lumi-part="jump">
                 <MotionSettingLumi isEager pose="jump" size={PATH_LUMI_SIZE} />
               </span>
             )}
