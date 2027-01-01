@@ -74,7 +74,7 @@ exercises:
       - "`Retry-After` ヘッダーで、やり直すまでにどれほど待ったかが分かる"
     answer: 2
     hint_ja: "「how + 文 は『どう〜か』」の表で、how の後ろに long が付いたときの読み方を確かめる。you should wait の should も手がかり。"
-    explanation_ja: "tells you の「何を」は、how long you should wait（どれほど待つべきか）。how の後ろに long が付いて「どれほど長く〜か」で、やり直す前に待つ時間。「待ち方」は、how long の long を読み落とし、how（どう〜か）と読んだもの。「何回までやり直してよいか」は、how long を how many（何回）と読んだもの。long の後ろの you should wait が、何の長さかを決めている。「どれほど待ったか」は、should wait の should を読み落とし、済んだことと読んだもの。"
+    explanation_ja: "tells you の「何を」は、how long you should wait（どれほど待つべきか）。how の後ろに long が付いて「どれほど長く〜か」で、やり直す前に待つ時間。「待ち方」は、how long の long を読み落とし、how（どう〜か）と読んだもの。「何回までやり直してよいか」は、how long を how many（何回）と読んだもの。long の後ろの you should wait が、何の長さかを決めている。「どれほど待ったか」は、before you retry（これからやり直す前）を読み落とし、待った実績の話と読んだもの。現在形の tells you が伝えるのは、これから待つ時間。"
     mistake_ja: "how を「どう・どのように」とだけ覚えていると、how long を「待ち方」と読みやすい。how の後ろに long・many・often が付いたら、「どれほど長く・何回・どれほどの間隔で」。"
   - key: check-what-version
     type: reorder
