@@ -261,10 +261,8 @@ function ReaderBlock({
   const hasTranslationToggle = translation !== null && onToggleTranslation !== undefined
 
   return (
+    // 段落の頭を送る所（scroll-margin-top）は、本文が送られる箱の上端に重なる上のバー（高さは `--reader-top-bar-h`。既定 56px）の下 40px
     <section
-      /**
-       * 段落の頭を送る所（scroll-margin-top）は、本文が送られる箱の上端に重なる上のバー（高さは `--reader-top-bar-h`。既定 56px）の下 40px
-       */
       className="group grid scroll-mt-[calc(var(--reader-top-bar-h,3.5rem)+2.5rem)] grid-cols-[2.75rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)]"
       id={`block-${blockIndex}`}
     >

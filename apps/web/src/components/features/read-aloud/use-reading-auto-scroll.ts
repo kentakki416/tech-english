@@ -73,7 +73,7 @@ const findTextBlock = (word: Element): Element => {
 /**
  * 読み上げ中の語（word）の次の行が読み上げのバー（dock）の上端を越えるか、語の行がまるごと段落（section）の頭を送る位置（スクロール領域の上端から段落の scroll-margin-top の所）より上に外れているなら、
  * 語の行をその位置まで送り、true を返す。語が段落の最後の行にあるときは、語の行がバーの上端を越えるときだけ送る。2 行に割れた語は後ろの行で見て、後ろの行を送る。
- * followed は最後に送った先（段落の頭か語。送っていなければ null）で、送っている途中でも、followed がその位置に着いた後の位置で見る
+ * followed は最後に送った先（段落の頭か語）で、送っている途中でも、followed がその位置に着いた後の位置で見る。followed が null なら今の位置で見る
  */
 const keepWordLineInView = ({ dock, followed, section, word }: { dock: Element, followed: Element | null, section: Element, word: Element }): boolean => {
   const { scroller, top: scrollportTop } = findScrollport(section)
