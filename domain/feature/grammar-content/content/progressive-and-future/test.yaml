@@ -58,7 +58,7 @@ exercises:
       - "昨日の障害は、期限の切れた証明書のせいだった。新しい証明書は、90 日後に期限が切れる予定だ"
     answer: 3
     explanation_ja: "1 つめの文の was due to の後ろは、名詞の an expired certificate（期限の切れた証明書）。due to + 名詞 は理由（〜のせいで。16-2）で、障害の原因が、期限の切れた証明書だった。2 つめの文の is due to の後ろは、動詞の原形の expire。is due to + 動詞 は予定（21-3）で、新しい証明書は 90 日後に期限が切れる予定。「障害のせいで、証明書の期限が切れた」は、原因と結果を逆にしたもの。was due to の後ろが原因。「90 日たったせいで期限が切れた」は、2 つめの文の due to も理由と読んだもの。後ろが動詞の原形なら予定で、まだ切れていない。「切れるかは、まだ分からない」は、予定を言う is due to を、はっきりしない言い方と読んだもの。"
-    mistake_ja: "2 つの due to を、どちらも「〜のせいで」と読みやすい。due to の後ろが名詞なら理由、動詞の原形なら予定。"
+    mistake_ja: "2 つの due to を、どちらも「〜のせいで」と読みやすい。1 つめの文の due to の後ろは名詞で理由、2 つめの文の due to の後ろは動詞の原形の expire で予定。"
   - key: retry-option-default-v3
     type: choice
     source: changelog
