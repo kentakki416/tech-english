@@ -39,7 +39,7 @@ export function GrammarSectionHeader({
         </nav>
         <GrammarTranslationToggle />
       </div>
-      {/* ホームの次の 1 マスのカードから入ったときに、カードが広がって形を変える先（章の札・目安の分・節の見出し） */}
+      {/* ホームの次の 1 マスのカードから入ったときに、カードが広がって形を変える先（節の番号・種類・目安の分と見出し） */}
       <div className="mt-4" data-tile-enter-morph="">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
           <span className="rounded-md bg-ink px-2 py-0.5 font-display text-xs font-bold text-paper tabular-nums">{sectionNumber}</span>

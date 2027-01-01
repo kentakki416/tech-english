@@ -29,7 +29,7 @@ const ARRIVAL_CLASS: Record<NextCardArrival, string> = defineClassNames({
 })
 
 /**
- * カードの主要ボタンで文法の節へ移るときに、カードが見出しの区画へ広がる頁の切り替えの動きを付ける
+ * 次の頁の切り替えの動きを、カードが文法の節の見出しの区画へ広がる動き（tileEnter）にする
  */
 const markTileEnter = () => markPageTransition(PAGE_TRANSITION_TYPES.tileEnter)
 

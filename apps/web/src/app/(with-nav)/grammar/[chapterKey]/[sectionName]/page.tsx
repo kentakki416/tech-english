@@ -90,8 +90,7 @@ export default async function GrammarSectionPage({ params }: Props) {
   )
 
   return (
-    // 節へ移ったときに頁の切り替えの動き（View Transitions）を始める。ホームの次の 1 マスのカードから入ったときは、カードが見出しの区画へ広がる（globals.css）。
-    // 頁は名前で写さず（default="none"）、頁全体は根の写しで動かす
+    // 節との行き来で、頁の切り替えの動き（View Transitions）を始める
     <ViewTransition default="none">
       {/* 1024px 未満は「目次」ボタンの区画（44px）が上に張り付くので、Tab で移った要素がその裏に隠れないよう scroll-margin に足す */}
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] max-lg:[--top-sticky-bar-h:2.75rem] sm:max-lg:**:scroll-mt-12">

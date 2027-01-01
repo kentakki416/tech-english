@@ -56,7 +56,6 @@ export function SectionCompletePanel({
   const hasCompletedTile = rewards.path.completed_tiles.length > 0
   const actions = resolveSectionCompleteActions({ hasCompletedTile, isNextGradedTest, next, nextUp })
   const primaryPageTransition = actions.primary.pageTransition
-  // 主要ボタンで移るときに、頁の切り替えの動きの種類を付ける
   const markPrimaryPageTransition = primaryPageTransition ? () => markPageTransition(primaryPageTransition) : undefined
 
   /**
