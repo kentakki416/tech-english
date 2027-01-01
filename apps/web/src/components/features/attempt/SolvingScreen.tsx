@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { unstable_rethrow } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
 
 import {
   type InProgressAttempt,
@@ -235,6 +235,7 @@ function SolvingSession({
   const [isExpired, setIsExpired] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, startSubmitting] = useTransition()
+  const pressedSubmitButtonRef = useRef<HTMLButtonElement | null>(null)
   const [fontSize, setFontSize] = useReaderFontSize()
   const lookupDictionary = useDictionaryLookup()
   const passageListPath = useRememberedPassageListPath()
@@ -486,12 +487,20 @@ function SolvingSession({
   }
 
   /**
-   * 提出を求められたときに、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
+   * 提出を求めた「提出する」（上部バーかシート。キーで求めたときは null）を覚え、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
    */
-  const requestSubmit = () => {
+  const requestSubmit = (submitButton: HTMLButtonElement | null) => {
+    pressedSubmitButtonRef.current = submitButton
     if (answeredCount === questions.length) submitAttempt()
     else openSubmitConfirm()
   }
+
+  // 確認なしの提出の間は押した「提出する」が押せなくなってフォーカスが body に落ち、失敗で開いた確認のダイアログは body を覚えて閉じても戻さないので、
+  // 閉じたら押した「提出する」へ戻す。ダイアログが戻したフォーカスと、ほかへ移したフォーカスは奪わない
+  useEffect(() => {
+    if (isConfirmOpen || document.activeElement !== document.body) return
+    pressedSubmitButtonRef.current?.focus()
+  }, [isConfirmOpen])
 
   useAttemptShortcuts({
     isDialogOpen: isConfirmOpen || isShortcutsOpen,
@@ -504,7 +513,7 @@ function SolvingSession({
     onCloseDialog: closeDialogs,
     onMoveQuestion: delta => moveQuestion(currentIndex + delta),
     onOpenShortcuts: () => setIsShortcutsOpen(true),
-    onRequestSubmit: requestSubmit,
+    onRequestSubmit: () => requestSubmit(null),
     onToggleAllTranslations: toggleAllTranslations,
     onToggleReadAloud: toggleReadAloud,
   })
