@@ -379,6 +379,29 @@ describe("useReadingAutoScroll", () => {
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
     })
 
+    it("単語のカードを開いている間は、窓の大きさが変わって読み上げ中の語が上に外れても送らない", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={0} />)
+      rerender(<ReadingHarness isWordCardOpen readingSegmentStart={0} />)
+      screen.getByTestId("scrollport").scrollTop = 500
+      shiftRects(400)
+
+      fireEvent(window, new Event("resize"))
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("単語のカードを開いている間に窓の大きさが変わって読み上げ中の語が上に外れたら、閉じたときに今の位置で見て語の行を送る", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={0} />)
+      rerender(<ReadingHarness isWordCardOpen readingSegmentStart={0} />)
+      screen.getByTestId("scrollport").scrollTop = 500
+      shiftRects(400)
+      fireEvent(window, new Event("resize"))
+
+      rerender(<ReadingHarness readingSegmentStart={0} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 100 }]])
+    })
+
     it("単語のカードの語義の一覧をホイールで送っても追いかけを止めず、閉じた後も読み上げ中の語を追って送る", () => {
       const { rerender } = render(<ReadingHarness isWordCardOpen readingSegmentStart={1} />)
       fireEvent.wheel(screen.getByTestId("word-card-meaning"))
