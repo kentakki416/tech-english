@@ -1,0 +1,15 @@
+key: reference-tracking
+title: 指す語を追う
+description: "`it` / `they` / `this` / `these` / `which` / `the former` / `such`。指す語を見たら前の文に戻り、指す先を 1 つに決め、その所に入れて読む"
+required_plan: pro
+goals_ja:
+  - it / they（its / them / their）を見たら、前の文から数（1 つか複数か）と意味の合う名詞を探し、指す語の所に入れて確かめられる
+  - 後ろに名詞の無い This / That が、前の文の名詞 1 つだけでなく、前の文で言ったこと全体を指せると分かり、入れて読んで決められる
+  - this / these + 名詞 の名詞が前の文の言い換えであることを手がかりに、指す部分を見つけられる。カンマの後ろの which（10-3）も、カンマの前の名詞か全体かを決められる
+  - the former / the latter を前に並んだ 2 つのうち先か後かで読み、such + 名詞 を「そのもの」ではなく「同じ種類のもの」と読める
+  - It is ... to・that ... の形だけの it と、後ろに例を並べる such as のように、前を指さない語を見分けられる
+sections:
+  - reference-tracking.it-and-they
+  - reference-tracking.this-and-these
+  - reference-tracking.former-and-such
+  - reference-tracking.practice

@@ -27,6 +27,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "time-and-reason", tileKeys: ["time-and-reason.when-and-while", "time-and-reason.because-and-so-that", "time-and-reason.since-and-as", "time-and-reason.practice", "time-and-reason.test"] },
   { chapterKey: "contrast", tileKeys: ["contrast.however-and-but", "contrast.although-and-even-if", "contrast.whereas-and-instead", "contrast.practice", "contrast.test"] },
   { chapterKey: "noun-clauses", tileKeys: ["noun-clauses.that-clauses", "noun-clauses.whether-and-if", "noun-clauses.what-and-how", "noun-clauses.practice", "noun-clauses.test"] },
+  { chapterKey: "reference-tracking", tileKeys: ["reference-tracking.it-and-they", "reference-tracking.this-and-these", "reference-tracking.former-and-such", "reference-tracking.practice", "reference-tracking.test"] },
 ]
 
 /**

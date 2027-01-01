@@ -1,0 +1,122 @@
+key: reference-tracking.test
+title: 章末テスト：指す語を追う
+minutes: 10
+status: published
+exercises:
+  - key: report-file-it
+    type: choice
+    source: api_reference
+    context_ja: レポートの API の説明
+    prompt_ja: "3 つめの文の it は、何を指していますか。"
+    sentence: "When you request a report, the API returns a job ID. The worker builds the report in the background and saves the file to storage. Use the job ID to download it."
+    choices:
+      - "ジョブの ID"
+      - "レポートのファイル"
+      - "ワーカー"
+      - "ストレージ"
+    answer: 1
+    explanation_ja: "it は 1 つの物。候補は、同じ文の the job ID、すぐ前の文の the worker・the report・the file・storage、2 文前の a report・the API・a job ID。it の所に入れて読むと、ジョブの ID を使ってダウンロードするのは、ワーカーが作って保存したレポートのファイル。「ジョブの ID」は、it のすぐ前の the job ID（1 つめの文の a job ID と同じもの）を当てはめたもの。入れると、ID を使って ID をダウンロードすることになる。「ストレージ」は、すぐ前の文の最後の名詞を当てはめたもの。ストレージはファイルの置き場所で、ダウンロードするものではない。「ワーカー」は、すぐ前の文の主語を当てはめたもの。"
+    mistake_ja: "it のすぐ前の the job ID や、すぐ前の文の終わりの storage を入れやすい。job ID はダウンロードに使うもので、ダウンロードするものではない。前の 2 つの文の名詞から、ダウンロードできるものを探すと、保存された the file に決まる。"
+  - key: session-this-change
+    type: choice
+    source: pull_request
+    context_ja: PR の説明
+    prompt_ja: "2 つめの文の This change が指しているものはどれですか。"
+    sentence: "We moved session data from memory to a shared database. This change lets us run more than one server."
+    choices:
+      - "セッションのデータをメモリに置くこと"
+      - "共有のデータベース"
+      - "サーバーを 2 台以上動かすこと"
+      - "セッションのデータを、メモリから共有のデータベースに移したこと"
+    answer: 3
+    explanation_ja: "This change（この変更）の change は、前の文の moved session data from memory to a shared database（セッションのデータを、メモリから共有のデータベースに移した）を言い換えた名詞。データを共有のデータベースに移したので、どのサーバーからも同じセッションを読め、サーバーを 2 台以上動かせる。「セッションのデータをメモリに置くこと」は、変える前のやり方で、変更そのものではない。「共有のデータベース」は、This change のすぐ前の名詞を当てはめたもの。データベースは変更ではなく、移した先。「サーバーを 2 台以上動かすこと」は、This change を後ろの run more than one server と読んだもの。this は前を指し、2 台以上動かせるのは変更の結果。"
+    mistake_ja: "This change のすぐ前の a shared database や、後ろの run more than one server を指すと読みやすい。change（変更）に当たるのは、前の文の「移した」。名詞が何の言い換えかを先に決める。"
+  - key: sql-such-a-query
+    type: fill_blank
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「ユーザーの入力を文字列でつないで、SQL のクエリを組み立てないでください。コードの中にそのようなクエリを見つけたら、パラメーターを使うクエリに置き換えてください。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Never build a SQL query by joining strings with user input. If you find ____ a query in the code, replace it with a parameterized one."
+    accepted: ["such"]
+    explanation_ja: "空所は a query の前にあり、「そのようなクエリ」の「そのような」に当たる。前の文で言った、ユーザーの入力を文字列でつないで組み立てたクエリと同じ種類のクエリを指すのは such で、1 つの名詞の前では such a + 名詞 の順にする（19-3）。this・that・the は a と並べて置けない（1 つのクエリを指すなら this query と書く）。後ろの it は見つけたクエリ、one は query の繰り返しを避けた語（a parameterized query）。"
+    mistake_ja: "「そのような」を「その」と考えて、this や that を入れやすい。a の前に置けて、前に書いたものと同じ種類を指すのは such。"
+  - key: checks-latter-former
+    type: reorder
+    source: docs
+    context_ja: CI の設定の説明
+    prompt_ja: "前の文「You can run the checks on every push or once a night.」に続けて、「大きなリポジトリでは、夜に 1 回流す方を選んでください。毎回流すと遅すぎるからです。」という意味の文になるように並べ替えてください。"
+    tokens: ["the", "Choose", "because", "for", "latter", "former", "is", "too", "slow.", "the", "large", "repositories,"]
+    answers:
+      - ["Choose", "the", "latter", "for", "large", "repositories,", "because", "the", "former", "is", "too", "slow."]
+    explanation_ja: "前の文に並んだ 2 つは、先に書いた on every push（プッシュのたびに）と、後に書いた once a night（夜に 1 回）。夜に 1 回流す方は the latter（後者）、毎回流す方は the former（前者）。本体は命令の Choose the latter for large repositories（大きなリポジトリでは後者を選ぶ）で、理由を because the former is too slow（前者は遅すぎる）で続ける。former と latter を入れ替えた並びも語からは組めるが、毎回流す方を選ぶことになり、和文と合わない。"
+    mistake_ja: "和文の「夜に 1 回」が先に出てくるので、先の方を指す the former を選びやすい。the former・the latter は、和文の順ではなく、前の英文で書いた順（on every push が先、once a night が後）で決まる。"
+  - key: users-they-turned-off
+    type: choice
+    source: docs
+    context_ja: 通知の設定の説明
+    prompt_ja: "3 つめの文の They は、誰を指していますか。"
+    sentence: "The scheduler sends a reminder email to users who have not logged in for 30 days. Users who turned off notifications do not get the email. They can turn them back on in their settings."
+    choices:
+      - "30 日ログインしていない利用者の全員"
+      - "リマインドのメールを受け取る利用者"
+      - "通知を切った利用者"
+      - "通知"
+    answer: 2
+    explanation_ja: "They は複数。候補は、2 文前の users who have not logged in for 30 days と、すぐ前の文の users who turned off notifications・notifications。They can turn them back on（また有効にできる）と続くので、They は通知を切った利用者で、them はその人が切った notifications。「全員」は、2 文前の users を当てはめたもの。通知を切っていない人は、また有効にする（back on）ことが無い。「メールを受け取る利用者」は、通知を切っていない人で、同じく back on と合わない。「通知」は複数で数は合うが、入れると通知が通知を有効にすることになり、通らない。"
+    mistake_ja: "2 文前の users who have not logged in for 30 days を入れやすい。turn them back on（また有効にする）は、一度切った人がすること。すぐ前の文まで読んで、切った人を探す。"
+  - key: import-modes-latter
+    type: fill_blank
+    source: docs
+    context_ja: 取り込みのコマンドの説明
+    prompt_ja: "「取り込みのコマンドには、append と replace の 2 つのモードがある。replace は先に今の行を消すので、気をつけて使ってください。」という意味になるように、空所に、前の文に並んだ 2 つのうちの一方を指す 1 語を入れてください。"
+    sentence: "The import command has two modes, `append` and `replace`. The ____ deletes the existing rows first, so use it with care."
+    accepted: ["latter", "second"]
+    explanation_ja: "前の文に並んだ 2 つは、先に書いた append と、後に書いた replace。今の行を先に消すのは replace なので、後に書いた方を指す the latter（後者）。the second（2 つめ）も同じ意味。former を入れると、先に書いた append（足す）が行を消すことになり、和文と合わない。last は、3 つ以上並んだうちの最後を指すことが多い（19-3 の「気をつけること」）。後ろの it も the latter と同じ replace を指す。"
+    mistake_ja: "「後の方」の感覚で、later（後で）と綴りやすい。the の後ろに置いて、前に並んだ 2 つのうち後に書いた方を指すのは latter（t が 2 つ）。"
+  - key: logs-such-as-such
+    type: choice
+    source: docs
+    context_ja: ログの扱いの決まり
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Some logs contain personal data, such as email addresses. Such logs must be deleted after 30 days."
+    choices:
+      - "メールアドレスなどの個人の情報を含むログは、30 日たったら消さなければならない"
+      - "メールアドレスを含むログだけは、30 日たったら消さなければならない"
+      - "ログは個人の情報を含むことがあるので、どのログも 30 日たったら消さなければならない"
+      - "ログの中のメールアドレスは、30 日たったら消さなければならない"
+    answer: 0
+    explanation_ja: "Such logs（そうしたログ）は、前の文の、個人の情報を含むログと同じ種類のログ。such as email addresses は、個人の情報の例を 1 つ挙げただけなので、消すのはメールアドレスを含むログに限らない。「メールアドレスを含むログだけ」は、such as の後ろの例で範囲を絞ったと読んだもの。「どのログも」は、Such logs を、ログ全般と読んだもの。前の文は Some logs（一部のログ）で、such が指すのは、その中の個人の情報を含むログ。「ログの中のメールアドレスは」は、such を such as の後ろの例の名詞と読んだもの。Such logs が指すのはログ。"
+    mistake_ja: "such as email addresses の例につられて、メールアドレスを含むログだけと読みやすい。such as は例を並べるだけで、Such logs は、前の文で書いた、個人の情報を含むログの全般。"
+  - key: compress-which-makes
+    type: fill_blank
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「サーバーは、すべてのレスポンスを圧縮している。そのため、サーバーの CPU の使用量が増える。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The server compresses every response, ____ makes it use more CPU."
+    accepted: ["which"]
+    explanation_ja: "空所の後ろの makes には主語が無く、-s 付きで 1 つのものを受ける。CPU を多く使わせるのは、すべてのレスポンスを圧縮すること（カンマの前の部分の全体）で、カンマでそのままつないで全体を受けるのは which（19-2）。makes it の it は the server。this・that を入れると、カンマだけで 2 つの文をつなぐことになる。この書き方は正式な文書では避けるので、この問では、カンマでつなぐ which を正解にする（This で受けるなら、前の文をピリオドで終える）。and を入れると makes の主語が the server になり、「サーバーがサーバーに CPU を多く使わせる」になる（同じものなら itself と書く）。"
+    mistake_ja: "和文の「そのため」を this で受けたくなる。カンマの後ろに続けて前の全体を受けるのは which（カンマだけで this につなぐ書き方は、正式な文書では避ける）。"
+  - key: export-dummy-it
+    type: choice
+    source: api_reference
+    context_ja: 書き出しの API の説明
+    prompt_ja: "2 つめの文の It は、何を指していますか。"
+    sentence: "The API returns 202 before the export job finishes. It is important that clients check the job status before they download the file."
+    choices:
+      - "API"
+      - "後ろの that clients check the job status ...（クライアントが、ダウンロードの前にジョブの状態を確かめること）"
+      - "書き出しのジョブ"
+      - "ジョブが終わる前に、API が 202 を返すこと"
+    answer: 1
+    explanation_ja: "It is important that ... は、後ろの that のかたまり（クライアントが、ファイルをダウンロードする前にジョブの状態を確かめること）の代わりに It を置いた形で、It は前の文を指さない（19-1 の「気をつけること」）。It の所に that のかたまりを入れると「クライアントがジョブの状態を確かめることが大事だ」と通り、前の文の名詞を入れても通らない。that の後ろには、主語の clients、動詞の check、「何を」の the job status もそろっている。「API」は、It を前の文の主語と読んだもの。「書き出しのジョブ」は、前の文の 1 つの名詞を当てはめたもの。「202 を返すこと」は、It を、後ろに名詞の無い This と同じく、前の文の全体と読んだもの。大事なのは 202 を返すことではなく、クライアントが状態を確かめること。"
+    mistake_ja: "It を見ると前の文に戻り、主語の API や前の文の全体を入れたくなる。前の文の名詞と、後ろの that のかたまりの両方を It の所に入れて比べ、かたまりの方で通れば、It はそのかたまりの代わり。"
+  - key: sdk-cache-this-means
+    type: reorder
+    source: docs
+    context_ja: SDK の設定の説明
+    prompt_ja: "前の文「The SDK caches the config for five minutes.」に続けて、「そのため、設定の変更が SDK に届くまで、5 分かかることがある。」という意味の文になるように並べ替えてください。"
+    tokens: ["reach", "five", "This", "a", "means", "the", "take", "change", "minutes", "can", "SDK.", "config", "to"]
+    answers:
+      - ["This", "means", "a", "config", "change", "can", "take", "five", "minutes", "to", "reach", "the", "SDK."]
+    explanation_ja: "本体は This means（そのため〜ということになる）。This は、前の文で言ったこと全体（SDK が設定を 5 分キャッシュすること）を指す。means の「何を」は a config change can take five minutes to reach the SDK（設定の変更が SDK に届くまで 5 分かかることがある）。a config change は、config が change を説明して「設定の変更」。"
+    mistake_ja: "「設定の変更が」を主語にして、a config change から始めたくなる。大文字で始まるのは This だけ。前の文の全体を This で受け、This means の後ろに、そうなる中身を続ける。"
