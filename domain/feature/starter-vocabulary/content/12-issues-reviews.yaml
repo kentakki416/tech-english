@@ -229,7 +229,7 @@ entries:
     note_ja: "オープンソースで、初めて貢献する人に向けた Issue に付けるラベルの名前。"
     difficulty: 2
     surface: good first issue
-    sentence: "Issues labeled good first issue are small and clearly described."
+    sentence: "Issues labeled \"good first issue\" are small and clearly described."
     sentence_ja: "good first issue のラベルが付いた Issue は、小さく、説明もはっきりしています。"
     source: docs
     citation: 自作
