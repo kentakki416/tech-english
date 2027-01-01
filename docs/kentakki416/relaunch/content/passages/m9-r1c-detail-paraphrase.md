@@ -8,7 +8,7 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 
 | M0-5（語義以外 118 問） | 直す前 | 直した後 |
 | --- | --- | --- |
-| 詳細の設問で、正解が本文の 5 語以上を写す | 22 問（最長 13 語） | **0**（本文と重なる並びは 4 語が 1 問〈Q663〉・3 語が 10 問・2 語が 9 問・1 語が 2 問） |
+| 詳細の設問で、正解が本文の 5 語以上を写す | 22 問（最長 13 語） | **0**（本文と重なる並びは 4 語が 1 問〈Q663〉・3 語が 9 問・2 語が 10 問・1 語が 2 問） |
 | 正解が長さで目立つ（(a)。`isCorrectChoiceConspicuouslyLong`） | 0 | **0** |
 | 正解がいちばん長い（同じ長さの最長を含む） | 42（35.6%） | **30（25.4%）** |
 | 正解がいちばん短い（同じ長さを含む） | 12（10.2%） | 10（8.5%） |
@@ -20,11 +20,11 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 
 ## 直し方
 
-- **直したのは正解の選択肢の英文と、その和訳（`choices_ja` カラム）だけ**。`correct_choice_index` カラム・選択肢の並び・誤りの選択肢・設問文・根拠・解説は変えず、再生成していない
+- **直したのは正解の選択肢の英文と、その和訳（`choices_ja` カラム）だけ**（解説は下の 2 問だけ）。`correct_choice_index` カラム・選択肢の並び・誤りの選択肢・設問文・根拠は変えず、再生成していない
 - 言い換えは、本文の事実を別の語と文の形で言う（例：`ship the template compiler to the browser` → `needs its template compiler sent to the browser`、`takes precedence` → `Vite uses the value from its own config`）。本文と重なる並びは 4 語まで（製品名・技術の語も語数に数える。生成のプロンプトと同じ）
 - **正解の書き出しと文の形は、同じ設問の誤りの選択肢にそろえた**（`It …`・`They are invoked …`・`Because …`・`So that …`・`How fast the application …`）。M9-R1b (d) の相互レビューで、正解だけ形が違うことが手がかりになると指摘されたため。Q663 の 4 語（`how fast the application`）は、4 つの選択肢がそろえる書き出し `How fast the` に、誤りの選択肢にもある主語 `the application` が続いた形で、本文を写した手がかりにはならない
 - 言い換えで正解が短くなったものは、いちばん長い誤りより短いままにした（下の「決めたこと」の 1）
-- 解説（`explanation_ja` カラム）は直していない。22 問の解説は本文の中身を日本語で言い直したもので、直す前の正解の英文を引いているものは無い（英語の語句は `Babel React preset`・`Page Load Performance` の本文の用語だけ）。解説が言う正解の中身は、言い換えた正解と食い違わない
+- 解説（`explanation_ja` カラム）は、位置で選択肢を指して正解を「誤り」と言っていた 2 問（Q669 と、22 問の外の Q660。下の「解説の直し」）だけを、中身で指す形に直した。ほかの 21 問の解説は本文の中身を日本語で言い直したもので、直す前の正解の英文を引いているものは無い（英語の語句は `Babel React preset`・`Page Load Performance` の本文の用語だけ）。解説が言う正解の中身は、言い換えた正解と食い違わない。公開中の 489 問の解説で、位置（「最後の」「2つ目の」など）で選択肢を指すものは、直した後は 0
 
 ## 決めたこと（推奨で決めた）
 
@@ -34,11 +34,11 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 
 ## 取り込み（統括がする）
 
-- ファイル：同じフォルダの `m9-r1c-detail-paraphrase-fix.json`（7 ソース・22 件）
-- 書き出し：`DATABASE_URL=…/tech-english_dev_e118 pnpm export:passages --out=<ファイル> --passage-ids=117,119,141,162,174,189,513,984,1013,1061,1062,1065,1099,1131,1632,1871,1927,1931,1937,1974,2013,2072`
-- 計画（`--apply` なし）：直す前の e118 の写し `tech-english_dev_e118_plan`（01:27 のオーナーの DB と同じ。公開中の設問と公開日時の md5 がオーナーの DB と一致することを確かめた）に流して、**replace 21、skip 1（119。挑戦あり）、insert 0、unchanged 0**、ソースは 7 つとも unchanged、新しいタグなし、正解が長さで目立つ設問の警告は **(none)**。01:27 のオーナーの DB で、22 件のうち挑戦があるのは 119 だけ（3 件）
+- ファイル：同じフォルダの `m9-r1c-detail-paraphrase-fix.json`（7 ソース・23 件。22 問の 22 件と、解説だけを直す #1059）
+- 書き出し：`DATABASE_URL=…/tech-english_dev_e118 pnpm export:passages --out=<ファイル> --passage-ids=117,119,141,162,174,189,513,984,1013,1059,1061,1062,1065,1099,1131,1632,1871,1927,1931,1937,1974,2013,2072`
+- 計画（`--apply` なし）：直す前の e118 の写し `tech-english_dev_e118_plan`（01:27 のオーナーの DB と同じ。公開中の設問と公開日時の md5 がオーナーの DB と一致することを確かめた）に流して、**replace 22、skip 1（119。挑戦あり）、insert 0、unchanged 0**、ソースは 7 つとも unchanged、新しいタグなし、正解が長さで目立つ設問の警告は **(none)**。01:27 のオーナーの DB で、23 件のうち挑戦があるのは 119 だけ（3 件）
 - 確かめ：`e118_plan` を写した使い捨ての `tech-english_dev_e118_apply` に `--apply --target=…` で入れ、公開中の 489 問のうち 119 の 2 問目を除くすべてが e118 と同じになり、公開中は 147 件（Easy 42・Hard 17）のままであることを確かめた。続けて下の 119 の直しを模した SQL と、公開日時を戻す SQL を流すと、489 問すべてが e118 と同じになり、公開中の 147 件の `published_at` カラムと `content_hash` カラムが取り込みの前と同じになった
-- **`published_at` カラム**：置き換える 21 件と admin で公開し直す 119 は、公開日時が取り込み・公開し直しの時刻になり、新着順の一覧の先頭に並ぶ（M9-R1b (d) と同じ）。戻すときは、119 を admin で直した後に、同じフォルダの `m9-r1c-detail-paraphrase-restore-published-at.sql`（22 件を 01:27 の値に戻す。`id` と `content_hash` カラムと公開中で絞る）を流す。戻すかは統括が決める
+- **`published_at` カラム**：置き換える 22 件と admin で公開し直す 119 は、公開日時が取り込み・公開し直しの時刻になり、新着順の一覧の先頭に並ぶ（M9-R1b (d) と同じ）。戻すときは、119 を admin で直した後に、同じフォルダの `m9-r1c-detail-paraphrase-restore-published-at.sql`（23 件を 01:27 の値に戻す。`id` と `content_hash` カラムと公開中で絞る）を流す。戻すかは統括が決める
 - 本番へは、デプロイの後に M0-5a の手順でオーナーの DB から書き出し直して入れる
 
 ## 119 を admin で直す手順（オーナーの DB）
@@ -54,6 +54,32 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 
 3. 保存して公開する
 4. 公開し直す前の値（01:27 の写しと同じ）は `2026-10-15 04:55:15.545`。戻すときは上の SQL（119 の行を含む）を流す
+
+## 相互レビューでの直し
+
+相互レビュー（22 問を本文の全段落と照らして全部読み、計画・数・画面も再現した）は must 0・imo 1・nit 1 で、言い換えで意味が変わった設問・正解が 2 つになる設問は無かった。G2（正解を見ずに解く確かめ）は 22 / 22。指摘はすべて直した。
+
+| 設問 | 指摘 | 直したこと |
+| --- | --- | --- |
+| Q669（#1062） | imo：解説の「最後の選択肢も誤りです」の最後（D）は正解（直す前からの誤り） | 解説を「petite-vueより小さくなるという選択肢も誤りです」と中身で指す形にした |
+| Q700（#1931） | nit：`login details`・「ログインの情報」は credentials より広く、解説の「認証情報」とずれる | 正解を `It gets credentials and the server address from kubeconfig.`・「kubeconfig から、認証情報とサーバーのアドレスを得る。」にした（本文と重なる並び 2 語、59 文字でいちばん長い誤りの 63 文字より短い） |
+| Q660（#1059。22 問の外） | 範囲の外：解説の「2つ目の選択肢は誤りです」の 2 つ目（B）は正解。統括の判断でこの取り込みに足す | 解説を「Vue 2 はどのバージョンでも Composition API をサポートしないという選択肢は誤りです」と中身で指す形にした（解説だけ。#1059 は挑戦が無く、計画は replace） |
+
+直した後に測り直した：5 語以上を写す詳細の設問は 0、(a) 0、M0-5 の正解がいちばん長い割合 25.4%・いちばん短い 10 問（変わらない）。計画は replace 22・skip 1・警告 (none)。使い捨ての写しでの `--apply`・119 の模擬・戻す SQL の確かめもやり直した。
+
+## 解説の直し
+
+### Q660（#1059 Frequently Asked Questions・推論。22 問の外）
+
+- 直す前：…Composition API は Vue 2.7 に移植されているので、2つ目の選択肢は誤りです。…
+- 直した後：…Composition API は Vue 2.7 に移植されているので、Vue 2 はどのバージョンでも Composition API をサポートしないという選択肢は誤りです。…
+- 選択肢の並びは A `Vue 2 is recommended for new projects because it is more stable.`・B（正解）`A project that must still support IE11 may need to use Vue 2.`・C `Vue 2 does not support the Composition API in any version.`・D `Vue 3 has fewer features than Vue 2 because it removed many APIs.`
+
+### Q669（#1062 Is Vue lightweight?・詳細）
+
+- 直す前：…petite-vueは6kbで、約41kbのVueより小さいため最後の選択肢も誤りです。
+- 直した後：…petite-vueは6kbで、約41kbのVueより小さいため、petite-vueより小さくなるという選択肢も誤りです。
+- 最後（D）は正解 `It also needs its template compiler sent to the browser.` で、petite-vue の選択肢は A `It becomes smaller than petite-vue.`
 
 ## 一覧
 
@@ -78,7 +104,7 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 | Q617 | #1632 | 13 → **3** | server and sending | 1.01 → 0.97 | はい → いいえ |
 | Q703 | #1871 | 9 → **1** | that | 1.10 → 0.88 | はい → いいえ |
 | Q306 | #1927 | 9 → **2** | letters between | 1.11 → 0.93 | はい → いいえ |
-| Q700 | #1931 | 6 → **3** | server address and | 1.13 → 0.97 | はい → いいえ |
+| Q700 | #1931 | 6 → **2** | and the | 1.13 → 0.94 | はい → いいえ |
 | Q696 | #1937 | 6 → **2** | the object | 1.18 → 0.95 | はい → いいえ |
 | Q394 | #1974 | 7 → **3** | be assignable to | 0.95 → 0.92 | いいえ → いいえ |
 | Q627 | #2013 | 8 → **3** | the compose specification | 1.00 → 0.89 | はい → いいえ |
@@ -389,10 +415,10 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 | 誤り | It always uses the ServiceAccount token mounted in a Pod. | 57 |
 | 誤り | It sends requests directly to etcd without the API server. | 58 |
 | 誤り | It asks the user to enter the cluster address for each command. | 63 |
-| **正解** | **It gets the server address and login details from kubeconfig.** | 61 |
+| **正解** | **It gets credentials and the server address from kubeconfig.** | 59 |
 
-- 和訳（直したもの）：kubeconfig から、サーバーのアドレスとログインの情報を得る。
-- 本文と重なる最長の並び：3 語（server address and）。比 1.13 → 0.97
+- 和訳（直したもの）：kubeconfig から、認証情報とサーバーのアドレスを得る。
+- 本文と重なる最長の並び：2 語（and the）。比 1.13 → 0.94
 
 ### Q696（#1937 Understanding Kubernetes objects・2 問目）
 

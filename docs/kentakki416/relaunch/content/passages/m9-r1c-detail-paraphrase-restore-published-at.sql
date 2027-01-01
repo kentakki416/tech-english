@@ -1,4 +1,4 @@
--- M9-R1c の取り込み（replace 21）と 119 の admin での公開し直しで今の時刻になった published_at カラムを、取り込みの前（2027-01-02 01:27 のオーナーの DB の写し）の値に戻す。戻すかは統括が決める。119 は admin で直して公開し直した後に流す
+-- M9-R1c の取り込み（replace 22）と 119 の admin での公開し直しで今の時刻になった published_at カラムを、取り込みの前（2027-01-02 01:27 のオーナーの DB の写し）の値に戻す。戻すかは統括が決める。119 は admin で直して公開し直した後に流す
 BEGIN;
 UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 117 AND content_hash = '7b94594ab6df65ca3e3baf793ddf93680d96e82f0cd20d0caf1a2c47d6bad8f7' AND status = 'published';
 UPDATE passages SET published_at = '2026-10-15 04:55:15.545' WHERE id = 119 AND content_hash = '062ff163b52cb2c8faacd05833f5fb4b7f146d82cd4427da9b1ce29dccfda6f6' AND status = 'published';
@@ -9,6 +9,7 @@ UPDATE passages SET published_at = '2026-12-26 13:31:34.918' WHERE id = 189 AND 
 UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 513 AND content_hash = '2c8e219f84356c21b6a49af7051536899c07af88fff760317d7c02f17c26042c' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 984 AND content_hash = '3b4c5748f439e3fc1c67d5d22736374b399a88d3edf403c59060f3cff12ade60' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-26 13:31:34.984' WHERE id = 1013 AND content_hash = '9f375091d7fb7d206a6320224826a3e8071e2942572eb6475da1396602e8a956' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.94' WHERE id = 1059 AND content_hash = '23a8665c4117210fbc8268e16d9d7d942467c636a4cc5b8acae46bfcd5a33107' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-26 13:31:34.922' WHERE id = 1061 AND content_hash = '308f6579fbc654bbf0430635b82e0c7e19919ac8710a1c3bfdb6c1c44208fd6e' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-26 13:31:35.024' WHERE id = 1062 AND content_hash = '999058d02e0e1b2ece32dad76ab2e5afd7b4f37fb5e8bf8dd8b4c15c635fd0b9' AND status = 'published';
 UPDATE passages SET published_at = '2026-12-26 13:31:35.041' WHERE id = 1065 AND content_hash = '1e12d672d13f75412e9484a160b4e447d40b9d2a13458dc7bd5b80c45a9c5fee' AND status = 'published';

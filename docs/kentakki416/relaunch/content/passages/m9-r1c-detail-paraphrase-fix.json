@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2027-01-01T16:39:58.590Z",
+  "exportedAt": "2027-01-01T17:03:20.541Z",
   "formatVersion": 1,
   "sources": [
     {
@@ -2683,6 +2683,320 @@
           "attentionReasons": [],
           "blocks": [
             {
+              "text": "Frequently Asked Questions",
+              "type": "heading",
+              "translationJa": "よくある質問"
+            },
+            {
+              "text": "Who maintains Vue?",
+              "type": "heading",
+              "translationJa": "Vue は誰がメンテナンスしていますか?"
+            },
+            {
+              "text": "Vue is an independent, community-driven project. It was created by Evan You in 2014 as a personal side project. Today, Vue is actively maintained by a team of both full-time and volunteer members from all around the world, where Evan serves as the project lead. You can learn more about the story of Vue in this documentary.",
+              "type": "paragraph",
+              "translationJa": "Vue は独立したコミュニティ主導のプロジェクトです。2014年に Evan You が個人的なサイドプロジェクトとして作成しました。現在は、世界中のフルタイムおよびボランティアのメンバーからなるチームが積極的にメンテナンスしており、Evan がプロジェクトリーダーを務めています。Vue の物語については、このドキュメンタリーで詳しく知ることができます。"
+            },
+            {
+              "text": "Vue's development is primarily funded through sponsorships and we have been financially sustainable since 2016. If you or your business benefit from Vue, consider sponsoring us to support Vue's development!",
+              "type": "paragraph",
+              "translationJa": "Vue の開発は主にスポンサーシップによって資金が賄われており、2016年から財政的に持続可能な状態にあります。あなた自身やあなたのビジネスが Vue から恩恵を受けているなら、Vue の開発を支援するためにスポンサーになることをご検討ください。"
+            },
+            {
+              "text": "What's the difference between Vue 2 and Vue 3?",
+              "type": "heading",
+              "translationJa": "Vue 2 と Vue 3 の違いは何ですか?"
+            },
+            {
+              "text": "Vue 3 is the current, latest major version of Vue. It contains new features that are not present in Vue 2, such as Teleport, Suspense, and multiple root elements per template. It also contains breaking changes that make it incompatible with Vue 2. Full details are documented in the Vue 3 Migration Guide.",
+              "type": "paragraph",
+              "translationJa": "Vue 3 は現在の最新メジャーバージョンです。Teleport、Suspense、テンプレートごとの複数のルート要素など、Vue 2 にはない新機能が含まれています。また、Vue 2 との互換性を失わせる破壊的変更も含まれています。詳細は Vue 3 マイグレーションガイドに記載されています。"
+            },
+            {
+              "text": "Despite the differences, the majority of Vue APIs are shared between the two major versions, so most of your Vue 2 knowledge will continue to work in Vue 3. Notably, Composition API was originally a Vue-3-only feature, but has now been backported to Vue 2 and is available in Vue 2.7.",
+              "type": "paragraph",
+              "translationJa": "違いはあるものの、Vue の API の大部分は2つのメジャーバージョン間で共通しているため、Vue 2 の知識の大半は Vue 3 でもそのまま使えます。特筆すべき点として、Composition API はもともと Vue 3 専用の機能でしたが、現在は Vue 2 にバックポートされ、Vue 2.7 で利用できます。"
+            },
+            {
+              "text": "In general, Vue 3 provides smaller bundle sizes, better performance, better scalability, and better TypeScript / IDE support. If you are starting a new project today, Vue 3 is the recommended choice. There are only a few reasons for you to consider Vue 2 as of now:",
+              "type": "paragraph",
+              "translationJa": "一般に、Vue 3 はバンドルサイズが小さく、パフォーマンスが高く、スケーラビリティに優れ、TypeScript / IDE のサポートも充実しています。今日新しくプロジェクトを始めるなら、Vue 3 が推奨されます。現時点で Vue 2 を検討する理由は、次のようにごくわずかです。"
+            },
+            {
+              "text": "You need to support IE11. Vue 3 leverages modern JavaScript features and does not support IE11.",
+              "type": "list_item",
+              "translationJa": "IE11 をサポートする必要がある場合。Vue 3 は最新の JavaScript の機能を活用しており、IE11 をサポートしていません。"
+            },
+            {
+              "text": "If you intend to migrate an existing Vue 2 app to Vue 3, consult the migration guide.",
+              "type": "paragraph",
+              "translationJa": "既存の Vue 2 アプリを Vue 3 に移行するつもりなら、マイグレーションガイドを参照してください。"
+            }
+          ],
+          "contentHash": "23a8665c4117210fbc8268e16d9d7d942467c636a4cc5b8acae46bfcd5a33107",
+          "difficulty": 1,
+          "document": {
+            "path": "src/about/faq.md",
+            "title": "Frequently Asked Questions"
+          },
+          "generatedAt": "2026-12-05T09:31:29.796Z",
+          "generationModel": "claude-sonnet-5-5",
+          "generationPromptVersion": "2026-10-19.2",
+          "glossary": [
+            {
+              "blockIndex": 2,
+              "endOffset": 39,
+              "lemma": "community-driven",
+              "meaningJa": "コミュニティ主導の",
+              "noteJa": "企業ではなくコミュニティが運営・開発を主導していることを表す",
+              "partOfSpeech": "形容詞",
+              "startOffset": 23,
+              "surface": "community-driven"
+            },
+            {
+              "blockIndex": 2,
+              "endOffset": 110,
+              "lemma": "side project",
+              "meaningJa": "本業とは別に行う個人的なプロジェクト",
+              "noteJa": null,
+              "partOfSpeech": "名詞",
+              "startOffset": 98,
+              "surface": "side project"
+            },
+            {
+              "blockIndex": 2,
+              "endOffset": 187,
+              "lemma": "volunteer",
+              "meaningJa": "ボランティアの、無償で参加する",
+              "noteJa": "ここでは形容詞的に使われている",
+              "partOfSpeech": "形容詞",
+              "startOffset": 178,
+              "surface": "volunteer"
+            },
+            {
+              "blockIndex": 2,
+              "endOffset": 243,
+              "lemma": "serve as",
+              "meaningJa": "〜としての役割を務める",
+              "noteJa": null,
+              "partOfSpeech": "熟語",
+              "startOffset": 234,
+              "surface": "serves as"
+            },
+            {
+              "blockIndex": 3,
+              "endOffset": 58,
+              "lemma": "sponsorship",
+              "meaningJa": "スポンサーシップ、資金援助",
+              "noteJa": null,
+              "partOfSpeech": "名詞",
+              "startOffset": 46,
+              "surface": "sponsorships"
+            },
+            {
+              "blockIndex": 3,
+              "endOffset": 99,
+              "lemma": "financially sustainable",
+              "meaningJa": "財政的に持続可能な",
+              "noteJa": "収入で運営を継続できる状態を指す",
+              "partOfSpeech": "熟語",
+              "startOffset": 76,
+              "surface": "financially sustainable"
+            },
+            {
+              "blockIndex": 3,
+              "endOffset": 148,
+              "lemma": "benefit from",
+              "meaningJa": "〜から恩恵を受ける",
+              "noteJa": null,
+              "partOfSpeech": "句動詞",
+              "startOffset": 136,
+              "surface": "benefit from"
+            },
+            {
+              "blockIndex": 5,
+              "endOffset": 209,
+              "lemma": "breaking change",
+              "meaningJa": "破壊的変更(後方互換性のない変更)",
+              "noteJa": null,
+              "partOfSpeech": "名詞",
+              "startOffset": 193,
+              "surface": "breaking changes"
+            },
+            {
+              "blockIndex": 5,
+              "endOffset": 240,
+              "lemma": "incompatible with",
+              "meaningJa": "〜と互換性がない",
+              "noteJa": null,
+              "partOfSpeech": "形容詞",
+              "startOffset": 223,
+              "surface": "incompatible with"
+            },
+            {
+              "blockIndex": 6,
+              "endOffset": 7,
+              "lemma": "despite",
+              "meaningJa": "〜にもかかわらず",
+              "noteJa": null,
+              "partOfSpeech": "前置詞",
+              "startOffset": 0,
+              "surface": "Despite"
+            },
+            {
+              "blockIndex": 6,
+              "endOffset": 164,
+              "lemma": "notably",
+              "meaningJa": "特筆すべきことに、注目すべきは",
+              "noteJa": null,
+              "partOfSpeech": "副詞",
+              "startOffset": 157,
+              "surface": "Notably"
+            },
+            {
+              "blockIndex": 6,
+              "endOffset": 246,
+              "lemma": "backport",
+              "meaningJa": "新しいバージョンの機能を古いバージョンに移植する",
+              "noteJa": "過去分詞形",
+              "partOfSpeech": "動詞",
+              "startOffset": 236,
+              "surface": "backported"
+            },
+            {
+              "blockIndex": 7,
+              "endOffset": 87,
+              "lemma": "scalability",
+              "meaningJa": "スケーラビリティ、拡張性",
+              "noteJa": null,
+              "partOfSpeech": "名詞",
+              "startOffset": 76,
+              "surface": "scalability"
+            },
+            {
+              "blockIndex": 7,
+              "endOffset": 264,
+              "lemma": "as of now",
+              "meaningJa": "現時点では",
+              "noteJa": null,
+              "partOfSpeech": "熟語",
+              "startOffset": 255,
+              "surface": "as of now"
+            },
+            {
+              "blockIndex": 8,
+              "endOffset": 41,
+              "lemma": "leverage",
+              "meaningJa": "〜を活用する",
+              "noteJa": null,
+              "partOfSpeech": "動詞",
+              "startOffset": 32,
+              "surface": "leverages"
+            },
+            {
+              "blockIndex": 9,
+              "endOffset": 24,
+              "lemma": "migrate",
+              "meaningJa": "移行する",
+              "noteJa": null,
+              "partOfSpeech": "動詞",
+              "startOffset": 17,
+              "surface": "migrate"
+            },
+            {
+              "blockIndex": 9,
+              "endOffset": 64,
+              "lemma": "consult",
+              "meaningJa": "〜を参照する、調べる",
+              "noteJa": "文書やガイドを「参照する」の意味",
+              "partOfSpeech": "動詞",
+              "startOffset": 57,
+              "surface": "consult"
+            }
+          ],
+          "needsAttention": false,
+          "publishedAt": "2026-12-26T13:31:34.940Z",
+          "questions": [
+            {
+              "choices": [
+                "It is owned and maintained by a single large company.",
+                "It is maintained only by volunteers around the world with no financial support.",
+                "It is maintained only by Evan You, who created it in 2014.",
+                "It is maintained by full-time staff and volunteers, led by Evan You."
+              ],
+              "choicesJa": [
+                "単一の大企業が所有し、メンテナンスしている。",
+                "資金援助のない、世界中のボランティアだけがメンテナンスしている。",
+                "2014年にVueを作った Evan You だけがメンテナンスしている。",
+                "Evan You を中心に、フルタイムのスタッフとボランティアがメンテナンスしている。"
+              ],
+              "correctChoiceIndex": 3,
+              "evidenceBlockIndex": 2,
+              "evidenceQuote": "Today, Vue is actively maintained by a team of both full-time and volunteer members from all around the world, where Evan serves as the project lead.",
+              "explanationJa": "第1段落に、Vueは世界中のフルタイムとボランティアのメンバーからなるチームがメンテナンスし、Evan がプロジェクトリーダーを務めるとあります。企業所有ではなく「independent, community-driven」と述べられているので誤りです。第2段落でスポンサーシップによる資金があると述べているため、資金援助がないという選択肢も誤りです。Evan 一人という記述もありません。",
+              "orderIndex": 0,
+              "prompt": "According to the passage, how is Vue maintained today?",
+              "promptJa": "本文によると、Vueは現在どのようにメンテナンスされていますか。",
+              "targetGlossaryIndex": null,
+              "type": "detail",
+              "verificationChoiceIndex": 3
+            },
+            {
+              "choices": [
+                "Vue 2 is recommended for new projects because it is more stable.",
+                "A project that must still support IE11 may need to use Vue 2.",
+                "Vue 2 does not support the Composition API in any version.",
+                "Vue 3 has fewer features than Vue 2 because it removed many APIs."
+              ],
+              "choicesJa": [
+                "Vue 2 の方が安定しているため、新規プロジェクトには Vue 2 が推奨される。",
+                "IE11 をまだサポートしなければならないプロジェクトでは、Vue 2 が必要になる場合がある。",
+                "Vue 2 はどのバージョンでも Composition API をサポートしていない。",
+                "Vue 3 は多くの API を削除したため、Vue 2 より機能が少ない。"
+              ],
+              "correctChoiceIndex": 1,
+              "evidenceBlockIndex": 8,
+              "evidenceQuote": "You need to support IE11. Vue 3 leverages modern JavaScript features and does not support IE11.",
+              "explanationJa": "Vue 2 を検討する理由として挙げられているのは IE11 のサポートが必要な場合で、Vue 3 は IE11 をサポートしないからです。Composition API は Vue 2.7 に移植されているので、Vue 2 はどのバージョンでも Composition API をサポートしないという選択肢は誤りです。Vue 3 は新機能を含み、新規プロジェクトには Vue 3 が推奨されるので、残りの選択肢も誤りです。",
+              "orderIndex": 1,
+              "prompt": "What can be inferred about when a team might choose Vue 2 for a new project?",
+              "promptJa": "新規プロジェクトでチームが Vue 2 を選ぶ可能性があるのはどのような場合だと推測できますか。",
+              "targetGlossaryIndex": null,
+              "type": "inference",
+              "verificationChoiceIndex": 1
+            },
+            {
+              "choices": [
+                "removed completely",
+                "made available in an older version",
+                "moved to an older version",
+                "rewritten from scratch"
+              ],
+              "choicesJa": null,
+              "correctChoiceIndex": 1,
+              "evidenceBlockIndex": 6,
+              "evidenceQuote": "Notably, Composition API was originally a Vue-3-only feature, but has now been backported to Vue 2 and is available in Vue 2.7.",
+              "explanationJa": "backported は、新しいバージョンの機能を古いバージョンでも使えるようにすることです。本文では Vue 3 専用だった Composition API が Vue 2.7 で利用可能になったとあります。「完全に削除」や「ゼロから書き直し」とは書かれていません。「古いバージョンへ移された」だと Vue 3 から機能がなくなったように読めますが、Vue 3 でも引き続き使えます。",
+              "orderIndex": 2,
+              "prompt": "The word \"backported\" in paragraph 4 is closest in meaning to ...",
+              "promptJa": "段落4の \"backported\" に最も近い意味は…",
+              "targetGlossaryIndex": 11,
+              "type": "vocabulary",
+              "verificationChoiceIndex": 1
+            }
+          ],
+          "reviewedAt": "2026-12-26T13:31:34.940Z",
+          "sourceCommitSha": "40aa88af0094f7bab4aaf786e55c748a6a251d88",
+          "sourcePath": "src/about/faq.md",
+          "sourceRetrievedAt": "2026-10-30T13:25:44.240Z",
+          "timeLimitSeconds": 300,
+          "title": "Frequently Asked Questions",
+          "wordCount": 285
+        },
+        {
+          "attentionReasons": [],
+          "blocks": [
+            {
               "text": "Performance",
               "type": "heading",
               "translationJa": "パフォーマンス"
@@ -3221,7 +3535,7 @@
               "correctChoiceIndex": 3,
               "evidenceBlockIndex": 3,
               "evidenceQuote": "When using Vue without a build tool, we not only lose tree-shaking, but also have to ship the template compiler to the browser.",
-              "explanationJa": "ビルドツールなしでVueを使うと、ツリーシェイキングを失うだけでなく、テンプレートコンパイラもブラウザに配布する必要があります。任意機能が使えなくなるとは書かれていません。`<Transition>` を必ず含める必要があるとも書かれておらず、むしろ使わなければ含まれない(ビルドツール使用時)という話です。petite-vueは6kbで、約41kbのVueより小さいため最後の選択肢も誤りです。",
+              "explanationJa": "ビルドツールなしでVueを使うと、ツリーシェイキングを失うだけでなく、テンプレートコンパイラもブラウザに配布する必要があります。任意機能が使えなくなるとは書かれていません。`<Transition>` を必ず含める必要があるとも書かれておらず、むしろ使わなければ含まれない(ビルドツール使用時)という話です。petite-vueは6kbで、約41kbのVueより小さいため、petite-vueより小さくなるという選択肢も誤りです。",
               "orderIndex": 1,
               "prompt": "According to the passage, what is true when Vue is used without a build tool?",
               "promptJa": "本文によると、ビルドツールなしでVueを使う場合、何が当てはまりますか。",
@@ -4682,13 +4996,13 @@
                 "It always uses the ServiceAccount token mounted in a Pod.",
                 "It sends requests directly to etcd without the API server.",
                 "It asks the user to enter the cluster address for each command.",
-                "It gets the server address and login details from kubeconfig."
+                "It gets credentials and the server address from kubeconfig."
               ],
               "choicesJa": [
                 "常に Pod にマウントされた ServiceAccount トークンを使う。",
                 "API サーバーを介さずに etcd へ直接リクエストを送る。",
                 "コマンドごとにユーザーにクラスターのアドレスを入力させる。",
-                "kubeconfig から、サーバーのアドレスとログインの情報を得る。"
+                "kubeconfig から、認証情報とサーバーのアドレスを得る。"
               ],
               "correctChoiceIndex": 3,
               "evidenceBlockIndex": 4,
