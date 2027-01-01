@@ -74,8 +74,8 @@ exercises:
     sentence: "If the tests ____ (run) in parallel, the pipeline would finish in half the time."
     accepted: ["ran"]
     hint_ja: "この節の表で、本体が would + 原形の行の、if の中の形を確かめる。"
-    explanation_ja: "本体が would finish（終わるだろう）なので、今の事実（1 つずつ流れている）と違うことを仮に置いた文。if の中は過去形にする。run の過去形は、-ed を付けない ran。「run」は現在形で、そうなりうる条件の形。そのときの本体は finishes か will finish になり、would finish と合わない。「runs」も現在形で、主語の the tests は複数なので -s も付かない。事実と違う仮定では、would は本体に置き、if の中には置かない。"
-    mistake_ja: "-ed を付けた runned や、現在形の run を入れやすい。本体が would + 原形なら、if の中は過去形で、run の過去形は ran。"
+    explanation_ja: "和文に「今は 1 つずつ流れている」とあるので、今の事実と違うことを仮に置いた文で、本体は would finish（終わるだろう）。このときは if の中を過去形にする。run の過去形は、-ed を付けない ran。「run」は現在形で、22-3 の This would break if ... のように、実際に起こりうる条件を言う形になり、今は並列に流れていないという和文と合わない。「runs」も現在形で、主語の the tests は複数なので -s も付かない。"
+    mistake_ja: "-ed を付けた runned や、現在形の run を入れやすい。和文のように今の事実と違うことを仮に置くときは、if の中を過去形にし、run の過去形は ran。"
   - key: were-to-drop-table
     type: reorder
     source: chat
