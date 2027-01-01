@@ -1,7 +1,7 @@
 ---
 key: subjunctive-and-politeness.practice
 title: 練習：事実と頼みごとを取り出して読む
-summary: would・could・might・should の後ろが原形か have + 過去分詞かで、今・これからの話か、過去の話かを決める。if があれば中の動詞の形で、そうなりうる条件か、事実と違う仮定かを決め、仮定なら if の中を逆にして事実を取り出す。レビューのコメントは、頼んでいることと、強さの手がかり（札・任せる言葉・不具合を言う語・マージの条件）を分けて読む。
+summary: would・could・might・should の後ろが have + 過去分詞なら過去のこと、原形なら今・これからのことが多い。if があれば中の動詞と本体の形で、そうなりうる条件か、事実と違う仮定か、書き手が分からないことを条件にしているかを決め、事実と違う仮定なら if の中を逆にして事実を取り出す。レビューのコメントは、頼んでいることと、強さの手がかり（札・任せる言葉・不具合を言う語・マージの条件）を分けて読む。
 kind: practice
 minutes: 10
 status: draft
@@ -39,24 +39,24 @@ exercises:
       - "移すかは任せるので、マージの後で、気が向いたら移してよい"
       - "今はこのルートは認証のミドルウェアの後ろに無いので、マージの前にそこへ移してほしい"
     answer: 3
-    hint_ja: "物差しの表で、1 つめの文の if の中と本体の形がどの行に当たるかを見る。2 つめの文は、手順 4 で読む。"
-    explanation_ja: "1 つめの文は、if の中が過去形の were、本体が could + 原形で、今の事実と違う仮定。事実は if の中の逆で、今はこのルートは認証のミドルウェアの後ろに無く、管理者でなくてもログを読める。2 つめの文の Could you ...? は依頼で、before we merge（マージの前に）があるので、移すまではマージしないでほしい。「後ろにあるので、管理者だけが読める」は、仮に置いたことを事実と読んだもの。「以前は後ろにあったが」は、過去形の were を過去の話と読んだもの。「任せるので、マージの後で」は、Could you ...? を任せる言い方と読み、before we merge を読み落としたもの。"
-    mistake_ja: "were を見て以前の話と読んだり、仮に置いたことを今の事実と読んだりしやすい。本体に could + 原形があれば事実と違う仮定で、事実は if の中の逆（今はミドルウェアの後ろに無い）。"
-  - key: index-should-have-added
+    hint_ja: "物差しの表で、1 つめの文の形がどの行に当たるかを見て、書き手が事実を知っているかを 2 つめの文から確かめる（手順 3・4）。"
+    explanation_ja: "1 つめの文は、if の中が過去形の were、本体が could + 原形。2 つめの文でそこへ移してほしいと頼んでいるので、書き手は今の事実を知っていて、事実と違うことを仮に置いている。事実は if の中の逆で、今はこのルートは認証のミドルウェアの後ろに無く、管理者でなくてもログを読める。2 つめの文の Could you ...? は依頼で、before we merge（マージの前に）があるので、移すまではマージしないでほしい。「後ろにあるので、管理者だけが読める」は、仮に置いたことを事実と読んだもの。「以前は後ろにあったが」は、過去形の were を過去の話と読んだもの。「任せるので、マージの後で」は、Could you ...? を任せる言い方と読み、before we merge を読み落としたもの。"
+    mistake_ja: "were を見て以前の話と読んだり、仮に置いたことを今の事実と読んだりしやすい。本体が could + 原形で、2 つめの文でそこへ移してほしいと頼んでいるので、事実と違う仮定。事実は if の中の逆（今はミドルウェアの後ろに無い）。"
+  - key: slow-queries-after-index
     type: choice
-    source: docs
-    context_ja: 障害の振り返り
-    prompt_ja: "この振り返りから分かる事実はどれですか。"
-    sentence: "We should have added an index on `user_id` before the launch. The query would not have timed out."
+    source: chat
+    context_ja: 遅いクエリの調べのやりとり
+    prompt_ja: "このやりとりから分かることとして正しいものはどれですか。"
+    sentence: "If the slow queries started after we added the new index, dropping it would bring the latency back down. Could you check when they started?"
     choices:
-      - "リリースの前に `user_id` にインデックスを足さず、クエリがタイムアウトした"
-      - "リリースの前に `user_id` にインデックスを足したので、クエリはタイムアウトしなかった"
-      - "次のリリースの前に `user_id` にインデックスを足すので、クエリはタイムアウトしなくなる"
-      - "`user_id` にインデックスを足したが、クエリはタイムアウトした"
-    answer: 0
-    hint_ja: "物差しの表で、should have と would have の行を見る。2 つめの文で仮に置いたことは、前の文にある。"
-    explanation_ja: "should have added は「足すべきだった」で、実際には足さなかった。2 つめの文の would not have timed out は if の無い would have で、仮に置いたことは前の文の「インデックスを足していれば」。事実はその逆で、クエリはタイムアウトした。「足したので、タイムアウトしなかった」は、should have と would not have を、したこと・起きなかったことと読んだもの。「次のリリースの前に足すので」は、should have を 5-2 の should（これから〜したほうがよい）と読んだもの。have + 過去分詞なので、過去のこと。「足したが、タイムアウトした」は、should have を「足した」と読んだもの。"
-    mistake_ja: "should を見て、これから足す予定と読みやすい。should have + 過去分詞は過去にすべきだったことで、実際にはしなかった。"
+      - "遅いクエリは新しいインデックスを足した後に始まったのではないので、インデックスを消しても遅いままだ"
+      - "遅いクエリは新しいインデックスを足した後に始まったので、インデックスを消して、遅さを元に戻した"
+      - "遅いクエリがいつ始まったかは分かっているので、新しいインデックスを消してほしい"
+      - "遅いクエリがいつ始まったかは、まだ分からない。インデックスを足した後に始まったのなら、消せば元に戻るので、いつ始まったかを確かめてほしい"
+    answer: 3
+    hint_ja: "手順 3 で、書き手が事実を知っているかを、2 つめの文から確かめる。"
+    explanation_ja: "1 つめの文は、if の中が過去形の started、本体が would + 原形の would bring で、形は事実と違う仮定と同じ。しかし 2 つめの文で、いつ始まったかを確かめてほしいと頼んでいるので、書き手はまだ事実を知らない。インデックスを足した後に始まった場合を考えて、それなら消せば元に戻る、と言っている。「始まったのではないので、消しても遅いまま」は、if の中を逆にして事実と読んだもの。書き手が事実を知らないので、逆にしない。「始まったので、消して元に戻した」は、過去形の started と would を、もう起きたことと読んだもの。「いつ始まったかは分かっているので、消してほしい」は、2 つめの文の Could you check ...? を読み落としたもの。"
+    mistake_ja: "過去形の if と would を見て、if の中を逆にしやすい。後ろの文で確かめてほしいと頼んでいれば、書き手は事実を知らずに、そうだった場合を考えている。逆にしない。"
   - key: config-guard-naming-optional
     type: choice
     source: code_review
@@ -65,12 +65,12 @@ exercises:
     sentence: "Looks good overall. This would break if `config` is undefined, so I'd add a guard before we merge. The naming comments are optional."
     choices:
       - "名前の付け方についてのコメントに合わせて、変数や関数の名前を直す"
-      - "`config` が、いつも undefined になるように直す"
+      - "名前の付け方のコメントと、`config` を確かめる処理の両方を直す"
       - "`config` が undefined のときに壊れないように、確かめる処理を足す"
       - "全体によいので、直してほしいことは無い"
     answer: 2
     hint_ja: "手順 4 で、3 つの文のそれぞれを、頼んでいることと強さの手がかりに分ける。"
-    explanation_ja: "2 つめの文の This would break if `config` is undefined は、今のコードで起きうる不具合の指摘（if の中は現在形）。so I'd add a guard before we merge で、確かめる処理（guard）を足すことを勧めていて、マージの条件が付いているので、直してほしい。「名前を直す」は、3 つめの文の optional（任意）を読み落としたもの。名前のコメントは任せている。「いつも undefined になるように直す」は、would break if ... を、してほしい動きと読んだもの。「直してほしいことは無い」は、1 つめの文の Looks good overall だけを読んだもの。全体によくても、1 つの不具合は直してほしいと言っている。"
+    explanation_ja: "2 つめの文の This would break if `config` is undefined は、今のコードで起きうる不具合の指摘（if の中は現在形）。so I'd add a guard before we merge で、確かめる処理（guard）を足すことを勧めていて、マージの条件が付いているので、直してほしい。「名前を直す」は、名前のコメントを直してほしいことと読み、2 つめの文の不具合の指摘を、I'd の柔らかい提案と読んで外したもの。「両方を直す」は、3 つめの文の optional（任意）を読み落としたもの。名前のコメントは任せている。「直してほしいことは無い」は、1 つめの文の Looks good overall だけを読んだもの。全体によくても、1 つの不具合は直してほしいと言っている。"
     mistake_ja: "1 つめの文の Looks good overall や、柔らかい I'd だけを読んで、直さなくてよいと考えやすい。This would break は不具合の指摘で、before we merge はマージの条件。"
   - key: great-if-could-comment
     type: fill_blank
@@ -80,18 +80,18 @@ exercises:
     sentence: "It would be great if you ____ add a comment about what this test checks."
     accepted: ["could", "would"]
     hint_ja: "物差しの表の、依頼の行の形を確かめる。"
-    explanation_ja: "It would be great if you could + 原形は、「〜してもらえると助かります」という依頼。if と could があるが、事実と違う仮定ではなく、コメントを足してほしいと頼んでいる。if you would + 原形も、同じ意味の丁寧な依頼として使う。can は話し言葉では見かけるが、前の It would be great に合わせて、過去の形の could・would にするのがふつう。「should」を入れると「（万一）足すなら」になり、頼みにならない。"
+    explanation_ja: "It would be great if you could + 原形は、「〜してもらえると助かります」という依頼。形は 22-1 と同じで、仮にそうしてもらえたら、と一歩引いて頼んでいるが、if の中を逆にして「書けない」とは読まない。if you would + 原形も、同じ意味の丁寧な依頼として使う。can は話し言葉では見かけるが、前の It would be great に合わせて、過去の形の could・would にすることが多い。「should」を入れると「（万一）足すなら」になり、頼みにならない。"
     mistake_ja: "和文の「書いてもらえると」から、can を入れやすい。It would be great if you ... の後ろは、前の would に合わせて過去の形の could（would）にする。"
-  - key: make-sense-middleware
+  - key: make-sense-own-function
     type: reorder
     source: code_review
     context_ja: PR のレビューのコメント
-    prompt_ja: "「この確かめる処理を、ミドルウェアに移すのはどうでしょうか。」という意味になるように並べ替えてください。"
-    tokens: ["check", "Would", "the", "sense", "into", "make", "this", "to", "middleware?", "it", "move"]
+    prompt_ja: "「この確かめる処理を、専用の関数に切り出すのはどうでしょうか。」という意味になるように並べ替えてください。"
+    tokens: ["check", "Would", "its", "sense", "into", "make", "this", "to", "function?", "it", "move", "own"]
     answers:
-      - ["Would", "it", "make", "sense", "to", "move", "this", "check", "into", "the", "middleware?"]
+      - ["Would", "it", "make", "sense", "to", "move", "this", "check", "into", "its", "own", "function?"]
     hint_ja: "物差しの表の、提案の行から「〜するのはどうでしょうか」に当たる形を探し、大文字で始まる語から組む。"
-    explanation_ja: "Would it make sense to + 原形? は、直訳は「〜するのは理にかなうでしょうか」で、レビューでは「〜するのはどうでしょうか」という提案。to の後ろは move this check into the middleware（この確かめる処理をミドルウェアに移す）。It は、後ろの to のかたまりの代わりに置いた形だけの語。"
+    explanation_ja: "Would it make sense to + 原形? は、直訳は「〜するのは理にかなうでしょうか」で、レビューでは「〜するのはどうでしょうか」という提案。to の後ろは move this check into its own function（この確かめる処理を、それだけの関数に移す＝専用の関数に切り出す）。its は this check を指し、its own + 名詞で「それ専用の〜」。It は、後ろの to のかたまりの代わりに置いた形だけの語。"
     mistake_ja: "和文の「この確かめる処理を」から、this check を前に置きたくなる。大文字で始まるのは Would だけなので、Would it make sense to から始め、to の後ろに move this check を続ける。"
 ---
 
@@ -100,21 +100,23 @@ exercises:
 | 書かれている形 | 読み方 |
 | --- | --- |
 | `If` + 現在形, 現在形 / `will` | そうなりうる条件（3-4・15 章） |
-| `If` + 過去形, `would` / `could` / `might` + 原形 | 今の事実と違う仮定。事実は if の中の逆（22-1） |
+| `If` + 現在形, `would` + 原形 | そうなりうる条件の結果を、言い切らずに言う。レビューでは不具合の指摘のことが多い（22-3） |
+| `If` + 過去形, `would` / `could` / `might` + 原形 | 今の事実と違う仮定のことが多い。そのときの事実は if の中の逆（22-1） |
 | `If you were to` + 原形 | 仮に〜するとしたら。まだしていない（22-1） |
-| `If` + 過去形 + 過去の時の語（本体に would が無い） | 本当にあったかもしれない過去の条件（22-1） |
+| `If` + 過去形, 現在形 / `should` / 命令 | 本当にあったかもしれない過去の条件のことが多い。逆にしない（22-1） |
+| `If` + 過去形, `would` + 原形（書き手が事実を知らない） | 原因や場合を推し量る条件。逆にしない（22-1） |
 | `If` + `had` + 過去分詞, `would have` + 過去分詞 | 過去の事実と違う仮定。その時しなかった・そうならなかった（22-2） |
-| `should have` / `could have` + 過去分詞 | すべきだった・できた。実際にはしなかった（22-2） |
-| `might have` / `could have` + 過去分詞（仮定が無い） | 〜したのかもしれない（22-2） |
+| `should have` / `could have` + 過去分詞（人がその時を振り返る） | すべきだった・できた。しなかったことが多い（22-2） |
+| `might have` / `could have` + 過去分詞（書き手がまだ知らない） | 〜したのかもしれない（22-2） |
 | `Could you` / `Would you mind` + -ing / `It would be great if you could` | 依頼。してほしい（22-3） |
 | `I'd` / `It would be better to` / `Would it make sense to` / `It might be worth` + -ing | 提案。直すかを任せているかは、札と任せる言葉で読む（22-3） |
-| `This would` + 動詞 | 今のコードで起きうる不具合の指摘（22-3） |
+| `This would` + 動詞 | レビューでは、今のコードで起きうる不具合の指摘のことが多い（22-3） |
 
 ## 手順：事実と頼みごとを取り出す
 
-1. would・could・might・should の後ろを見る。原形なら今・これからの話、have + 過去分詞なら過去の話
-2. if があれば、if の中の動詞を見る。現在形なら、そうなりうる条件。過去形（were）か had + 過去分詞で、本体に would・could・might があれば、事実と違う仮定。過去の時の語があり、本体に would が無ければ、本当の過去の条件
-3. 事実と違う仮定なら、if の中（if が無ければ、主語や前の文で仮に置いたこと）を逆にして、事実を取り出す
+1. would・could・might・should の後ろを見る。have + 過去分詞なら過去のこと。原形なら今・これからのことが多いが、if が無く、back then・yesterday のような過去の時の語があれば、過去の習慣や、過去にできたことを言っていることが多い（22-1）
+2. if があれば、if の中の動詞と本体の形を見る。if の中が現在形なら、そうなりうる条件。if の中が過去形（were）か had + 過去分詞で、本体に would・could・might があれば、事実と違う仮定のことが多い。本体が現在形・should・命令なら、本当にあったかもしれない過去の条件のことが多い
+3. 事実と違う仮定と読む前に、書き手が事実を知っているかを前後の文で確かめる。知っていて逆を仮に置いているなら、if の中（if が無ければ、主語や前の文で仮に置いたこと）を逆にして、事実を取り出す。知らずに原因や場合を推し量っている（後ろの文で、確かめよう・試そうとしている）なら、逆にしない
 4. レビューのコメントなら、頼んでいること（足す・直す・移す）を取り出し、札（`nit:`・`optional:`）・任せる言葉・不具合を言う語・マージの条件で、直してほしいのか任せているのかを決める
 
 ::example{#were-to-remove-flag}
@@ -123,7 +125,7 @@ If we were to remove ... は、まだしていないことを仮に置く形（�
 
 ::example{#disk-alert-threshold}
 
-would have noticed と had been で、過去の事実と違う仮定（手順 1・2）。事実は、しきい値が 95% で、気づくのが遅れた。振り返りは、この形で、しきい値を 80% に下げる理由を書いている。
+would have noticed と had been で、過去の事実と違う仮定（手順 1〜3）。事実は、しきい値が 95% で、気づくのが遅れた。振り返りは、この形で、しきい値を 80% に下げる理由を書いている。
 
 ::example{#would-fail-no-email}
 

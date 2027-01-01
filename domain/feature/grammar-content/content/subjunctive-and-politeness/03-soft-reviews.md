@@ -1,7 +1,7 @@
 ---
 key: subjunctive-and-politeness.soft-reviews
 title: would・could・might ── レビューの柔らかい指摘を読む
-summary: "レビューのコメントは、would・could・might で頼みや提案を柔らかくすることが多い。Would you mind + -ing? と It would be great if you could ... は依頼、I'd ... と It would be better to ... と It might be worth + -ing は提案、This would + 動詞は不具合の指摘。形が柔らかくても、直してほしいことが多い。直すかを任せているかは、nit: のような札と、but up to you のような任せる言葉で読む。"
+summary: "レビューのコメントは、would・could・might で頼みや提案を柔らかくすることが多い。Would you mind + -ing? と It would be great if you could ... は依頼、I'd ... と It would be better to ... と It might be worth + -ing は提案、This would + 動詞は不具合の指摘のことが多い。形が柔らかくても、直してほしいことが多い。直すかを任せているかは、nit: のような札と、but up to you のような任せる言葉で読む。"
 kind: read
 minutes: 10
 status: draft
@@ -44,14 +44,14 @@ exercises:
     prompt_ja: "このコメントで、レビュアーが言っていることとして正しいものはどれですか。"
     sentence: "This would send the email twice if the job is retried. Could we make it idempotent?"
     choices:
-      - "ジョブがやり直されたときに、メールを 2 回送るように直してほしい"
+      - "ジョブがやり直されるとメールが 2 回送られるのは決まった動きなので、このままでよい"
       - "ジョブがやり直されるとメールが 2 回送られてしまうので、何度流しても同じ結果になるように直してほしい"
       - "今のコードではメールは 2 回送られないが、念のため、何度流しても同じ結果になるようにしてもよい"
       - "メールが 2 回送られるかは分からないので、直すかは書いた人に任せる"
     answer: 1
     hint_ja: "この節の「指摘 ── This would + 動詞」の見出しの段落と、最後の表を見直す。"
-    explanation_ja: "This would send the email twice ... は、if の中が現在形の is で、ジョブのやり直しは実際に起きうる。レビュアーは、今のコードではやり直しのたびにメールが 2 回送られてしまう、という不具合を柔らかく指摘している。Could we make it idempotent?（冪等に〈何度流しても同じ結果に〉できますか）は、直し方の依頼。「2 回送るように直してほしい」は、would の文を、してほしい動きと読んだもの。「今のコードでは 2 回送られないが」は、would を 22-1 の事実と違う仮定と読んだもの。if の中が現在形なので、今のコードで起きうること。「分からないので、任せる」は、柔らかい形を弱い頼みと読んだもの。nit: や but up to you のような任せる言葉は無い。"
-    mistake_ja: "would を見て、22-1 の事実と違う仮定と読み、今のコードでは起きないと考えやすい。if の中が現在形なら実際に起きうることで、This would + 動詞は不具合の指摘。"
+    explanation_ja: "This would send the email twice ... は、if の中が現在形の is で、ジョブのやり直しは実際に起きうる。レビュアーは、今のコードではやり直しのたびにメールが 2 回送られてしまう、という不具合を柔らかく指摘している。Could we make it idempotent?（冪等に〈何度流しても同じ結果に〉できますか）は、直し方の依頼。「決まった動きなので、このままでよい」は、would の文を仕様を言う文と読み、後ろの Could we ...? を読み落としたもの。決まった動きを言うなら、would を使わずに The job sends ... のように現在形で書くことが多い。「今のコードでは 2 回送られないが」は、would を 22-1 の事実と違う仮定と読んだもの。if の中が現在形なので、今のコードで起きうること。「分からないので、任せる」は、柔らかい形を弱い頼みと読んだもの。nit: や but up to you のような任せる言葉は無い。"
+    mistake_ja: "would を見て、22-1 の事実と違う仮定と読み、今のコードでは起きないと考えやすい。if の中が現在形なら実際に起きうることで、ここの This would + 動詞は不具合の指摘。"
   - key: mind-moving-helper
     type: fill_blank
     source: code_review
@@ -60,18 +60,18 @@ exercises:
     sentence: "Would you mind ____ (move) this helper to the `utils` folder?"
     accepted: ["moving"]
     hint_ja: "この節の「依頼 ── してほしいこと」の見出しの表の、Would you mind の行を見直す。"
-    explanation_ja: "Would you mind + -ing? は「〜してもらえますか」という丁寧な依頼。mind（嫌だと思う）の後ろは -ing で、move は e を取って moving。「to move」は、want・need のように to を続ける動詞の形で、mind の後ろには置かない（13-1 の「動詞の後ろの -ing は『〜することを』」）。原形の「move」も、mind の後ろには置けない。"
+    explanation_ja: "Would you mind + -ing? は「〜してもらえますか」という丁寧な依頼。mind（嫌だと思う）の後ろは -ing で、move は e を取って moving。「to move」は、want・need のように to を続ける動詞の形で、mind の後ろには置かない（13-1 で読んだ avoid・consider のように、後ろに -ing を続ける動詞と同じ）。原形の「move」も、mind の後ろには置けない。"
     mistake_ja: "「移してもらえますか」から、to move や原形の move を入れやすい。mind の後ろは -ing で、e を取って moving と書く。"
-  - key: better-read-config
+  - key: better-read-env-var
     type: reorder
     source: code_review
     context_ja: PR のレビューのコメント
-    prompt_ja: "「この値は、設定から読むほうがよいと思います。」という意味になるように並べ替えてください。"
-    tokens: ["value", "It", "from", "better", "the", "to", "would", "read", "config.", "be", "this"]
+    prompt_ja: "「この値は、環境変数から読むほうがよいと思います。」という意味になるように並べ替えてください。"
+    tokens: ["value", "It", "from", "better", "an", "to", "would", "read", "variable.", "be", "this", "environment"]
     answers:
-      - ["It", "would", "be", "better", "to", "read", "this", "value", "from", "the", "config."]
+      - ["It", "would", "be", "better", "to", "read", "this", "value", "from", "an", "environment", "variable."]
     hint_ja: "この節の「提案 ── 私ならこうする」の見出しの表から、「〜するほうがよいと思う」に当たる形を探し、大文字で始まる語から組む。"
-    explanation_ja: "It would be better to + 原形で「〜するほうがよいと思う」。It is better to ... と言い切らずに、would で提案として柔らかくしている。to の後ろは read this value from the config（この値を設定から読む）。It は、後ろの to のかたまりの代わりに置いた形だけの語（19-1 の「気をつけること」）。"
+    explanation_ja: "It would be better to + 原形で「〜するほうがよいと思う」。It is better to ... と言い切らずに、would で提案として柔らかくしている。to の後ろは read this value from an environment variable（この値を環境変数から読む）。environment は母音で始まるので、前は a ではなく an。名詞を入れ替えた read an environment variable from this value も語からは組めるが、「この値から環境変数を読む」になり、和文と合わない。It は、後ろの to のかたまりの代わりに置いた形だけの語（19-1 の「気をつけること」）。"
     mistake_ja: "和文の「この値は」から、this value を主語にして前に置きたくなる。大文字で始まるのは It だけなので、It would be better to から始め、to の後ろに read this value を続ける。"
   - key: optional-not-blocker
     type: choice
@@ -108,7 +108,7 @@ mind は「嫌だと思う」で、直訳は「PR を 2 つに分けるのは嫌
 
 ::example{#great-if-you-could}
 
-if と could があるが、22-1 の事実と違う仮定ではない。「足せないだろう」とは言っておらず、コメントを足してほしいと頼んでいる。
+形は 22-1 と同じ過去形の if と would・could で、仮にそうしてもらえたら助かる、と一歩引いて頼んでいる。ただし、if の中を逆にして「足せないだろう」と読まない。コメントを足してほしい、という依頼として読む。
 
 ## 提案 ── 私ならこうする
 
@@ -118,7 +118,7 @@ if と could があるが、22-1 の事実と違う仮定ではない。「足�
 | `It would be better to` + 原形 / `I'd suggest` + -ing | 〜するほうがよいと思う |
 | `Would it make sense to` + 原形? | 〜するのはどうでしょうか |
 | `You might want to` + 原形 / `It might be worth` + -ing | 〜したほうがいいかもしれない・〜する価値があるかもしれない（5-3） |
-| `I wonder if` / `I'm not sure` + 文 | 〜したほうがよいのでは・〜で大丈夫だろうか、と提案や心配を問いの形で言う。直してほしいことが多い |
+| `I wonder if` / `I'm not sure` + 文 | 〜したほうがよいのでは・〜で大丈夫だろうか、と提案や心配を問いの形で言う。理由が付いていれば、勧めていることが多い |
 
 ::example{#id-rename-data}
 
@@ -128,13 +128,15 @@ I'd は I would で、「（私があなたなら）私は〜する」。レビ�
 
 worth の後ろは -ing。「足す価値があるかもしれない」と控えめに言い、since の後ろで理由（ネットワークを通る呼び出しは、失敗することがある）を添えている。
 
+`I wonder if this should live in the shared package, since the admin app needs it too.`（管理画面でも使うので、これは共通のパッケージに置くべきではないでしょうか）のように、I wonder if の後ろに理由が付いていれば、問いの形で勧めている。理由が無く、本当に迷っていることを書いているだけのこともあるので、後ろの文と、任せる言葉があるかで読む。
+
 ## 指摘 ── This would + 動詞
 
 ::example{#would-throw-if-empty}
 
-This would throw ... は、22-1 の if の無い would と同じく「（そうなったら）〜してしまう」。ここでは if の中が現在形の is で、空の items は実際に来うる。レビュアーは、今のコードの不具合を、言い切らずに指摘している。次の Could you ...? で、直し方を頼んでいる。
+This would throw ... は、22-1 の would と同じく「（そうなったら）〜してしまう」と、結果を言い切らずに言う。ただし if の中は現在形の is で、items が空のことは実際に起こりうる。レビュアーは、今のコードの不具合を指摘している。次の Could you ...? で、直し方を頼んでいる。
 
-## 強さは、形ではなく札と任せる言葉で読む
+## 強さは、札と任せる言葉で読む
 
 柔らかい形は、どれも弱い頼みに見える。しかし、レビューの柔らかい言い方は礼儀の形で、中身は「直してほしい」ことが多い。直すかを任せているかは、次の手がかりで読む。
 
@@ -142,7 +144,7 @@ This would throw ... は、22-1 の if の無い would と同じく「（そう�
 | --- | --- |
 | 前に付いた札（`nit:`・`optional:`・`minor:`） | 細かい点・任意。直さなくてもマージしてよいことが多い |
 | 任せる言葉（`but up to you`・`feel free to ignore`・`not a blocker`） | 直すかは書いた人に任せる |
-| 不具合を言う語（`would throw`・`would break`・`would leak`） | 直してほしい |
+| 不具合を言う語（`would throw`・`would break`・`would leak`） | 直してほしいことが多い |
 | マージの条件（`before we merge`・`I'd rather not merge this until ...`） | 条件を満たすまでマージしないでほしい |
 
 ::example{#nit-feel-free}

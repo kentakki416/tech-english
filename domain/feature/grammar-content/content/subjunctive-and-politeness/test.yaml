@@ -26,34 +26,34 @@ exercises:
     accepted: ["exists"]
     explanation_ja: "本体は現在形の overwrites（上書きする）で、コマンドの決まりを言っている。ファイルがすでにあることは実際に起きうるので、そうなりうる条件で、if の中も現在形にする（3-4）。主語の the file は 1 つなので、-s を付けて exists。「existed」は事実と違う仮定の形で、そのときの本体は would overwrite になり、overwrites と合わない。「exist」は、主語が 1 つなので -s が要る。"
     mistake_ja: "この章の過去形の if につられて、existed を入れやすい。本体が現在形の overwrites なら、そうなりうる条件で、if の中も現在形。"
-  - key: were-to-delete-workspace
+  - key: workspace-were-to-or-deleted
     type: choice
     source: docs
     context_ja: 管理画面の説明
-    prompt_ja: "この説明の意味として正しいものはどれですか。"
-    sentence: "If you were to delete the default workspace, all of its API keys would stop working. Create a new workspace first."
+    prompt_ja: "この説明から分かることとして正しいものはどれですか。"
+    sentence: "If you were to delete the default workspace, all of its API keys would stop working. If you deleted it by mistake, contact support within 30 days."
     choices:
-      - "既定のワークスペースはもう消されていて、その API キーはすべて使えなくなっている"
-      - "既定のワークスペースは消せないようになっているので、新しいワークスペースを作る"
-      - "既定のワークスペースを消すと、新しいワークスペースが作られ、API キーはそこに移る"
-      - "既定のワークスペースを消すと、その API キーはすべて使えなくなる。消す前に、新しいワークスペースを作っておく"
-    answer: 3
-    explanation_ja: "If you were to + 原形は「仮に〜するとしたら」で、まだしていないことを仮に置く。仮に既定のワークスペースを消したら、その API キーはすべて使えなくなる（would stop working）ので、2 つめの文の命令で、先に新しいワークスペースを作るように言っている。「もう消されていて」は、were を過去の話・事実と読んだもの。「消せないようになっている」は、仮に置いたことを、起きないことと読んだもの。消すことはできるが、消すとキーが使えなくなる。「新しいワークスペースが作られ」は、2 つめの文の命令の Create を、消した結果と読んだもの。"
-    mistake_ja: "were を見て、もう消されたことと読みやすい。If you were to ... は、まだしていないことを仮に置く形で、消す前に知っておくことを言っている。"
-  - key: certificate-logs-renewed
+      - "既定のワークスペースを消すと、その API キーはすべて使えなくなる。間違えて消したのなら、30 日以内にサポートに連絡する"
+      - "既定のワークスペースはもう消されていて、その API キーはすべて使えなくなっている。30 日以内にサポートに連絡する"
+      - "既定のワークスペースを消すと、その API キーはすべて使えなくなる。ただし、間違えて消すことは無いので、サポートに連絡することも無い"
+      - "既定のワークスペースは消すことが決まっていて、消すと API キーはすべて使えなくなる"
+    answer: 0
+    explanation_ja: "1 つめの文の If you were to + 原形は「仮に〜するとしたら」で、まだしていないことを仮に置く。仮に既定のワークスペースを消したら、その API キーはすべて使えなくなる（would stop working）。2 つめの文は、if の中が過去形の deleted だが、本体は would ではなく命令の contact で、本当にあったかもしれない過去のことを条件にしている。読む人が間違えて消したかは、書き手には分からない。消したのなら、30 日以内にサポートに連絡する。「もう消されていて」は、1 つめの文の were を、過去の話・事実と読んだもの。「間違えて消すことは無い」は、2 つめの文の過去形の if を事実と違う仮定と読み、逆にしたもの。「消すことが決まっていて」は、were to を、予定や決まりを言う be to（〜することになっている）と読んだもの。if の中の were to は、まだしていないことを仮に置く形。"
+    mistake_ja: "2 つの if を、どちらも事実と違う仮定と読みやすい。1 つめの文は were to で、まだしていないことを仮に置く。2 つめの文は本体が命令の contact で、本当にあったかもしれない過去の条件なので、逆にしない。"
+  - key: renewal-might-have-dns
     type: choice
     source: docs
     context_ja: 障害の振り返り
-    prompt_ja: "この振り返りから分かることとして正しいものはどれですか。"
-    sentence: "The TLS certificate expired on Sunday, and the API was down for three hours. The renewal job failed every night that week. If someone had checked its logs, we would have renewed the certificate in time."
+    prompt_ja: "この振り返りで、書き手がまだ確かめていないことはどれですか。"
+    sentence: "The renewal job failed every night that week. It might have been broken by the DNS change. If someone had checked its logs, we would have renewed the certificate in time."
     choices:
-      - "誰かが更新のジョブのログを確かめたので、証明書は期限までに更新された"
-      - "誰かが更新のジョブのログを確かめたかは分からないが、証明書は期限までに更新されたかもしれない"
-      - "更新のジョブのログは誰も確かめず、証明書は期限までに更新されなかった"
-      - "誰かが更新のジョブのログを確かめたが、証明書は期限までに更新できなかった"
+      - "更新のジョブが、その週は毎晩失敗していたこと"
+      - "誰も更新のジョブのログを確かめなかったこと"
+      - "更新のジョブが、DNS の変更のせいで動かなくなったこと"
+      - "証明書が期限までに更新されなかったこと"
     answer: 2
-    explanation_ja: "3 つめの文は、if の中が had checked（had + 過去分詞）、本体が would have renewed（would have + 過去分詞）で、過去の事実と違う仮定。事実は if の中の逆で、誰も更新のジョブのログを確かめず、証明書は期限までに更新されなかった。1 つめの文の「日曜に期限が切れ、API が 3 時間止まった」とも合う。「確かめたので、更新された」は、仮に置いたことを事実と読んだもの。1 つめの文の expired（期限が切れた）と合わない。「分からないが、更新されたかもしれない」は、would have を might have の推し量りと読んだもの。「確かめたが、更新できなかった」は、if の中を事実と読み、本体だけを逆にしたもの。"
-    mistake_ja: "had checked を見て、誰かがログを確かめたと読みやすい。If + had + 過去分詞は過去の事実と違う仮定で、実際には誰も確かめていない。1 つめの文の expired も、更新されなかったことを言っている。"
+    explanation_ja: "2 つめの文の might have been broken（動かなくなったのかもしれない）は、if の仮定が無く、過去のことを推し量る形。書き手は、DNS の変更が原因かを、まだ確かめていない。1 つめの文の failed every night は、過去形で言い切っているので、書き手が知っていること。3 つめの文は、if の中が had checked、本体が would have renewed で、過去の事実と違う仮定。書き手は事実を知っていて、その逆を仮に置いている。事実は、誰もログを確かめず、証明書は期限までに更新されなかった。「毎晩失敗していた」は、2 つめの文の might が 1 つめの文にもかかると読んだもの。「誰も確かめなかった」と「期限までに更新されなかった」は、3 つめの文の would have を、might have と同じ推し量りと読んだもの。"
+    mistake_ja: "would have と might have を、どちらも「〜だったかもしれない」と読みやすい。If + had + 過去分詞, would have + 過去分詞は、書き手が事実を知っていて逆を仮に置く形。まだ確かめていないのは、might have の文。"
   - key: job-had-retried-charged
     type: fill_blank
     source: docs
@@ -80,22 +80,22 @@ exercises:
     prompt_ja: "このコメントで、レビュアーが言っていることとして最も近いものはどれですか。"
     sentence: "I wonder if we should add a limit to this query. The table already has millions of rows."
     choices:
-      - "表にはすでに数百万行あるので、このクエリに件数の上限を付けたほうがよいと考えている"
+      - "表にはすでに数百万行あるので、このクエリに件数の上限を付けることを勧めている"
       - "このクエリには、すでに件数の上限が付いていると考えている"
-      - "上限を付けるべきかはレビュアーにも分からないので、直さなくてよいと考えている"
+      - "上限を付けるかは、書いた人に任せている"
       - "件数の上限を付けると数百万行を読めなくなるので、付けないほうがよいと考えている"
     answer: 0
-    explanation_ja: "I wonder if we should ...（〜すべきではないだろうか）は、提案や心配を、問いの形で柔らかく言う形。2 つめの文の already has millions of rows（すでに数百万行ある）が理由で、上限を付けたほうがよいと考えている。「すでに上限が付いている」は、already を上限のことと読んだもの。already が付いているのは、表の行の数。「分からないので、直さなくてよい」は、I wonder を、レビュアーが迷っているだけと読み、任せる言い方と読んだもの。but up to you のような任せる言葉は無く、理由を添えて勧めている。「付けないほうがよい」は、提案を逆に読んだもの。件数の上限は 1 回に返す行の数を限るもので、ほかの行を読めなくするものではない。"
-    mistake_ja: "I wonder（〜だろうか）を、レビュアーが迷っているだけと読み、直さなくてよいと考えやすい。理由を添えた I wonder if we should ... は柔らかい提案で、直してほしいことが多い。"
-  - key: worth-logging-request-id
+    explanation_ja: "I wonder if we should ...（〜すべきではないだろうか）は、提案や心配を、問いの形で柔らかく言う形。2 つめの文の already has millions of rows（すでに数百万行ある）が理由で、上限を付けることを勧めている。「すでに上限が付いている」は、already を上限のことと読んだもの。already が付いているのは、表の行の数。「書いた人に任せている」は、I wonder を、レビュアーが迷っているだけと読み、任せる言い方と読んだもの。but up to you のような任せる言葉は無く、理由を添えて勧めている。「付けないほうがよい」は、提案を逆に読んだもの。件数の上限は 1 回に返す行の数を限るもので、ほかの行を読めなくするものではない。"
+    mistake_ja: "I wonder（〜だろうか）を、レビュアーが迷っているだけと読み、任されていると考えやすい。理由を添えた I wonder if we should ... は柔らかい提案で、任せる言葉が無ければ、直してほしいことが多い。"
+  - key: wed-known-rate-limit
     type: fill_blank
-    source: code_review
-    context_ja: PR のレビューのコメント
-    prompt_ja: "「サービスをまたいでエラーを追えるように、ここでリクエストの ID をログに出すことを考えてもよいかもしれません。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
-    sentence: "It might be worth ____ (log) the request ID here, so we can trace errors across services."
-    accepted: ["logging"]
-    explanation_ja: "It might be worth + -ing は「〜する価値があるかもしれない」という控えめな提案。worth の後ろは -ing で、log は g を重ねて logging。「to log」は、It would be better to + 原形の形と混ぜたもので、worth の後ろには to を置かない。原形の「log」も、worth の後ろには置けない。"
-    mistake_ja: "「ログに出すこと」から、to log を入れやすい。worth の後ろは -ing で、g を重ねて logging と書く。"
+    source: docs
+    context_ja: 障害の振り返り
+    prompt_ja: "「レート制限のことを知っていれば、ジョブをもっと小さなバッチに分けていた。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "If we'd ____ (know) about the rate limit, we would have split the job into smaller batches."
+    accepted: ["known"]
+    explanation_ja: "本体は would have split（分けていた）で、過去の事実と違う仮定。if の中は had + 過去分詞になるので、we'd の 'd は had で、後ろは know の過去分詞の known。事実は、レート制限のことを知らず、ジョブを小さなバッチに分けなかった。「know」は、'd を would と読んで原形にしたもの。if の中に would が入り、本体の would have split と合わない。「knew」は過去形で、had の後ろには置けない。"
+    mistake_ja: "'d を would と読んで、原形の know を入れやすい。本体が would have + 過去分詞なら、if のかたまりの 'd は had で、後ろは過去分詞の known。"
   - key: rather-not-merge-until
     type: choice
     source: code_review

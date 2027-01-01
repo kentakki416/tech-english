@@ -1,7 +1,7 @@
 ---
 key: subjunctive-and-politeness.would-have
 title: would have と should have ── 過去の、しなかったことを言う
-summary: If + had + 過去分詞, would have + 過去分詞 は、過去の事実と違うことを仮に置いて、その時どうなっていたかを言う。事実は if の中の逆で、実際にはしなかった・起きた。障害の振り返りでは、should have（すべきだった）・could have（できた）で、実際にはしなかったことを書く。'd の後ろが過去分詞なら had、原形か have なら would。
+summary: If + had + 過去分詞, would have + 過去分詞 は、過去の事実と違うことを仮に置いて、その時どうなっていたかを言う。事実は if の中の逆で、実際にはしなかった・起きた。障害の振り返りでは、should have（すべきだった）・could have（できた）で、実際にはしなかったことを書くことが多い。might have・could have は、分からない過去のことを推し量るときにも使う。'd の後ろが過去分詞なら had、原形か have なら would。
 kind: read
 minutes: 10
 status: draft
@@ -80,12 +80,12 @@ exercises:
     type: reorder
     source: docs
     context_ja: 夜間のジョブの報告
-    prompt_ja: "「このジョブがタイムアウトしていなければ、レポートは昨夜のうちに送られていた。」という意味になるように並べ替えてください。"
-    tokens: ["the", "out,", "would", "If", "sent", "job", "had", "last", "been", "report", "not", "timed", "night.", "this", "have"]
+    prompt_ja: "「ジョブがタイムアウトしていなければ、レポートは昨夜のうちに送られていた。」という意味になるように並べ替えてください。"
+    tokens: ["the", "out,", "would", "If", "sent", "job", "had", "last", "been", "report", "not", "timed", "night.", "the", "have"]
     answers:
-      - ["If", "this", "job", "had", "not", "timed", "out,", "the", "report", "would", "have", "been", "sent", "last", "night."]
+      - ["If", "the", "job", "had", "not", "timed", "out,", "the", "report", "would", "have", "been", "sent", "last", "night."]
     hint_ja: "この節の最初の表で、過去の事実と違う仮定の行の形を確かめ、カンマの付いた語までを if のかたまりにする。"
-    explanation_ja: "if のかたまりは If this job had not timed out,（このジョブがタイムアウトしていなければ）で、had + not + 過去分詞。本体は the report would have been sent last night（レポートは昨夜送られていた）で、would have に受け身の been + 過去分詞（6-2）を続ける。事実は、ジョブがタイムアウトし、レポートは昨夜のうちに送られなかった。not を本体に回した If this job had timed out, the report would not have been sent last night. も語からは組めるが、「タイムアウトしていたら、送られなかった」になり、和文と合わない。"
+    explanation_ja: "if のかたまりは If the job had not timed out,（ジョブがタイムアウトしていなければ）で、had + not + 過去分詞。本体は the report would have been sent last night（レポートは昨夜送られていた）で、would have に受け身の been + 過去分詞（6-2）を続ける。事実は、ジョブがタイムアウトし、レポートは昨夜のうちに送られなかった。not を本体に回した If the job had timed out, the report would not have been sent last night. も語からは組めるが、「タイムアウトしていたら、送られなかった」になり、和文と合わない。"
     mistake_ja: "和文の「〜していなければ」の打ち消しを本体に回して、would not have been sent としやすい。打ち消しは if のかたまりの中にあるので、had の後ろに not を置く。"
   - key: queue-wed-avoided
     type: choice
@@ -106,7 +106,7 @@ exercises:
 
 ## If + had + 過去分詞 ── 過去の事実と違う仮定
 
-22-1 の過去形の if は、今の事実と違うことだった。過去の事実と違うことを仮に置くときは、if の中を **had + 過去分詞**、本体を **would have + 過去分詞**（could have・might have も使う）にする。
+22-1 の過去形の if は、今の事実と違うことを仮に置くことが多かった。過去の事実と違うことを仮に置くときは、if の中を **had + 過去分詞**、本体を **would have + 過去分詞**（could have・might have も使う）にする。
 
 ::example{#test-would-have-caught}
 
@@ -119,9 +119,13 @@ exercises:
 | `If` + 過去形, `would` + 原形 | 今・これから | if の中の逆。今そうなっていない（22-1） |
 | `If` + `had` + 過去分詞, `would have` + 過去分詞 | 過去 | if の中の逆。その時そうしなかった・そうならなかった |
 
+どちらも、書き手が事実を知っていて、その逆を仮に置いたときの読み方。書き手が事実を知らずに推し量っているときは、22-1 の最後の見出しのとおり、逆にしない。
+
 ::example{#alert-would-not-have-lasted}
 
 if のかたまりは、後ろに置くこともある。事実は、アラートが鳴らず、障害が 2 時間続いたこと。would not have + 過去分詞は「〜しなかっただろう」で、事実は「〜した」。
+
+if の中が had + 過去分詞で、本体が would + 原形なら、過去の事実と違うことを仮に置いて、その結果を今のこととして言っている。`If we had used a queue, we would not be seeing these timeouts now.`（キューを使っていれば、今このタイムアウトは起きていない）の事実は、キューを使わず、今タイムアウトが起きていること。仕様書などの書き言葉では、if を省いて had を文の頭に出し、`Had we added a test, we would have caught this.` と書くこともある。意味は If we had added a test, ... と同じ。
 
 ## if の無い would have
 
@@ -131,12 +135,12 @@ if のかたまりは、後ろに置くこともある。事実は、アラー�
 
 仮に置いたことは、主語の Running this on staging first（先にステージングで流すこと）。事実は、先にステージングで流さず、インデックスが無いことに気づけなかった。
 
-## should have・could have ── 実際にはしなかったこと
+## should have・could have ── 振り返りで、しなかったことを言う
 
 | 書かれている形 | 意味 | 事実 |
 | --- | --- | --- |
-| `should have` + 過去分詞 | 〜すべきだった | しなかった |
-| `could have` + 過去分詞 | 〜できた（のに） | しなかった |
+| `should have` + 過去分詞 | 〜すべきだった | しなかったことが多い |
+| `could have` + 過去分詞 | 〜できた（のに） | しなかったことが多い |
 | `would have` + 過去分詞 | 〜していただろう | しなかった・そうならなかった |
 
 ::example{#should-have-rolled-back}
@@ -144,7 +148,7 @@ if のかたまりは、後ろに置くこともある。事実は、アラー�
 障害の振り返りは、should have で、その時にすべきだったことを書き、次から直すことにつなげる。事実は、エラー率が上がっても、すぐにはロールバックしなかった。5-2 の should（〜したほうがよい・〜のはず）は、今とこれからのことを言う。should have + 過去分詞は、もう終わった過去のことで、今からはできない。
 
 :::note{tone="pitfall"}
-might have・could have + 過去分詞は、「（分からないが）〜したのかもしれない」と、過去のことを推し量るときにも使う。事実と違う仮定か推し量りかは、if の仮定があるか、実際にどうだったかを書き手が知っているかで読み分ける。
+might have・could have + 過去分詞は、「（分からないが）〜したのかもしれない」と、過去のことを推し量るときにも使う。事実と違う仮定か推し量りかは、if の仮定があるか、実際にどうだったかを書き手が知っているかで読み分ける。We のような人が主語で、その時のことを振り返っているなら、しなかったこと。物や処理が主語で、まだ確かめていないことなら、推し量りのことが多い。
 :::
 
 ::example{#might-have-timed-out}
@@ -166,4 +170,4 @@ had と would は、どちらも 'd と短く書く。後ろの語で見分け�
 
 if のかたまりの we'd は後ろが checked（過去分詞）なので had、本体の we'd は後ろが have seen なので would。If we had checked ..., we would have seen ... と同じ。
 
-`You'd better ...`（〜したほうがいい）の 'd は、後ろが better でも had（had better）。決まった形として覚える。
+`You'd better ...`（〜したほうがいい）の 'd は had（had better）、`I'd rather ...`（できれば〜したい）の 'd は would（would rather）。どちらも決まった形として覚える。
