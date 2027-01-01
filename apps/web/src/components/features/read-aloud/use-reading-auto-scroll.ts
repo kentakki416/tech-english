@@ -1,6 +1,6 @@
 "use client"
 
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type RefObject, type SyntheticEvent, useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
@@ -43,16 +43,34 @@ const scrollToBlock = (blockIndex: number): HTMLElement | null => {
 }
 
 /**
- * element を縦にスクロールする一番近い箱（overflow-y が auto・scroll で、中身が縦にはみ出している祖先）と、その上端（画面の上からの px）を返す。
+ * element が縦に送れる箱（overflow-y が auto・scroll で、中身が縦にはみ出している要素）かを返す
+ */
+const isVerticallyScrollable = (element: Element): boolean => {
+  const { overflowY } = getComputedStyle(element)
+  // overflow-x だけを auto・hidden にした箱も overflow-y が auto になるので、はみ出しているかも見る
+  return (overflowY === "auto" || overflowY === "scroll") && element.scrollHeight > element.clientHeight
+}
+
+/**
+ * element を縦にスクロールする一番近い箱（縦に送れる祖先）と、その上端（画面の上からの px）を返す。
  * そういう箱が無ければ（ページ全体がスクロールする）、ページと 0 を返す
  */
 const findScrollport = (element: Element): { scroller: Element, top: number } => {
   for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
-    const { overflowY } = getComputedStyle(ancestor)
-    // overflow-x だけを auto・hidden にした箱も overflow-y が auto になるので、はみ出しているかも見る
-    if ((overflowY === "auto" || overflowY === "scroll") && ancestor.scrollHeight > ancestor.clientHeight) return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
+    if (isVerticallyScrollable(ancestor)) return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
   }
   return { scroller: document.scrollingElement ?? document.documentElement, top: 0 }
+}
+
+/**
+ * target の上のホイール・タッチで送られる箱を返す。target 自身から祖先をたどった最初の縦に送れる箱で、無ければ、ページが縦に送れるならページ、送れなければ null を返す
+ */
+const findWheelScrollTarget = (target: Element): Element | null => {
+  for (let element: Element | null = target; element !== null; element = element.parentElement) {
+    if (isVerticallyScrollable(element)) return element
+  }
+  const page = document.scrollingElement ?? document.documentElement
+  return page.scrollHeight > page.clientHeight ? page : null
 }
 
 /**
@@ -99,9 +117,10 @@ const keepWordLineInView = ({ dock, followed, section, word }: { dock: Element, 
  * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。段落が変わると段落の頭を上へ送り、
  * 読み上げ中の語（READING_WORD_ATTRIBUTE の付いた要素）の次の行が読み上げのバーの上端を越えるか、語が段落の頭を送る位置より上に外れたら、語の行を段落の頭と同じ所まで送る。
  * 窓の大きさが変わったときは、一時停止中でも読み上げ中の語を見直す。
+ * 単語のカードを開いている間は送らず、閉じたら、開いている間に段落が変わっていれば段落の頭を送り、語の行も同じ決まりで送る。
  * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
-export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegmentStart }: {
+export function useReadingAutoScroll({ activeBlockIndex, dockRef, isWordCardOpen, readingSegmentStart }: {
   /**
    * 読み上げ中（一時停止中を含む）の段落。null なら追わない
    */
@@ -110,6 +129,7 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
    * 本文の下に張り付く読み上げのバーの外側の要素。読み上げ中の語はこの要素の上端より下に入れない
    */
   dockRef: RefObject<HTMLElement | null>
+  isWordCardOpen: boolean
   /**
    * 読み上げ中の語の、段落の中のセグメントの添字。単語の時刻が無いときと最初の語の前は null で、段落の頭だけを送る
    */
@@ -119,13 +139,15 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
   /**
    * 本文のスクロール領域に付ける
    */
-  scrollHandlers: { onTouchMove: () => void, onWheel: () => void }
+  scrollHandlers: { onTouchMove: (event: SyntheticEvent<HTMLElement>) => void, onWheel: (event: SyntheticEvent<HTMLElement>) => void }
   resumeFollowing: () => void
 } {
   const [isFollowing, setIsFollowing] = useState(true)
   const [previousBlockIndex, setPreviousBlockIndex] = useState(activeBlockIndex)
   const isReading = activeBlockIndex !== null
   const followedRef = useRef<Element | null>(null)
+  // 単語のカードを閉じたときに、開いている間に段落が変わったかを見るため
+  const scrolledBlockIndexRef = useRef<number | null>(null)
 
   // 読み上げが終わったら追う状態に戻す（描画中に前の値と比べて直す。Effect で直すと 1 回余分に描き直すため）
   if (previousBlockIndex !== activeBlockIndex) {
@@ -134,21 +156,28 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
   }
 
   useEffect(() => {
-    if (activeBlockIndex === null || !isFollowing) return
+    if (activeBlockIndex === null || !isFollowing) {
+      // 読み上げを始め直したときと追うのを再開したときは、同じ段落でも段落の頭を送る
+      scrolledBlockIndexRef.current = null
+      return
+    }
+    // 開いている間に送ると、押した単語の隣に出したカードが単語から離れ、読んでいる行を覆う
+    if (isWordCardOpen || scrolledBlockIndexRef.current === activeBlockIndex) return
     followedRef.current = scrollToBlock(activeBlockIndex)
-  }, [activeBlockIndex, isFollowing])
+    scrolledBlockIndexRef.current = activeBlockIndex
+  }, [activeBlockIndex, isFollowing, isWordCardOpen])
 
   /**
-   * 段落を追っていて読み上げ中の語があれば、語の行を keepWordLineInView で見て、送ったら最後に送った先（followedRef）を語にする。
+   * 段落を追っていて、単語のカードを開いておらず、読み上げ中の語があれば、語の行を keepWordLineInView で見て、送ったら最後に送った先（followedRef）を語にする。
    * followed は送り終えた後の位置で見る基準の要素で、null なら今の位置で見る
    */
   const followReadingWord = useCallback((followed: Element | null) => {
-    if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing) return
+    if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing || isWordCardOpen) return
     const section = findBlockSection(activeBlockIndex)
     const word = section?.querySelector(`[${READING_WORD_ATTRIBUTE}]`)
     if (!section || !word || !dockRef.current) return
     if (keepWordLineInView({ dock: dockRef.current, followed, section, word })) followedRef.current = word
-  }, [activeBlockIndex, dockRef, isFollowing, readingSegmentStart])
+  }, [activeBlockIndex, dockRef, isFollowing, isWordCardOpen, readingSegmentStart])
 
   useEffect(() => {
     followReadingWord(followedRef.current)
@@ -187,10 +216,15 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
 
   const scrollHandlers = useMemo(() => {
     /**
-     * 読み上げ中なら、段落を追うのをやめる
+     * 読み上げ中に、本文か、本文を含む送れる箱（ページ）を送るホイール・タッチが起きたら、段落を追うのをやめる
      */
-    const stopFollowing = () => {
-      if (isReading) setIsFollowing(false)
+    const stopFollowing = (event: SyntheticEvent<HTMLElement>) => {
+      if (!isReading) return
+      const target = event.target as Element
+      // portal で本文の外に描いた単語のカードの中の送りも、React の木をたどって届く。送られるのが語義の一覧か、送れる箱が無い（本文の列だけが送られる画面）ときは本文が動かないので見ない。
+      // ページ全体が送れる画面では、一覧の外の送りがページへ伝わって本文が動く
+      if (!event.currentTarget.contains(target) && !findWheelScrollTarget(target)?.contains(event.currentTarget)) return
+      setIsFollowing(false)
     }
     return { onTouchMove: stopFollowing, onWheel: stopFollowing }
   }, [isReading])

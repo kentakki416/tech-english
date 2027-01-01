@@ -268,9 +268,11 @@ function SolvingSession({
   const { pause: pauseReadAloud, playBlock: playReadAloudBlock, stop: stopReadAloud } = readAloud
   const followedReading = readAloudEntitlements.can_follow_highlight ? readAloud.reading : null
   const readAloudDockRef = useRef<HTMLDivElement>(null)
+  const [isWordCardOpen, setIsWordCardOpen] = useState(false)
   const autoScroll = useReadingAutoScroll({
     activeBlockIndex: readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null,
     dockRef: readAloudDockRef,
+    isWordCardOpen,
     readingSegmentStart: followedReading?.segmentStart ?? null,
   })
   const { resumeFollowing } = autoScroll
@@ -650,6 +652,7 @@ function SolvingSession({
                 onLookupDictionary={lookupDictionary}
                 onLookupWord={recordWordLookup}
                 onToggleTranslation={toggleBlockTranslation}
+                onWordCardOpenChange={setIsWordCardOpen}
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>

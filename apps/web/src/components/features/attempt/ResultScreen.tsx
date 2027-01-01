@@ -170,9 +170,11 @@ export function ResultScreen({
   const { playBlock: playReadAloudBlock } = readAloud
   const followedReading = readAloudEntitlements.can_follow_highlight ? readAloud.reading : null
   const readAloudDockRef = useRef<HTMLDivElement>(null)
+  const [isWordCardOpen, setIsWordCardOpen] = useState(false)
   const autoScroll = useReadingAutoScroll({
     activeBlockIndex: readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null,
     dockRef: readAloudDockRef,
+    isWordCardOpen,
     readingSegmentStart: followedReading?.segmentStart ?? null,
   })
   const { resumeFollowing } = autoScroll
@@ -310,6 +312,7 @@ export function ResultScreen({
               translatedBlocks={translatedBlocks}
               onLookupDictionary={lookupDictionary}
               onToggleTranslation={toggleBlockTranslation}
+              onWordCardOpenChange={setIsWordCardOpen}
             />
           </div>
           {/* 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px） */}
