@@ -1,0 +1,15 @@
+key: progressive-and-future
+title: 進行形と未来
+description: "`is running` / `will be removed` / `is going to` / `is scheduled to`。今進んでいる途中のことと、これからのこと・決まった予定を、動詞の形と時の語で読み分けて、リリースノートの予告と障害のお知らせを読む"
+required_plan: pro
+goals_ja:
+  - be + -ing（進行形）と is being + 過去分詞 を「今、途中で、まだ終わっていない」と読み、障害のお知らせやコマンドの出力から、まだ済んでいないことを取り出せる
+  - will と be going to を「これから」と読み、is going to の後ろが動詞の原形か名詞かで、これからのことか、今〜へ行っていることかを見分けられる
+  - 仕様の説明の will（その条件ならそうなる）と、リリースノートの予告の will（この版から変わる）を、時の語で分けて読める
+  - is scheduled to・is scheduled for・is due to・will be + -ing から予定を読み、進行形と現在形も、これからの時の語が付いていれば決まった予定と読める
+  - リリースノートの予告から、今どうなっていて、いつ何が変わるかを分けて取り出せる
+sections:
+  - progressive-and-future.in-progress
+  - progressive-and-future.will-and-going-to
+  - progressive-and-future.schedules
+  - progressive-and-future.practice
