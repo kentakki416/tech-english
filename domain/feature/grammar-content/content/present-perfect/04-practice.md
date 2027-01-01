@@ -56,17 +56,17 @@ exercises:
     hint_ja: "「今の状態と、いつからの物差し」の表で、has been + 過去分詞 に「もう済んだ」を足す語を探す。"
     explanation_ja: "has been taken は「取られた（今はもう誰かが使っている）」。has と been の間に already（もう）を置くと、今の時点で済んでいることがはっきりする。just（たった今）も文としては入るが、和文の「もう」に当たるのは already。yet は、否定の文で「まだ」、疑問の文で「もう」で、この文のような言い切りの文には置かない。"
     mistake_ja: "「もう」から yet を入れやすい。yet が「もう」になるのは、Has ... yet? のような疑問の文。言い切りの文で「もう〜した」は already。"
-  - key: bug-happening-since-version
+  - key: page-slow-since-tracing
     type: reorder
     source: issue
-    context_ja: 不具合の報告
-    prompt_ja: "「この不具合は、v2.4 からずっと起きています。」という意味になるように並べ替えてください。"
-    tokens: ["since", "bug", "v2.4.", "This", "been", "happening", "has"]
+    context_ja: 性能の報告
+    prompt_ja: "「トレースを有効にしてから、このページはずっと遅いままです。」という意味になるように並べ替えてください。"
+    tokens: ["slow", "This", "since", "tracing.", "has", "we", "page", "been", "enabled"]
     answers:
-      - ["This", "bug", "has", "been", "happening", "since", "v2.4."]
-    hint_ja: "「手順：動詞の形から、今といつを読む」の 2・3 のとおり、has been + -ing で続いていることを言い、起点を後ろに付ける。"
-    explanation_ja: "主語 This bug の後ろに、has been + -ing の has been happening（ずっと起きている）を置き、v2.4 から今まで続いていることを言う。起点の v2.4 は since で後ろに付ける（ピリオドの付いた v2.4. が文の終わり）。has と been の順は崩せず、been has や has happening been の並びは文にならない。"
-    mistake_ja: "「ずっと起きています」の「ています」から、is happening（今起きている）にしたくなる。語に is は無く、前から今まで続いていることは has been + -ing で書く。"
+      - ["This", "page", "has", "been", "slow", "since", "we", "enabled", "tracing."]
+    hint_ja: "「手順：動詞の形から、今といつを読む」の 2・3 のとおり、has been + 形容詞 で続いている状態を言い、起点を since の後ろに付ける。起点は過去形の文になる。"
+    explanation_ja: "主語 This page の後ろに、has been + 形容詞 の has been slow（ずっと遅いままだ）を置き、前から今まで続いている状態を言う（20-2）。起点は、since の後ろの過去形の文 we enabled tracing（トレースを有効にした時）。本体が現在完了で、since の後ろが過去形の文なので、この since は時（16-3）。ピリオドの付いた tracing. が文の終わり。"
+    mistake_ja: "has been の後ろに過去分詞の enabled を置き、This page has been enabled（このページが有効にされた）と組みやすい。有効にしたのは we で、enabled は since の後ろの文の動詞。ページについて言っているのは has been slow（遅いまま）。"
   - key: deploy-rolled-back-config-hasnt
     type: choice
     source: chat
@@ -82,16 +82,16 @@ exercises:
     hint_ja: "「今の状態と、いつからの物差し」の表で 's been が何の短い形かを確かめ、「手順」の 2 で、hasn't で終わる文に何を補うかを確かめる。"
     explanation_ja: "The deploy's been rolled back は The deploy has been rolled back の短い形で、デプロイはロールバックされた（今は前の版に戻っている）。but の後ろの the config change hasn't は、前と同じ been rolled back を省いた形（hasn't been rolled back）で、設定の変更はまだロールバックされていない。「ロールバックしているところ」は、's been を is being（6-2）と読んだもの。's の後ろが been なら has。「どちらもロールバックされた」は、hasn't の not を読み落としたもの。「設定の変更はまだ入っていない」は、hasn't の後ろに、前のかたまりに無い been applied（入った）を補ったもの。省いた語は、前と同じ been rolled back。"
     mistake_ja: "hasn't で文が終わっているので、設定の変更の何がまだなのかを、前のかたまりと関係なく補いやすい。but の後ろの hasn't は、前の has been の後ろ（been rolled back）を省いた形で、前と同じことがまだ、と言っている。"
-  - key: setting-never-changed
+  - key: warning-seen-last-month
     type: fill_blank
-    source: code_review
-    context_ja: PR のレビューのコメント
-    prompt_ja: "「この設定はこれまで一度も変えられたことがないので、たぶん消せます。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "This setting has ____ been changed, so we can probably remove it."
-    accepted: ["never"]
-    hint_ja: "20-2 の「今までに何回」の表で、「一度も〜ない」を言う形を確かめる。"
-    explanation_ja: "has never been changed で「今までに一度も変えられていない」。never は、今までの期間のどの時にも無かったことを言う。だから、消しても困る人はいないだろう、と続く。not を入れた has not been changed も文になるが、「（今は）変えられていない」で、和文の「これまで一度も」が抜ける。ever は「今までに」で、否定の語が無いと「一度も〜ない」にならない（Has it ever been changed? のように疑問の文で使う）。"
-    mistake_ja: "「一度も〜ない」を not + ever と考え、ever を入れやすい。否定の語の無い has ever been changed は「一度も〜ない」にならない。1 語で言うなら never。"
+    source: issue
+    context_ja: 不具合の報告への返事
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。「先月この警告を何回か見たが、アップグレードしてからは一度も出ていない。」"
+    sentence: "We ____ (see) this warning a few times last month, but it has not appeared since the upgrade."
+    accepted: ["saw"]
+    hint_ja: "20-3 の「過去の時を決める語」の表で、空所の文の last month がどちらの形と組むかを確かめる。but の後ろの文の動詞の形とも比べる。"
+    explanation_ja: "last month（先月）は終わった期間を決める語なので、動詞は過去形。see の過去形は saw（不規則な変化）。先月のことは過去形の saw で言い、but の後ろの has not appeared since the upgrade（アップグレードから今まで出ていない）は、現在完了で今のことを言う。過去分詞の seen は、have / has が無いと動詞にならない（have seen は 2 語で、last month とも組まない）。原形の see・現在形の sees は、last month と合わない。"
+    mistake_ja: "but の後ろの現在完了につられて、過去分詞の seen を入れやすい。seen は have / has と組む形で、last month のような終わった期間のことは、過去形の saw で言う。"
 ---
 
 ## 今の状態と、いつからの物差し

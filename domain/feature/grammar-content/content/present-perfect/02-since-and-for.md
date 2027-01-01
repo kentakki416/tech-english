@@ -69,16 +69,17 @@ exercises:
     hint_ja: "「起点と長さ」の表で、空所の後ろの two days が時点か長さかを見る。"
     explanation_ja: "has been out of date（古いままだ）は、前から今まで続いている状態。その長さを two days（2 日）で言うので、長さを取る for。since は後ろに時点（since Monday・since v3.0）を取る語で、two days のような長さの前には置かない。ago は時点を決める語で、two days ago のように長さの後ろに置き、過去形と組む（20-3）。in two days は、これからのことに付けると「2 日後に」（7-1）になる。"
     mistake_ja: "和文の「2 日前から」の「から」につられて since を入れやすい。since の後ろは時点、for の後ろは長さ。two days は長さなので for。"
-  - key: how-long-build-slow
+  - key: how-long-deploy-stuck
     type: reorder
     source: chat
-    prompt_ja: "「ビルドは、いつから遅いのですか。」という意味になるように並べ替えてください。"
-    tokens: ["been", "How", "the", "slow?", "has", "long", "build"]
+    context_ja: 障害の対応中のチャット
+    prompt_ja: "「デプロイは、いつから 90% で止まったままなのですか。」という意味になるように並べ替えてください。"
+    tokens: ["been", "How", "deploy", "at", "90%?", "has", "long", "stuck", "the"]
     answers:
-      - ["How", "long", "has", "the", "build", "been", "slow?"]
+      - ["How", "long", "has", "the", "deploy", "been", "stuck", "at", "90%?"]
     hint_ja: "「いつからを問う」の最初の例文の並びを手がかりにする。? の付いた語が文の終わり。"
-    explanation_ja: "How long has ... been ...? で「どれだけの間〜か」、日本語では「いつから〜か」。疑問文なので、has を主語の the build の前に出し、been slow（ずっと遅い状態）を主語の後ろに残す。答えは Since Monday.（起点）か For a week.（長さ）になる。has been をまとめて主語の前に出した How long has been the build slow? は文にならない。How long the build has been slow は 18-3 の名詞のかたまりの並びで、文の中で「何を」などに置く形（I don't know how long the build has been slow.）。1 つの文として問うときは、has を主語の前に出す。"
-    mistake_ja: "18-3 のかたまりの並び（how long + 主語 + 動詞）につられて、How long the build has been slow? と組みやすい。文の頭の How long で問うときは疑問文なので、has を主語の前に出す。"
+    explanation_ja: "How long has ... been ...? で「どれだけの間〜か」、日本語では「いつから〜か」。疑問文なので、has を主語の the deploy の前に出し、been stuck（止まったままの状態）を主語の後ろに残す。どこで止まっているかの at 90% は、stuck の後ろに付ける。答えは Since 10:00.（起点）か For about 20 minutes.（長さ）になる。has been をまとめて主語の前に出した How long has been the deploy stuck at 90%? は文にならない。How long the deploy has been stuck は 18-3 の名詞のかたまりの並びで、文の中で「何を」などに置く形（I don't know how long the deploy has been stuck.）。1 つの文として問うときは、has を主語の前に出す。"
+    mistake_ja: "18-3 のかたまりの並び（how long + 主語 + 動詞）につられて、How long the deploy has been stuck at 90%? と組みやすい。文の頭の How long で問うときは疑問文なので、has を主語の前に出す。"
   - key: weeks-since-anyone-opened
     type: choice
     source: issue
