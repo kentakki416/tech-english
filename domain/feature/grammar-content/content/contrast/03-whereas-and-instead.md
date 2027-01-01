@@ -82,17 +82,17 @@ exercises:
     hint_ja: "「not A but B ── 『A ではなく B』」で、not の後ろと but の後ろのどちらが正しいほうかを確かめる。"
     explanation_ja: "not by the database but by a slow DNS lookup は「データベースによってではなく、遅い DNS の名前解決によって」。not の後ろ（データベース）は打ち消されたほうで、but の後ろ（遅い DNS の名前解決）が本当の原因。「データベースだけでなく…も」は、not only A but also B（A だけでなく B も）と読んだもの。only が無いので、データベースは原因ではない。「データベースで、…ではない」は、打ち消すほうを入れ替えたもの。「まだ分からない」は、not A but B を「A か B か」と読んだもの。but の後ろで、原因を遅い DNS の名前解決と言い切っている。"
     mistake_ja: "not を見て、文全体を打ち消していると読みやすい。not A but B では、not が打ち消すのは A だけで、but の後ろの B が正しいほう。"
-  - key: logs-whereas-metrics
+  - key: staging-whereas-production
     type: reorder
     source: docs
-    context_ja: 保存の期間の説明
-    prompt_ja: "「ログは 30 日残る。一方で、メトリクスは 1 年残る。」という意味になるように、1 つの文に並べ替えてください。"
-    tokens: ["for", "Logs", "whereas", "days,", "are", "kept", "metrics", "30", "kept", "are", "for", "a", "year."]
+    context_ja: 環境の使い方の決まり
+    prompt_ja: "「ステージングはいつでもリセットしてよい。一方で、本番は決してリセットしてはいけない。」という意味になるように、1 つの文に並べ替えてください。"
+    tokens: ["be", "Staging", "whereas", "time,", "can", "reset", "any", "at", "production", "must", "never", "be", "reset."]
     answers:
-      - ["Logs", "are", "kept", "for", "30", "days,", "whereas", "metrics", "are", "kept", "for", "a", "year."]
+      - ["Staging", "can", "be", "reset", "at", "any", "time,", "whereas", "production", "must", "never", "be", "reset."]
     hint_ja: "「whereas ── 2 つを並べて比べる」の形で、比べる 2 つを whereas の前と後ろに 1 つずつ置く。カンマの付いた語で、1 つめのかたまりの終わりを決める。"
-    explanation_ja: "1 つめのかたまりは Logs are kept for 30 days（ログは 30 日残る）で、カンマの後ろに whereas を置き、比べる相手の metrics are kept for a year（メトリクスは 1 年残る）を続ける。ログとメトリクスを、どれだけ残るかという同じ物差しで比べている。"
-    mistake_ja: "日本語の「一方で」が 2 つめの文の頭にあるので、Whereas で文を始めたくなるが、whereas は小文字。1 つめのかたまりの後ろに、カンマと whereas でつなぐ。"
+    explanation_ja: "1 つめのかたまりは Staging can be reset at any time（ステージングはいつでもリセットしてよい）で、カンマの後ろに whereas を置き、比べる相手の production must never be reset（本番は決してリセットしてはいけない）を続ける。ステージングと本番を、リセットしてよいかという同じ物差しで比べている。"
+    mistake_ja: "can と must を入れ替えて、Staging must never be reset ... と組みやすい。和文の「してよい」は can、「決してしてはいけない」は must never。大文字で始まる語は Staging だけなので、文は Staging で始まり、whereas は 1 つめのかたまりの後ろに置く。"
 ---
 
 ## whereas ── 2 つを並べて比べる
