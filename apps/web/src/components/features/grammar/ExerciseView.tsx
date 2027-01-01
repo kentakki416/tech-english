@@ -8,6 +8,7 @@ import { BottomActionBar } from "@/components/features/navigation/BottomActionBa
 import { calculateRevealScroll } from "@/components/features/navigation/sticky-bar-geometry"
 import { Button } from "@/components/ui/Button"
 import { Keycap } from "@/components/ui/Keycap"
+import { describeCorrectStreakAnnouncement, shouldShowCorrectStreakBadge } from "@/features/grammar/correct-streak"
 import type { ExerciseFeedback as Feedback } from "@/features/grammar/exercise-flow"
 import {
   buildGrammarAnswer,
@@ -63,13 +64,14 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
 
 /**
  * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
- * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
+ * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯（続けて正解した数 correctStreak が札を出す数に届いていれば「N 連続」の札も）を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
  * 送れなかったら「もう一度送る」（onResend）を出す。「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。
  * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、640px 未満では advanceScrollTargetRef の要素を上に張り付いたバーのすぐ下へ送る。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
  */
 export function ExerciseView({
   advanceScrollTargetRef,
   choiceOrder,
+  correctStreak,
   exercise,
   feedback,
   isRetry,
@@ -85,6 +87,10 @@ export function ExerciseView({
    * 表示の位置ごとの元の番号（4 択だけ。ほかは空）
    */
   choiceOrder: readonly number[]
+  /**
+   * 続けて正解した数（帯が出ている間は、答えた問題を含む）
+   */
+  correctStreak: number
   exercise: GrammarPublicExercise
   feedback: Feedback | null
   isRetry: boolean
@@ -285,8 +291,9 @@ export function ExerciseView({
       </div>
       <p className="sr-only" role="status">
         {feedback && describeAnswerResultAnnouncement({ choiceOrder, exercise, result: feedback.result })}
+        {feedback && shouldShowCorrectStreakBadge(correctStreak) && `。${describeCorrectStreakAnnouncement(correctStreak)}`}
       </p>
-      {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} />}
+      {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} correctStreak={correctStreak} exercise={exercise} feedback={feedback} />}
       {/*
         * 640px 未満は「答える」「次へ」を同じ区画に入れて下のタブの上に張り付かせ、指を画面の下から動かさずに選ぶ・答える・次へを続けられるようにする。
         * カードの左右の余白の分だけ広げて端まで地を敷く

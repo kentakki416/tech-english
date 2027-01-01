@@ -175,6 +175,7 @@ export function GrammarExerciseArea({
             // 次の問題へ進んだら、何問目か（n / N）と進みの棒が見えるよう、確認問題の見出しの行を上へ送る
             advanceScrollTargetRef={exerciseHeaderRef}
             choiceOrder={choiceOrders.get(shownExercise.key) ?? []}
+            correctStreak={session.correctStreak}
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}
             isRetry={shownPhase === "retry"}
