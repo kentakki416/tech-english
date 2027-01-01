@@ -67,6 +67,17 @@ const HEADING_ANCHOR_PATTERN = /^\{\s*#[^\s{}]+\s*\}$/
 const HEADING_BADGE_PATTERN = /:[a-zA-Z][\w-]*\[[^\]]*\]\{[^}]*\}\s*$/
 
 /**
+ * Liquid のタグか変数（`{% link docs/a.md %}`・`{ % link … %}`・`{{ site.version }}`）を含むリンク先（`](…)`）。
+ * 空白を含むので Markdown のリンクにならず、`[text](…)` のまま文に残る。Hugo のショートコード（`{{<`・`{{%`）は含めない
+ */
+const LIQUID_LINK_DESTINATION_PATTERN = /\]\((?=[^()\n]*(?:(?<!\{)\{\s*%|\{\{(?![<%])))[^()\n]*\)/g
+
+/**
+ * 行のインラインコード（`code`）。split に渡し、奇数番目の要素をインラインコードにする
+ */
+const INLINE_CODE_SPAN_PATTERN = /(`[^`\n]*`)/
+
+/**
  * 行がまるごと消すサイトの記法（囲みの印・MDC・取り込み・目次・見出しのアンカーだけの行）かを判定する
  */
 const isSiteSyntaxLine = (line: string): boolean =>
@@ -88,8 +99,17 @@ const removeHeadingSuffix = (line: string): string => {
 }
 
 /**
+ * 行のインラインコードの外にある、Liquid のタグか変数を含むリンク先を空にした行を返す。`[text]()` のリンクとして読まれ、リンクの文字だけが本文に残る
+ */
+const removeLiquidLinkDestinations = (line: string): string =>
+  line
+    .split(INLINE_CODE_SPAN_PATTERN)
+    .map((part, index) => (index % 2 === 1 ? part : part.replace(LIQUID_LINK_DESTINATION_PATTERN, "]()")))
+    .join("")
+
+/**
  * サイトのビルドが処理する記法を消す。囲みの中の本文は残す。コードブロックの中は消さない。1 行の Hugo の図は画像の要素に、
- * 閉じのある Hugo の mermaid の図は言語が mermaid のコードブロックに置き換える
+ * 閉じのある Hugo の mermaid の図は言語が mermaid のコードブロックに置き換える。リンク先が Liquid のリンクは、リンク先を空にする
  */
 export const removeSiteSyntax = (source: string): string => {
   let openFence: string | null = null
@@ -130,7 +150,8 @@ export const removeSiteSyntax = (source: string): string => {
         isInsideHugoMermaid = true
         return ["```mermaid"]
       }
-      return isSiteSyntaxLine(line) ? [] : [removeHeadingSuffix(line).replace(HUGO_SHORTCODE_OPENING_PATTERN, "{{< ")]
+      if (isSiteSyntaxLine(line)) return []
+      return [removeLiquidLinkDestinations(removeHeadingSuffix(line)).replace(HUGO_SHORTCODE_OPENING_PATTERN, "{{< ")]
     })
     .join("\n")
 }

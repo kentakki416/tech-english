@@ -90,6 +90,31 @@ describe("removeSiteSyntax", () => {
       expect(removeSiteSyntax("```\ncode\n```\n:::note\nBody.\n:::")).toBe("```\ncode\n```\nBody.")
     })
 
+    it.each([
+      ["link のタグ", "Raise the [`threads` setting]({% link docs/guide/settings.md %}#threads) first.", "Raise the [`threads` setting]() first."],
+      ["post_url のタグ", "Read [the release notes]({% post_url 2024-01-01-release %}).", "Read [the release notes]()."],
+      ["% の前に空白のあるタグ", "An [unnamed record]({ % link docs/records.md %}#rows) is flat.", "An [unnamed record]() is flat."],
+      ["URL の中の変数", "Get the [JAR file](https://example.com/app/{{ site.app_version }}/app-{{ site.app_version }}.jar).", "Get the [JAR file]()."],
+      ["画像", "![Build graph]({% link images/graph.png %})", "![Build graph]()"],
+      ["1 行に 2 つ", "Use [reads]({% link a.md %}) or [writes]({% link b.md %}).", "Use [reads]() or [writes]()."],
+    ])("リンク先が Liquid のリンクは、リンク先を空にする（%s）", (_label, line, expected) => {
+      expect(removeSiteSyntax(line)).toBe(expected)
+    })
+
+    it.each([
+      ["インラインコードの中", "Write `[text]({% link docs/a.md %})` to link a page."],
+      ["Hugo のショートコード", "See [Pods]({{< ref \"docs/pods\" >}}) first."],
+      ["Liquid でないリンク先", "Call [the endpoint](https://example.com/users/{id}) first."],
+    ])("%s のリンク先は変えない", (_label, line) => {
+      expect(removeSiteSyntax(line)).toBe(line)
+    })
+
+    it("コードブロックの中の Liquid のリンク先は変えない", () => {
+      const source = "```md\n[text]({% link docs/a.md %})\n```"
+
+      expect(removeSiteSyntax(source)).toBe(source)
+    })
+
     it("文の途中の記号と、取り込みでない波括弧は消さない", () => {
       const source = "Use a::b::c here.\n\n{foo}\n\nRatio 2:::1\n\n:smile: is an emoji."
 

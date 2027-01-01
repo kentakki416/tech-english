@@ -195,6 +195,19 @@ describe("parseMarkdown", () => {
       expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toContainEqual({ text: "Keep this paragraph.", type: "paragraph" })
     })
 
+    it("リンク先が Liquid のリンクは、リンクの文字だけを本文に残す", () => {
+      const source = [
+        "Raise the [`threads` setting]({% link docs/guide/settings.md %}#threads) when a query is slow.",
+        "",
+        "> Get the [JAR file](https://example.com/app/{{ site.app_version }}/app.jar) before you start.",
+      ].join("\n")
+
+      expect(convertMdastToBlocks(parseMarkdown(source, { isMdx: false }).root)).toEqual([
+        { text: "Raise the `threads` setting when a query is slow.", type: "paragraph" },
+        { text: "Get the JAR file before you start.", type: "quote" },
+      ])
+    })
+
     it("frontmatter の title が文字列でなければ最初の h1 をタイトルにする", () => {
       const { title } = parseMarkdown("---\ntitle: 42\n---\n\n## Second\n\n# First Heading\n", { isMdx: false })
 
