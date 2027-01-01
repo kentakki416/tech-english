@@ -4,7 +4,7 @@ import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { formatGrammarSectionKindCounts, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 
 import { GrammarInlineText } from "./GrammarInlineText"
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 文法の章のトップの扉（紙の地の見出し）。章の番号・名前・説明・節の数と種類・所要時間・章末テストの問題の数と、読んでいるルミを出す
@@ -18,7 +18,7 @@ export function GrammarChapterCover({ chapter }: { chapter: GrammarChapter }) {
           <span className="pb-1 text-sm font-bold text-ink-muted">第 {chapter.number} 章</span>
           <span aria-hidden className="font-display text-[64px] leading-none font-black tabular-nums">{chapter.number}</span>
         </p>
-        <h1 className="mt-3 text-[28px] leading-[1.4] font-bold"><LeadingHyphenNowrapText text={chapter.title} /></h1>
+        <h1 className="mt-3 text-[28px] leading-[1.4] font-bold"><NowrapHyphenText text={chapter.title} /></h1>
         <p className="mt-2 text-[15px] leading-[1.85] text-ink-muted"><GrammarInlineText isOnPaper text={chapter.description} /></p>
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted tabular-nums">
           <span>節 {chapter.sections.length}（{formatGrammarSectionKindCounts(chapter, "short")}）</span>

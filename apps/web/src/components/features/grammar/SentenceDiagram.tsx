@@ -3,7 +3,7 @@ import type { GrammarSentenceDiagram } from "@repo/api-schema"
 import { GRAMMAR_ROLE_DISPLAY, type GrammarRoleTone } from "@/features/grammar/grammar-labels"
 import { defineClassNames } from "@/libs/class-names"
 
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 役割ごとの、キーキャップの形の箱（学習パスのマスと同じ形の言葉）
@@ -47,13 +47,13 @@ export function SentenceDiagram({ figure }: { figure: GrammarSentenceDiagram }) 
                     {display.letter}
                   </span>
                 )}
-                <LeadingHyphenNowrapText text={segment.label_ja} />
+                <NowrapHyphenText text={segment.label_ja} />
               </span>
             </li>
           )
         })}
       </ol>
-      <figcaption className="mt-5 text-sm leading-[1.8] text-ink"><LeadingHyphenNowrapText text={figure.caption_ja} /></figcaption>
+      <figcaption className="mt-5 text-sm leading-[1.8] text-ink"><NowrapHyphenText text={figure.caption_ja} /></figcaption>
     </figure>
   )
 }

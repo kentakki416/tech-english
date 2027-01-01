@@ -8,7 +8,7 @@ import { type GrammarChapter, getGrammarChapterPathParamSchema } from "@repo/api
 import { GrammarChapterCover } from "@/components/features/grammar/GrammarChapterCover"
 import { GrammarChapterSections } from "@/components/features/grammar/GrammarChapterSections"
 import { GrammarTestCard } from "@/components/features/grammar/GrammarTestCard"
-import { LeadingHyphenNowrapText } from "@/components/features/grammar/LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "@/components/features/grammar/NowrapHyphenText"
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { ButtonLink } from "@/components/ui/Button"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
@@ -78,7 +78,7 @@ async function ChapterPrimaryAction({ chapter }: { chapter: GrammarChapter }) {
   return (
     <>
       <ButtonLink isBlock href={primaryAction.href} size="lg" variant="primary">{primaryAction.label}</ButtonLink>
-      <p className="mt-1 text-center text-xs text-fg-muted"><LeadingHyphenNowrapText text={primaryAction.caption} /></p>
+      <p className="mt-1 text-center text-xs text-fg-muted"><NowrapHyphenText text={primaryAction.caption} /></p>
     </>
   )
 }
@@ -151,7 +151,7 @@ export default async function GrammarChapterPage({ params }: Props) {
           {chapter.goals_ja.map(goal => (
             <li key={goal} className="flex gap-2.5 text-[15px] leading-[1.8] text-fg">
               <span aria-hidden className="font-bold text-primary">✓</span>
-              <span className="min-w-0"><LeadingHyphenNowrapText text={goal} /></span>
+              <span className="min-w-0"><NowrapHyphenText text={goal} /></span>
             </li>
           ))}
         </ul>
@@ -169,7 +169,7 @@ export default async function GrammarChapterPage({ params }: Props) {
       {nextChapter && (
         <div className="mt-10 flex justify-end">
           <Link className={`flex min-h-11 items-center gap-2 rounded-control px-2 text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(nextChapter.key)}>
-            次の章 <LeadingHyphenNowrapText text={formatGrammarChapterLabel(nextChapter)} />
+            次の章 <NowrapHyphenText text={formatGrammarChapterLabel(nextChapter)} />
             <span aria-hidden>→</span>
           </Link>
         </div>

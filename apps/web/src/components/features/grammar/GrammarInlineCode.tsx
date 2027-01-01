@@ -1,18 +1,18 @@
 import type { ReactNode } from "react"
 
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
- * 紙の上に出すインラインコードを、生成りの地・墨色の文字で描く。語頭のハイフンの後（`--|verbose`）では行を分けない
+ * 紙の上に出すインラインコードを、生成りの地・墨色の文字で描く。ハイフンの後で折らない語（`--verbose`・`13-1` など）は、ハイフンの後で行を分けない
  */
 export function InkCode({ children, className = "" }: { children: string, className?: string }) {
-  return <code className={`rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.88em] text-ink ${className}`}><LeadingHyphenNowrapText text={children} /></code>
+  return <code className={`rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.88em] text-ink ${className}`}><NowrapHyphenText text={children} /></code>
 }
 
 /**
  * 教材の文の中のコードを描く。isOnPaper なら紙の上の墨色、そうでなければ暗い地のコードにし、isBold ならコードだけを太字にする。
  * before・after（コードの直前の開き括弧と直後の閉じ括弧・句読点）はコードと同じ箱に入れる。箱は行に入らなければ丸ごと次の行へ送り、
- * 空白を含む語句が 1 行より長いときだけ語の間で折り返す（折り返した各行にも地の色と余白を付ける）。語頭のハイフンの後（`--|verbose`）では折らない
+ * 空白を含む語句が 1 行より長いときだけ語の間で折り返す（折り返した各行にも地の色と余白を付ける）。ハイフンの後で折らない語（`--verbose`・`13-1` など）は、ハイフンの後で折らない
  */
 export function GrammarInlineCode({ after, before, isBold = false, isOnPaper, text }: {
   after?: ReactNode
@@ -23,7 +23,7 @@ export function GrammarInlineCode({ after, before, isBold = false, isOnPaper, te
 }) {
   const code = isOnPaper
     ? <InkCode className="box-decoration-clone">{text}</InkCode>
-    : <code className="box-decoration-clone rounded-[3px] bg-overlay px-1 py-px font-code text-[0.88em] text-fg"><LeadingHyphenNowrapText text={text} /></code>
+    : <code className="box-decoration-clone rounded-[3px] bg-overlay px-1 py-px font-code text-[0.88em] text-fg"><NowrapHyphenText text={text} /></code>
   const weightedCode = isBold ? <strong className="font-bold">{code}</strong> : code
   // `was rejected` のような語句が行末で分かれると別々の 2 つのコードに見えるので、inline-block で丸ごと次の行へ送る。
   // whitespace-nowrap にすると行より長い語句が枠の縁で切れるので、max-w-full で行の幅の中で折り返す。

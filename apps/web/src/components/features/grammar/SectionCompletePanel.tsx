@@ -19,7 +19,7 @@ import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { markPageTransition } from "@/libs/page-transition"
 
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 import type { CompletedResult } from "./use-exercise-session"
 
 /**
@@ -74,7 +74,7 @@ export function SectionCompletePanel({
             <PathProgressNote completedTiles={rewards.path.completed_tiles} />
             {actions.nextUp && (
               <p className="text-[13px] text-fg-muted [word-break:auto-phrase]">
-                次は <strong className="font-bold text-fg"><LeadingHyphenNowrapText text={actions.nextUp.label} /></strong>（{formatGrammarMinutes(actions.nextUp.minutes)}）
+                次は <strong className="font-bold text-fg"><NowrapHyphenText text={actions.nextUp.label} /></strong>（{formatGrammarMinutes(actions.nextUp.minutes)}）
               </p>
             )}
           </div>

@@ -3,11 +3,11 @@ import type { GrammarRun } from "@repo/api-schema"
 import { attachAdjacentPunctuationToCode } from "@/libs/inline-code"
 
 import { GrammarInlineCode } from "./GrammarInlineCode"
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 教材の文の連なり（run）を描く。code の run は紙の上のインラインコードに、bold の run は太字にする。
- * コードの直前の開き括弧と直後の閉じ括弧・句読点は、元の run の太さのままコードと同じ箱に入れる。語頭のハイフンの後（`-|ing`）では行を分けない
+ * コードの直前の開き括弧と直後の閉じ括弧・句読点は、元の run の太さのままコードと同じ箱に入れる。ハイフンの後で折らない語（`-ing`・`13-1` など）は、ハイフンの後で行を分けない
  */
 export function GrammarRuns({ runs }: { runs: GrammarRun[] }) {
   const parts = attachAdjacentPunctuationToCode(runs.map(run => ({ bold: run.bold, isCode: run.code, text: run.text })))
@@ -27,9 +27,9 @@ export function GrammarRuns({ runs }: { runs: GrammarRun[] }) {
 }
 
 /**
- * 文の文字を、isBold なら太字で描く。語頭のハイフンの後（`-|ing`）では行を分けない
+ * 文の文字を、isBold なら太字で描く。ハイフンの後で折らない語（`-ing`・`13-1` など）は、ハイフンの後で行を分けない
  */
 function RunText({ isBold, text }: { isBold: boolean, text: string }) {
-  const words = <LeadingHyphenNowrapText text={text} />
+  const words = <NowrapHyphenText text={text} />
   return isBold ? <strong className="font-bold">{words}</strong> : words
 }

@@ -40,5 +40,11 @@ describe("GrammarChapterSections", () => {
         ["-ing", true],
       ])
     })
+
+    it("2 桁の章の節の番号は、ハイフンの後で折らない", () => {
+      render(<GrammarChapterSections chapter={CHAPTER} sectionStates={new Map()} />)
+
+      expect(screen.getByText("13-2").classList).toContain("whitespace-nowrap")
+    })
   })
 })

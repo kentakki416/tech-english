@@ -10,7 +10,7 @@ import { defineClassNames } from "@/libs/class-names"
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
 import { InkCode } from "./GrammarInlineCode"
 import { GrammarInlineText } from "./GrammarInlineText"
-import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
+import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 蛍光ペン（文字の高さの 12〜92% だけ塗る）と太字。色の見分けに頼らないよう太さでも区別する
@@ -30,7 +30,7 @@ const CODE_MARK_CLASS = defineClassNames("rounded-[2px] bg-primary font-semibold
 function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
   return buildExampleTextSegments(segments).map((segment, index) => {
     const parts = segment.parts.map((part, partIndex) =>
-      part.isCode ? <InkCode key={partIndex}>{part.text}</InkCode> : <LeadingHyphenNowrapText key={partIndex} text={part.text} />,
+      part.isCode ? <InkCode key={partIndex}>{part.text}</InkCode> : <NowrapHyphenText key={partIndex} text={part.text} />,
     )
     return segment.highlight
       ? <mark key={index} className={PAPER_MARK_CLASS}>{parts}</mark>
