@@ -20,9 +20,9 @@ entries:
     note_ja: "テストの失敗は、expected（期待した値）と actual（実際の値）を並べて出す。"
     difficulty: 1
     surface: expected
-    sentence: "The test failed: expected 3 items but received 2."
-    sentence_ja: "テストが落ちました。3 件のはずが、2 件でした。"
-    source: log
+    sentence: "The test failed because the expected count was 3, but the actual count was 2."
+    sentence_ja: "期待した件数は 3 でしたが、実際は 2 件だったので、テストが落ちました。"
+    source: issue
     citation: 自作
 
   - lemma: edge case
