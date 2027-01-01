@@ -1,7 +1,7 @@
 ---
 key: noun-clauses.whether-and-if
 title: whether と if ── 「〜かどうか」のかたまり
-summary: whether + 文 は「〜かどうか」で、1 つの名詞として動詞の「何を」や、前置詞の後ろ、文の主語になる。check / see / know の後ろの if も「〜かどうか」で、条件の if（〜なら）とは、外したときに動詞の「何を」が欠けるかで見分ける。whether A or B は「A か B か」。
+summary: whether + 文 は「〜かどうか」で、1 つの名詞として動詞の「何を」や、前置詞の後ろ、文の主語になる。check / see / know / not sure の後ろの if も「〜かどうか」で、条件の if（〜なら）とは、if の前が「確かめる・分かる・たずねる」の語か、言い切った動作かで見分ける。whether A or B は「A か B か」。
 kind: read
 minutes: 9
 status: published
@@ -53,9 +53,9 @@ exercises:
       - "キャッシュが有効かどうかは、ベンチマークを動かすと分かる"
       - "ベンチマークを動かす前に、キャッシュが有効かどうかを確かめる"
     answer: 3
-    hint_ja: "「動詞の後ろの if も『〜かどうか』」の表のとおり、if のかたまりを外して、Check の「何を」が残るかを確かめる。"
-    explanation_ja: "if のかたまりを外すと Check before you run the benchmark. が残り、Check の「何を」が無くなる。なので if the cache is enabled は Check の「何を」で、「キャッシュが有効かどうか」。確かめるのは、ベンチマークを動かす前。「有効なときだけ…確かめる」は、Check の「何を」が欠けることを読み落とし、if を条件（〜なら。15 章）と読んだもの。「有効にしておく」は、Check if を Make sure（そうなっているようにする。4-2）と読んだもの。Check if は確かめることで、有効にすることまでは言っていない。「ベンチマークを動かすと分かる」は、before you run（動かす前に）を読み落とし、確かめる時を後ろにずらしたもの。"
-    mistake_ja: "if を見ると「もし〜なら」と読み、キャッシュが有効なときの手順と思いやすい。check・see・know のすぐ後ろの if は、その動詞の「何を」に当たる「〜かどうか」。"
+    hint_ja: "「動詞の後ろの if も『〜かどうか』」の表で、if のすぐ前の Check が、確かめる語か、言い切った動作かを確かめる。"
+    explanation_ja: "if のすぐ前の Check（確かめる）は「何を」を取る語で、if the cache is enabled が確かめる中身の「キャッシュが有効かどうか」。if のかたまりを外すと Check before you run the benchmark. が残り、Check の「何を」が無くなることからも分かる。確かめるのは、ベンチマークを動かす前。「有効なときだけ…確かめる」は、if の前が確かめる語の Check であることを読み落とし、if を条件（〜なら。15 章）と読んだもの。「有効にしておく」は、Check if を Make sure（そうなっているようにする。4-2）と読んだもの。Check if は確かめることで、有効にすることまでは言っていない。「ベンチマークを動かすと分かる」は、before you run（動かす前に）を読み落とし、確かめる時を後ろにずらしたもの。"
+    mistake_ja: "if を見ると「もし〜なら」と読み、キャッシュが有効なときの手順と思いやすい。check・see・know のような「確かめる・分かる」の語のすぐ後ろの if は、その中身を言う「〜かどうか」。"
   - key: page-regardless-whether
     type: fill_blank
     source: docs
@@ -112,14 +112,18 @@ check・see・know・ask・find out・not sure の後ろでは、if も whether 
 
 ::example{#see-if-still-happens}
 
-see の「何を」は、if the error still happens（エラーがまだ起きるかどうか）。第 15 章の if（〜なら）と同じ語だが、ここでは条件ではない。見分けるには、if のかたまりを外してみる。
+see（見て確かめる）の中身は、if the error still happens（エラーがまだ起きるかどうか）。第 15 章の if（〜なら）と同じ語だが、ここでは条件ではない。見分けるには、if のすぐ前の語を見る。
 
 | 書かれている形 | 読み方 |
 | --- | --- |
-| `Check if the port is free.` | 外すと `Check.` で、check の「何を」が欠ける。空いているかどうかを確かめる |
-| `Restart the server if the port is free.` | 外しても `Restart the server.` が残る。空いていたら、再起動する（15 章） |
+| `Check if the port is free.` | 確かめる語の後ろ。空いているかどうかを確かめる |
+| `See if the error still happens.` | 見て分かる語の後ろ。エラーがまだ起きるかどうか見る |
+| `Restart the server if the port is free.` | 言い切った動作（再起動する）の条件。空いていたら、再起動する（15 章） |
 
-if のかたまりを外して、前の動詞の「何を」が欠けたら「〜かどうか」、本体の文がそろって残れば条件の if。3-4 の「気をつけること」で読んだとおり、「〜かどうか」の if と whether の中は、これからのことなら will を使う（`I'm not sure if this change will break the build.`）。
+1. if の前が、check・see・know・ask・find out・not sure のような「確かめる・分かる・たずねる」の語で、if の後ろがその中身なら「〜かどうか」
+2. 本体が「〜する」と言い切っていて、if の後ろがそれをするときの条件なら、15 章の条件の if
+
+check・find out のように「何を」を必ず取る語なら、if のかたまりを外すと「何を」が欠けるので、「〜かどうか」と決まる。ただし see・not sure は、外しても文が残る（`Let's see.`・`I'm not sure.`）ので、外して残るからといって条件とは決まらない。3-4 の「気をつけること」で読んだとおり、「〜かどうか」の if と whether の中は、これからのことなら will を使う（`I'm not sure if this change will break the build.`）。
 
 ## 文の頭と前置詞の後ろの「〜かどうか」
 
