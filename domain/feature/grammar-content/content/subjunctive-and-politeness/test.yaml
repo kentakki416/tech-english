@@ -94,7 +94,7 @@ exercises:
     prompt_ja: "「レート制限のことを知っていれば、ジョブをもっと小さなバッチに分けていた。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "If we'd ____ (know) about the rate limit, we would have split the job into smaller batches."
     accepted: ["known"]
-    explanation_ja: "本体は would have split（分けていた）で、過去の事実と違う仮定。if の中は had + 過去分詞になるので、we'd の 'd は had で、後ろは know の過去分詞の known。事実は、レート制限のことを知らず、ジョブを小さなバッチに分けなかった。「know」は、'd を would と読んで原形にしたもの。if の中に would が入り、本体の would have split と合わない。「knew」は過去形で、had の後ろには置けない。"
+    explanation_ja: "本体は would have split（分けていた）で、過去の事実と違う仮定。if の中は had + 過去分詞になるので、we'd の 'd は had で、後ろは know の過去分詞の known。事実は、レート制限のことを知らず、ジョブを小さなバッチに分けなかった。「know」は、'd を would と読んで原形にしたもの。if の中が would know（今・これからのこと）になり、本体の would have split（過去のこと）と時が合わない。「knew」は過去形で、had の後ろには置けない。"
     mistake_ja: "'d を would と読んで、原形の know を入れやすい。本体が would have + 過去分詞なら、if のかたまりの 'd は had で、後ろは過去分詞の known。"
   - key: rather-not-merge-until
     type: choice

@@ -60,8 +60,8 @@ exercises:
     sentence: "Would you mind ____ (move) this helper to the `utils` folder?"
     accepted: ["moving"]
     hint_ja: "この節の「依頼 ── してほしいこと」の見出しの表の、Would you mind の行を見直す。"
-    explanation_ja: "Would you mind + -ing? は「〜してもらえますか」という丁寧な依頼。mind（嫌だと思う）の後ろは -ing で、move は e を取って moving。「to move」は、want・need のように to を続ける動詞の形で、mind の後ろには置かない（13-1 で読んだ avoid・consider のように、後ろに -ing を続ける動詞と同じ）。原形の「move」も、mind の後ろには置けない。"
-    mistake_ja: "「移してもらえますか」から、to move や原形の move を入れやすい。mind の後ろは -ing で、e を取って moving と書く。"
+    explanation_ja: "Would you mind + -ing? は「〜してもらえますか」という丁寧な依頼。mind（嫌だと思う）の後ろに動詞を続けるときは -ing で、move は e を取って moving。「to move」は、want・need のように to を続ける動詞の形で、mind の後ろには置かない（13-1 で読んだ avoid・consider のように、後ろに -ing を続ける動詞と同じ）。原形の「move」も、mind の後ろには置けない。"
+    mistake_ja: "「移してもらえますか」から、to move や原形の move を入れやすい。依頼の Would you mind の後ろに動詞を続けるときは -ing で、e を取って moving と書く。"
   - key: better-read-env-var
     type: reorder
     source: code_review
@@ -99,12 +99,14 @@ exercises:
 | 書かれている形 | 読み方 |
 | --- | --- |
 | `Could you` / `Would you` + 原形? | 〜してもらえますか（5-1） |
-| `Would you mind` + -ing? | 〜してもらえますか（さらに丁寧）。mind の後ろは -ing |
+| `Would you mind` + -ing? | 〜してもらえますか（さらに丁寧）。mind の後ろに動詞を続けるときは -ing |
 | `It would be great if you could` + 原形 | 〜してもらえると助かります |
 
 ::example{#mind-splitting-pr}
 
 mind は「嫌だと思う」で、直訳は「PR を 2 つに分けるのは嫌ですか」。レビューでは「分けてもらえますか」という依頼として読む。
+
+`Would you mind if I push a fix to your branch?`（あなたのブランチに、私が直しを push してもよいですか）のように、Would you mind if I ...? は、自分が〜してよいかを聞く形で、相手への頼みではない。直すのはレビュアーのほう。
 
 ::example{#great-if-you-could}
 
@@ -126,7 +128,7 @@ I'd は I would で、「（私があなたなら）私は〜する」。レビ�
 
 ::example{#worth-adding-retry}
 
-worth の後ろは -ing。「足す価値があるかもしれない」と控えめに言い、since の後ろで理由（ネットワークを通る呼び出しは、失敗することがある）を添えている。
+worth の後ろに動詞を続けるときは -ing（`It might be worth a look.` のように、名詞を続けることもある）。「足す価値があるかもしれない」と控えめに言い、since の後ろで理由（ネットワークを通る呼び出しは、失敗することがある）を添えている。
 
 `I wonder if this should live in the shared package, since the admin app needs it too.`（管理画面でも使うので、これは共通のパッケージに置くべきではないでしょうか）のように、I wonder if の後ろに理由が付いていれば、問いの形で勧めている。理由が無く、本当に迷っていることを書いているだけのこともあるので、後ろの文と、任せる言葉があるかで読む。
 
