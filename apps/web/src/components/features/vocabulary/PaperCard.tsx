@@ -86,7 +86,8 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
           {wordButton}
         </p>
       )}
-      <p className={`flex items-center gap-2 text-ink-muted ${size === "lg" ? "justify-center text-sm" : "text-xs"}`}>
+      {/* 表の大きな見出しは、640px 未満で中身が無いときに出さない（出すと、同じ行の発音のボタンが間の 8px の分だけ中央から左へ寄る） */}
+      <p className={`flex items-center gap-2 text-ink-muted ${size === "lg" ? "justify-center text-sm max-sm:empty:hidden" : "text-xs"}`}>
         {card.lemma !== card.surface.toLowerCase() && <span className="font-reading">{card.lemma}</span>}
         {card.part_of_speech && (
           <span className="rounded-full border border-ink-faint/60 px-2 py-px text-[11px] text-ink-muted">{card.part_of_speech}</span>

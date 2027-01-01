@@ -24,7 +24,7 @@ const isReadBefore = (before: Element, after: Element): boolean => (before.compa
 
 describe("PaperCardFront", () => {
   describe("正常系", () => {
-    it("表の見出しは、640px 未満で発音のボタンを原形・品詞の行に回しても、語句・発音のボタン・原形・品詞の順に読む", () => {
+    it("表の見出しは、語句・発音のボタン・原形・品詞の順に読む", () => {
       render(<PaperCardFront card={CARD} pronunciation={{ onToggle: () => undefined, playing: null }} />)
 
       const surface = screen.getByText("constraints")
