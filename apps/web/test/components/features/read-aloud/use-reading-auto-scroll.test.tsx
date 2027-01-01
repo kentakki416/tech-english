@@ -13,12 +13,13 @@ const WORD_INDEXES = [0, 1, 2, 3, 4]
 
 /**
  * 本文のスクロール領域の上端が 56px、段落の scroll-margin-top が 96px、行の高さが 30px、読み上げのバーの上端が 250px の配置。
- * 段落を送り終えると段落の上端は 152px（56 + 96）に来る
+ * 段落を送り終えると段落の上端は 152px（56 + 96）に来る。段落の文（text）は 4 行
  */
 const SETTLED_RECTS: Record<string, Rect> = {
   "dock": { bottom: 298, top: 250 },
   "scrollport": { bottom: 375, top: 56 },
   "section": { bottom: 302, top: 152 },
+  "text": { bottom: 272, top: 152 },
   "word-0": { bottom: 180, top: 152 },
   "word-1": { bottom: 210, top: 182 },
   "word-2": { bottom: 240, top: 212 },
@@ -26,7 +27,32 @@ const SETTLED_RECTS: Record<string, Rect> = {
   "word-4": { bottom: 270, top: 242 },
 }
 
+/**
+ * ページ全体がスクロールするときの配置。段落を送り終えると段落の上端は 96px（段落の scroll-margin-top）に来る。3 行目の語（word-2）の次の行はバーの上端を越える
+ */
+const PAGE_SCROLL_RECTS: Record<string, Rect> = {
+  ...SETTLED_RECTS,
+  "section": { bottom: 276, top: 96 },
+  "text": { bottom: 276, top: 96 },
+  "word-2": { bottom: 244, top: 216 },
+}
+
+/**
+ * 本文のスクロール領域の見える高さ
+ */
+const SCROLLPORT_CLIENT_HEIGHT = 319
+
 let rects: Record<string, Rect> = {}
+
+/**
+ * 語の行ごとの箱（getClientRects）。載っていない要素は箱を返さない（jsdom と同じ）
+ */
+let lineRects: Record<string, Rect[]> = {}
+
+/**
+ * 本文のスクロール領域の中身の高さ。SCROLLPORT_CLIENT_HEIGHT より大きければ縦にはみ出している
+ */
+let scrollportScrollHeight = 0
 
 /**
  * jsdom は配置を計算しないので、getBoundingClientRect を data-testid ごとの rects の位置に差し替える
@@ -35,6 +61,28 @@ const stubRects = () => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const rect = rects[this.getAttribute("data-testid") ?? ""] ?? { bottom: 0, top: 0 }
     return { ...rect, height: rect.bottom - rect.top, left: 0, right: 0, toJSON: () => rect, width: 0, x: 0, y: rect.top }
+  })
+}
+
+/**
+ * jsdom は行の箱を計算しないので、getClientRects を data-testid ごとの lineRects の箱に差し替える
+ */
+const stubLineRects = () => {
+  vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (this: Element) {
+    const boxes = (lineRects[this.getAttribute("data-testid") ?? ""] ?? []).map(rect => DOMRect.fromRect({ height: rect.bottom - rect.top, width: 0, x: 0, y: rect.top }))
+    return Object.assign(boxes, { item: (index: number) => boxes[index] ?? null })
+  })
+}
+
+/**
+ * jsdom は大きさを計算しないので、本文のスクロール領域の scrollHeight・clientHeight を scrollportScrollHeight・SCROLLPORT_CLIENT_HEIGHT にする
+ */
+const stubScrollportHeights = () => {
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
+    return this.getAttribute("data-testid") === "scrollport" ? scrollportScrollHeight : 0
+  })
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+    return this.getAttribute("data-testid") === "scrollport" ? SCROLLPORT_CLIENT_HEIGHT : 0
   })
 }
 
@@ -69,7 +117,7 @@ function ReadingHarness({ isPageScroll = false, readingSegmentStart }: { isPageS
   return (
     <main data-testid="scrollport" style={isPageScroll ? undefined : { overflowY: "auto" }} {...scrollHandlers}>
       <section data-testid="section" id="block-1" style={{ scrollMarginTop: "96px" }}>
-        <p style={{ lineHeight: "30px" }}>
+        <p data-testid="text" style={{ lineHeight: "30px" }}>
           {WORD_INDEXES.map(index => (
             <span key={index} data-testid={`word-${index}`} {...buildReadingWordAttributes(readingSegmentStart === index)}>word</span>
           ))}
@@ -83,7 +131,11 @@ function ReadingHarness({ isPageScroll = false, readingSegmentStart }: { isPageS
 describe("useReadingAutoScroll", () => {
   beforeEach(() => {
     rects = { ...SETTLED_RECTS }
+    lineRects = {}
+    scrollportScrollHeight = 1000
     stubRects()
+    stubLineRects()
+    stubScrollportHeights()
     stubMatchMedia(false)
     // jsdom は scrollIntoView・scrollTo を持たない
     Element.prototype.scrollIntoView = vi.fn()
@@ -133,9 +185,41 @@ describe("useReadingAutoScroll", () => {
 
     it("ページ全体がスクロールするときは、画面の上端から段落の scroll-margin-top の所へ語の行を送る", () => {
       const { rerender } = render(<ReadingHarness isPageScroll readingSegmentStart={1} />)
-      rects = { ...SETTLED_RECTS, "section": { bottom: 246, top: 96 }, "word-2": { bottom: 244, top: 216 } }
+      rects = { ...PAGE_SCROLL_RECTS }
 
       rerender(<ReadingHarness isPageScroll readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 120 }]])
+      expect(vi.mocked(Element.prototype.scrollTo).mock.contexts).toEqual([document.scrollingElement ?? document.documentElement])
+    })
+
+    it("行末で 2 行に割れた語は、後ろの行で見て、後ろの行を段落の頭を送る位置まで送る", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+      screen.getByTestId("scrollport").scrollTop = 100
+      // 語の前半は 2 行目、後半は 3 行目にある
+      rects = { ...SETTLED_RECTS, "word-2": { bottom: 240, top: 182 } }
+      lineRects = { "word-2": [{ bottom: 210, top: 182 }, { bottom: 240, top: 212 }] }
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 160 }]])
+    })
+
+    it("段落の最後の行の語でも、語の行がバーに掛かるなら送る", () => {
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+      screen.getByTestId("scrollport").scrollTop = 100
+
+      rerender(<ReadingHarness readingSegmentStart={4} />)
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 190 }]])
+    })
+
+    it("本文のスクロール領域が縦にはみ出していないときは、その外のページを送る", () => {
+      scrollportScrollHeight = SCROLLPORT_CLIENT_HEIGHT
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+      rects = { ...PAGE_SCROLL_RECTS }
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
 
       expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 120 }]])
       expect(vi.mocked(Element.prototype.scrollTo).mock.contexts).toEqual([document.scrollingElement ?? document.documentElement])
@@ -157,6 +241,16 @@ describe("useReadingAutoScroll", () => {
       shiftRects(-248)
 
       render(<ReadingHarness readingSegmentStart={0} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("段落の最後の行の語では、次の行がバーの上端を越える位置でも送らない", () => {
+      // 段落の文は 3 行で、3 行目の語（word-2）の次の行は無い
+      rects = { ...SETTLED_RECTS, text: { bottom: 242, top: 152 } }
+      const { rerender } = render(<ReadingHarness readingSegmentStart={1} />)
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
 
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
     })
