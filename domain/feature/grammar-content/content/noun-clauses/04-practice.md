@@ -61,12 +61,12 @@ exercises:
     source: issue
     context_ja: 不具合の調べ方
     prompt_ja: "「ログを見れば、どのワーカーがそのジョブを処理したかが分かる。」という意味になるように並べ替えてください。"
-    tokens: ["which", "The", "processed", "job.", "worker", "logs", "show", "the"]
+    tokens: ["which", "The", "processed", "job.", "worker", "log", "shows", "the"]
     answers:
-      - ["The", "logs", "show", "which", "worker", "processed", "the", "job."]
-    hint_ja: "「手順：かたまりをくくって、骨組みを読む」の 4 のとおり、骨組み（ログが示す）を先に組み、show の「何を」を「どの〜が…したか」のかたまりで続ける。"
-    explanation_ja: "骨組みは The logs show（ログが示す）。show の「何を」は which worker processed the job（どのワーカーがそのジョブを処理したか）で、which worker（どのワーカー）がかたまりの中の主語、processed が動詞。主語を問うかたまりなので、which worker のすぐ後ろに動詞が続く。"
-    mistake_ja: "日本語の「どのワーカーが〜したか」が文の頭にあるので、which worker から始めたくなる。大文字で始まるのは The だけなので、The logs show から始め、分かる中身を後ろに続ける。"
+      - ["The", "log", "shows", "which", "worker", "processed", "the", "job."]
+    hint_ja: "「手順：かたまりをくくって、骨組みを読む」の 4 のとおり、骨組み（ログが示す）を先に組み、shows の「何を」を「どの〜が…したか」のかたまりで続ける。"
+    explanation_ja: "骨組みは The log shows（ログが示す）。shows の「何を」は which worker processed the job（どのワーカーがそのジョブを処理したか）で、which worker（どのワーカー）がかたまりの中の主語、processed が動詞。主語を問うかたまりなので、which worker のすぐ後ろに動詞が続く。The worker shows which log ... のように名詞を入れ替えた文も組めるが、和文の意味に合う並びは 1 つ。"
+    mistake_ja: "日本語の「どのワーカーが〜したか」が文の頭にあるので、which worker から始めたくなる。大文字で始まるのは The だけなので、The log shows から始め、分かる中身を後ろに続ける。"
   - key: caching-whether-or-not
     type: choice
     source: docs

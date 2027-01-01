@@ -71,7 +71,7 @@ exercises:
     answers:
       - ["Can", "you", "explain", "why", "the", "test", "fails", "only", "in", "CI?"]
       - ["Can", "you", "explain", "why", "the", "test", "only", "fails", "in", "CI?"]
-    explanation_ja: "本体は頼む文の Can you explain（説明してもらえますか）。explain の「何を」は why the test fails only in CI（このテストがなぜ CI でだけ落ちるのか）。かたまりの中は疑問文の語順にせず、主語の the test の後ろに動詞の fails を置く。only は in CI の前に置いても、fails の前に置いてもよい（どちらも「CI でだけ落ちる」）。"
+    explanation_ja: "本体は頼む文の Can you explain（説明してもらえますか）。explain の「何を」は why the test fails only in CI（このテストがなぜ CI でだけ落ちるのか）。かたまりの中は疑問文の語順にせず、主語の the test の後ろに動詞の fails を置く。only は in CI の前に置いても、fails の前に置いてもよい（どちらも「CI でだけ落ちる」）。why only the test fails（そのテストだけが落ちる）や Can you only explain（説明だけしてもらえますか）も文としては組めるが、和文と意味が合わない。"
     mistake_ja: "文の終わりが ? なので、かたまりの中も疑問文にしたくなり、why does the test fail のように組みたくなる。疑問文になるのは本体の Can you explain だけで、why の後ろは主語 + 動詞 の順。"
   - key: tool-cannot-tell-whether
     type: choice

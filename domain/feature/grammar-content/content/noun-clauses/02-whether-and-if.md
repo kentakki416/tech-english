@@ -90,7 +90,7 @@ exercises:
     answers:
       - ["This", "test", "checks", "whether", "the", "old", "files", "were", "deleted."]
     hint_ja: "「whether + 文 は『〜かどうか』」のとおり、本体（このテストは確かめる）を先に組み、checks の「何を」を、つなぐ語 + 主語 + 動詞 で後ろに続ける。"
-    explanation_ja: "本体は This test checks（このテストは確かめる）。checks の「何を」は whether the old files were deleted（古いファイルが消されたかどうか）で、whether の後ろに主語の the old files と動詞の were deleted を続ける。"
+    explanation_ja: "本体は This test checks（このテストは確かめる）。checks の「何を」は whether the old files were deleted（古いファイルが消されたかどうか）で、whether の後ろに主語の the old files と動詞の were deleted を続ける。This old test checks whether the files were deleted. も文としては組めるが、「古いテスト」になり、和文の「古いファイル」と合わない。"
     mistake_ja: "日本語の「〜かどうかを確かめる」の順につられて、whether のかたまりを checks の前に置きたくなる。英語では、動詞の checks の後ろに「何を」を置く。"
 ---
 
