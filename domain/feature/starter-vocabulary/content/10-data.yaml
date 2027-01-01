@@ -17,7 +17,7 @@ entries:
   - lemma: normalize
     part_of_speech: 動詞
     meaning_ja: "（形を）そろえる、正規化する"
-    note_ja: "文字列なら大文字小文字や空白をそろえること。データベースでは、重複が無いように表を分けること。"
+    note_ja: "文字列なら大文字小文字や空白をそろえること。データベースでは、重複が無いようにテーブルを分けること。"
     difficulty: 2
     surface: normalized
     sentence: "Email addresses are normalized to lowercase before they are saved."
@@ -281,7 +281,7 @@ entries:
   - lemma: migrate
     part_of_speech: 動詞
     meaning_ja: "（データ・仕組みを）移す、移行する"
-    note_ja: "一般の英語では「（鳥が）渡る」。名詞の migration は、データベースの表の形を変える手順も指す。"
+    note_ja: "一般の英語では「（鳥が）渡る」。名詞の migration は、データベースのテーブルの形を変える手順も指す。"
     difficulty: 1
     surface: migrate
     sentence: "We plan to migrate the remaining tables to the new schema next week."
@@ -368,7 +368,7 @@ entries:
 
   - lemma: denormalize
     part_of_speech: 動詞
-    meaning_ja: "（わざと）同じ値をほかの表にも持たせる"
+    meaning_ja: "（わざと）同じ値をほかのテーブルにも持たせる"
     note_ja: "正規化（normalize）の反対。JOIN を減らして読むのを速くするため、同じ値を重ねて持たせること。"
     difficulty: 3
     surface: denormalized
@@ -380,7 +380,7 @@ entries:
   - lemma: materialize
     part_of_speech: 動詞
     meaning_ja: "（計算の結果を）実体として保存する"
-    note_ja: "一般の英語では「実現する・現れる」。materialized view は、クエリの結果を表として保存したもの。"
+    note_ja: "一般の英語では「実現する・現れる」。materialized view は、クエリの結果をテーブルとして保存したもの。"
     difficulty: 3
     surface: materialized
     sentence: "The report reads from a materialized view that is refreshed every hour."
@@ -423,12 +423,12 @@ entries:
 
   - lemma: partition
     part_of_speech: 動詞
-    meaning_ja: "（表を）区切って分ける"
-    note_ja: "大きな表を日付などで小さな塊に分け、要る部分だけを読めるようにすること。名詞では分けた塊そのもの。"
+    meaning_ja: "（テーブルを）区切って分ける"
+    note_ja: "大きなテーブルを日付などで小さな塊に分け、要る部分だけを読めるようにすること。名詞では分けた塊そのもの。"
     difficulty: 2
     surface: partitioned
-    sentence: "The events table is partitioned by month."
-    sentence_ja: "events の表は、月ごとに区切って分けています。"
+    sentence: "The `events` table is partitioned by month."
+    sentence_ja: "`events` テーブルは、月ごとに区切って分けています。"
     source: docs
     citation: 自作
 

@@ -423,12 +423,12 @@ entries:
 
   - lemma: supply chain
     part_of_speech: 名詞
-    meaning_ja: "（依存を通した）供給の連鎖"
+    meaning_ja: "サプライチェーン（使うものが届く経路）"
     note_ja: "supply chain attack は、使っているライブラリやビルドの道具に悪いコードを混ぜる攻撃。"
     difficulty: 2
     surface: supply chain
     sentence: "Pinning dependency versions reduces the risk of supply chain attacks."
-    sentence_ja: "依存のバージョンを固定すると、供給の連鎖を狙う攻撃の危険が減ります。"
+    sentence_ja: "依存のバージョンを固定すると、サプライチェーン攻撃の危険が減ります。"
     source: docs
     citation: 自作
 

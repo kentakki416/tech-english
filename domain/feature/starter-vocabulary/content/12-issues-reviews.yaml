@@ -159,12 +159,12 @@ entries:
 
   - lemma: reopen
     part_of_speech: 動詞
-    meaning_ja: "（閉じた Issue を）開き直す"
+    meaning_ja: "（閉じた Issue を）もう一度開く"
     note_ja: "直ったと思って閉じた Issue で、また同じ問題が起きたときなどに使う。"
     difficulty: 1
     surface: Reopening
     sentence: "Reopening because the bug still happens in version 1.8."
-    sentence_ja: "1.8 でもまだ不具合が起きるので、開き直します。"
+    sentence_ja: "1.8 でもまだ不具合が起きるので、もう一度開きます。"
     source: issue
     citation: 自作
 
@@ -428,7 +428,7 @@ entries:
     difficulty: 3
     surface: deprioritized
     sentence: "This feature has been deprioritized until after the launch."
-    sentence_ja: "この機能は、公開が終わるまで優先度を下げています。"
+    sentence_ja: "この機能は、公開の後まで優先度を下げています。"
     source: issue
     citation: 自作
 
