@@ -510,7 +510,8 @@ flowchart LR
 | Lottie でジャンプ全体を作る | 座標が固定なので、マスの組み合わせ・画面幅ごとにファイルが要る | 採らない |
 | アニメーションのライブラリ（Framer Motion など） | 今の依存に無い。Web Animations API で足りる | 採らない |
 
-- 動かすのは `transform`・`opacity`・`clip-path` だけにする（レイアウトを動かさない）。演出の間だけ `will-change: transform` を付ける。
+- 動かすのは `transform`・`opacity`・`clip-path` だけにする（レイアウトを動かさない）。`will-change: transform` は演出の間だけ付ける。
+- 例外：ボードのルミの絵の箱（今の絵・替える前の絵・jump の絵。84px）は、演出の外でも `will-change: transform` を付けたままにする。跳び終えて合成の層から外れると、Chromium がその直後の 1 コマにルミを描かないことがある（M10-2b）。ほかの部品に常に付けるのは、外したときに絵が抜けることを本番ビルドの録画で確かめてからにし、ここに足す。
 - マスとルミの位置は、ボードの中の座標（マスの `getBoundingClientRect` からボードの左上を引いた値）で計算する。画面幅が変わったら並べ直す。
 - 見本のコード（[`prototypes/lumi-2d/index.html`](prototypes/lumi-2d/index.html) の `jump()` と `openCage()`）が、時間・曲線・要素の分け方の見本になる。
 
