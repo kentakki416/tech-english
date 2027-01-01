@@ -112,7 +112,7 @@ since には、「〜から・〜して以来」（時）と「〜なので」�
 
 ::example{#slow-since-upgrade}
 
-本体の `has been slow` は現在完了で、遅い状態が今も続いている。since の後ろの `we upgraded` は過去形で、遅くなり始めた時点を書く。
+本体の `has been slow` は現在完了で、遅い状態が今も続いている。since の後ろの `we upgraded` は過去形で、遅くなり始めた時点を書く。時の since を使う文では、本体を現在完了（`has been slow`・`has grown`）にし、`is slow`・`is growing` のような現在形・現在進行形にはしない。
 
 ::example{#since-read-only}
 
