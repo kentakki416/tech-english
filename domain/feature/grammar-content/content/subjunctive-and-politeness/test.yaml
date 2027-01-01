@@ -1,0 +1,122 @@
+key: subjunctive-and-politeness.test
+title: 章末テスト：仮定法と丁寧な言い方
+minutes: 10
+status: published
+exercises:
+  - key: worker-crash-state-memory
+    type: choice
+    source: docs
+    context_ja: ワーカーの仕組みの説明
+    prompt_ja: "2 つの文から分かることとして正しいものはどれですか。"
+    sentence: "If the worker crashes, the job is retried. If the worker kept its state in memory, that state would be lost in a crash."
+    choices:
+      - "ワーカーが落ちるとジョブはやり直される。ワーカーは状態をメモリに置いているので、落ちると状態が消える"
+      - "ワーカーが落ちるとジョブはやり直される。ワーカーは状態をメモリに置いていない"
+      - "ワーカーは以前、状態をメモリに置いていて、落ちたときに状態を失った"
+      - "ワーカーが落ちることは無いが、仮に落ちたらジョブはやり直される"
+    answer: 1
+    explanation_ja: "1 つめの文は、if の中が現在形の crashes、本体も現在形の is retried で、そうなりうる条件。ワーカーは落ちることがあり、そのときはジョブがやり直される。2 つめの文は、if の中が過去形の kept、本体が would + 原形の would be lost。仕組みの説明の書き手はワーカーの作りを知っているので、今の事実と違う仮定。事実は if の中の逆で、ワーカーは状態をメモリに置いていない（そのため、落ちても状態は消えない）。「メモリに置いているので、消える」は、2 つめの文で仮に置いたことを事実と読んだもの。「以前、メモリに置いていて」は、過去形の kept を過去の話と読んだもの。「落ちることは無いが」は、1 つめの文の現在形の if を、事実と違う仮定と読んだもの。"
+    mistake_ja: "2 つの if を同じ種類と読みやすい。if の中が現在形の 1 つめの文はそうなりうる条件、2 つめの文は、ワーカーの作りを知っている書き手が、if の中を過去形、本体を would にして、事実と違うことを仮に置いている。事実は、ワーカーは状態をメモリに置いていない。"
+  - key: export-file-exists
+    type: fill_blank
+    source: docs
+    context_ja: コマンドの説明
+    prompt_ja: "「`export` コマンドは `out.json` に書き出す。そのファイルがすでにあれば、確認せずに上書きする。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "The `export` command writes to `out.json`. If the file already ____ (exist), the command overwrites it without asking."
+    accepted: ["exists"]
+    explanation_ja: "本体は現在形の overwrites（上書きする）で、コマンドの決まりを言っている。ファイルがすでにあることは実際に起きうるので、そうなりうる条件で、if の中も現在形にする（3-4）。主語の the file は 1 つなので、-s を付けて exists。「existed」は過去形で、この文はコマンドが今どう動くかの決まりを言っているので、時が合わない。「exist」は、主語が 1 つなので -s が要る。"
+    mistake_ja: "この章の過去形の if につられて、existed を入れやすい。この文はコマンドの今の決まりで、ファイルがすでにあることは実際に起きうるので、if の中も現在形。"
+  - key: workspace-were-to-or-deleted
+    type: choice
+    source: docs
+    context_ja: 管理画面の説明
+    prompt_ja: "この説明から分かることとして正しいものはどれですか。"
+    sentence: "If you were to delete the default workspace, all of its API keys would stop working. If you deleted it by mistake, contact support within 30 days."
+    choices:
+      - "既定のワークスペースを消すと、その API キーはすべて使えなくなる。間違えて消したのなら、30 日以内にサポートに連絡する"
+      - "既定のワークスペースはもう消されていて、その API キーはすべて使えなくなっている。30 日以内にサポートに連絡する"
+      - "既定のワークスペースを消すと、その API キーはすべて使えなくなる。ただし、間違えて消すことは無いので、サポートに連絡することも無い"
+      - "既定のワークスペースは消すことが決まっていて、消すと API キーはすべて使えなくなる"
+    answer: 0
+    explanation_ja: "1 つめの文の If you were to + 原形は「仮に〜するとしたら」で、まだしていないことを仮に置く。仮に既定のワークスペースを消したら、その API キーはすべて使えなくなる（would stop working）。2 つめの文は、if の中が過去形の deleted だが、本体は would ではなく命令の contact で、本当にあったかもしれない過去のことを条件にしている。読む人が間違えて消したかは、書き手には分からない。消したのなら、30 日以内にサポートに連絡する。「もう消されていて」は、1 つめの文の were を、過去の話・事実と読んだもの。「間違えて消すことは無い」は、2 つめの文の過去形の if を事実と違う仮定と読み、逆にしたもの。「消すことが決まっていて」は、were to を、予定や決まりを言う be to（〜することになっている）と読んだもの。if の中の were to は、まだしていないことを仮に置く形。"
+    mistake_ja: "2 つの if を、どちらも事実と違う仮定と読みやすい。1 つめの文は were to で、まだしていないことを仮に置く。2 つめの文は本体が命令の contact で、本当にあったかもしれない過去の条件なので、逆にしない。"
+  - key: renewal-might-have-dns
+    type: choice
+    source: docs
+    context_ja: 障害の振り返り
+    prompt_ja: "この振り返りで、書き手がまだ確かめていないことはどれですか。"
+    sentence: "The renewal job failed every night that week. It might have been broken by the DNS change. If someone had checked its logs, we would have renewed the certificate in time."
+    choices:
+      - "更新のジョブが、その週は毎晩失敗していたこと"
+      - "誰も更新のジョブのログを確かめなかったこと"
+      - "更新のジョブが、DNS の変更のせいで動かなくなったこと"
+      - "証明書が期限までに更新されなかったこと"
+    answer: 2
+    explanation_ja: "2 つめの文の might have been broken（動かなくなったのかもしれない）は、if の仮定が無く、過去のことを推し量る形。書き手は、DNS の変更が原因かを、まだ確かめていない。1 つめの文の failed every night は、過去形で言い切っているので、書き手が知っていること。3 つめの文は、if の中が had checked、本体が would have renewed で、振り返りの書き手が、起きたこと（期限までに更新できなかった）を知っていて、その逆を仮に置いている。事実は、誰もログを確かめず、証明書は期限までに更新されなかった。「毎晩失敗していた」は、2 つめの文の might が 1 つめの文にもかかると読んだもの。「誰も確かめなかった」と「期限までに更新されなかった」は、3 つめの文の would have を、might have と同じ推し量りと読んだもの。"
+    mistake_ja: "would have と might have を、どちらも「〜だったかもしれない」と読みやすい。この振り返りの If + had + 過去分詞, would have + 過去分詞は、書き手が起きたことを知っていて、その逆を仮に置いている。まだ確かめていないのは、might have の文。"
+  - key: job-had-retried-charged
+    type: fill_blank
+    source: docs
+    context_ja: 障害の振り返り
+    prompt_ja: "「運よく、ジョブは支払いのリクエストをやり直さなかった。やり直していたら、顧客に 2 回請求されていた。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Luckily, the job did not retry the payment request. If the job ____ retried the request, the customer would have been charged twice."
+    accepted: ["had"]
+    explanation_ja: "1 つめの文が過去の事実（やり直さなかった）で、2 つめの文の本体は would have been charged（請求されていた）。過去の事実と違うことを仮に置くので、if の中は had + 過去分詞の had。「has」を入れた has retried は、やり直したかをまだ知らずに条件にする形になり、1 つめの文（やり直さなかったと分かっている）と合わない。「would」を入れた would retried は、would の後ろに過去分詞を置いた形で、成り立たない（話し言葉の if の中の would have retried は 2 語で、この空所には入らない）。「did」は、後ろに原形を取る語で、過去分詞の retried とは並べて置けない。"
+    mistake_ja: "本体の would have につられて、if の中にも would を入れやすい。would の後ろに過去分詞の retried は置けない。過去の事実と違う仮定では、if の中を had + 過去分詞にする。"
+  - key: setting-should-have-been-reviewed
+    type: reorder
+    source: docs
+    context_ja: 障害の振り返り
+    prompt_ja: "「この設定は、本番に出す前に見直されるべきだった。」という意味になるように並べ替えてください。"
+    tokens: ["went", "should", "production.", "This", "been", "before", "have", "to", "setting", "it", "reviewed"]
+    answers:
+      - ["This", "setting", "should", "have", "been", "reviewed", "before", "it", "went", "to", "production."]
+    explanation_ja: "本体は This setting should have been reviewed（この設定は見直されるべきだった）。should have + 過去分詞に、受け身の be + 過去分詞（6-2 の「助動詞 + be + 過去分詞」）を合わせて、should have been reviewed になる。事実は、本番に出す前に見直されなかった。before のかたまりは before it went to production（本番に出る前に）で、it は this setting。went は過去形で、もう本番に出たことを言う。"
+    mistake_ja: "should の後ろに been を先に置いて、should been have reviewed としやすい。should の後ろは have、その後ろに受け身の been + 過去分詞の順。"
+  - key: wonder-limit-query
+    type: choice
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "このコメントで、レビュアーが言っていることとして最も近いものはどれですか。"
+    sentence: "I wonder if we should add a limit to this query. The table already has millions of rows."
+    choices:
+      - "表にはすでに数百万行あるので、このクエリに件数の上限を付けることを勧めている"
+      - "このクエリには、すでに件数の上限が付いていると考えている"
+      - "上限を付けるかは、書いた人に任せている"
+      - "件数の上限を付けると数百万行を読めなくなるので、付けないほうがよいと考えている"
+    answer: 0
+    explanation_ja: "I wonder if we should ...（〜すべきではないだろうか）は、提案や心配を、問いの形で柔らかく言う形。2 つめの文の already has millions of rows（すでに数百万行ある）が理由で、上限を付けることを勧めている。「すでに上限が付いている」は、already を上限のことと読んだもの。already が付いているのは、表の行の数。「書いた人に任せている」は、I wonder を、レビュアーが迷っているだけと読み、任せる言い方と読んだもの。but up to you のような任せる言葉は無く、理由を添えて勧めている。「付けないほうがよい」は、提案を逆に読んだもの。レビュアーは上限を付けるべきかを問うていて、付けないほうがよいとは書いていない。不具合を言う語も無い。"
+    mistake_ja: "I wonder（〜だろうか）を、レビュアーが迷っているだけと読み、任されていると考えやすい。理由を添えた I wonder if we should ... は柔らかい提案で、任せる言葉が無ければ、直してほしいことが多い。"
+  - key: wed-known-rate-limit
+    type: fill_blank
+    source: docs
+    context_ja: 障害の振り返り
+    prompt_ja: "「レート制限のことを知っていれば、ジョブをもっと小さなバッチに分けていた。」という意味になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "If we'd ____ (know) about the rate limit, we would have split the job into smaller batches."
+    accepted: ["known"]
+    explanation_ja: "本体は would have split（分けていた）で、過去の事実と違う仮定。if の中は had + 過去分詞になるので、we'd の 'd は had で、後ろは know の過去分詞の known。事実は、レート制限のことを知らず、ジョブを小さなバッチに分けなかった。「know」は、'd を would と読んで原形にしたもの。if の中が would know（今・これからのこと）になり、本体の would have split（過去のこと）と時が合わない。「knew」は過去形で、had の後ろには置けない。"
+    mistake_ja: "'d を would と読んで、原形の know を入れやすい。本体が would have + 過去分詞なら、if のかたまりの 'd は had で、後ろは過去分詞の known。"
+  - key: rather-not-merge-until
+    type: choice
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "このコメントで、レビュアーが言っていることとして正しいものはどれですか。"
+    sentence: "I'd rather not merge this until the migration is tested on staging. The rest looks good to me."
+    choices:
+      - "マイグレーションを試すかは任せる。ほかの部分はよいので、マージしてよい"
+      - "マイグレーションをステージングで試すまでは、マージしないでほしい。ほかの部分はよい"
+      - "レビュアーが、マイグレーションをステージングで試してから、自分でマージする"
+      - "マイグレーションはもうステージングで試したので、ほかの部分を直せばマージしてよい"
+    answer: 1
+    explanation_ja: "I'd rather not + 原形は、I would rather not で「（できれば）〜したくない」。until the migration is tested on staging（マイグレーションがステージングで試されるまで）が、マージの条件。柔らかく言っているが、試すまではマージしないでほしい、と言っている。The rest looks good to me（ほかの部分はよい）は、直すのはマイグレーションの確かめだけ、ということ。「任せる。マージしてよい」は、I'd rather を弱い好みと読み、until のマージの条件を読み落としたもの。「レビュアーが自分でマージする」は、I'd を I will（私は〜する）の予定と読んだもの。「もう試したので、ほかの部分を直せば」は、until を読み違え、The rest looks good も逆に読んだもの。"
+    mistake_ja: "I'd rather（できれば〜）を弱い好みと読み、マージしてよいと考えやすい。until の後ろにマージの条件があれば、その条件を満たすまではマージしないでほしい。"
+  - key: suggest-returning-null
+    type: reorder
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「エラーを投げるのではなく、null を返すのがよいと思います。」という意味になるように並べ替えてください。"
+    tokens: ["null", "throwing", "I'd", "of", "error.", "returning", "an", "suggest", "instead"]
+    answers:
+      - ["I'd", "suggest", "returning", "null", "instead", "of", "throwing", "an", "error."]
+    explanation_ja: "I'd suggest + -ing は「〜するのがよいと思う」という提案。suggest の後ろに動詞を続けるときは -ing（13-1 の consider・recommend と同じ）で、returning null（null を返すこと）。その後ろに、instead of + -ing（〜の代わりに。13-2）で throwing an error（エラーを投げること）を続ける。returning と throwing を入れ替えた I'd suggest throwing null instead of returning an error. も語からは組めるが、「エラーを返すのではなく、null を投げる」になり、和文と合わない。"
+    mistake_ja: "和文の「エラーを投げるのではなく」が先にあるので、throwing an error を前に置きたくなる。ピリオドの付いた error. が文の終わりなので、I'd suggest の後ろに勧める returning null を置き、やめる throwing an error を instead of の後ろに続ける。"

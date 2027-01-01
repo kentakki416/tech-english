@@ -30,6 +30,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "reference-tracking", tileKeys: ["reference-tracking.it-and-they", "reference-tracking.this-and-these", "reference-tracking.former-and-such", "reference-tracking.practice", "reference-tracking.test"] },
   { chapterKey: "present-perfect", tileKeys: ["present-perfect.state-now", "present-perfect.since-and-for", "present-perfect.past-or-perfect", "present-perfect.practice", "present-perfect.test"] },
   { chapterKey: "progressive-and-future", tileKeys: ["progressive-and-future.in-progress", "progressive-and-future.will-and-going-to", "progressive-and-future.schedules", "progressive-and-future.practice", "progressive-and-future.test"] },
+  { chapterKey: "subjunctive-and-politeness", tileKeys: ["subjunctive-and-politeness.unreal-if", "subjunctive-and-politeness.would-have", "subjunctive-and-politeness.soft-reviews", "subjunctive-and-politeness.practice", "subjunctive-and-politeness.test"] },
 ]
 
 /**
