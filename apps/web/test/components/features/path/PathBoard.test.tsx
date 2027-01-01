@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import type { ComponentProps } from "react"
+import { type ComponentProps, type ReactNode, useLayoutEffect } from "react"
 import { renderToString } from "react-dom/server"
 
 import { PathBoard } from "@/components/features/path/PathBoard"
@@ -68,6 +68,16 @@ const renderBoard = (overrides: Partial<ComponentProps<typeof PathBoard>> = {}) 
     {...overrides}
   />,
 )
+
+/**
+ * 中身（children）の layout effect の後、ブラウザが描く前に onLayout を 1 回呼ぶ
+ */
+function LayoutProbe({ children, onLayout }: { children: ReactNode, onLayout: () => void }) {
+  useLayoutEffect(() => {
+    onLayout()
+  }, [onLayout])
+  return <>{children}</>
+}
 
 describe("PathBoard", () => {
   beforeEach(() => {
@@ -300,6 +310,36 @@ describe("PathBoard", () => {
         expect(screen.getByText("残りの章の問題は Pro で解けます")).toBeTruthy()
         expect(screen.queryByText("次の章を準備しています")).toBeNull()
       })
+    })
+  })
+
+  describe("開いたときに現在地へ送る", () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it("現在地のマスへは、画面に描く前（外側の部品の layout effect より前）に送る", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      // どの要素も画面の下（900〜960px）にあるとし、開いたときに送る位置ができるようにする
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ bottom: 960, height: 60, left: 0, right: 80, top: 900, width: 80, x: 0, y: 900, toJSON: () => ({}) })
+      const scrollCounts: number[] = []
+
+      render(
+        <LayoutProbe onLayout={() => scrollCounts.push(scrollTo.mock.calls.length)}>
+          <PathBoard
+            acknowledgeAction={vi.fn()}
+            currentTileKey="passive-voice.by-and-phrases"
+            isCompleted={false}
+            lumiPose="idle"
+            pendingCelebrationTileKeys={[]}
+            primaryAction={ACTION}
+            units={[buildUnit(["completed", "completed", "current", "upcoming", "upcoming"])]}
+          />
+        </LayoutProbe>,
+      )
+
+      expect(scrollCounts).toEqual([1])
     })
   })
 
