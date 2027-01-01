@@ -27,7 +27,9 @@ export function Lumi({
   isAnimated?: boolean
   isEager?: boolean
   /**
-   * 絵を読み終えたときに呼ぶ。渡すと、<ViewTransition> の中で新しく出す・絵を替えるときも、React が読み終わるまで待たない
+   * 絵を読み終えたときに呼ぶ。渡すと、<ViewTransition> の中で新しく出す・絵を替えるときも、React が読み終わるまで commit を待たない。
+   * React の `<img>` の文書の「View Transition の間は画像の読み込みを待つ」決まり（onLoad か loading="lazy" の付いた img は待たない）による。
+   * この決まりは Next に同梱の experimental の React だけが持ち、vitest が使う React には無いので、テストでは確かめられない
    */
   onLoad?: ReactEventHandler<HTMLImageElement>
   pose: LumiPose

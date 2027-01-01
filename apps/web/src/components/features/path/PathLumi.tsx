@@ -64,7 +64,7 @@ export function PathLumi({
             )}
             {/*
               * 隠して先に読む絵（jump の絵と preloadPoses）は、onLoad を渡して React に読み終わりを待たせない。ホームの ViewTransition の中で img を足す描き直しの優先度が低いと
-              * （頁を直接開いた後、ハイドレーションの effect から足すとき）、React は読み終わるまで頁を読み込み中の骨組みに戻し、頁が縮んで WebKit では現在地へ送った画面が上へ戻るため
+              * （頁を直接開いた後、ハイドレーションの effect から足すとき）、React は頁を読み込み中の骨組みに一度戻し（約 60ms）、頁が縮んで WebKit では現在地へ送った画面が上へ戻るため
               */}
             {hasJumpPose && (
               <span className={`${POSE_BOX_CLASS} opacity-0`} data-lumi-part="jump">
