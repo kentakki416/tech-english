@@ -130,7 +130,7 @@ while（〜している間）は、後ろの動作や状態が **始まってか
 
 ::example{#lost-while-uploading}
 
-エラーメッセージやログでは、-ing をするのが、文に書かれていないプログラムのことがある。7-4 の `The worker ran out of memory while processing the image.` で画像を処理していたのは主語のワーカーだが、上の文でアップロードしていたのは接続ではなく、このエラーを出したプログラム。
+エラーメッセージやログでは、-ing をするのが、文に書かれていないプログラムのことがある。7-4 の `The worker ran out of memory while processing the image.` で画像を処理していたのは主語のワーカーだが、上の文でアップロードしていたのは接続ではなく、このエラーを出したプログラム。こうした省き方は、読むときに補えればよい。自分で書くときは、-ing をするのが文の主語と違うなら、`The connection was lost while the file was being uploaded.` のように主語を書く。
 
 | 書かれている形 | -ing をするのは |
 | --- | --- |
