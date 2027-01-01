@@ -17,6 +17,7 @@ import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
 import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
+import { buildReadAloudDockClassName } from "@/components/features/read-aloud/read-aloud-dock-class-name"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -94,6 +95,12 @@ const STATUS_LABEL: Record<TimerPhase, string> = {
 }
 
 const HEADER_BUTTON_CLASS = defineClassNames(`${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`)
+
+/**
+ * 1024px 未満は、読み上げのバーが本文の列の下の余白（`pb-20`）の上、閉じた設問シート（64px）の上 16px に止まり、その間に裏の本文の行が見えるので、
+ * 同じ高さを `canvas` の地で埋める。余白の内側に収まるので、送れる量は変わらない
+ */
+const READ_ALOUD_SHEET_GAP_FILL_CLASS = defineClassNames("max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-4 max-lg:after:bg-canvas")
 
 /**
  * 単語の記録の文字（表層形・見出し語）が、空白だけでない、提出で受け付ける長さ（SUBMIT_ATTEMPT_MAX_WORD_LENGTH）以内の文字列かを判定する
@@ -637,11 +644,7 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            {/*
-              * 1024px 未満の高さ 500px 以下は、上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、
-              * 張り付かせず本文の後に置く
-              */}
-            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 max-lg:short-window:static">
+            <div className={`pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })} ${READ_ALOUD_SHEET_GAP_FILL_CLASS}`}>
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar
