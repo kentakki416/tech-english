@@ -18,6 +18,11 @@ const renderWithWidths = (widths: { clientWidth: number, scrollWidth: number }) 
 }
 
 /**
+ * 左右の位置から、getBoundingClientRect の返す形の箱を作る（高さは 32px に決める）
+ */
+const toRect = ({ left, right }: { left: number, right: number }) => ({ bottom: 32, height: 32, left, right, toJSON: () => ({}), top: 0, width: right - left, x: left, y: 0 })
+
+/**
  * 月の見出しと同じく大きさの決まった包みの中に札を 1 つ入れた区画を描き、区画の枠と札の画面の左右の位置を決めた値にする（jsdom は位置を計算しない）。
  * フォーカスがキーボードで移ったか（:focus-visible）は focusVisible に、動きを減らす設定は reducedMotion にし、次の描画の前に呼ぶ関数はすぐに呼ぶ。
  * 枠を送った量は返す scrollBy で見る。返す moveChip で札の位置を替え、notifyChipResize で札の大きさが変わったことを知らせる
@@ -46,7 +51,6 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
       </span>
     </HorizontalScrollArea>,
   )
-  const toRect = ({ left, right }: { left: number, right: number }) => ({ bottom: 32, height: 32, left, right, toJSON: () => ({}), top: 0, width: right - left, x: left, y: 0 })
   const region = screen.getByRole("region", { name: "技術タグ" })
   vi.spyOn(region, "getBoundingClientRect").mockReturnValue(toRect(frame))
   // jsdom の要素は scrollBy を持たないので、描いた区画にだけ足す
@@ -59,6 +63,22 @@ const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = f
     notifyChipResize: () => notifyResize(chipButton),
     scrollBy,
   }
+}
+
+/**
+ * 端の字の無い空きを除く区画（ignoreBlankEdges）に、幅 tableWidth の表を枠の左端から置いて描き、表を返す。枠の幅は 322px、表の字は左から 8px（セルの余白）、
+ * 右から 12px（セルの余白と、列の幅が余った分）の空きを残して並ぶ（jsdom は位置を計算しないので、表と字の箱の位置を決めた値にする）
+ */
+const renderTableWithBlankEdges = (tableWidth: number) => {
+  stubScrollAreaWidths({ clientWidth: 322, scrollWidth: tableWidth })
+  vi.spyOn(HTMLTableElement.prototype, "getBoundingClientRect").mockReturnValue(toRect({ left: 0, right: tableWidth }))
+  vi.spyOn(Range.prototype, "getClientRects").mockReturnValue([toRect({ left: 8, right: tableWidth - 12 })] as unknown as DOMRectList)
+  render(
+    <HorizontalScrollArea ignoreBlankEdges ground="backdrop" label="表：型・意味">
+      <table><tbody><tr><td>SV</td><td>ビルドが通る</td></tr></tbody></table>
+    </HorizontalScrollArea>,
+  )
+  return screen.getByRole("table")
 }
 
 describe("HorizontalScrollArea", () => {
@@ -100,6 +120,27 @@ describe("HorizontalScrollArea", () => {
       expect(region.classList).toContain("mask-r-from-[calc(100%-var(--edge-fade-width))]")
       expect(region.classList).not.toContain("mask-l-from-[calc(100%-var(--edge-fade-width))]")
       expect(container.querySelector("[aria-hidden]")).toBeNull()
+    })
+
+    it("ignoreBlankEdges なら、はみ出しが表の右の字の無い空き（セルの余白など）の中だけのときは、区画にせず、端を透かさず、はみ出した空きを枠で切って動かせないようにする", () => {
+      const table = renderTableWithBlankEdges(332)
+      const frame = table.parentElement
+
+      expect(screen.queryByRole("region")).toBeNull()
+      expect(frame?.hasAttribute("tabindex")).toBe(false)
+      expect(frame?.classList).not.toContain("mask-r-from-[calc(100%-var(--edge-fade-width))]")
+      // jsdom はスタイルを計算しないので、枠が動かないことは、はみ出しを切るクラスで見る
+      expect(frame?.classList).toContain("overflow-x-hidden")
+    })
+
+    it("ignoreBlankEdges でも、はみ出しが右の字の無い空きより広く、字が隠れるときは、区画にして右の端を透かす", () => {
+      const table = renderTableWithBlankEdges(360)
+      const frame = table.parentElement
+
+      expect(screen.getByRole("region", { name: "表：型・意味" })).toBe(frame)
+      expect(frame?.getAttribute("tabindex")).toBe("0")
+      expect(frame?.classList).toContain("mask-r-from-[calc(100%-var(--edge-fade-width))]")
+      expect(frame?.classList).toContain("overflow-x-auto")
     })
 
     it("中の札に Tab で移ったとき、札が右の透かしに掛かっていれば、透かしの外（枠の端から 25px の内側）に全部入るまで枠をなめらかに送る", async () => {
