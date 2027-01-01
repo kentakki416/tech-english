@@ -579,6 +579,43 @@ describe("CompletionHero", () => {
       expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
     })
 
+    it("その日の最初の学習でレベルも上がった回に、出る順が終わった後の待つ間に押すと、待たずにレベルの演出を始める", () => {
+      renderHero({ levelUp: 5, streak: buildStreak() })
+      act(() => vi.advanceTimersByTime(2100))
+      expect(isLevelUpNoteHidden()).toBe(true)
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+    })
+
+    it("連続日数が出る順（1.5 秒）の後に分かった回は、明かりを灯さないので、レベルの演出を待たせず、出した行を隠し直さない", () => {
+      /**
+       * レベルが 5 に上がった動かす完了の区画を、連続日数の報酬（streak）を差し替えて描く要素を作る
+       */
+      const buildLevelUpHeroWithStreak = (streak: StreakRewardSummary | null) => (
+        <CompletionHero hasChime={false} isAnimated levelUp={5} reaction={CELEBRATE} streak={streak} wrongAnswers={null}>
+          <CompletionStats footnote={null}>
+            <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+          </CompletionStats>
+        </CompletionHero>
+      )
+      const { rerender } = render(buildLevelUpHeroWithStreak(null))
+      act(() => vi.advanceTimersByTime(1500))
+      expect(isLevelUpNoteHidden()).toBe(false)
+      act(() => vi.advanceTimersByTime(100))
+
+      rerender(buildLevelUpHeroWithStreak(buildStreak()))
+      act(() => vi.advanceTimersByTime(1))
+
+      expect(readStreakLampPhase()).toBe("lit")
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(levelUpMotion.playLevelUpMotion).toHaveBeenCalledTimes(1)
+    })
+
     it("ナビの札（hud）のときは、出した直後からナビのレベルを止め、満ちた輪を動かすナビの札を渡し、はじける時刻に解いて、レベルが替わったときにふくらませる", () => {
       const chip = registerShownLevelChip()
       renderHero({ levelUp: 5, xpFlight: { earned: 9, target: "hud" } })

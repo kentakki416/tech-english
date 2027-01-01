@@ -53,7 +53,7 @@ export type XpFlight = { earned: number, target: "hud" } | { earned: number, tar
  * 画面のどこかを押すかキーを押すとその時点で最後の状態にする。
  * 連続日数の節目の日は、得たものを見せ終えてから（出る順の後か、押して飛ばした後に）お祝いを重ねる。
  * レベルが上がった回（levelUp）は、得たものを見せ終えて節目のお祝いも閉じた後に、レベルが上がった演出（LevelUpNote）を出す。
- * 連続日数の明かりを灯した回は、押して飛ばしていなければ、出る順が終わってから STREAK_LAMP_TO_LEVEL_UP_GAP_MS 後に出す
+ * 連続日数の明かりを灯し終えた回は、押して飛ばしていなければ、出る順が終わってから STREAK_LAMP_TO_LEVEL_UP_GAP_MS 後に出す（待つ間に押すとすぐ出す）
  */
 export function CompletionHero({
   children,
@@ -136,7 +136,7 @@ export function CompletionHero({
   const completionDurationMs = hasStreakLampMotion ? STREAK_LAMP_COMPLETION_MS : COMPLETION_DURATION_MS
   const isMilestoneShown = !isMoving && !isCelebrated && shouldCelebrateMilestone(streak)
   // 出る順の終わりにナビの連続学習日数の札の点が灯り始めるので、レベルの演出をすぐ出すとナビの 2 つの札が同時に動く
-  const isWaitingLevelUpGap = hasStreakLampMotion && finishReason === "timed" && !isLevelUpGapOver
+  const isWaitingLevelUpGap = streakLamp.hasLit && finishReason === "timed" && !isLevelUpGapOver
   const isXpFlying = useXpFlight({
     chipRef: xpChipRef,
     earned: xpFlight?.earned ?? 0,
@@ -188,8 +188,18 @@ export function CompletionHero({
 
   useEffect(() => {
     if (!isWaitingLevelUpGap) return
-    const timer = window.setTimeout(() => setIsLevelUpGapOver(true), STREAK_LAMP_TO_LEVEL_UP_GAP_MS)
-    return () => window.clearTimeout(timer)
+    /**
+     * 待つ間をやめ、レベルが上がった演出を出す
+     */
+    const endLevelUpGap = () => setIsLevelUpGapOver(true)
+    window.addEventListener("pointerdown", endLevelUpGap)
+    window.addEventListener("keydown", endLevelUpGap)
+    const timer = window.setTimeout(endLevelUpGap, STREAK_LAMP_TO_LEVEL_UP_GAP_MS)
+    return () => {
+      window.removeEventListener("pointerdown", endLevelUpGap)
+      window.removeEventListener("keydown", endLevelUpGap)
+      window.clearTimeout(timer)
+    }
   }, [isWaitingLevelUpGap])
 
   return (
