@@ -133,6 +133,25 @@ describe("convertMdastToBlocks", () => {
       expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
     })
 
+    it.each([
+      ["Tip", "> Tip To see the plan, run the query with `EXPLAIN`.", "Tip: To see the plan, run the query with `EXPLAIN`."],
+      ["インラインコードが続く Warning", "> Warning `VACUUM` does not free the space.", "Warning: `VACUUM` does not free the space."],
+      ["Bestpractice", "> Bestpractice Avoid storing numbers as strings.", "Best practice: Avoid storing numbers as strings."],
+      ["後ろに段落が続く強調の Note", "> **Note**\n>\n> The type system exists only while you write code.", "Note: The type system exists only while you write code."],
+      ["BETA", "> BETA Custom builds are a beta feature.", "BETA: Custom builds are a beta feature."],
+    ])("引用の頭の注意書きの語の後ろに「:」を足す（%s）", (_label, source, text) => {
+      expect(convertMarkdown(source)).toEqual([{ text, type: "quote" }])
+    })
+
+    it.each([
+      ["文の一部の Note that", "> Note that the cache is cleared on each deploy.", { text: "Note that the cache is cleared on each deploy.", type: "quote" }],
+      ["動詞の Note", "> Note the `set -e` at the top of the script.", { text: "Note the `set -e` at the top of the script.", type: "quote" }],
+      ["「:」のある語", "> Tip: Keep the cache small.", { text: "Tip: Keep the cache small.", type: "quote" }],
+      ["引用でない段落", "Warning The file is large.", { text: "Warning The file is large.", type: "paragraph" }],
+    ])("%s は注意書きの語とみなさない", (_label, source, block) => {
+      expect(convertMarkdown(source)).toEqual([block])
+    })
+
     it("GitHub の注記マーカー（[!NOTE]）を消して quote にする", () => {
       const blocks = convertMarkdown("> [!NOTE]\n> Use the **latest** version.\n")
 

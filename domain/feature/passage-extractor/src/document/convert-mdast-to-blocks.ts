@@ -111,6 +111,19 @@ const hasLiquidTag = (rawText: string): boolean => LIQUID_TAG_PATTERN.test(rawTe
 const GITHUB_ALERT_MARKER_PATTERN = /^\[![A-Za-z]+\]\s*/
 
 /**
+ * 引用の頭の注意書きの語（DuckDB の `> Tip To …`・`> Bestpractice Avoid …`、Travis CI の `> BETA Custom builds …`）。
+ * 後ろの語が大文字・インラインコード・引用符・括弧で始まるものだけにし、文の一部の語（「Note that …」「Note the …」）は含めない
+ */
+const CALLOUT_LABEL_PATTERN = /^(BETA|Bestpractice|Deprecated|Important|Note|Tip|Warning)\s+(?=[A-Z`"“(])/
+
+/**
+ * 引用のテキストの頭の注意書きの語の後ろに「:」を足したテキストを返す（「Tip To visualize …」→「Tip: To visualize …」）
+ */
+const addCalloutLabelColon = (text: string): string =>
+  // DuckDB のサイトは Bestpractice を「Best practice」と出すので、それに合わせる
+  text.replace(CALLOUT_LABEL_PATTERN, (_match, label: string) => `${label === "Bestpractice" ? "Best practice" : label}: `)
+
+/**
  * コード以外のテキストを本文の形に整える。glossary_tooltip は語に置き換え、それ以外のショートコードは消し、空白の連続を 1 つにして前後の空白を除く
  */
 const normalizeProseText = (text: string): string =>
@@ -312,7 +325,7 @@ const findListItemLabel = (children: RootContent[], shouldDropLinkOnly: boolean)
 }
 
 /**
- * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除く）、
+ * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除き、注意書きの語の後ろに「:」を足す）、
  * それ以外の子（入れ子の list / code など）は再帰で変換する。入れ子の list は list_item として続けて並ぶ（1 段に平坦化）。
  * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く。本文に残さない段落（isDiscardedParagraph）は捨てる
  */
@@ -328,7 +341,7 @@ const convertContainerChildren = (
    */
   const flushParagraphs = (): void => {
     const joinedText = normalizeProseText(paragraphTexts.join(" "))
-    const text = type === "quote" ? joinedText.replace(GITHUB_ALERT_MARKER_PATTERN, "") : joinedText
+    const text = type === "quote" ? addCalloutLabelColon(joinedText.replace(GITHUB_ALERT_MARKER_PATTERN, "")) : joinedText
     if (text) blocks.push({ text, type })
     paragraphTexts = []
   }
