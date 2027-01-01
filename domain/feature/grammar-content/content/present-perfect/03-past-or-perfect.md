@@ -142,6 +142,14 @@ since の後ろに yesterday・last week があっても、それは起点の中
 
 v2 で非推奨になり、v3 で消された。版ごとの出来事を過去形で並べている。v2 から v3 に上げるときは、sync を設定から外す。
 
+deprecated（非推奨）は、動詞の形で言っていることが変わる（6-2）。
+
+| 書かれている形 | 読み方 |
+| --- | --- |
+| `The sync option is deprecated.` | 今、非推奨である（今の状態の告知） |
+| `The sync option has been deprecated since v2.` | v2 から今まで、非推奨のまま |
+| `The sync option was deprecated in v2.` | v2 で非推奨になった（その版での出来事） |
+
 6-4 の `Fixed ...`・`Added ...` も、その版でしたことを書く過去形（`We fixed ...` の We を省いた形）。その版のリリースノートでは、`We have removed the sync option.` のように、この版でしたことを現在完了で書くこともある。読み方は「この版で消した。今は無い」。
 
 ::example{#outage-resolved}
