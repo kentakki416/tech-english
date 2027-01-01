@@ -66,5 +66,23 @@ describe("GrammarRuns", () => {
       expect(box?.querySelector("strong")?.textContent).toBe("was rejected")
       expect(box?.closest("strong")).toBeNull()
     })
+
+    it("語頭のハイフンとその後ろの英字は、太字の run でもコードの中でもハイフンの後で折らない", () => {
+      render(
+        <p>
+          <GrammarRuns runs={[
+            { bold: true, code: false, text: "名詞と -ing の関係：" },
+            { bold: false, code: true, text: "consider + -ing" },
+          ]}
+          />
+        </p>,
+      )
+
+      const [boldWord, codeWord] = screen.getAllByText("-ing")
+      expect(boldWord.classList).toContain("whitespace-nowrap")
+      expect(boldWord.closest("strong")).not.toBeNull()
+      expect(codeWord.classList).toContain("whitespace-nowrap")
+      expect(codeWord.closest("code")).not.toBeNull()
+    })
   })
 })

@@ -9,6 +9,7 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
 import { GrammarStateBadge } from "./GrammarStateBadge"
+import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
 
 const ROW_CLASS = defineClassNames(
   `flex min-h-14 items-start gap-3 rounded-control px-3 py-3 transition-[background-color] duration-[160ms] hover:bg-raised sm:px-4 ${FOCUS_RING_CLASS}`,
@@ -29,8 +30,8 @@ export function GrammarChapterSections({ chapter, sectionStates }: { chapter: Gr
               <Link className={ROW_CLASS} href={buildGrammarSectionHref(section.key)}>
                 <span className="w-8 shrink-0 pt-0.5 font-display text-sm font-bold text-fg-muted tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] leading-snug font-bold text-fg [word-break:auto-phrase]">{section.title}</span>
-                  <span className="mt-1 line-clamp-1 text-sm text-fg-muted">{section.summary}</span>
+                  <span className="block text-[15px] leading-snug font-bold text-fg [word-break:auto-phrase]"><LeadingHyphenNowrapText text={section.title} /></span>
+                  <span className="mt-1 line-clamp-1 text-sm text-fg-muted"><LeadingHyphenNowrapText text={section.summary} /></span>
                   <span className="mt-1.5 flex items-center gap-1 text-xs text-fg-faint">
                     <GrammarKindIcon kind={section.kind} />
                     {GRAMMAR_SECTION_KIND_LABELS[section.kind].short}
