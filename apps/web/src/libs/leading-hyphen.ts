@@ -1,5 +1,5 @@
 /**
- * 文の部品。isLeadingHyphenWord は、語頭のハイフンとその後ろの英字（`-ing`・`--verbose`）
+ * 文の部品。isLeadingHyphenWord は、text が語頭のハイフンとその後ろの英字（`-ing`・`--verbose`）のとき true
  */
 export type LeadingHyphenTextPart = {
   isLeadingHyphenWord: boolean

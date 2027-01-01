@@ -13,7 +13,7 @@ describe("GrammarSectionNav", () => {
       )
 
       expect(screen.getAllByText("-ing").map(word => word.classList.contains("whitespace-nowrap"))).toEqual([true, true, true])
-      expect(screen.getByRole("link", { name: "← 前へ 13-2 前置詞 + -ing ── before -ing" })).toBeInTheDocument()
+      expect(screen.getAllByRole("link").map(link => link.textContent)).toEqual(["← 前へ13-2 前置詞 + -ing ── before -ing", "次へ →13-3 -ing の見分け方"])
     })
   })
 })

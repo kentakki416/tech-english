@@ -8,6 +8,7 @@ import { type GrammarChapter, getGrammarChapterPathParamSchema } from "@repo/api
 import { GrammarChapterCover } from "@/components/features/grammar/GrammarChapterCover"
 import { GrammarChapterSections } from "@/components/features/grammar/GrammarChapterSections"
 import { GrammarTestCard } from "@/components/features/grammar/GrammarTestCard"
+import { LeadingHyphenNowrapText } from "@/components/features/grammar/LeadingHyphenNowrapText"
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { ButtonLink } from "@/components/ui/Button"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
@@ -150,7 +151,7 @@ export default async function GrammarChapterPage({ params }: Props) {
           {chapter.goals_ja.map(goal => (
             <li key={goal} className="flex gap-2.5 text-[15px] leading-[1.8] text-fg">
               <span aria-hidden className="font-bold text-primary">✓</span>
-              <span className="min-w-0">{goal}</span>
+              <span className="min-w-0"><LeadingHyphenNowrapText text={goal} /></span>
             </li>
           ))}
         </ul>
