@@ -80,6 +80,43 @@ describe("convertMdastToBlocks", () => {
       expect(convertMarkdown(source)).toEqual([{ text: expected, type: "paragraph" }])
     })
 
+    it("Kramdown の属性の並びを、属性だけの行・行の末尾・インラインコードの直後から消し、属性だけの段落は捨てる", () => {
+      const blocks = convertMarkdown([
+        "```yaml",
+        "language: ruby",
+        "```",
+        "{: data-file=\".travis.yml\"}",
+        "",
+        "The spill folder is `⟨name⟩.tmp`{:.language-sql .highlight} by default.",
+        "",
+        "- Ruby, Go, and Python are supported",
+        "{: .toc-list}",
+        "",
+        "> Logs are kept for a week.",
+        "{: .beta }",
+        "",
+        "![Web client](/images/web.png){:.app}{:.official}",
+        "",
+        "The official client runs in the browser.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { lang: "yaml", text: "language: ruby", type: "code" },
+        { text: "The spill folder is `⟨name⟩.tmp` by default.", type: "paragraph" },
+        { text: "Ruby, Go, and Python are supported", type: "list_item" },
+        { text: "Logs are kept for a week.", type: "quote" },
+        { text: "The official client runs in the browser.", type: "paragraph" },
+      ])
+    })
+
+    it.each([
+      ["インラインコードの中の属性", "Add `{: .note}` under a paragraph to style it."],
+      ["インラインコードの中の書式の指定", "The `{:02d}` format pads a number with zeros."],
+      ["本文の Elixir のタプル", "The call returns {:ok, value} when it works."],
+    ])("%sは Kramdown の属性の並びとみなさない", (_label, text) => {
+      expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
+    })
+
     it("GitHub の注記マーカー（[!NOTE]）を消して quote にする", () => {
       const blocks = convertMarkdown("> [!NOTE]\n> Use the **latest** version.\n")
 

@@ -108,12 +108,18 @@ const normalizeProseText = (text: string): string =>
   replaceGlossaryTooltips(text.replace(/\s+/g, " ")).replace(HUGO_SHORTCODE_PATTERN, "").replace(/\s+/g, " ").trim()
 
 /**
- * インラインのノードをテキストにする。インラインコードはバッククォートつきで残し、リンクはテキストだけ残す
+ * Kramdown の属性の並び（`{: data-file=".travis.yml"}`・`{:.app}`・`` `x`{:.language-sql .highlight} ``）。
+ * 属性は `.class`・`#id`・`key="value"` だけに限り、Elixir のタプル（`{:ok, value}`）や書式の指定（`{:02d}`）は含めない
+ */
+const KRAMDOWN_ATTRIBUTE_LIST_PATTERN = /\{:\s*(?:(?:[.#][\w-]+|[\w-]+=(?:"[^"]*"|'[^']*'))\s*)+\}/g
+
+/**
+ * インラインのノードをテキストにする。インラインコードはバッククォートつきで残し、リンクはテキストだけ残す。テキストの中の Kramdown の属性の並びは消す
  */
 const convertInlineToText = (node: PhrasingContent): string => {
   switch (node.type) {
   case "text":
-    return node.value
+    return node.value.replace(KRAMDOWN_ATTRIBUTE_LIST_PATTERN, "")
   case "inlineCode":
     return `\`${node.value}\``
   case "break":
