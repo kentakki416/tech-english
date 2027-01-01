@@ -42,8 +42,8 @@ figures:
     segments:
       - { text: "This function", role: subject, label_ja: "主語" }
       - { text: "assumes", role: verb, label_ja: "本体の動詞（前提にする）" }
-      - { text: "that", role: connector, label_ja: "〜ということ" }
-      - { text: "the input array is already sorted", role: object, label_ja: "何を（入力が並べ替え済みであること）" }
+      - { text: "that", role: connector, label_ja: "〜ということ（かたまりの始まり）" }
+      - { text: "the input array is already sorted", role: object, label_ja: "何を（that から終わりまで）" }
     caption_ja: "that から文の終わりまでが 1 つのかたまりで、assumes の「何を」に当たる。かたまりの中にも、主語（the input array）と動詞（is sorted）がある。"
 exercises:
   - key: guide-assumes-upgraded
