@@ -237,7 +237,9 @@ const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolea
  * マスとカードがもう画面に入っていてもマスをその高さまで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。ルミの頭（長いページから戻ったとき）か主要ボタンが上に隠れているときだけは戻す。
  * 送った位置でユニットの帯（unitHeader）が上で途中から切れるなら、帯を丸ごと隠して縮めた帯（stickyBand）を出す位置まで送る。
  * 隠すとルミの頭が隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
- * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする
+ * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする。
+ * 縮めた帯を出す位置で、帯の下端がカードの主要ボタンより上の字の行（headingLines）を途中で横切るなら、行を帯の下に全部出す位置か帯の裏に全部入れる位置の近いほうへずらす。
+ * 出す位置は主要ボタンの下端を bottomInset の上に残し、ユニットの帯を隠したままにできるときだけ、入れる位置は主要ボタンの上端・ルミの頭・ページの終わりの限りを越えないときだけ使う
  */
 export const calculateScrollTarget = ({
   action,
@@ -245,6 +247,7 @@ export const calculateScrollTarget = ({
   bottomInset,
   cardBottom,
   elementTop,
+  headingLines,
   lumiTop,
   maxScrollY = Number.POSITIVE_INFINITY,
   scrollY,
@@ -258,6 +261,7 @@ export const calculateScrollTarget = ({
   bottomInset: number
   cardBottom: number
   elementTop: number
+  headingLines?: VerticalSpan[]
   lumiTop?: number
   maxScrollY?: number
   scrollY: number
@@ -283,7 +287,10 @@ export const calculateScrollTarget = ({
   const snapped = stickyBand && unitHeader
     ? snapToUnitHeader({ bottomLimit: Math.max(actionTarget, Math.min(cardTarget, target)), hideLimit: Math.min(lumiLimit, maxScrollY), scrollY, stickyBand, target, unitHeader })
     : target
-  const rounded = Math.round(snapped)
+  const aligned = stickyBand && unitHeader && headingLines
+    ? alignLinesToStickyBand({ hideLimit: Math.min(actionTopLimit, lumiLimit, maxScrollY), lines: headingLines, scrollY, showLimit: actionTarget, stickyBand, target: snapped, unitHeader })
+    : snapped
+  const rounded = Math.round(aligned)
   return rounded === Math.round(scrollY) ? null : rounded
 }
 
@@ -306,13 +313,63 @@ const snapToUnitHeader = ({
   target: number
   unitHeader: VerticalSpan
 }): number => {
-  // 帯の位置は小数なので、隠す側は切り上げ、見せる側は切り捨てて、丸めた後も帯の端が境目を越えないようにする
-  const hiddenTarget = Math.ceil(scrollY + unitHeader.bottom - stickyBand.bottom)
+  const hiddenTarget = calculateUnitHeaderHiddenTarget({ scrollY, stickyBand, unitHeader })
+  // 帯の位置は小数なので、見せる側は切り捨てて、丸めた後も帯の上端が境目を越えないようにする
   const shownTarget = Math.floor(scrollY + unitHeader.top - stickyBand.top)
   const isUnitHeaderCut = target > shownTarget && target < hiddenTarget
   if (!isUnitHeaderCut) return target
   if (hiddenTarget <= hideLimit) return hiddenTarget
   return shownTarget >= bottomLimit ? shownTarget : target
+}
+
+/**
+ * ユニットの帯（unitHeader）が縮めた帯（stickyBand）の下端より上に丸ごと隠れ、縮めた帯が出るスクロールの位置のうち、いちばん上の位置を整数に切り上げて返す
+ */
+const calculateUnitHeaderHiddenTarget = ({
+  scrollY,
+  stickyBand,
+  unitHeader,
+}: {
+  scrollY: number
+  stickyBand: VerticalSpan
+  unitHeader: VerticalSpan
+}): number =>
+  // 帯の位置は小数なので切り上げ、丸めた後も帯の下端が縮めた帯の下端より下に残らないようにする
+  Math.ceil(scrollY + unitHeader.bottom - stickyBand.bottom)
+
+/**
+ * スクロールの位置 target で縮めた帯（stickyBand）が出ていて、帯の下端が字の行（lines）を途中で横切るなら、行を帯の下に全部出す位置と帯の裏に全部入れる位置のうち、
+ * target に近いほうを返す。出す位置は showLimit 以上でユニットの帯（unitHeader）を隠したままの位置、入れる位置は hideLimit 以下の位置だけを使い、
+ * どちらも使えないときと、target で縮めた帯が出ないときは target のまま
+ */
+const alignLinesToStickyBand = ({
+  hideLimit,
+  lines,
+  scrollY,
+  showLimit,
+  stickyBand,
+  target,
+  unitHeader,
+}: {
+  hideLimit: number
+  lines: VerticalSpan[]
+  scrollY: number
+  showLimit: number
+  stickyBand: VerticalSpan
+  target: number
+  unitHeader: VerticalSpan
+}): number => {
+  const unitHeaderHiddenTarget = calculateUnitHeaderHiddenTarget({ scrollY, stickyBand, unitHeader })
+  if (target < unitHeaderHiddenTarget) return target
+  // 帯の下端は、スクロールの位置が行を帯の下に全部出す位置（shownTarget）と帯の裏に全部入れる位置（hiddenTarget）の間にあるときだけ、その行を横切る
+  const cutLine = lines
+    .map(line => ({ hiddenTarget: scrollY + line.bottom - stickyBand.bottom, shownTarget: scrollY + line.top - stickyBand.bottom }))
+    .find(line => target > line.shownTarget && target < line.hiddenTarget)
+  if (cutLine === undefined) return target
+  const canShow = cutLine.shownTarget >= Math.max(showLimit, unitHeaderHiddenTarget)
+  const canHide = cutLine.hiddenTarget <= hideLimit
+  if (canShow && (!canHide || target - cutLine.shownTarget <= cutLine.hiddenTarget - target)) return cutLine.shownTarget
+  return canHide ? cutLine.hiddenTarget : target
 }
 
 /**
