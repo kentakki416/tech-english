@@ -1,0 +1,25 @@
+-- M9-R1c の取り込み（replace 21）と 119 の admin での公開し直しで今の時刻になった published_at カラムを、取り込みの前（2027-01-02 01:27 のオーナーの DB の写し）の値に戻す。戻すかは統括が決める。119 は admin で直して公開し直した後に流す
+BEGIN;
+UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 117 AND content_hash = '7b94594ab6df65ca3e3baf793ddf93680d96e82f0cd20d0caf1a2c47d6bad8f7' AND status = 'published';
+UPDATE passages SET published_at = '2026-10-15 04:55:15.545' WHERE id = 119 AND content_hash = '062ff163b52cb2c8faacd05833f5fb4b7f146d82cd4427da9b1ce29dccfda6f6' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.964' WHERE id = 141 AND content_hash = 'd051b68ae384e36508eaf040bf689895d010174693a0fdcf208f0185aa5894d4' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.935' WHERE id = 162 AND content_hash = '982e69dcec0b6d2b066cd53d78154f611a988c861095c1f19f8904109861bc52' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:35.028' WHERE id = 174 AND content_hash = '006fb684170483259121c516b24430215012736a081799962fcd0e92112ec521' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.918' WHERE id = 189 AND content_hash = 'bd9cf7773cb35b392da331acebfd32b5bed1570e644afafdadc0a43016d8827c' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 513 AND content_hash = '2c8e219f84356c21b6a49af7051536899c07af88fff760317d7c02f17c26042c' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 984 AND content_hash = '3b4c5748f439e3fc1c67d5d22736374b399a88d3edf403c59060f3cff12ade60' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.984' WHERE id = 1013 AND content_hash = '9f375091d7fb7d206a6320224826a3e8071e2942572eb6475da1396602e8a956' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.922' WHERE id = 1061 AND content_hash = '308f6579fbc654bbf0430635b82e0c7e19919ac8710a1c3bfdb6c1c44208fd6e' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:35.024' WHERE id = 1062 AND content_hash = '999058d02e0e1b2ece32dad76ab2e5afd7b4f37fb5e8bf8dd8b4c15c635fd0b9' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:35.041' WHERE id = 1065 AND content_hash = '1e12d672d13f75412e9484a160b4e447d40b9d2a13458dc7bd5b80c45a9c5fee' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.992' WHERE id = 1099 AND content_hash = '70af09fe2fceab20292b2f57a5827aa5365a338d8f3bbadab7a667b85bfb735b' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.88' WHERE id = 1131 AND content_hash = '7461e793d988589d10977270b20c61cbe6f7586e8e4b851bdacd7a06c0b910e3' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 1632 AND content_hash = '0b8e8b62291b70b6b817513f98913acaeea9329c4c5d27a19f8377220ea5be02' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.997' WHERE id = 1871 AND content_hash = '5855946246b8b4c0e1de3ab1cd39e634f929739799b6422c13c892ed21f4de0b' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.89' WHERE id = 1927 AND content_hash = '2becd801733271cb76652a7140e9ababb2f33053c1f936df09bc1c2247f0a687' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.927' WHERE id = 1931 AND content_hash = '3d19b3bab5ca680454471d10dc4c10ff2d226323dbfc8833cee411a7793926ad' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.895' WHERE id = 1937 AND content_hash = '6842c7191e7f08932c5fd022e5b00138532123354ce5c921b01a0b768580052c' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:35.01' WHERE id = 1974 AND content_hash = '21f6dbbe3b67df9c80fec50e91c1b617078172f5b9cdcde2b78976f2d7e753d0' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-31 03:24:01.489' WHERE id = 2013 AND content_hash = '1ec544802aecba29466c28fed28e6a89c8c4feb0f461ca304d919c5f978d348b' AND status = 'published';
+UPDATE passages SET published_at = '2026-12-26 13:31:34.975' WHERE id = 2072 AND content_hash = '9a200045cbed023abdc1ecfa77ce7216711ebe8c198dbf9695c1679a1eb84741' AND status = 'published';
+COMMIT;
