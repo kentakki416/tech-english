@@ -43,8 +43,8 @@ exercises:
       - "バックアップはいつもは午前 1 時に動くが、今夜はメンテナンスのため午前 3 時に動く予定だ"
       - "バックアップはいつもは午前 3 時に動くが、今夜はメンテナンスのため午前 1 時に動く"
     answer: 2
-    explanation_ja: "usually runs は現在形で、いつもの動き（午前 1 時）。Tonight it is running at 3 a.m. は進行形だが、Tonight（今夜）と at 3 a.m. というこれからの時の語が付いているので、今夜の決まった予定（21-3）。いつもと違うのは今夜だけで、理由は because of the maintenance。「今は午前 3 時の分を動かしている途中」は、時の語を見ずに、進行形を今の途中（21-1）と読んだもの。「今夜から毎晩」は、進行形を、新しいいつもの動きと読んだもの。いつもの動きを変えるなら、現在形で it now runs at 3 a.m. のように書く。「いつもは午前 3 時…今夜は午前 1 時」は、usually の付いた動詞と Tonight の付いた動詞の時刻を入れ替えて読んだもの。"
-    mistake_ja: "is running を見ると、今動いている途中と読みやすい。進行形でも、Tonight・at 3 a.m. のようなこれからの時の語が付いていれば、決まった予定。"
+    explanation_ja: "usually runs は現在形で、いつもの動き（午前 1 時）。Tonight it is running at 3 a.m. は進行形だが、Tonight（今夜）と at 3 a.m. というこれからの時の語が付いていて、バックアップを何時に動かすかは運用する側が決めることなので、今夜の決まった予定と読む（21-3）。いつもと違うのは今夜だけで、理由は because of the maintenance。「今は午前 3 時の分を動かしている途中」は、時の語を見ずに、進行形を今の途中（21-1）と読んだもの。「今夜から毎晩」は、進行形を、新しいいつもの動きと読んだもの。いつもの動きが変わったと言うなら、現在形で it now runs at 3 a.m. のように書くことが多い。「いつもは午前 3 時…今夜は午前 1 時」は、usually の付いた動詞と Tonight の付いた動詞の時刻を入れ替えて読んだもの。"
+    mistake_ja: "is running を見ると、今動いている途中と読みやすい。進行形でも、Tonight・at 3 a.m. のようなこれからの時の語が付き、決めて動かすことなら、決まった予定と読む。"
   - key: outage-due-to-expire
     type: choice
     source: docs
@@ -71,17 +71,22 @@ exercises:
       - "v2.3 では、--retry を付けても、やり直すのは v3 に上げてからだ"
       - "v2.3 では、--retry を付けると、やり直すことも、やり直さないこともある"
     answer: 1
-    explanation_ja: "2 つめの文の If you set it, the CLI will retry ... は、--retry を付ければそうなる、という仕様の will（21-2）。v2.3 で足されたオプションなので、v2.3 で付ければ、失敗したアップロードを 3 回までやり直す。3 つめの文の In v3, retries will be on by default は v3 からの予告で、v3 からは付けなくてもやり直すようになる。「何も付けなくても」は、In v3 の予告を、今の v2.3 のことと読んだもの。「やり直すのは v3 に上げてから」は、2 つめの文の仕様の will を、3 つめの文と同じ予告と読んだもの。2 つめの文には、いつから変わるかを言う時の語が無い。「やり直すことも、やり直さないこともある」は、will を may（5-3）のように弱く読んだもの。"
-    mistake_ja: "will が 2 つあるので、どちらも v3 からの予告と読みやすい。if のかたまりの後ろの will は、その条件ならそうなる、という仕様。いつから変わるかの語（In v3）が付いた will だけが予告。"
-  - key: job-about-to-start
-    type: fill_blank
+    explanation_ja: "2 つめの文の If you set it, the CLI will retry ... は、--retry を付ければそうなる、という仕様の will と読む（21-2）。v2.3 で足されたオプションなので、v2.3 で付ければ、失敗したアップロードを 3 回までやり直す。3 つめの文の In v3, retries will be on by default は v3 からの予告で、v3 からは付けなくてもやり直すようになる。「何も付けなくても」は、In v3 の予告を、今の v2.3 のことと読んだもの。「やり直すのは v3 に上げてから」は、2 つめの文の仕様の will を、3 つめの文と同じ予告と読んだもの。2 つめの文には、いつから変わるかを言う時の語が無い。「やり直すことも、やり直さないこともある」は、will を may（5-3）のように弱く読んだもの。"
+    mistake_ja: "will が 2 つあるので、どちらも v3 からの予告と読みやすい。If you set it の後ろの will は、--retry を付ければそうなる、という仕様。In v3 のような、いつから変わるかの語が付いた will が、予告。"
+  - key: sync-job-about-to-start
+    type: choice
     source: log
     context_ja: ジョブの実行のログ
-    prompt_ja: "「このジョブは、まもなく始まります。今は、前のジョブが終わるのを待っています。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "This job is ____ to start. It is waiting for the previous job to finish."
-    accepted: ["about"]
-    explanation_ja: "is about to + 動詞の原形 で「まもなく〜する」（21-2）。まだ始まっておらず、2 つめの文の is waiting（待っている途中。21-1）が、今していること。going（is going to start）・due・set も文としては入るが、これから・予定を言うだけで、「まもなく」が出ない。"
-    mistake_ja: "「始まります」から、これからを言う going を入れやすい。is going to は「これから」で、すぐかどうかは言わない。「まもなく」は is about to。"
+    prompt_ja: "今の状態として正しいものはどれですか。"
+    sentence: "The sync job is about to start. The backup job is still running, so the sync job will wait until it finishes. Starting next week, the two jobs are going to run at the same time."
+    choices:
+      - "同期のジョブはまだ始まっておらず、バックアップのジョブが終わるまで待つ。2 つのジョブを同時に動かすのは来週から"
+      - "同期のジョブはもう始まっていて、バックアップのジョブと同時に動いている"
+      - "同期のジョブはまだ始まっておらず、バックアップのジョブが終わるまで待つ。2 つのジョブは、今週から同時に動いている"
+      - "バックアップのジョブはもう終わっていて、同期のジョブがまもなく始まる"
+    answer: 0
+    explanation_ja: "1 つめの文の is about to start は「まもなく始まる」で、まだ始まっていない（21-2）。2 つめの文の is still running は、バックアップのジョブがまだ動いている途中（21-1）で、so の後ろの will wait は、同期のジョブが、それが終わるまで待つこと。3 つめの文の Starting next week は「来週から」で、are going to run は、来週からのこと（21-2）。「もう始まっていて…同時に動いている」は、is about to start を、もう始まったことと読んだもの。「今週から同時に動いている」は、are going to run を、are + -ing の形から今のことと読み、Starting next week を読み落としたもの。「バックアップのジョブはもう終わっていて」は、is still running を、済んだことと読んだもの。"
+    mistake_ja: "is about to start を、もう始まったことと読みやすい。is about to は「まもなく〜する」で、まだ始まっていない。"
   - key: build-still-running
     type: fill_blank
     source: chat
@@ -89,7 +94,7 @@ exercises:
     prompt_ja: "「ビルドはまだ動いている途中なので、成果物はまだできていません。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The build is ____ running, so the artifacts are not ready yet."
     accepted: ["still"]
-    explanation_ja: "空所は is と running の間。進行形に「まだ」を足して、まだ終わっていないことを言うのは still（21-1）。後ろの not ... yet（まだ〜ない。20-1）も「まだ」と訳すが、yet は否定の文の終わりに置く語で、is と -ing の間には置かない。currently（今）・now も文としては入るが、「まだ」が出ない。already（もう）は、もう始まっていることを言い、和文の「まだ」と合わない。"
+    explanation_ja: "空所は is と running の間。進行形に「まだ」を足して、まだ終わっていないことを言うのは still（21-1）。後ろの not ... yet（まだ〜ない。20-1）も「まだ」と訳すが、yet はここでは否定の文の終わりに置く語で、is と -ing の間には入らない。currently（今）・now も文としては入るが、「まだ」が出ない。already（もう）は、もう始まっていることを言い、和文の「まだ」と合わない。"
     mistake_ja: "文の終わりの not ... yet につられて、yet を入れやすい。yet は否定の文の終わりで「まだ〜ない」。進行形の途中に入れて「まだ〜している」と言うのは still。"
   - key: will-be-replacing-servers
     type: fill_blank
@@ -98,18 +103,18 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。「明日の朝は、サーバーを入れ替える作業の最中なので、ログインできません。」"
     sentence: "We will be ____ (replace) the servers tomorrow morning, so you will not be able to log in."
     accepted: ["replacing"]
-    explanation_ja: "主語の We が入れ替える側で、後ろに「何を」の the servers が続く。明日の朝のあいだ作業の最中であることは、will be + -ing の will be replacing（21-3）。過去分詞の replaced を入れると will be replaced（入れ替えられる）の受け身（6-2）になり、We が入れ替えられることになる。受け身の後ろに「何を」の the servers は続かない。原形の replace は、will be の後ろに置けない。"
-    mistake_ja: "will be の後ろは過去分詞、と覚えていて replaced を入れやすい。will be + 過去分詞 は受け身（〜される）。主語がする側で、後ろに「何を」があれば、will be + -ing（〜している最中）。"
-  - key: which-format-going-to-use
+    explanation_ja: "主語の We が入れ替える側で、後ろに「何を」の the servers が続く。明日の朝のあいだ作業の最中であることは、will be + -ing の will be replacing（21-3）。過去分詞の replaced を入れると will be replaced（入れ替えられる）の受け身（6-2）になり、We が入れ替えられる側の文になる。We はサーバーを入れ替える側なので、受け身ではなく will be + -ing。サーバーが入れ替えられる側だと言うなら、The servers will be replaced ... のように、サーバーを主語にする。原形の replace は、will be の後ろに置けない。"
+    mistake_ja: "will be の後ろは過去分詞、と覚えていて replaced を入れやすい。will be + 過去分詞 は受け身（〜される）。ここは主語の We が入れ替える側なので、will be + -ing（〜している最中）。"
+  - key: fix-expected-to-ship
     type: reorder
-    source: code_review
-    context_ja: PR のレビューのコメント
-    prompt_ja: "「次のリリースでは、どちらの形式を使う予定ですか。」という意味になるように並べ替えてください。"
-    tokens: ["going", "Which", "use", "are", "format", "you", "to", "in", "the", "next", "release?"]
+    source: issue
+    context_ja: 不具合の報告への返事
+    prompt_ja: "「修正は v3.2 で出る見込みですが、日付は変わるかもしれません。」という意味になるように並べ替えてください。"
+    tokens: ["expected", "The", "may", "fix", "ship", "is", "the", "to", "date", "in", "but", "v3.2,", "change."]
     answers:
-      - ["Which", "format", "are", "you", "going", "to", "use", "in", "the", "next", "release?"]
-    explanation_ja: "何をたずねるかの Which format（どちらの形式）を文の頭に置く。疑問の文なので、be going to の be（are）を主語の you の前に出し、are you going to use（使う予定か）と続ける。going to の後ろは動詞の原形の use。いつかの in the next release? を最後に置く。"
-    mistake_ja: "ふつうの文の並びのまま、Which format you are going to use ... と組みやすい。疑問の文では、are を主語の you の前に出す。"
+      - ["The", "fix", "is", "expected", "to", "ship", "in", "v3.2,", "but", "the", "date", "may", "change."]
+    explanation_ja: "主語は The fix（修正）。is expected to（〜する見込みだ。21-3）の後ろは動詞の原形で、ship（〈版として〉出る）を続け、いつかの in v3.2 を置く。カンマの後ろは but（でも）と、the date may change（日付は変わるかもしれない。5-3）。is expected to は見込みで、決まった予定を言う is scheduled to より、ずれることがある。fix と date を入れ替えた The date is expected to ship in v3.2, but the fix may change. も語からは組めるが、和文と合わない。"
+    mistake_ja: "「出る見込み」から、expected のすぐ後ろに ship を置いて is expected ship と組みやすい。expected の後ろは to + 動詞の原形（expected to ship）。"
   - key: admin-scheduled-turned-off
     type: reorder
     source: docs

@@ -1,7 +1,7 @@
 ---
 key: progressive-and-future.in-progress
 title: be + -ing ── 今、途中で、まだ終わっていない
-summary: be 動詞 + -ing（進行形）は、今進んでいる途中で、まだ終わっていないことを言う。障害のお知らせの We are investigating は「調べている途中」で、原因はまだ分かっていない。is being + 過去分詞 は「〜されている途中」。still（まだ）は、まだ終わっていないことを強める。いつもの動き（現在形）と並ぶ進行形は、今だけのこと。is increasing は、変わっている途中。
+summary: be 動詞 + -ing（進行形）は、今進んでいる途中で、まだ終わっていないことを言う。障害のお知らせの We are investigating は「調べている途中」で、調べ終わってはいない。is being + 過去分詞 は「〜されている途中」。still（まだ）は、まだ終わっていないことを強める。いつもの動き（現在形）と並ぶ進行形は、今だけのこと。is increasing は、変わっている途中。
 kind: read
 minutes: 10
 status: published
@@ -20,7 +20,7 @@ examples:
     source: cli
     context_ja: マイグレーションのコマンドの出力
     en: "Migration 0043 [[is still running]]. Do not stop the server until it finishes."
-    ja: "マイグレーション 0043 は、まだ流れている途中。終わるまでサーバーを止めないでください。"
+    ja: "マイグレーション 0043 は、まだ実行中です。終わるまでサーバーを止めないでください。"
   - id: builds-taking-longer
     source: docs
     context_ja: CI のお知らせ
@@ -42,21 +42,21 @@ figures:
       - { text: "reports of failed logins", role: object, label_ja: "何を" }
     caption_ja: "are は現在形で、今のこと。-ing の investigating が、している途中の動作。合わせて「今、調べている途中」で、調べ終わってはいない。"
 exercises:
-  - key: payments-investigating
+  - key: payments-rolling-back
     type: choice
     source: docs
     context_ja: 障害のお知らせ
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "We are investigating increased error rates on the payments API."
+    sentence: "We are rolling back the latest deploy of the payments API."
     choices:
-      - "決済の API でエラーが増えたことは、もう調べ終わっている"
-      - "決済の API でエラーが増えたら、これから調べることにしている"
-      - "決済の API でエラーが増えていることを、今調べている途中だ"
-      - "決済の API でエラーが増えるたびに、いつも調べるようにしている"
+      - "決済の API の最新のデプロイは、もう元に戻し終えている"
+      - "決済の API の最新のデプロイを、次のリリースで元に戻す予定だ"
+      - "決済の API の最新のデプロイを、今元に戻している途中だ"
+      - "決済の API は、デプロイのたびに、前の版に戻すようにしている"
     answer: 2
     hint_ja: "この節の最初の図と表を見直す。"
-    explanation_ja: "are investigating は進行形で、今調べている途中。まだ終わっていないので、原因はまだ分かっていない。原因が分かれば、We have found the cause. のように、済んだことを言う現在完了（20-1）で書く。「もう調べ終わっている」は、進行形を、済んだことを言う現在完了（have investigated）と読んだもの。「エラーが増えたら、これから調べる」は、進行形を、これからの予定と読んだもの。進行形が予定を言うのは、後ろに next week・in v4 のようなこれからの時の語があるとき（21-3）で、この文には無い。「増えるたびに、いつも調べる」は、進行形を、いつもそうすることを言う現在形（We investigate ...。3-1）と読んだもの。"
-    mistake_ja: "「調べています」を、調べ終わった報告と読みやすい。進行形は途中で、まだ終わっていない。調べ終わって原因が分かれば、現在完了の have found のように書く。"
+    explanation_ja: "are rolling back は進行形で、後ろにこれからの時の語が無いので、今元に戻している途中と読む。まだ終わっていない。戻し終えたことを言うなら、We have rolled back the deploy. のように、済んだことを言う現在完了（20-1）で書く。「もう元に戻し終えている」は、進行形を、済んだことを言う現在完了（have rolled back）と読んだもの。「次のリリースで元に戻す予定」は、進行形を、決まった予定と読んだもの。進行形を予定と読む手がかりは、後ろの next week・in v4 のようなこれからの時の語（21-3）で、この文には無い。「デプロイのたびに、前の版に戻す」は、進行形を、いつもそうすることを言う現在形（We roll back ...。3-1）と読んだもの。"
+    mistake_ja: "お知らせの「戻しています」を、戻し終えた報告と読みやすい。進行形は途中で、まだ終わっていない。戻し終えたなら、現在完了の have rolled back のように書く。"
   - key: db-being-migrated
     type: choice
     source: docs
@@ -66,7 +66,7 @@ exercises:
     choices: ["is being", "has been", "will be", "was"]
     answer: 0
     hint_ja: "この節の「is being + 過去分詞」の見出しの段落を見直す。"
-    explanation_ja: "和文の「移している途中」は、データベースが移される側で、その動きがまだ終わっていないこと。受け身の進行形の is being migrated（移されている途中）が入る。途中なので、so の後ろの「今は書き込みが遅くなることがある」につながる。「has been」は「移された（もう済んでいる）」（20-1）で、途中ではない。「will be」は「これから移される」（6-2）で、まだ始まっていない。「was」は「（その時）移された」という過去の出来事で、right now（今）の話と合わない。"
+    explanation_ja: "和文の「移している途中」は、データベースが移される側で、その動きがまだ終わっていないこと。受け身の進行形の is being migrated（移されている途中）が入る。「has been」でも文は成り立つが、has been migrated は「移された（もう済んでいる）」（20-1）という別の意味で、和文の「途中」と合わない。「will be」は「これから移される」（6-2）で、まだ始まっていない。「was」も文は成り立つが、「（その時）移された」という済んだ出来事で、和文の「途中」と合わない。"
     mistake_ja: "「移している」から、済んだことを言う has been を選びやすい。has been migrated は、移し終えた後の今。まだ途中なら is being migrated。"
   - key: nightly-job-this-week
     type: choice
@@ -81,18 +81,18 @@ exercises:
       - "夜間のジョブは、いつもは 10 分で終わるが、今週は 1 時間近くかかっている"
     answer: 3
     hint_ja: "この節の「一時的なことと、変わっている途中」の見出しの例文と段落を見直す。"
-    explanation_ja: "usually takes は現在形で、いつものこと（10 分）。this week it is taking は進行形で、今週は、いつもと違って 1 時間近くかかっている（今だけのこと）。「今週から毎回…変わった」は、進行形を、これからも続く新しいいつもの動きと読んだもの。いつもの動きが変わったと言うなら、現在形で it now takes almost an hour のように書く。「今週のうちに…なる見込み」は、進行形を、これからのことと読んだもの。this week は、1 時間近くかかっている今の期間。「いつもは 1 時間近く…今週は 10 分」は、usually の付いた動詞と、this week の付いた動詞を入れ替えて読んだもの。"
-    mistake_ja: "is taking を見ると、今週から新しくそうなった、と読みやすい。進行形は今だけのことで、いつもの動き（usually takes）とは別。いつもの動きが変わったなら、現在形で書く。"
+    explanation_ja: "usually takes は現在形で、いつものこと（10 分）。this week it is taking は進行形で、今週は、いつもと違って 1 時間近くかかっている（今だけのこと）。「今週から毎回…変わった」は、進行形を、これからも続く新しいいつもの動きと読んだもの。いつもの動きが変わったと言うなら、現在形で it now takes almost an hour のように書くことが多い。「今週のうちに…なる見込み」は、進行形を、これからのことと読んだもの。this week は、1 時間近くかかっている今の期間。「いつもは 1 時間近く…今週は 10 分」は、usually の付いた動詞と、this week の付いた動詞を入れ替えて読んだもの。"
+    mistake_ja: "is taking を見ると、今週から新しくそうなった、と読みやすい。進行形は今だけのことで、いつもの動き（usually takes）とは別。いつもの動きが変わったなら、現在形で書くことが多い。"
   - key: old-workers-still-processing
     type: reorder
     source: chat
     context_ja: デプロイの作業中のチャット
     prompt_ja: "「デプロイの前に積まれたジョブを、古いワーカーがまだ処理している途中です。」という意味になるように並べ替えてください。"
-    tokens: ["still", "The", "jobs", "processing", "workers", "are", "old", "queued", "before", "the", "deploy."]
+    tokens: ["still", "The", "jobs", "processing", "the", "workers", "are", "old", "queued", "before", "the", "deploy."]
     answers:
-      - ["The", "old", "workers", "are", "still", "processing", "jobs", "queued", "before", "the", "deploy."]
+      - ["The", "old", "workers", "are", "still", "processing", "the", "jobs", "queued", "before", "the", "deploy."]
     hint_ja: "この節の「still」の見出しの段落を見直す。"
-    explanation_ja: "主語は The old workers（古いワーカー）、動詞は進行形の are processing（処理している途中）。still（まだ）は、be 動詞の are と -ing の processing の間に置く。何を処理しているかは jobs queued before the deploy（デプロイの前に積まれたジョブ）で、queued は jobs を後ろから説明する過去分詞（第 9 章）。old と queued を入れ替えた The queued workers are still processing old jobs before the deploy. も語からは組めるが、「積まれたワーカー」になり、和文と合わない。"
+    explanation_ja: "主語は The old workers（古いワーカー）、動詞は進行形の are processing（処理している途中）。still（まだ）は、be 動詞の are と -ing の processing の間に置く。何を処理しているかは the jobs queued before the deploy（デプロイの前に積まれたジョブ）で、queued は jobs を後ろから説明する過去分詞（第 9 章）。old を jobs の前に置いた The workers are still processing the old jobs queued before the deploy. も語からは組めるが、「古いジョブ」になり、和文の「古いワーカー」と合わない。"
     mistake_ja: "和文の「まだ」を、文の終わりに置きたくなる。still は、進行形なら be 動詞と -ing の間（are still processing）に置く。"
 ---
 
@@ -104,11 +104,11 @@ exercises:
 
 ::example{#investigating-login-errors}
 
-調べている途中なので、原因はまだ分かっていない。原因が分かると、お知らせは `We have found the cause.` のように、済んだことを言う現在完了（20-1）に変わる。
+調べている途中で、調べ終わってはいない。原因が分かると、お知らせは `We have found the cause.` のように、済んだことを言う現在完了（20-1）で書くことが多い。
 
 | 書かれている形 | 読み方 |
 | --- | --- |
-| `are investigating` | 調べている途中（原因はまだ分からない） |
+| `are investigating` | 調べている途中（調べ終わってはいない） |
 | `is being deployed` | デプロイされている途中（まだ済んでいない） |
 | `is still running` | まだ動いている途中（終わっていない） |
 | `is rolling out`（8-3） | 順に公開している途中（まだ全員には届いていない） |
@@ -120,7 +120,7 @@ exercises:
 
 ::example{#fix-being-deployed}
 
-デプロイは途中で、修正がまだ届いていないサーバーがある。だから 2 つめの文が、しばらくはエラーが出るかもしれない、と言っている。`has been deployed`（20-1）なら、もう済んでいる。
+デプロイは途中で、まだ済んでいない。だから 2 つめの文が、しばらくはエラーが出る人がいるかもしれない、と言っている。修正がまだ届いていない所がある、と読める。`has been deployed`（20-1）なら、もう済んでいる。
 
 ## still ──「まだ」途中
 
@@ -141,5 +141,5 @@ are taking は、ランナーを移している間だけのこと。いつもか
 is increasing は、増える動きが今も続いていること。増えるのが止まってはいない。by about 100 MB は、1 時間ごとに増える量（7-2 の差の by）。`is getting slower`（だんだん遅くなっている）・`is growing`（大きくなっている）も、変わっている途中を言う。
 
 :::note{tone="pitfall"}
-be 動詞の後ろの -ing が、いつも「今、途中」とは限らない。`The first step is installing the CLI.` のように、主語がその動作をしないときは「〜すること」（13-3）。また、後ろに next week・in v4 のようなこれからの時の語がある進行形は、今の途中ではなく、決まった予定を言う（21-3）。
+be 動詞の後ろの -ing が、いつも「今、途中」とは限らない。`The first step is installing the CLI.` のように、主語がその動作をしないときは「〜すること」（13-3）。また、後ろに next week・in v4 のようなこれからの時の語がある進行形は、今の途中ではなく、決まった予定を言うことがある（21-3）。
 :::

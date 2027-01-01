@@ -1,7 +1,7 @@
 ---
 key: progressive-and-future.practice
 title: 練習：今の途中か、これからの予定かを読む
-summary: 進行形なら、後ろにこれからの時の語があるかを見て、今の途中か、決まった予定かを決める。will・be going to・is scheduled to なら、時の語でいつ変わるかを決め、それまでは今のままと読む。has been + 過去分詞（第 20 章）なら、もう済んでいる。リリースノートの予告と障害のお知らせを、文ごとに分けて読む。
+summary: 進行形なら、後ろにこれからの時の語があるか、決めて行う動作かを見て、今の途中か、決まった予定かを考える。will・be going to・is scheduled to なら、時の語を手がかりにいつ変わるかを読み、それまでは今のままと読む。has been + 過去分詞（第 20 章）なら、もう済んでいる。リリースノートの予告と障害のお知らせを、文ごとに分けて読む。
 kind: practice
 minutes: 9
 status: published
@@ -54,7 +54,7 @@ exercises:
       - "修正はすべてのリージョンに入っていて、問題が解決したかを、今見ている途中だ"
       - "修正はこれからすべてのリージョンに入れる予定で、その前にエラー率を見ている"
     answer: 2
-    hint_ja: "この節の物差しの表を見直し、2 つの文がそれぞれいつのことを言っているかを考える。"
+    hint_ja: "この節の物差しの表を見直す。"
     explanation_ja: "1 つめの文の has been deployed は、デプロイされた（もう済んでいる。20-1）。2 つめの文の are monitoring は進行形で、エラー率を見ている途中。to make sure the issue is resolved（問題が解決したことを確かめるために）は見ている目的で、確かめ終えたとは言っていない。「もう解決したと確かめられている」は、are monitoring を、済んだことと読んだもの。確かめ終えたなら、The issue has been resolved.（20-3）のように書く。「入れている途中」は、has been deployed を is being deployed（21-1）と読んだもの。「これから入れる予定」は、has been deployed を will be deployed と読んだもの。"
     mistake_ja: "to make sure の後ろの the issue is resolved を見て、問題はもう解決したと読みやすい。これは見ている目的で、今は are monitoring（見ている途中）。解決を確かめ終えたら、has been resolved のように書く。"
   - key: weekly-report-in-progress
@@ -66,8 +66,8 @@ exercises:
     choices: ["are moving", "is going to stay", "is scheduled for", "is fixing"]
     answer: 3
     hint_ja: "この節の「手順」の 1・2 を見直す。"
-    explanation_ja: "is fixing は進行形で、後ろにこれからの時の語が無いので、今、直している途中。「are moving」は進行形だが、後ろに on June 1（6 月 1 日に）があるので、決まった予定（21-3）。今移している途中ではない。「is going to stay」の後ろは動詞の原形の stay で、これからのこと（7 月まで残る。21-2）。「is scheduled for」は、来週のレビューの予定（21-3）。"
-    mistake_ja: "are moving も is fixing も be + -ing なので、どちらも今の途中と読みやすい。後ろに on June 1・next week のようなこれからの時の語があれば予定。時の語が無い is fixing が、今の途中。"
+    explanation_ja: "is fixing は進行形で、後ろにこれからの時の語が無いので、今、直している途中。「are moving」は進行形だが、後ろに on June 1（6 月 1 日に）があり、サイトを移すのはチームが決めて行うことなので、決まった予定と読む（21-3）。今移している途中ではない。「is going to stay」の後ろは動詞の原形の stay で、これからのこと（7 月まで残る。21-2）。「is scheduled for」は、来週のレビューの予定（21-3）。"
+    mistake_ja: "are moving も is fixing も be + -ing なので、どちらも今の途中と読みやすい。後ろに on June 1・next week のようなこれからの時の語があり、決めて行うことなら予定。時の語が無い is fixing が、今の途中。"
   - key: maintenance-begins-sunday
     type: fill_blank
     source: docs
@@ -86,7 +86,7 @@ exercises:
     tokens: ["will", "The", "being", "not", "fix", "in", "still", "tested,", "it", "is", "so", "be", "today's", "release."]
     answers:
       - ["The", "fix", "is", "still", "being", "tested,", "so", "it", "will", "not", "be", "in", "today's", "release."]
-    hint_ja: "この節の物差しの表を見直し、カンマの付いた語で、文を 2 つのかたまりに分ける。"
+    hint_ja: "この節の物差しの表を見直す。"
     explanation_ja: "1 つめのかたまりは、受け身の進行形に still を入れた The fix is still being tested（修正はまだテストされている途中）。still は is と being の間に置く。カンマの後ろの so は結果で、it will not be in today's release（今日のリリースには入らない）と続ける。it は the fix で、not は will の後ろに置く。"
     mistake_ja: "still を being の後ろに置いて、is being still tested と組みやすい。still は、be 動詞の is のすぐ後ろ（is still being tested）に置く。"
 ---
@@ -97,24 +97,28 @@ exercises:
 | --- | --- |
 | `is` + -ing（これからの時の語が無い） | 今、途中。まだ終わっていない（21-1） |
 | `is being` + 過去分詞 | 今、〜されている途中（21-1） |
-| `will` / `is going to` + 動詞の原形 | これから（21-2） |
+| `will` / `is going to` + 動詞の原形 | これから。will は意志・予測・仕様の動きにも（21-2） |
+| `won't` | これから〜しない。今、何度やっても〜しない、にも（21-2） |
 | `is going to` + 名詞 | 今、〜へ行っている（21-2） |
 | `is about to` + 動詞の原形 | まもなく。まだしていない（21-2） |
-| `is` + -ing・現在形 + これからの時の語 | 決まった予定（21-3） |
+| `is` + -ing + これからの時の語（決めて行う動作） | 決まった予定（21-3） |
+| 現在形 + これからの日時 | 日時の決まった予定のことがある（21-3） |
 | `is scheduled to` / `for`・`is due to` | 日時の決まった予定（21-3） |
-| `will be` + -ing | これからのある時に、〜している最中（21-3） |
+| `is expected to` | 見込み。ずれることもある（21-3） |
+| `will be` + -ing | これからのある時に、〜している最中。やわらかく知らせる予定にも（21-3） |
+| `has been` + -ing | 前から今まで続いている（20-2） |
 | `has been` + 過去分詞 | もう済んで、今そうなっている（20-1） |
 
 ## 手順：今の途中か、これからの予定かを読む
 
 1. 文の動詞を見つけ、形を決める（進行形・will・be going to・is scheduled to・現在完了）。is going to は、後ろが動詞の原形か名詞かを見る
-2. 進行形と現在形は、後ろにこれからの時の語（next week・in v4・on Friday・at 2 a.m.）があるかを見る。あれば決まった予定、無ければ今のこと
-3. これからのことなら、時の語（in v4・on June 30・in a future release）で、いつ変わるかを決め、それまでは今のまま、と読む。if のかたまりの後ろの will は、予告ではなく仕様（21-2）
+2. 進行形は、後ろにこれからの時の語（next week・in v4・on Friday）があるかを見る。あって、人が決めて行う動作なら決まった予定、無ければ今の途中と読む。until 5 p.m. のように、今の途中がいつまで続くかを言う時の語もある。現在形にこれからの日時が付いていれば、時刻表のように書いた予定のことがある
+3. これからのことなら、時の語（in v4・on June 30・in a future release）を手がかりに、いつ変わるかを読み、それまでは今のまま、と読む。if のかたまりが状態なら、後ろの will は、予告ではなく仕様のことが多い（21-2）
 4. 今どうなっているかを取り出す：まだ途中（進行形）・まだ今のまま（これから・予定）・もう済んだ（現在完了）
 
 ::example{#deprecated-still-works-v4}
 
-are deprecated は、今の状態（非推奨。6-1）。will be removed in v5 は、v5 からの予告。2 つめの文の still work（まだ動く）が、今の v4 のこと。v5 に上げる前に、v1 のエンドポイントを使うのをやめる。
+are deprecated は、今の状態（非推奨。6-1）。will be removed in v5 は、v5 からの予告。2 つめの文の still work（まだ動く）が、今の v4 のこと。v5 に上げる前に、v1 のエンドポイントから移る必要がある、と読める。
 
 ::example{#status-found-deploying}
 
@@ -126,4 +130,4 @@ is scheduled for Thursday は、木曜の予定。but の後ろの are still wai
 
 ::example{#query-going-to-get-slow}
 
-is going to get slow は、今のクエリの作りを見て、これから起きることを言っている。今はまだ遅くない。once のかたまり（いったん〜したら）の中は、これからのことでも現在形の has（3-4）。
+is going to get slow は、今のクエリの作りを見て、これから起きることを言っている。いつ遅くなるかは、once のかたまり（events テーブルが何百万行にもなると）が言っている。once のかたまり（いったん〜したら）の中は、これからのことでも現在形の has（3-4）。
