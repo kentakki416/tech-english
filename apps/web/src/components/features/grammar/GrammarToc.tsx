@@ -83,7 +83,7 @@ export function GrammarToc({
                 className={`${ROW_CLASS} ${isCurrent ? CURRENT_ROW_CLASS : IDLE_ROW_CLASS}`}
                 href={buildGrammarSectionHref(section.key)}
               >
-                <span className="w-7 shrink-0 pt-px font-display text-xs leading-5 tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
+                <span className="min-w-7 shrink-0 pt-px font-display text-xs leading-5 whitespace-nowrap tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
                 {/* 名前の幅を取るため、番号の右に名前、その下に種類と分を並べる */}
                 <span className="min-w-0 flex-1">
                   <span className="block leading-5 [word-break:auto-phrase]"><LeadingHyphenNowrapText text={section.title} /></span>

@@ -3,12 +3,12 @@ import { Fragment } from "react"
 import { splitLeadingHyphenWords } from "@/libs/leading-hyphen"
 
 /**
- * 教材の文を描き、語頭のハイフンとその後ろの英字（`-ing`・`--verbose`）は、ハイフンの後で行を分けない。文字は変えない
+ * 教材の文を描き、語頭のハイフンとその後ろの英字（`-ing`・`--verbose`）と、数字の間のハイフンの語（節の番号 `13-1`）は、ハイフンの後で行を分けない。文字は変えない
  */
 export function LeadingHyphenNowrapText({ text }: { text: string }) {
-  // Chrome・Safari は語頭のハイフンの後でも行を分け、`-ing` が「-」と「ing」の 2 行に分かれて別の語に見えるので、ひとまとまりにする
+  // Chrome・Safari はハイフンの後で行を分け、`-ing` が「-」と「ing」、`13-1` が「13-」と「1」の 2 行に分かれて別の語に見えるので、ひとまとまりにする
   return splitLeadingHyphenWords(text).map((part, index) =>
-    part.isLeadingHyphenWord
+    part.isNowrapWord
       ? <span key={index} className="whitespace-nowrap">{part.text}</span>
       : <Fragment key={index}>{part.text}</Fragment>,
   )
