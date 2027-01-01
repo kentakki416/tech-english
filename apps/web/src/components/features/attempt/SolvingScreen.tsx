@@ -631,10 +631,11 @@ function SolvingSession({
             * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。一時停止中は main が inert なので押せない。
             * 1024px 未満で設問シートを開いている間は、シートの裏に隠れた本文に Tab と読み上げで移らないよう見えなくする。
             * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする。
-            * 閉じたシートの分（pb-20）はスクロールの余白にも取り、Tab で移った本文の「訳」などがシートの裏に入らないようにする
+            * 閉じたシートの分（pb-20）はスクロールの余白にも取り、Tab で移った本文の「訳」などがシートの裏に入らないようにする。
+            * 上のバーは本文の列の外にあるので、段落の頭を送る所に上のバーの高さ（`--reader-top-bar-h`）を足さない
             */}
           <main
-            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 max-lg:scroll-pb-20 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
+            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 [--reader-top-bar-h:0px] max-lg:scroll-pb-20 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
             inert={isPaused}
             {...autoScroll.scrollHandlers}
           >

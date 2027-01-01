@@ -261,8 +261,9 @@ function ReaderBlock({
   const hasTranslationToggle = translation !== null && onToggleTranslation !== undefined
 
   return (
+    // 段落の頭を送る所（scroll-margin-top）は、本文が送られる箱の上端に重なる上のバー（高さは `--reader-top-bar-h`。既定 56px）の下 40px
     <section
-      className="group grid scroll-mt-24 grid-cols-[2.75rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)]"
+      className="group grid scroll-mt-[calc(var(--reader-top-bar-h,3.5rem)+2.5rem)] grid-cols-[2.75rem_minmax(0,1fr)] sm:grid-cols-[3.5rem_minmax(0,1fr)]"
       id={`block-${blockIndex}`}
     >
       <div className={`flex flex-col items-end gap-1.5 pr-3 font-code text-[12px] leading-none text-fg-faint sm:pr-4 ${isHeading ? "pt-[0.55em]" : "pt-[0.5em]"}`}>
