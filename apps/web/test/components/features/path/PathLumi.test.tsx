@@ -4,7 +4,7 @@ import { PathLumi } from "@/components/features/path/PathLumi"
 
 describe("PathLumi", () => {
   describe("正常系", () => {
-    it("今の絵・替える前の絵・jump の絵の箱は、跳ぶ前から will-change: transform を付け、跳び終えて動きを外しても合成の層から外さない", () => {
+    it("今の絵・替える前の絵・jump の絵の箱には、動かしていない間も will-change: transform を付ける", () => {
       render(
         <PathLumi
           fadingPose="celebrate"
