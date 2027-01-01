@@ -46,7 +46,7 @@ const readScrollMargins = (element: Element) => {
 }
 
 /**
- * 送り先の要素（advanceTarget）の上端から「答える」（submitButton）の下端までが、上に張り付いた区画の下（送り先の要素の scroll-margin-top）と画面の下端の間に入っていれば true を返す
+ * 送り先の要素（advanceTarget）の上端から「答える」（submitButton）の下端までが、送り先の要素の scroll-margin-top の位置（上に張り付いたバーがあればその下）と画面の下端の間に入っていれば true を返す
  */
 const isAdvanceRangeInView = ({ advanceTarget, submitButton }: { advanceTarget: HTMLElement, submitButton: HTMLElement }) =>
   advanceTarget.getBoundingClientRect().top >= readScrollMargins(advanceTarget).top
@@ -72,7 +72,7 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
  * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
  * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
  * 送れなかったら「もう一度送る」（onResend）を出す。「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。
- * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、advanceScrollTargetRef の要素を上に張り付いたバーのすぐ下へ送る
+ * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、advanceScrollTargetRef の要素をその scroll-margin-top の位置（上に張り付いたバーがあればそのすぐ下）へ送る
  * （640px 以上は、その要素から「答える」までが画面に入っていなければ）。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
  */
 export function ExerciseView({
@@ -128,7 +128,7 @@ export function ExerciseView({
   useEffect(() => {
     if (!shouldFocusPrompt || isAnswered) return
     // フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、決まった位置に来ないので、
-    // 送り先の要素を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。
+    // 送り先の要素を scroll-margin-top の位置（上に張り付いたバーがあればその下）へ送る。
     // 見出しが下の区画の裏にあると、フォーカスで区画の上へ送る処理（BottomActionBar の focusin）が動き、送り先への送りを途中で止めるので、先にフォーカスを移してから最後に送る
     headingRef.current?.focus({ preventScroll: true })
     const advanceTarget = advanceScrollTargetRef.current

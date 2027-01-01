@@ -160,7 +160,7 @@ describe("GrammarExerciseArea", () => {
       expect(screen.getByText("間違えた 1 問をもう一度解くと完了できます")).toBeTruthy()
     })
 
-    it("全問を解き終えて完了していない節を開いたときは、「この節を完了する」を押せる主要ボタンとして出す", () => {
+    it("全問を解き終えて完了していない節を開いたときは、押せる「この節を完了する」を出す", () => {
       renderArea({
         completed_at: null,
         completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] },
