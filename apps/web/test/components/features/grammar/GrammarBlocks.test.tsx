@@ -198,6 +198,18 @@ describe("GrammarBlocks", () => {
       expect(code.closest("mark")).not.toBeNull()
       expect([...container.querySelectorAll("mark")].map(mark => mark.textContent).join("")).toBe("unless the request sets Cache-Control: no-store")
     })
+
+    it("例文の英文のコードと直後の句点が 1 行に入らないときは、コードの中でなく句点の前で折れるようにする", () => {
+      render(<GrammarBlocks blocks={[buildPaperExample([
+        { highlight: false, text: "To install the dependencies, " },
+        { highlight: true, text: "run" },
+        { highlight: false, text: " `npm install`." },
+      ])]}
+      />)
+
+      const codeBox = screen.getByText("npm install").closest(".inline-block")
+      expect(codeBox?.querySelector("wbr")?.nextSibling?.textContent).toBe(".")
+    })
   })
 
   describe("異常系", () => {

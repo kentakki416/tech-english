@@ -1,4 +1,4 @@
-import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
+import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextParts, isExampleTextInCode } from "@/features/grammar/grammar-example"
 
 const SEGMENTS = [
   { highlight: false, text: "Cached tokens " },
@@ -35,7 +35,7 @@ describe("buildExampleCodeLines", () => {
   })
 })
 
-describe("buildExampleTextSegments", () => {
+describe("buildExampleTextParts", () => {
   describe("正常系", () => {
     it("バッククォートの対が学ぶ部分の印をまたいでも、印の中をコードにしてバッククォートを捨てる", () => {
       const segments = [
@@ -44,10 +44,10 @@ describe("buildExampleTextSegments", () => {
         { highlight: false, text: "` option is deprecated." },
       ]
 
-      expect(buildExampleTextSegments(segments)).toEqual([
-        { highlight: false, parts: [{ isCode: false, text: "The " }] },
-        { highlight: true, parts: [{ isCode: true, text: "legacy" }] },
-        { highlight: false, parts: [{ isCode: false, text: " option is deprecated." }] },
+      expect(buildExampleTextParts(segments)).toEqual([
+        { highlight: false, isCode: false, text: "The " },
+        { highlight: true, isCode: true, text: "legacy" },
+        { highlight: false, isCode: false, text: " option is deprecated." },
       ])
     })
 
@@ -55,13 +55,51 @@ describe("buildExampleTextSegments", () => {
       const segments = [
         { highlight: false, text: "The `legacy` option " },
         { highlight: true, text: "is `deprecated`" },
+        { highlight: false, text: " now" },
+      ]
+
+      expect(buildExampleTextParts(segments)).toEqual([
+        { highlight: false, isCode: false, text: "The " },
+        { highlight: false, isCode: true, text: "legacy" },
+        { highlight: false, isCode: false, text: " option " },
+        { highlight: true, isCode: false, text: "is " },
+        { highlight: true, isCode: true, text: "deprecated" },
+        { highlight: false, isCode: false, text: " now" },
+      ])
+    })
+
+    it("コードの直後の句点は、同じ区切りの中ならコードの after に移す", () => {
+      const segments = [{ highlight: false, text: "To install the dependencies, " }, { highlight: true, text: "run" }, { highlight: false, text: " `npm install`." }]
+
+      expect(buildExampleTextParts(segments)).toEqual([
+        { highlight: false, isCode: false, text: "To install the dependencies, " },
+        { highlight: true, isCode: false, text: "run" },
+        { highlight: false, isCode: false, text: " " },
+        { after: { highlight: false, isCode: false, text: "." }, highlight: false, isCode: true, text: "npm install" },
+      ])
+    })
+
+    it("印の中のコードの直後の、印の外の句点も、印の無いままコードの after に移す", () => {
+      const segments = [
+        { highlight: false, text: "Responses are cached for five minutes " },
+        { highlight: true, text: "unless the request sets `Cache-Control: no-store`" },
         { highlight: false, text: "." },
       ]
 
-      expect(buildExampleTextSegments(segments)).toEqual([
-        { highlight: false, parts: [{ isCode: false, text: "The " }, { isCode: true, text: "legacy" }, { isCode: false, text: " option " }] },
-        { highlight: true, parts: [{ isCode: false, text: "is " }, { isCode: true, text: "deprecated" }] },
-        { highlight: false, parts: [{ isCode: false, text: "." }] },
+      expect(buildExampleTextParts(segments)).toEqual([
+        { highlight: false, isCode: false, text: "Responses are cached for five minutes " },
+        { highlight: true, isCode: false, text: "unless the request sets " },
+        { after: { highlight: false, isCode: false, text: "." }, highlight: true, isCode: true, text: "Cache-Control: no-store" },
+      ])
+    })
+
+    it("コードの直前の開き括弧は、コードの before に移す", () => {
+      const segments = [{ highlight: false, text: "Set the timeout (" }, { highlight: true, text: "`30s`" }, { highlight: false, text: " by default)." }]
+
+      expect(buildExampleTextParts(segments)).toEqual([
+        { highlight: false, isCode: false, text: "Set the timeout " },
+        { before: { highlight: false, isCode: false, text: "(" }, highlight: true, isCode: true, text: "30s" },
+        { highlight: false, isCode: false, text: " by default)." },
       ])
     })
   })
@@ -70,9 +108,9 @@ describe("buildExampleTextSegments", () => {
     it("対にならないバッククォートは地の文のまま残す", () => {
       const segments = [{ highlight: false, text: "Use ` here " }, { highlight: true, text: "is allowed" }]
 
-      expect(buildExampleTextSegments(segments)).toEqual([
-        { highlight: false, parts: [{ isCode: false, text: "Use ` here " }] },
-        { highlight: true, parts: [{ isCode: false, text: "is allowed" }] },
+      expect(buildExampleTextParts(segments)).toEqual([
+        { highlight: false, isCode: false, text: "Use ` here " },
+        { highlight: true, isCode: false, text: "is allowed" },
       ])
     })
   })
