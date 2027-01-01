@@ -32,5 +32,18 @@ describe("GrammarInlineText", () => {
       expect(screen.getByText("the value returned").closest(".inline-block")?.textContent).toBe("（the value returned）。")
       expect(screen.getByText("in Tokyo").closest(".inline-block")?.textContent).toBe("in Tokyo・")
     })
+
+    it.each([
+      ["暗い地", false],
+      ["紙の上", true],
+    ])("%s：語頭のハイフンとその後ろの英字は、地の文でもコードの中でもハイフンの後で折らず、文字は変えない", (_ground, isOnPaper) => {
+      const { container } = render(<p><GrammarInlineText isOnPaper={isOnPaper} text="この -ing は `run the tests with --verbose` の long-running と違う" /></p>)
+
+      expect(screen.getByText("-ing").classList).toContain("whitespace-nowrap")
+      expect(screen.getByText("--verbose").classList).toContain("whitespace-nowrap")
+      expect(screen.getByText("--verbose").closest("code")).not.toBeNull()
+      expect(screen.getByText(/long-running/).closest(".whitespace-nowrap")).toBeNull()
+      expect(container.textContent).toBe("この -ing は run the tests with --verbose の long-running と違う")
+    })
   })
 })

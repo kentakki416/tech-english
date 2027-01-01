@@ -9,6 +9,7 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
 import { GrammarTranslationToggle } from "./GrammarTranslationToggle"
+import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
 
 /**
  * 紙の上では既定の輪の色（focus）が地に紛れるので、和訳の切り替えと同じ墨色の輪にする
@@ -35,7 +36,7 @@ export function GrammarSectionHeader({
         <nav aria-label="パンくず" className="pt-1.5 text-xs leading-5 text-ink-muted">
           <Link className={CRUMB_LINK_CLASS} href="/grammar">文法</Link>
           <span aria-hidden className="mx-1.5">›</span>
-          <Link className={CRUMB_LINK_CLASS} href={buildGrammarChapterHref(chapter.key)}>{formatGrammarChapterLabel(chapter)}</Link>
+          <Link className={CRUMB_LINK_CLASS} href={buildGrammarChapterHref(chapter.key)}><LeadingHyphenNowrapText text={formatGrammarChapterLabel(chapter)} /></Link>
         </nav>
         <GrammarTranslationToggle />
       </div>
@@ -47,8 +48,8 @@ export function GrammarSectionHeader({
         </span>
         <span>{formatGrammarMinutes(section.minutes)}</span>
       </p>
-      <h1 className="mt-3 text-[24px] leading-[1.5] font-bold text-ink sm:text-[28px]">{section.title}</h1>
-      <p className="mt-3 text-[15px] leading-[1.85] text-ink-muted">{section.summary}</p>
+      <h1 className="mt-3 text-[24px] leading-[1.5] font-bold text-ink sm:text-[28px]"><LeadingHyphenNowrapText text={section.title} /></h1>
+      <p className="mt-3 text-[15px] leading-[1.85] text-ink-muted"><LeadingHyphenNowrapText text={section.summary} /></p>
     </header>
   )
 }
