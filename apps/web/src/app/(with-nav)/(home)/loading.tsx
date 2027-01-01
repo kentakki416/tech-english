@@ -1,3 +1,4 @@
+import { TodayPanelSkeletonSlot } from "@/components/features/home/TodayPanelSkeletonSlot"
 import { TILE_SIZE_CLASS } from "@/components/features/path/PathTile"
 import { LOADING_WAIT_LUMI_SIZE, LoadingWait } from "@/components/ui/LoadingWait"
 import { Panel } from "@/components/ui/Panel"
@@ -33,26 +34,28 @@ export default function HomeLoading() {
       <LoadingStatus />
       {/* 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる */}
       <LoadingWait className="lg:hidden" placement="card" position="upper" variant="lumi" />
-      <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1" variant="slab">
-        <Skeleton className="h-[26px] w-28" />
-        <div className="mt-3">
-          {[0, 1].map(row => (
-            <div key={row} className={ROW_SKELETON_CLASS}>
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-16" />
+      <TodayPanelSkeletonSlot>
+        <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1" variant="slab">
+          <Skeleton className="h-[26px] w-28" />
+          <div className="mt-3">
+            {[0, 1].map(row => (
+              <div key={row} className={ROW_SKELETON_CLASS}>
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+            {[2, 3].map(row => (
+              <div key={row} className={`${ROW_SKELETON_CLASS} max-lg:hidden`}>
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+            ))}
+            <div className="flex min-h-11 items-center border-t border-line lg:hidden">
+              <Skeleton className="h-4 w-40" />
             </div>
-          ))}
-          {[2, 3].map(row => (
-            <div key={row} className={`${ROW_SKELETON_CLASS} max-lg:hidden`}>
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-16" />
-            </div>
-          ))}
-          <div className="flex min-h-11 items-center border-t border-line lg:hidden">
-            <Skeleton className="h-4 w-40" />
           </div>
-        </div>
-      </Panel>
+        </Panel>
+      </TodayPanelSkeletonSlot>
       <div className="mx-auto w-full max-w-[480px] lg:col-start-1 lg:row-start-1">
         <Skeleton className="h-[203px] w-full sm:h-[180px]" radius="card" />
         <div className="@container relative" style={{ height: calculateTrackHeight(SKELETON_TILE_COUNT) }}>

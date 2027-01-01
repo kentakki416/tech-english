@@ -94,6 +94,12 @@ export const markPageTransition = (type: PageTransitionType) => {
 }
 
 /**
+ * html の data-page-transition に付いている頁をまたぐ動きの種類が type かを返す。サーバーの描画（document が無い）では false
+ */
+export const isPageTransitionMarked = (type: PageTransitionType): boolean =>
+  typeof document !== "undefined" && document.documentElement.dataset.pageTransition === type
+
+/**
  * 頁をまたぐ動きが動いていれば、終わるまで待つ。動いていなければすぐに戻る
  */
 export const waitForPageTransitionEnd = async (): Promise<void> => {
