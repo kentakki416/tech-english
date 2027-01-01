@@ -18,6 +18,16 @@
 @custom-variant short-window (@media (height <= 500px));
 
 /**
+ * 幅 360px 未満の狭い窓か、高さ 500px 以下の低い窓で効かせるとき。
+ * 1 行の短い書き方は、条件の間のカンマをセレクタの区切りとして読み、壊れた CSS を出すので、ブロックで書く
+ */
+@custom-variant cramped-window {
+  @media (width < 360px), (height <= 500px) {
+    @slot;
+  }
+}
+
+/**
  * 書体の変数（`--font-literata` 等）はルートレイアウトの next/font が定義する
  */
 @theme inline {

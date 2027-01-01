@@ -16,9 +16,14 @@ const REACTION_CLASS: Record<CompletionMotion, string> = defineClassNames({
  * 問題を解いた後のルミの反応を出す。celebrate は 2 回跳ねて光の粒を散らし、cheer は 1 回跳ね、encourage は困った顔からやる気の顔に替えてかしげてうなずく
  */
 export function LumiReaction({
+  className = "",
   isAnimated,
   reaction,
 }: {
+  /**
+   * 外の要素（大きさと位置を決める要素）に足すクラス
+   */
+  className?: string
   /**
    * false なら絵の中の動き（まばたきなど）も止めた静止画にする
    */
@@ -26,7 +31,7 @@ export function LumiReaction({
   reaction: LumiReactionContent
 }) {
   return (
-    <div className="relative mx-auto size-28 motion-safe:animate-completion-pop sm:size-32">
+    <div className={`relative mx-auto size-28 shrink-0 motion-safe:animate-completion-pop sm:size-32 ${className}`}>
       <span aria-hidden className="absolute inset-x-[18%] bottom-0 h-[12%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_22%,transparent),transparent)]" />
       {/*
         * 出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）はこの内の要素にかけ、絵の中の動き（まばたきなど）とぶつけない。
