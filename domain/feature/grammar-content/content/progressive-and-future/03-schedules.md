@@ -65,8 +65,8 @@ exercises:
     sentence: "This endpoint is scheduled ____ removal in v5."
     accepted: ["for"]
     hint_ja: "この節の最初の表と、その下の段落を見直す。"
-    explanation_ja: "空所の後ろの removal は、remove（削除する）の名詞の形。is scheduled の後ろに名詞を続けて「〜が予定されている」と言うのは for で、is scheduled for removal は「削除が予定されている」。to の後ろには動詞の原形を置く（is scheduled to be removed）ので、名詞の removal の前には置かない。"
-    mistake_ja: "「〜される予定」から、is scheduled to を思い出して to を入れやすい。to の後ろは動詞の原形（to be removed）。名詞の removal の前は for。"
+    explanation_ja: "空所の後ろの removal は、remove（削除する）の名詞の形。is scheduled の後ろに名詞を続けて「〜が予定されている」と言うのは for で、is scheduled for removal は「削除が予定されている」。is scheduled to の to の後ろは動詞の原形（is scheduled to be removed）なので、名詞の removal の前には置かない。"
+    mistake_ja: "「〜される予定」から、is scheduled to を思い出して to を入れやすい。is scheduled to の to の後ろは動詞の原形（to be removed）。名詞の removal の前は for。"
   - key: maintenance-will-be-migrating
     type: choice
     source: docs

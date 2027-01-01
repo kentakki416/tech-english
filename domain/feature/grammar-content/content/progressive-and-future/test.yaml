@@ -29,8 +29,8 @@ exercises:
       - "フェイルオーバーは終わり、書き込みは新しいプライマリーへ行っている。レプリカはもう追いついている"
       - "フェイルオーバーは今している途中で、書き込みは新しいプライマリーへ行っている。レプリカは追いついている途中だ"
     answer: 1
-    explanation_ja: "has finished は現在完了で、フェイルオーバーはもう終わっている（20-1）。are going to the new primary の going to の後ろは名詞で、go の進行形。書き込みは、今もう新しいプライマリーへ行っている（21-2）。are still catching up は進行形で、レプリカはまだ追いついている途中（21-1）。だから so の後ろで、数分は古いデータが返ることがある、と言っている。「書き込みはこれから新しいプライマリーへ移す」は、going to の後ろの名詞を見ずに、これからのことと読んだもの。「レプリカはもう追いついている」は、still の付いた進行形を、済んだことと読んだもの。「フェイルオーバーは今している途中」は、has finished を、進行形のように読んだもの。"
-    mistake_ja: "are going to を見ると、これからのことと読みやすい。going to の後ろが the new primary のような名詞なら、今〜へ行っている。"
+    explanation_ja: "has finished は現在完了で、フェイルオーバーはもう終わっている（20-1）。are going to the new primary の going to の後ろは名詞で、これからの時の語も無いので、go の進行形。書き込みは、今もう新しいプライマリーへ行っている（21-2）。are still catching up は進行形で、レプリカはまだ追いついている途中（21-1）。だから so の後ろで、数分は古いデータが返ることがある、と言っている。「書き込みはこれから新しいプライマリーへ移す」は、going to の後ろの名詞を見ずに、これからのことと読んだもの。「レプリカはもう追いついている」は、still の付いた進行形を、済んだことと読んだもの。「フェイルオーバーは今している途中」は、has finished を、進行形のように読んだもの。"
+    mistake_ja: "are going to を見ると、これからのことと読みやすい。この文の going to の後ろは名詞の the new primary で、go の進行形。書き込みは今もう新しいプライマリーへ行っている。"
   - key: backup-tonight-later
     type: choice
     source: docs
@@ -114,7 +114,7 @@ exercises:
     answers:
       - ["The", "fix", "is", "expected", "to", "ship", "in", "v3.2,", "but", "the", "date", "may", "change."]
     explanation_ja: "主語は The fix（修正）。is expected to（〜する見込みだ。21-3）の後ろは動詞の原形で、ship（〈版として〉出る）を続け、いつかの in v3.2 を置く。カンマの後ろは but（でも）と、the date may change（日付は変わるかもしれない。5-3）。is expected to は見込みで、決まった予定を言う is scheduled to より、ずれることがある。fix と date を入れ替えた The date is expected to ship in v3.2, but the fix may change. も語からは組めるが、和文と合わない。"
-    mistake_ja: "「出る見込み」から、expected のすぐ後ろに ship を置いて is expected ship と組みやすい。expected の後ろは to + 動詞の原形（expected to ship）。"
+    mistake_ja: "「出る見込み」から、expected のすぐ後ろに ship を置いて is expected ship と組みやすい。ship を続けるなら、expected の後ろは to + 動詞の原形（expected to ship）。"
   - key: admin-scheduled-turned-off
     type: reorder
     source: docs

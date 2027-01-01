@@ -1,7 +1,7 @@
 ---
 key: progressive-and-future.will-and-going-to
 title: will と be going to ── これからのこと
-summary: will と be going to は、これからのことを言うことが多く、読むときはどちらも「これから〜する・〜なる」と読んでよいことが多い。will は意志・予測や、その条件ならそうなる、という仕様の動きも言い、won't は今のこと（何度やっても〜しない）にも使う。リリースノートの予告は、時の語（in v4・in a future release）を手がかりに、いつから変わるかを読む。is going to の後ろが名詞なら「今、〜へ行っている」。is about to は「まもなく〜する」で、まだしていない。
+summary: will と be going to は、これからのことを言うことが多く、読むときはどちらも「これから〜する・〜なる」と読んでよいことが多い。will は意志・予測や、その条件ならそうなる、という仕様の動きも言い、won't は今のこと（何度やっても〜しない）にも使う。リリースノートの予告は、時の語（in v4・in a future release）を手がかりに、いつから変わるかを読む。is going to の後ろが名詞なら go の進行形で、これからの時の語が無ければ「今、〜へ行っている」。is about to は「まもなく〜する」で、まだしていない。
 kind: read
 minutes: 10
 status: published
@@ -55,8 +55,8 @@ exercises:
       - "今は半分が新しい版へ流れていて、残りを明日の朝に移すかは、まだ決まっていない"
     answer: 1
     hint_ja: "この節の「going to の後ろを見る」の表を見直す。"
-    explanation_ja: "1 つめの文の is going to の後ろは、名詞の the new version。これは go（行く）の進行形で、今、半分のトラフィックが新しい版へ流れている。2 つめの文の are going to の後ろは、動詞の原形の move で、これからのこと。残りは明日の朝に移す。「今はまだ新しい版へ流れておらず」は、1 つめの文の is going to を、後ろの名詞を見ずに「これから」と読んだもの。「残りも今移している途中」は、2 つめの文の are going to move を、are + -ing の形から今の途中と読んだもの。「まだ決まっていない」は、are going to を、するかどうか分からない言い方と読んだもの。are going to move は、明日の朝に移すことを、これからすることとして書いている。"
-    mistake_ja: "going to を見ると、どちらも「これから」と読みやすい。going to の後ろが名詞なら go の進行形で、今〜へ行っている。後ろが動詞の原形なら、これからのこと。"
+    explanation_ja: "1 つめの文の is going to の後ろは、名詞の the new version。これは go（行く）の進行形で、now（今）が付いているので、今、半分のトラフィックが新しい版へ流れている。2 つめの文の are going to の後ろは、動詞の原形の move で、これからのこと。残りは明日の朝に移す。「今はまだ新しい版へ流れておらず」は、1 つめの文の is going to を、後ろの名詞を見ずに「これから」と読んだもの。「残りも今移している途中」は、2 つめの文の are going to move を、are + -ing の形から今の途中と読んだもの。「まだ決まっていない」は、are going to を、するかどうか分からない言い方と読んだもの。are going to move は、明日の朝に移すことを、これからすることとして書いている。"
+    mistake_ja: "going to を見ると、どちらも「これから」と読みやすい。1 つめの文の going to の後ろは名詞の the new version で、now の付いた go の進行形。今、新しい版へ流れている。2 つめの文の後ろは動詞の原形の move で、これからのこと。"
   - key: client-will-refresh-token
     type: choice
     source: api_reference
@@ -96,7 +96,7 @@ exercises:
     answers:
       - ["This", "repository", "is", "about", "to", "be", "archived."]
     hint_ja: "この節の「まもなく：is about to」の見出しの段落を見直す。"
-    explanation_ja: "主語は This repository（このリポジトリ）。is about to（まもなく〜する）の後ろは動詞の原形で、リポジトリはアーカイブされる側なので、受け身の be archived（6 章）を続ける。to の後ろは原形なので、is ではなく be。まもなくなので、まだアーカイブされていない。"
+    explanation_ja: "主語は This repository（このリポジトリ）。is about to（まもなく〜する）の後ろは動詞の原形で、リポジトリはアーカイブされる側なので、受け身の be archived（6 章）を続ける。is about to の to の後ろは動詞の原形なので、is ではなく be。まもなくなので、まだアーカイブされていない。"
     mistake_ja: "「アーカイブされます」から、is を archived. のすぐ前に置きたくなる。is は about to の前に置き、to の後ろに原形の be を続けて、される側の be archived にする。"
 ---
 
@@ -143,12 +143,12 @@ are not going to は「これから〜しない」。v2 にこの修正を入れ
 
 ::example{#traffic-going-to-canary}
 
-ここの is going to の後ろは、動詞の原形ではなく、名詞の the canary。これは go（行く）の進行形で、「〜へ行っている」。トラフィックは、今もうカナリアへ流れている。
+ここの is going to の後ろは、動詞の原形ではなく、名詞の the canary。これは go（行く）の進行形で、「〜へ行っている」。now が付いているので、トラフィックは今もうカナリアへ流れている。go の進行形も、`Traffic is going to the new region next week.` のように、これからの時の語が付けば予定のことがある（21-3）。
 
 | 書かれている形 | 読み方 |
 | --- | --- |
 | `is going to` + 動詞の原形（`is going to move`） | これから〜する |
-| `is going to` + 名詞（`is going to the canary`） | 今、〜へ行っている（go の進行形） |
+| `is going to` + 名詞（`is going to the canary`） | 今、〜へ行っている（go の進行形。これからの時の語が付けば予定のことも。21-3） |
 
 ## まもなく：is about to
 
