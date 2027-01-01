@@ -65,14 +65,14 @@ exercises:
     mistake_ja: "省かれた主語を、いつもカンマの後ろの主語だと決めると、「関数を無効にする」と読みやすい。API リファレンスでは、説明している項目そのもののことが多い。"
   - key: cache-otherwise
     type: fill_blank
-    source: code_comment
-    context_ja: キャッシュの処理のコメント
+    source: docs
+    context_ja: キャッシュの説明
     prompt_ja: "「1 時間より新しければキャッシュの値を使い、そうでなければ取り直す。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "Use the cached value if it is less than an hour old; ____, fetch it again."
+    sentence: "Use the cached value if it is less than an hour old. ____, fetch it again."
     accepted: ["otherwise"]
-    hint_ja: "「otherwise ── 『そうでなければ』『そうしないと』」の表で、セミコロンの前の if ... を受けて、その条件に当てはまらない場合を書く 1 語を探す。"
-    explanation_ja: "セミコロンの前の if it is less than an hour old（1 時間より新しければ）を受けて、当てはまらない場合（1 時間以上たった）を書くのは otherwise（そうでなければ）。if not も同じ意味だが 2 語になる。"
-    mistake_ja: "プログラムの if ... else の感覚で else と書きやすい。英語の文では、前の条件を受ける「そうでなければ」は otherwise か if not で書く。"
+    hint_ja: "「otherwise ── 『そうでなければ』『そうしないと』」の表で、前の文の if ... を受けて、その条件に当てはまらない場合を書く 1 語を探す。"
+    explanation_ja: "前の文の if it is less than an hour old（1 時間より新しければ）を受けて、当てはまらない場合（1 時間以上たった）を書くのは otherwise（そうでなければ）。If not も同じ意味だが 2 語になる。"
+    mistake_ja: "プログラムの if ... else の感覚で else と書きやすい。ドキュメントの文では、前の文の条件を受ける「そうでなければ」は otherwise か if not で書き、else を 1 語で文の頭に置かない。"
   - key: verify-when-set
     type: reorder
     source: api_reference
