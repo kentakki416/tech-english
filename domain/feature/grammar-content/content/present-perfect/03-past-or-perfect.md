@@ -126,7 +126,7 @@ since の後ろに yesterday・last week があっても、それは起点の中
 
 ## 変更履歴と障害のお知らせ
 
-変更履歴と移行の手引きは、版ごとに起きたことを過去形で書く。どの版で起きたかを、自分が使っている版と比べて読む。
+変更履歴と移行の手引きは、版ごとに起きたことを過去形で書くことが多い。どの版で起きたかを、自分が使っている版と比べて読む。
 
 ::example{#bug-fixed-in-version}
 
@@ -135,6 +135,8 @@ since の後ろに yesterday・last week があっても、それは起点の中
 ::example{#fixed-on-main}
 
 現在完了なので、今の main ブランチでは直っている。ただし、リリースされたかどうかは言っていない（20-1 の `has been merged but has not yet been released`）。
+
+版の名前は、yesterday・ago のように過去形に決まる語ではない。`fixed in v2.3.1` は、過去形（`was fixed`。v2.3.1 で直した、という出来事）でも、現在完了（`has been fixed in v2.3.1`。v2.3.1 で直っている）でも書く。どちらでも、v2.3.1 以降の版なら直っている、と読む。
 
 ::example{#sync-deprecated-removed}
 

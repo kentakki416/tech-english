@@ -105,14 +105,14 @@ exercises:
 | `has to be` + 過去分詞 | 〜されなければならない（5 章。現在完了ではない） |
 | `has been` + -ing・形容詞 + `since` / `for` | 〜から・〜の間、ずっと〜している（20-2） |
 | `so far` / `never` / 回数 + 現在完了 | 今までに〜した（20-2） |
-| 過去形 + `yesterday` / `ago` / `in v2` / `when ...` | その時に〜した。今のことは言わない（20-3） |
+| 過去形 + `yesterday` / `ago` / `last week` / `when ...` | その時に〜した。今のことは言わない（20-3） |
 
 ## 手順：動詞の形から、今といつを読む
 
 1. 文の動詞を見つけ、現在完了（have / has + 過去分詞。短い形の 's been・'ve も）か、過去形かを決める。has to be は現在完了ではない
 2. 現在完了なら、今の状態を取り出す：済んだ（already・just）、まだ（not ... yet）、続いている（has been + -ing・形容詞）、今までの回数（so far・never）
 3. since の後ろを起点、for の後ろを長さと読む。since の後ろに yesterday などがあっても、起点の中の語で、本体の時は決めない
-4. 過去形なら、時の語（yesterday・ago・in v2・`at 09:30`・when ...）でいつのことかを決め、今どうなっているかは、ほかの文（現在完了の文）で探す
+4. 過去形なら、時の語（yesterday・ago・last week・`at 09:30`・when ...）でいつのことかを決め、今どうなっているかは、ほかの文（現在完了の文）で探す
 
 ::example{#we-have-removed-sync}
 

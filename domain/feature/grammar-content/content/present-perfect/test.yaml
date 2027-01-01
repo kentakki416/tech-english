@@ -117,5 +117,5 @@ exercises:
     tokens: ["fixed", "so", "This", "was", "in", "please", "bug", "v3.1,", "upgrade."]
     answers:
       - ["This", "bug", "was", "fixed", "in", "v3.1,", "so", "please", "upgrade."]
-    explanation_ja: "直ったのは v3.1 の時点なので、版を決める in v3.1 と、過去形の受け身 was fixed（直された）を組む（20-3）。v3.1 より前の版を使っている人には、まだ起きる。だから so please upgrade（だから上げてください）と続く。カンマの付いた v3.1, が前のかたまりの終わり、ピリオドの付いた upgrade. が文の終わり。"
-    mistake_ja: "「直った」から今の状態を考え、has を探しやすい。語に has は無く、in v3.1 でどの版の時かを言う文は、過去形の was fixed で書く。"
+    explanation_ja: "語に was があるので、過去形の受け身 was fixed（直された）で、v3.1 で直したという出来事を言う。どの版かの in v3.1 は fixed の後ろに付ける。has been fixed in v3.1（v3.1 で直っている）とも書き、どちらでも v3.1 以降の版なら直っている、と読む（20-3）。v3.1 より前の版を使っている人には、まだ起きることがある。だから so please upgrade（だから上げてください）と続く。カンマの付いた v3.1, が前のかたまりの終わり、ピリオドの付いた upgrade. が文の終わり。"
+    mistake_ja: "「直った」から今の状態を考え、has を探しやすい。has been fixed in v3.1 とも書けるが、語に has は無く、was がある。この文は過去形の was fixed で、v3.1 で直した出来事を言っている。"
