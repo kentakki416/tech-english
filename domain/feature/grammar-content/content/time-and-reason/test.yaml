@@ -45,15 +45,15 @@ exercises:
     answer: 3
     explanation_ja: "本体の we have disabled it by default（既定で無効にしてある）は現在完了だが、since の後ろの this feature is still in beta（まだベータ版だ）は現在形の文で、始まった時点ではなく今の事実。なので since は理由。「ベータ版になってから」は、本体の現在完了だけを見て時と読んだもの。時と読むのは、後ろが時点の名詞か、本体が現在完了で後ろが過去形の文のとき。「ベータ版にするために」は、since を so that（目的）と読んだもの。「無効にしてあるので、まだベータ版のまま」は、理由と結果を入れ替えたもの。"
     mistake_ja: "本体が現在完了なので、since を「〜してから」と読みやすい。since の後ろも確かめ、過去形の文や時点の名詞ではなく、今の事実（現在形の文）なら理由と読む。"
-  - key: path-as-shown
+  - key: log-as-seen
     type: fill_blank
-    source: api_reference
-    context_ja: パスの引数の説明
-    prompt_ja: "「下の例に示すように、パスは / で始める必要がある。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
-    sentence: "As ____ (show) in the example below, the path must start with `/`."
-    accepted: ["shown"]
-    explanation_ja: "As shown in the example below は As it is shown ... の it is を省いた形で、as + 過去分詞 は「〜のように」（下の例の中に示されているように）。As の後ろに主語が無いので、過去形の showed は置けない（主語を書いた As we showed なら置ける）。"
-    mistake_ja: "日本語の「示すように」につられて、show・showing・showed を入れやすい。as + 過去分詞 で「〜されているように」と読む形なので、過去分詞の shown。"
+    source: issue
+    context_ja: 障害の報告
+    prompt_ja: "「上のログにあるように、ジョブは 30 秒でタイムアウトした。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
+    sentence: "As ____ (see) in the log above, the job timed out after 30 seconds."
+    accepted: ["seen"]
+    explanation_ja: "As seen in the log above は As it is seen ... の it is を省いた形で、as + 過去分詞 は「〜のように」（上のログの中に見られるように）。see の過去分詞は seen で、過去形の saw とは形が違う。As の後ろに主語が無いので、saw は置けない（主語を書いた As we saw なら置ける）。"
+    mistake_ja: "日本語の「あるように」「見たように」につられて、see・seeing・saw を入れやすい。as + 過去分詞 で「〜されているように」と読む形なので、過去分詞の seen。"
   - key: retry-jitter-so-that
     type: choice
     source: docs
