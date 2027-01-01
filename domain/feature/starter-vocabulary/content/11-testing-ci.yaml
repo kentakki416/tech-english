@@ -350,8 +350,8 @@ entries:
     note_ja: "一般の英語では「行列・母体」。build matrix は、OS やバージョンの組み合わせごとに同じジョブを動かす設定。"
     difficulty: 2
     surface: matrix
-    sentence: "The build matrix runs the tests on two operating systems and two versions of the runtime."
-    sentence_ja: "ビルドの組み合わせの一覧で、2 つの OS とランタイムの 2 つの版の組み合わせごとにテストを動かします。"
+    sentence: "The build matrix covers Node.js 22 and 24 on Linux and macOS."
+    sentence_ja: "ビルドの組み合わせの一覧で、Node.js 22 と 24 を、Linux と macOS の上で確かめます。"
     source: docs
     citation: 自作
 
