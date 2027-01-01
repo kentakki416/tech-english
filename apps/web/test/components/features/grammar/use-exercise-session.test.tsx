@@ -58,6 +58,24 @@ describe("useExerciseSession", () => {
       expect(result.current.flow.kind).toBe("feedback")
     })
 
+    it("採点が返った正誤を並べ、末尾で続けて正解した数を返す（次の問題へ進んでも保ち、間違えると 0 に戻る）", async () => {
+      answerAction.mockResolvedValueOnce(ANSWERED).mockResolvedValueOnce({
+        completion: { can_complete: false, retry_exercise_keys: ["b"], unanswered_exercise_keys: [] },
+        result: { ...ANSWERED.result, is_correct: false },
+        status: "answered",
+      })
+      const { result } = renderSession({ can_complete: false, retry_exercise_keys: [], unanswered_exercise_keys: ["a", "b"] })
+      expect(result.current.correctStreak).toBe(0)
+
+      await act(async () => result.current.submitAnswer({ choice_index: 1, type: "choice" }))
+      expect(result.current.correctStreak).toBe(1)
+      act(() => result.current.goNext())
+      expect(result.current.correctStreak).toBe(1)
+      await act(async () => result.current.submitAnswer({ choice_index: 0, type: "choice" }))
+
+      expect(result.current.correctStreak).toBe(0)
+    })
+
     it("記録できなかった完了は、同じ client_activity_id と秒数で送り直す", async () => {
       completeAction.mockResolvedValueOnce({ status: "failed" }).mockResolvedValueOnce(COMPLETED)
       const { result } = renderSession({ can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] })
@@ -94,6 +112,17 @@ describe("useExerciseSession", () => {
       await act(async () => result.current.resendAnswer())
 
       expect(result.current.flow.kind).toBe("feedback")
+    })
+
+    it("送れなかった答えは続けて正解した数に入れず、送り直して返事が届いたら 1 回だけ数える", async () => {
+      answerAction.mockResolvedValueOnce({ status: "failed" }).mockResolvedValueOnce(ANSWERED)
+      const { result } = renderSession({ can_complete: false, retry_exercise_keys: [], unanswered_exercise_keys: ["a", "b"] })
+
+      await act(async () => result.current.submitAnswer({ choice_index: 1, type: "choice" }))
+      expect(result.current.correctStreak).toBe(0)
+      await act(async () => result.current.resendAnswer())
+
+      expect(result.current.correctStreak).toBe(1)
     })
   })
 })

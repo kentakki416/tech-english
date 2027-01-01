@@ -31,9 +31,9 @@ const COMPLETION_DURATION_MS = 1500
 const CHIME_DELAY_MS = 420
 
 /**
- * 連続日数と「間違えた N 問」は、札と内訳の行が出た後に出す
+ * 得たものの札と内訳の行が出た後の行（連続日数・「間違えた N 問」など）を出す時刻
  */
-const AFTER_STATS_DELAY_MS = 1000
+export const AFTER_STATS_DELAY_MS = 1000
 
 /**
  * 連続日数の明かりを灯した回に、出る順が終わってからレベルが上がった演出を始めるまでの間。ナビの連続学習日数の札の点が灯り終える（約 2.34 秒）のを待つ

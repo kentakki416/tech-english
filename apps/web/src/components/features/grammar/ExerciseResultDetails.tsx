@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import type { GrammarAnswerResultResponse, GrammarPublicExercise } from "@repo/api-schema"
 
 import { describeGrammarAnswer, describeOtherGrammarAnswers, isJapaneseText } from "@/features/grammar/exercise-text"
@@ -14,16 +16,18 @@ function AnswerText({ text }: { text: string }) {
 }
 
 /**
- * 1 問の採点の結果（正誤・正しい答え・ほかの答え方があればその答え方・解説）を出し、不正解ならよくある間違いも出す
+ * 1 問の採点の結果（正誤・正しい答え・ほかの答え方があればその答え方・解説）を出し、不正解ならよくある間違いも出す。resultBadge があれば正誤の行の右端に添える
  */
 export function ExerciseResultDetails({
   choiceOrder,
   exercise,
   result,
+  resultBadge,
 }: {
   choiceOrder: readonly number[]
   exercise: GrammarPublicExercise
   result: GrammarAnswerResultResponse
+  resultBadge?: ReactNode
 }) {
   const correctAnswer = describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise })
   const otherAnswersText = describeOtherGrammarAnswers({ choiceOrder, exercise, otherAnswers: result.other_answers })
@@ -31,11 +35,14 @@ export function ExerciseResultDetails({
   return (
     <>
       <div>
-        <p className={`flex items-center gap-2 text-base font-bold ${result.is_correct ? "text-correct" : "text-wrong"}`}>
-          <span aria-hidden>{result.is_correct ? "✓" : "✕"}</span>
-          {/* 不正解は責める言葉にせず、正しい答えと理由で学べるようにする */}
-          {result.is_correct ? "正解" : "もう一度見てみましょう"}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className={`flex items-center gap-2 text-base font-bold ${result.is_correct ? "text-correct" : "text-wrong"}`}>
+            <span aria-hidden>{result.is_correct ? "✓" : "✕"}</span>
+            {/* 不正解は責める言葉にせず、正しい答えと理由で学べるようにする */}
+            {result.is_correct ? "正解" : "もう一度見てみましょう"}
+          </p>
+          {resultBadge}
+        </div>
         <p className="mt-2 text-sm text-fg">
           <span className="font-bold">正しい答え：</span>
           <AnswerText text={correctAnswer} />
