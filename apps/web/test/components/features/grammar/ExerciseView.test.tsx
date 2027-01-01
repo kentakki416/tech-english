@@ -136,6 +136,18 @@ const stubRects = ({
 }
 
 /**
+ * 次の問題へ進んだときに送る先の要素（advanceTarget）と「答える」のボタン（submitButton）の画面の上での位置を置く。ほかの要素は 0
+ */
+const stubAdvanceRects = ({ advanceTarget, submitButton }: { advanceTarget: VerticalRect, submitButton: VerticalRect }) => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const position = this === screen.queryByTestId("advance-scroll-target") ? advanceTarget
+      : this === screen.queryByRole("button", { name: /答える/ }) ? submitButton
+        : { bottom: 0, top: 0 }
+    return { ...position, height: position.bottom - position.top, left: 0, right: 0, width: 0, x: 0, y: position.top, toJSON: () => ({}) }
+  })
+}
+
+/**
  * 帯が出てから「次へ」を受け付けるまでの時間を進める
  */
 const passNextLock = () => vi.advanceTimersByTime(400)
@@ -149,7 +161,7 @@ const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => 
   const advanceScrollTarget = createRef<HTMLDivElement>()
   render(
     <>
-      <div ref={advanceScrollTarget} />
+      <div ref={advanceScrollTarget} data-testid="advance-scroll-target" />
       <ExerciseView
         advanceScrollTargetRef={advanceScrollTarget}
         choiceOrder={ORDER}
@@ -323,11 +335,50 @@ describe("ExerciseView", () => {
       expect(document.activeElement).toBe(heading)
     })
 
-    it("640px 以上で次の問題に進んだら、今までどおり見出しにフォーカスを移すだけで送らない", () => {
+    it("640px 以上で次の問題に進み、送り先の要素の上端から「答える」の下端までが目次の帯の下と画面の下端の間に入っていれば、見出しにフォーカスを移すだけで送らない（境界値）", () => {
+      stubScrollMargins({ bottom: 0, top: 48 })
+      // jsdom の画面の高さは 768px。上端は scroll-margin-top の 48、下端は画面の下端ちょうど
+      stubAdvanceRects({ advanceTarget: { bottom: 76, top: 48 }, submitButton: { bottom: 768, top: 724 } })
+
       renderView()
 
       expect(document.activeElement).toBe(screen.getByRole("heading", { name: CHOICE.prompt_ja }))
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it("640px 以上で次の問題に進み、「答える」が画面の下の外にあれば、見出しにスクロールせずにフォーカスを移してから、送り先の要素を上端に合わせて送る（境界値）", () => {
+      stubScrollMargins({ bottom: 0, top: 48 })
+      stubAdvanceRects({ advanceTarget: { bottom: 341, top: 313 }, submitButton: { bottom: 769, top: 725 } })
+      const focus = vi.spyOn(HTMLElement.prototype, "focus")
+
+      const { advanceScrollTarget } = renderView()
+
+      const heading = screen.getByRole("heading", { name: CHOICE.prompt_ja })
+      const scrollIntoViewMock = vi.mocked(Element.prototype.scrollIntoView).mock
+      expect(scrollIntoViewMock.calls).toEqual([[{ behavior: "smooth", block: "start" }]])
+      expect(scrollIntoViewMock.contexts).toEqual([advanceScrollTarget.current])
+      const headingFocusIndex = focus.mock.contexts.indexOf(heading)
+      expect(focus.mock.calls[headingFocusIndex]).toEqual([{ preventScroll: true }])
+      expect(focus.mock.invocationCallOrder[headingFocusIndex]).toBeLessThan(scrollIntoViewMock.invocationCallOrder[0] ?? 0)
+      expect(document.activeElement).toBe(heading)
+    })
+
+    it("640px 以上で次の問題に進み、送り先の要素の上端が目次の帯（scroll-margin-top）の裏にあれば、送り先の要素を上端に合わせて送る（境界値）", () => {
+      stubScrollMargins({ bottom: 0, top: 48 })
+      stubAdvanceRects({ advanceTarget: { bottom: 75, top: 47 }, submitButton: { bottom: 360, top: 316 } })
+
+      const { advanceScrollTarget } = renderView()
+
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([advanceScrollTarget.current])
+    })
+
+    it("640px 以上で動きを減らす設定なら、送り先の要素へは一度に送る", () => {
+      stubMatchMedia({ isReduced: true })
+      stubAdvanceRects({ advanceTarget: { bottom: 900, top: 872 }, submitButton: { bottom: 1400, top: 1356 } })
+
+      renderView()
+
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls).toEqual([[{ behavior: "auto", block: "start" }]])
     })
 
     it("選んでいない選択肢の上の Enter は、答えずにその選択肢を選ぶ", async () => {

@@ -140,7 +140,15 @@ describe("GrammarExerciseArea", () => {
       expect(screen.getByText("答えた問題 1").closest("details")?.open).toBe(false)
     })
 
-    it("1 回目の最後の答えが不正解で解き直しが残るときは、「次へ」の区画のボタンは解き直しへ進み、「この節を完了する」は押せず理由の文を出す", async () => {
+    it("問題を解いている間は、押せない「この節を完了する」を出さず、完了できる条件の文だけを出す", () => {
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      expect(screen.getByRole("button", { name: /答える/ })).toBeTruthy()
+      expect(screen.queryByRole("button", { name: "この節を完了する" })).toBeNull()
+      expect(screen.getByText("あと 1 問答えると完了できます")).toBeTruthy()
+    })
+
+    it("1 回目の最後の答えが不正解で解き直しが残るときは、「次へ」の区画のボタンは解き直しへ進み、「この節を完了する」は出さず理由の文を出す", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
       const user = userEvent.setup()
       renderArea(NOT_ANSWERED_PROGRESS)
@@ -148,8 +156,26 @@ describe("GrammarExerciseArea", () => {
       await answerOnlyExercise(user)
 
       expect(screen.getByRole("button", { name: /^間違えた問題を解き直す/ })).toBeTruthy()
-      expect(screen.getByRole<HTMLButtonElement>("button", { name: "この節を完了する" }).disabled).toBe(true)
+      expect(screen.queryByRole("button", { name: "この節を完了する" })).toBeNull()
       expect(screen.getByText("間違えた 1 問をもう一度解くと完了できます")).toBeTruthy()
+    })
+
+    it("全問を解き終えて完了していない節を開いたときは、「この節を完了する」を押せる主要ボタンとして出す", () => {
+      renderArea({
+        completed_at: null,
+        completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] },
+        exercises: [{
+          answer_count: 1,
+          exercise_key: CHOICE.key,
+          first_is_correct: true,
+          last_answer: { choice_index: 1, type: "choice" },
+          last_result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "エラーは投げられる側", is_correct: true, mistake_ja: "throws は能動態", other_answers: [] },
+        }],
+        section_key: SECTION_KEY,
+      })
+
+      expect(screen.getByText("確認問題をすべて解き終えました。この節を完了しましょう")).toBeTruthy()
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "この節を完了する" }).disabled).toBe(false)
     })
 
     it("640px 未満で解き直しへ進むと、何問目か（n / N）が見えるよう、確認問題の見出しの行を上へ送る", async () => {
