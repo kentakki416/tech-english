@@ -345,6 +345,37 @@ describe("PathBoard", () => {
       bottomNoticeStore.register(null)
     })
 
+    it("低い画面で、送り直す位置の縮めた帯の下端がカードの見出しの行を途中で横切るなら、行を帯の下に全部出す位置へずらす", () => {
+      vi.stubGlobal("innerHeight", 375)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+
+      // 667×375 の並び：縮めた帯は 16〜68px、カードの上の限り（scroll-margin-top）は 72px、ユニットの帯は縮めた帯の裏に隠れる位置にある
+      const stickyBandAnchor = document.querySelector<HTMLElement>("section[aria-labelledby='path-heading'] > div.sticky")
+      if (!stickyBandAnchor?.firstElementChild) throw new Error("縮めた帯が無い")
+      stickyBandAnchor.style.top = "16px"
+      Object.defineProperty(stickyBandAnchor.firstElementChild, "offsetHeight", { configurable: true, value: 52 })
+      mockRect(screen.getByRole("heading", { level: 3, name: "受動態" }).closest("header") as Element, { bottom: 700, left: 0, right: 360, top: 500 })
+      mockRect(document.querySelector("[data-tile-key=\"passive-voice.by-and-phrases\"]") as Element, { bottom: 938, left: 150, right: 230, top: 860 })
+      const card = screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })
+      card.style.scrollMarginTop = "72px"
+      mockRect(card, { bottom: 1084, left: 180, right: 480, top: 921 })
+      mockRect(screen.getByRole("link", { name: "続きから" }), { bottom: 1070, left: 200, right: 460, top: 1016 })
+      // 小見出し・見出し・2 行の説明。知らせの上にカードの下端を出す 893 では、見出し（59〜79px）を縮めた帯の下端が横切る
+      const heading = within(card).getByRole("heading", { level: 2 })
+      mockRect(heading.previousElementSibling as Element, { bottom: 946, left: 200, right: 460, top: 935 })
+      mockRect(heading, { bottom: 972, left: 200, right: 460, top: 952 })
+      const caption = heading.nextElementSibling as HTMLElement
+      caption.style.lineHeight = "16px"
+      mockRect(caption, { bottom: 1006, left: 200, right: 460, top: 974 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 351, left: 280, right: 650, top: 207 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 884 })
+      bottomNoticeStore.register(null)
+    })
+
     it("知らせが開いても、カードを覆わなければ画面を動かさない", () => {
       vi.stubGlobal("innerHeight", 667)
       const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
