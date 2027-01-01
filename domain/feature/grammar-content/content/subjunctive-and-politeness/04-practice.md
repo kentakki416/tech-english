@@ -106,7 +106,7 @@ exercises:
 | `If` + 過去形, 現在形 / `should` / 命令 | 本当にあったかもしれない過去の条件のことが多い。逆にしない（22-1） |
 | `If` + 過去形, `would` + 原形（書き手が事実を知らない） | 原因や場合を推し量る条件。逆にしない（22-1） |
 | `If` + `had` + 過去分詞, `would have` + 過去分詞 | 過去の事実と違う仮定。その時しなかった・そうならなかった（22-2） |
-| `should have` / `could have` + 過去分詞（人がその時を振り返る） | すべきだった・できた。しなかったことが多い（22-2） |
+| `should have` / `could have` + 過去分詞（書き手が事実を知っていて振り返る） | すべきだった・できた。しなかったことが多い（22-2） |
 | `might have` / `could have` + 過去分詞（書き手がまだ知らない） | 〜したのかもしれない（22-2） |
 | `Could you` / `Would you mind` + -ing / `It would be great if you could` | 依頼。してほしい（22-3） |
 | `I'd` / `It would be better to` / `Would it make sense to` / `It might be worth` + -ing | 提案。直すかを任せているかは、札と任せる言葉で読む（22-3） |
