@@ -328,6 +328,54 @@ describe("PathBoard", () => {
       bottomNoticeStore.register(null)
     })
 
+    it("知らせが高く、カードの主要ボタンを知らせの上に出すと主要ボタンが上の帯に隠れるときは、主要ボタンの上端を上の帯の下（scroll-margin-top）に合わせる", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+
+      const card = screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })
+      card.style.scrollMarginTop = "116px"
+      mockRect(card, { bottom: 524, left: 55, right: 355, top: 352 })
+      mockRect(screen.getByRole("link", { name: "続きから" }), { bottom: 504, left: 70, right: 340, top: 450 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 595, left: 16, right: 359, top: 60 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 334 })
+      bottomNoticeStore.register(null)
+    })
+
+    it("低い画面で、送り直す位置の縮めた帯の下端がカードの見出しの行を途中で横切るなら、行を帯の下に全部出す位置へずらす", () => {
+      vi.stubGlobal("innerHeight", 375)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+
+      // 667×375 の並び：縮めた帯は 16〜68px、カードの上の限り（scroll-margin-top）は 72px、ユニットの帯は縮めた帯の裏に隠れる位置にある
+      const stickyBandAnchor = document.querySelector<HTMLElement>("section[aria-labelledby='path-heading'] > div.sticky")
+      if (!stickyBandAnchor?.firstElementChild) throw new Error("縮めた帯が無い")
+      stickyBandAnchor.style.top = "16px"
+      Object.defineProperty(stickyBandAnchor.firstElementChild, "offsetHeight", { configurable: true, value: 52 })
+      mockRect(screen.getByRole("heading", { level: 3, name: "受動態" }).closest("header") as Element, { bottom: 700, left: 0, right: 360, top: 500 })
+      mockRect(document.querySelector("[data-tile-key=\"passive-voice.by-and-phrases\"]") as Element, { bottom: 938, left: 150, right: 230, top: 860 })
+      const card = screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })
+      card.style.scrollMarginTop = "72px"
+      mockRect(card, { bottom: 1084, left: 180, right: 480, top: 921 })
+      mockRect(screen.getByRole("link", { name: "続きから" }), { bottom: 1070, left: 200, right: 460, top: 1016 })
+      // 小見出し・見出し・2 行の説明。知らせの上にカードの下端を出す 893 では、見出し（59〜79px）を縮めた帯の下端が横切る
+      const heading = within(card).getByRole("heading", { level: 2 })
+      mockRect(heading.previousElementSibling as Element, { bottom: 946, left: 200, right: 460, top: 935 })
+      mockRect(heading, { bottom: 972, left: 200, right: 460, top: 952 })
+      const caption = heading.nextElementSibling as HTMLElement
+      caption.style.lineHeight = "16px"
+      mockRect(caption, { bottom: 1006, left: 200, right: 460, top: 974 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 351, left: 280, right: 650, top: 207 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 884 })
+      bottomNoticeStore.register(null)
+    })
+
     it("知らせが開いても、カードを覆わなければ画面を動かさない", () => {
       vi.stubGlobal("innerHeight", 667)
       const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
@@ -375,6 +423,33 @@ describe("PathBoard", () => {
       expect(band?.textContent).toContain("ユニット 1")
       expect(band?.textContent).toContain("2 / 5")
       expect(band?.querySelector("a")?.getAttribute("href")).toBe("/grammar/passive-voice")
+    })
+
+    it("低い画面で縮めた帯の上を埋める地は、帯が上に隠れるまで消しておき、縮めた帯と一緒に出す", () => {
+      renderBoard()
+      const ground = findStickyBand()?.previousElementSibling
+      expect(ground?.className).toContain("short-window:block")
+      expect(ground?.className).toContain("opacity-0")
+
+      scrollUnitHeaderAbove()
+
+      expect(findStickyBand()?.previousElementSibling?.className).not.toContain("opacity-0")
+    })
+
+    it("縮めた帯の上を埋める地には、ページの背景の絵を画面の左上にそろえて描き、画面の大きさが変わったらそろえ直す", () => {
+      renderBoard()
+      const ground = findStickyBand()?.previousElementSibling
+      const anchor = ground?.closest<HTMLElement>(".sticky")
+      if (!anchor) throw new Error("縮めた帯を張り付かせる要素が無い")
+      expect(ground?.className).toContain("app-backdrop-copy")
+
+      // 左の列（72px）の右に置いたボードで、画面の幅が 667px
+      vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue({ bottom: 16, height: 0, left: 166, right: 646, top: 16, width: 480, x: 166, y: 16, toJSON: () => ({}) })
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(667)
+      fireEvent(window, new Event("resize"))
+
+      expect(anchor.style.getPropertyValue("--app-backdrop-offset-x")).toBe("-166px")
+      expect(anchor.style.getPropertyValue("--app-backdrop-width")).toBe("667px")
     })
 
     it("縮めた帯は読み上げとタブの移動に入らない（元の帯のボタンだけを使う）", async () => {

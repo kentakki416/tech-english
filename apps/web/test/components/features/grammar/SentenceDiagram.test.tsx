@@ -23,6 +23,19 @@ describe("SentenceDiagram", () => {
       expect(screen.getByText("受動態の骨組み。").tagName).toBe("FIGCAPTION")
     })
 
+    it("図の説明と札の語頭のハイフンとその後ろの英字は、ハイフンの後で折らない", () => {
+      render(<SentenceDiagram figure={{
+        ...FIGURE,
+        caption_ja: "文の動詞は -s の付いた takes。",
+        segments: [{ label_ja: "前置詞の後ろの -ing", role: "head", text: "running" }],
+      }}
+      />)
+
+      expect(screen.getByText("-s").classList).toContain("whitespace-nowrap")
+      expect(screen.getByText("-s").closest("figcaption")).not.toBeNull()
+      expect(screen.getByText("-ing").classList).toContain("whitespace-nowrap")
+    })
+
     it("箱の英語の前に役割の名前を読ませ、札の文字（S）は読ませない", () => {
       render(<SentenceDiagram figure={FIGURE} />)
 

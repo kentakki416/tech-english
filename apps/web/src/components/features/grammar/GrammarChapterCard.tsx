@@ -10,6 +10,7 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarInlineText } from "./GrammarInlineText"
 import { GrammarStateBadge } from "./GrammarStateBadge"
+import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
 
 /**
  * 名前のリンクを after でカード全体に広げるので、リンクの輪は広げた範囲に合わない。輪はカードの外側に出す（「受け直す」は自分に輪を出す）
@@ -41,7 +42,7 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
       <div className="flex flex-1 flex-col p-5">
         <p className="text-xs text-fg-faint">第 {chapter.number} 章</p>
         <h3 className="mt-1 text-[17px] leading-snug font-bold text-fg">
-          <Link className="after:absolute after:inset-0 focus-visible:outline-hidden" href={chapter.href}>{chapter.title}</Link>
+          <Link className="after:absolute after:inset-0 focus-visible:outline-hidden" href={chapter.href}><LeadingHyphenNowrapText text={chapter.title} /></Link>
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-fg-muted"><GrammarInlineText text={chapter.description} /></p>
         {chapter.isLocked && <p className="mt-1 text-xs text-select">解説は読めます。問題は Pro</p>}

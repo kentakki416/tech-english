@@ -15,6 +15,19 @@ describe("resolveHorizontalScrollState", () => {
       expect(resolveHorizontalScrollState({ clientWidth: 300, scrollLeft: 179.5, scrollWidth: 480 })).toEqual({ canScroll: true, hasMoreOnLeft: true, hasMoreOnRight: false })
       expect(resolveHorizontalScrollState({ clientWidth: 300, scrollLeft: 0.5, scrollWidth: 480 })).toEqual({ canScroll: true, hasMoreOnLeft: false, hasMoreOnRight: true })
     })
+
+    it("左右の字の無い空きを渡すと、字が隠れるときは動かせ、空きより多く隠れた側だけ続きがある（空きだけが隠れた側は続きが無い）", () => {
+      const blankEdges = { left: 8, right: 12 }
+
+      expect(resolveHorizontalScrollState({ clientWidth: 322, scrollLeft: 0, scrollWidth: 360 }, blankEdges)).toEqual({ canScroll: true, hasMoreOnLeft: false, hasMoreOnRight: true })
+      expect(resolveHorizontalScrollState({ clientWidth: 322, scrollLeft: 28, scrollWidth: 360 }, blankEdges)).toEqual({ canScroll: true, hasMoreOnLeft: true, hasMoreOnRight: false })
+      expect(resolveHorizontalScrollState({ clientWidth: 322, scrollLeft: 9, scrollWidth: 360 }, blankEdges)).toEqual({ canScroll: true, hasMoreOnLeft: false, hasMoreOnRight: true })
+    })
+
+    it("左右の字の無い空きを渡すと、はみ出しが右の空きの中だけで、左端に置いたまま字が全部見えるときは、動かせず左右の続きも無い", () => {
+      expect(resolveHorizontalScrollState({ clientWidth: 322, scrollLeft: 0, scrollWidth: 332 }, { left: 8, right: 12 })).toEqual({ canScroll: false, hasMoreOnLeft: false, hasMoreOnRight: false })
+      expect(resolveHorizontalScrollState({ clientWidth: 322, scrollLeft: 0, scrollWidth: 331 }, { left: 8, right: 8 })).toEqual({ canScroll: false, hasMoreOnLeft: false, hasMoreOnRight: false })
+    })
   })
 
   describe("異常系", () => {

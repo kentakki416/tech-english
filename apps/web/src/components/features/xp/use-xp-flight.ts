@@ -1,7 +1,8 @@
 "use client"
 
-import { type RefObject, useEffect, useRef, useState } from "react"
+import { type RefObject, useEffect, useState } from "react"
 
+import { measureMsSinceCompletionShown } from "@/features/learning-reward/completion-elapsed"
 import { resolveXpFlightDelay } from "@/features/xp/xp-flight"
 import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
@@ -14,7 +15,7 @@ import { xpHudHold } from "./xp-hud-hold"
 export const XP_FLIGHT_SOURCE_ATTRIBUTE = "data-xp-flight-source"
 
 /**
- * 完了の区画の出る順の中で、得た XP の数（区画 sectionRef の中の XP_FLIGHT_SOURCE_ATTRIBUTE の要素）から XP の札へ光の粒を飛ばし、着いたら札をふくらませる。
+ * 完了の区画の出る順の中で、区画を出した時刻（shownAtRef）から数えた時刻に、得た XP の数（区画 sectionRef の中の XP_FLIGHT_SOURCE_ATTRIBUTE の要素）から XP の札へ光の粒を飛ばし、着いたら札をふくらませる。
  * target が hud ならナビの HUD の XP の札へ飛ばし、着くまで札を前の値のまま止め、着いた後に札の累計が替わったときにふくらませる。chip なら chipRef の札へ飛ばす。
  * 動かさないとき（isMoving が false・動きを減らす設定・得た XP が 0・飛ばす先が無い）は飛ばさない。得た XP の数がほかの要素に覆われて見えないときは、粒を出さずに着いたときと同じにする。
  * 返す値は、粒がまだ着いていない（札を前の値で出しておく）か
@@ -24,23 +25,19 @@ export function useXpFlight({
   earned,
   isMoving,
   sectionRef,
+  shownAtRef,
   target,
 }: {
   chipRef: RefObject<HTMLElement | null>
   earned: number
   isMoving: boolean
   sectionRef: RefObject<HTMLElement | null>
+  shownAtRef: RefObject<number | null>
   target: "chip" | "hud" | null
 }): boolean {
   const isReducedMotion = usePrefersReducedMotion()
   const [isLanded, setIsLanded] = useState(false)
-  const shownAtRef = useRef<number | null>(null)
   const isFlying = isMoving && !isReducedMotion && earned > 0 && target !== null && !isLanded
-
-  // 得た XP が区画を出した後に分かる（earned が後から 0 でなくなる）ときも、飛ばし始める時刻を区画を出した時刻から数える
-  useEffect(() => {
-    shownAtRef.current = performance.now()
-  }, [])
 
   // 完了の後の描き直しでナビの札が新しい値を受け取っても、粒が着くまで前の値のまま出す
   useEffect(() => {
@@ -52,7 +49,7 @@ export function useXpFlight({
   useEffect(() => {
     if (!isFlying) return
     let cancelFlight: (() => void) | null = null
-    const delayMs = resolveXpFlightDelay(performance.now() - (shownAtRef.current ?? performance.now()))
+    const delayMs = resolveXpFlightDelay(measureMsSinceCompletionShown(shownAtRef.current))
     const timer = window.setTimeout(() => {
       const source = sectionRef.current?.querySelector(`[${XP_FLIGHT_SOURCE_ATTRIBUTE}]`)
       const chip = target === "hud" ? xpHudHold.findShownChip() : chipRef.current
@@ -81,7 +78,7 @@ export function useXpFlight({
       window.clearTimeout(timer)
       cancelFlight?.()
     }
-  }, [chipRef, isFlying, sectionRef, target])
+  }, [chipRef, isFlying, sectionRef, shownAtRef, target])
 
   return isFlying
 }

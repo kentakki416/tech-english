@@ -8,8 +8,9 @@ import { GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/gra
 import { defineClassNames } from "@/libs/class-names"
 
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
+import { InkCode } from "./GrammarInlineCode"
 import { GrammarInlineText } from "./GrammarInlineText"
-import { InkCode } from "./GrammarRuns"
+import { LeadingHyphenNowrapText } from "./LeadingHyphenNowrapText"
 
 /**
  * 蛍光ペン（文字の高さの 12〜92% だけ塗る）と太字。色の見分けに頼らないよう太さでも区別する
@@ -29,7 +30,7 @@ const CODE_MARK_CLASS = defineClassNames("rounded-[2px] bg-primary font-semibold
 function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
   return buildExampleTextSegments(segments).map((segment, index) => {
     const parts = segment.parts.map((part, partIndex) =>
-      part.isCode ? <InkCode key={partIndex}>{part.text}</InkCode> : <Fragment key={partIndex}>{part.text}</Fragment>,
+      part.isCode ? <InkCode key={partIndex}>{part.text}</InkCode> : <LeadingHyphenNowrapText key={partIndex} text={part.text} />,
     )
     return segment.highlight
       ? <mark key={index} className={PAPER_MARK_CLASS}>{parts}</mark>
@@ -62,7 +63,7 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
         <span className="rounded-md border border-ink-primary/40 px-2 py-0.5 text-xs font-bold text-ink-primary">
           {GRAMMAR_SOURCE_LABELS[example.source]}
         </span>
-        {example.context_ja && <span className="text-xs text-ink-muted">{example.context_ja}</span>}
+        {example.context_ja && <span className="text-xs text-ink-muted"><LeadingHyphenNowrapText text={example.context_ja} /></span>}
       </p>
       {codeLines.length > 0 && (
         <HorizontalScrollArea className="mt-3" frameClassName={CODE_FRAME_CLASS} ground="canvas" label={buildExampleCodeLabel(example)}>

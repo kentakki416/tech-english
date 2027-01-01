@@ -338,6 +338,7 @@ export function ResultScreen({
             <CompletionHero
               hasChime={reaction.motion === "celebrate"}
               isAnimated={isFirstViewAfterSubmit}
+              levelUp={isFirstViewAfterSubmit ? result.rewards.level_up : null}
               reaction={reaction}
               streak={streak}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
