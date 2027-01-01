@@ -24,7 +24,7 @@ examples:
     source: docs
     context_ja: 別のプロジェクトへの移行の手順
     en: "Most settings are copied automatically. API keys, [[however]], must be created again in the new project."
-    ja: "ほとんどの設定は自動で写される。ただし、API キーは新しいプロジェクトで作り直す必要がある。"
+    ja: "ほとんどの設定は自動でコピーされる。ただし、API キーは新しいプロジェクトで作り直す必要がある。"
   - id: however-large-chunks
     source: api_reference
     context_ja: ファイルの読み込みの説明
