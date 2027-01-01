@@ -1,4 +1,5 @@
 import { RescuePips, type StreakRescueCount } from "@/components/features/streak/RescuePips"
+import { STREAK_HUD_LAMP_ATTRIBUTE } from "@/components/features/streak/streak-hud-hold"
 import { describeRescuesLeft } from "@/features/streak/streak-rescue"
 
 /**
@@ -23,7 +24,7 @@ export function StreakIndicator({
     <span className={isRescueBelow ? "inline-flex flex-col items-center gap-1" : "inline-flex items-center gap-1.5"}>
       <span className="inline-flex items-center gap-1.5">
         {/* 炎は Duolingo の印として知られているので使わず、明かりの点で示す */}
-        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${hasStudiedToday ? "bg-primary shadow-glow-primary-sm" : "bg-line-strong"}`} />
+        <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${hasStudiedToday ? "bg-primary shadow-glow-primary-sm" : "bg-line-strong"}`} {...{ [STREAK_HUD_LAMP_ATTRIBUTE]: "" }} />
         {/*
           * 数字は Rubik（font-display）にしない。ナビは全ページに出るので、Rubik を使わないページでも字形のファイルを読み込み、
           * 最初の表示が遅れる（Lighthouse のモバイルで Performance が 3 点ほど下がる）

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 
-import { XpChip } from "@/components/features/xp/XpChip"
+import { LEVEL_RING_FILL_ATTRIBUTE, XpChip } from "@/components/features/xp/XpChip"
 
 describe("XpChip", () => {
   describe("正常系", () => {
@@ -15,9 +15,17 @@ describe("XpChip", () => {
     it("レベルの輪を、今のレベルで貯めた XP の割合（20 / 60）だけ満たす", () => {
       const { container } = render(<XpChip level={{ current: 4, progress_xp: 20, remaining_xp: 40 }} total={120} />)
 
-      const circles = container.querySelectorAll("circle")
-      expect(circles).toHaveLength(2)
-      expect(circles[1]?.getAttribute("stroke-dasharray")).toBe("33 100")
+      const levelRingCircles = container.querySelector("svg")?.querySelectorAll("circle")
+      expect(levelRingCircles).toHaveLength(2)
+      expect(levelRingCircles?.[1]?.getAttribute("stroke-dasharray")).toBe("33 100")
+    })
+
+    it("レベルの輪の上に、満ちた輪を印（LEVEL_RING_FILL_ATTRIBUTE）を付けて見えない形で重ねる", () => {
+      const { container } = render(<XpChip level={{ current: 4, progress_xp: 20, remaining_xp: 40 }} total={120} />)
+
+      const ringFill = container.querySelector(`[${LEVEL_RING_FILL_ATTRIBUTE}]`)
+      expect(ringFill?.classList.contains("opacity-0")).toBe(true)
+      expect(ringFill?.querySelectorAll("circle")[1]?.getAttribute("stroke-dasharray")).toBe("100 100")
     })
 
     it("縦に積んでも同じ文で読み上げる", () => {
