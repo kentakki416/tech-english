@@ -682,9 +682,10 @@ describe("CompletionHero", () => {
       expect(header?.className).toContain("short-window:flex")
       expect(lumi?.className).toContain("max-[360px]:size-12")
       expect(lumi?.className).toContain("short-window:size-16")
+      expect(screen.getByRole("heading", { name: "全問正解" }).className).not.toMatch(/(^|\s)\[word-break:auto-phrase\]/)
     })
 
-    it("640px 以上で高さ 500px 以下の窓では、得たものの札と、連続日数・レベル・間違えた問題の行を 2 列に並べる", () => {
+    it("640px 以上で高さ 500px 以下の窓では、得たものの札と、連続日数・レベル・間違えた問題の行を 2 列に並べ、札を列の上の端にそろえる", () => {
       renderHero({ isAnimated: false, levelUp: 5, streak: buildStreak(), wrongAnswers: { count: 1, onShow: vi.fn() } })
 
       const statsColumn = screen.getByText("正解").closest("dl")?.parentElement?.parentElement
@@ -692,7 +693,9 @@ describe("CompletionHero", () => {
       expect(statsColumn?.parentElement).toBe(afterStatsColumn?.parentElement)
       expect(statsColumn?.parentElement?.className).toContain("sm:short-window:grid-cols-5")
       expect(statsColumn?.className).toContain("sm:short-window:col-span-3")
+      expect(statsColumn?.parentElement?.className).toContain("sm:short-window:items-start")
       expect(afterStatsColumn?.className).toContain("sm:short-window:col-span-2")
+      expect(afterStatsColumn?.className).toContain("sm:short-window:self-center")
       expect(afterStatsColumn?.contains(screen.getByText(LEVEL_UP_TEXT))).toBe(true)
       expect(afterStatsColumn?.contains(screen.getByRole("button", { name: "間違えた 1 問の解説を見る" }))).toBe(true)
     })

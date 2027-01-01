@@ -51,9 +51,9 @@ const REACTION_LUMI_CLASS = defineClassNames("max-[360px]:mx-0 max-[360px]:size-
 const REACTION_TEXT_CLASS = defineClassNames("max-[360px]:min-w-0 max-[360px]:text-left short-window:min-w-0 short-window:text-left")
 
 /**
- * ルミの横に並べた見出しの大きさ。見出しの幅が区画より 60px ほど狭くなり、26px では 9 字の「おつかれさまでした」が 1 つの句のまま収まらないので、640px 未満は 20px にする
+ * ルミの横に並べた見出しの大きさと折り返し。見出しの幅が区画より 60px ほど狭くなり、26px では 9 字の「おつかれさまでした」が 1 つの句のまま収まらないので、640px 未満は 20px にし、句の途中で折り返さない
  */
-const REACTION_HEADING_COMPACT_CLASS = defineClassNames("max-[360px]:mt-0 max-[360px]:text-xl short-window:mt-0 short-window:max-sm:text-xl")
+const REACTION_HEADING_COMPACT_CLASS = defineClassNames("max-[360px]:mt-0 max-[360px]:text-xl max-[360px]:[word-break:auto-phrase] short-window:mt-0 short-window:[word-break:auto-phrase] short-window:max-sm:text-xl")
 
 /**
  * 区画の XP の札の置き場所。幅 360px 未満の窓と、640px 未満で高さ 500px 以下の窓では、右上に重ねるとルミの横に並べた見出しと重なるので、見出しの上の行に置く
@@ -62,11 +62,12 @@ const XP_CHIP_PLACE_CLASS = defineClassNames("absolute top-0 right-0 max-[360px]
 
 /**
  * 640px 以上で高さ 500px 以下の窓（横向き）では、得たものの札（5 分の 3）と、連続日数・レベル・間違えた問題の行（5 分の 2）を 2 列に並べる。
- * ルミを小さくしても、縦に並べると札の後の行が画面の下を越えるため。後の行が無い回も 2 列のままにし、単語帳で保存の後に行が加わっても札を動かさない
+ * ルミを小さくしても、縦に並べると札の後の行が画面の下を越えるため。後の行が無い回も 2 列のままにし、札は列の上の端にそろえて、
+ * 後の行が札より高い回や、単語帳で保存の後に行が加わる回にも札を動かさない
  */
-const RESULT_COLUMNS_CLASS = defineClassNames("sm:short-window:grid sm:short-window:grid-cols-5 sm:short-window:items-center sm:short-window:gap-x-6")
+const RESULT_COLUMNS_CLASS = defineClassNames("sm:short-window:grid sm:short-window:grid-cols-5 sm:short-window:items-start sm:short-window:gap-x-6")
 const STATS_COLUMN_CLASS = defineClassNames("mt-5 text-left max-[360px]:mt-2 short-window:mt-2 sm:short-window:col-span-3")
-const AFTER_STATS_COLUMN_CLASS = defineClassNames("sm:short-window:col-span-2")
+const AFTER_STATS_COLUMN_CLASS = defineClassNames("sm:short-window:col-span-2 sm:short-window:self-center")
 
 /**
  * 得た XP（earned）の光の粒を飛ばす先。hud はナビの HUD の XP の札、chip は区画の右上に重ねる XP の札（この回の後の累計 totalAfter まで増える）
@@ -245,7 +246,7 @@ export function CompletionHero({
           <div className={REACTION_TEXT_CLASS}>
             <h2
               ref={headingRef}
-              className={`mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none [word-break:auto-phrase] motion-safe:animate-completion-rise ${REACTION_HEADING_COMPACT_CLASS}`}
+              className={`mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise ${REACTION_HEADING_COMPACT_CLASS}`}
               id={headingId}
               style={{ animationDelay: "120ms" }}
               tabIndex={-1}
