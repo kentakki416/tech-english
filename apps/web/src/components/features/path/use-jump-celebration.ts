@@ -1,6 +1,6 @@
 "use client"
 
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
 import { FIREFLY_CAGE_OPEN_MS } from "@/components/features/path/FireflyCage"
@@ -8,6 +8,7 @@ import {
   clearTileLights,
   fadeOutLumiPose,
   finishBoardAnimations,
+  isNextCardActionInView,
   type JumpCallbacks,
   playInPlaceStep,
   playInstantLights,
@@ -25,6 +26,7 @@ import {
   buildCelebrationAnnouncement,
   buildSettledDisplay,
   hasLumiCelebration,
+  type JumpStep,
   type PathDisplayState,
   planJumpSequence,
   rewindPendingTiles,
@@ -100,11 +102,33 @@ const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumi
 }
 
 /**
+ * 演出の 1 歩（step）と同じ画面でまとめて塗る取り残しのマスのキーを返す。その場で塗る歩なら演出の並びの取り残しのマス（instantStrandedTileKeys）、跳ぶ歩なら空
+ */
+const listStrandedTileKeysOfStep = ({ instantStrandedTileKeys, step }: { instantStrandedTileKeys: string[], step: JumpStep }): string[] =>
+  step.isInPlace ? instantStrandedTileKeys : []
+
+/**
+ * 演出の 1 歩（step）で塗るマスと一緒にまとめて塗るマス（instantTileKeys）・跳ぶところ・ユニットを終える歩の籠を見せるスクロールの位置を、
+ * 画面の要素から測って返す。もう画面に入っていれば null
+ */
+const readRevealTargetOfStep = ({ board, instantTileKeys, isReduced, step }: { board: HTMLElement, instantTileKeys: string[], isReduced: boolean, step: JumpStep }): number | null =>
+  readStepRevealTarget({
+    board,
+    instantTileKeys,
+    isCompletingUnit: step.completesUnitKey !== null,
+    isReduced,
+    jump: step.isInPlace ? null : { toTileKey: step.toTileKey },
+    tileKey: step.fromTileKey,
+  })
+
+/**
  * ボードの跳ぶ演出を進め、ボードに描く状態（マスの状態・ルミのマスと絵・塗っているマス・開く籠・次の 1 マスのカードの出方・読み上げの文）を返す。
  * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に頁の切り替えの動きが終わるのを待ってから 1 マスずつ跳ばせて（取り残しを埋めたマスはルミを動かさずにその場で塗り）
  * api の状態にそろえ、キーか画面を押すと飛ばす。クライアントの遷移で開いた（ほかの頁から戻った）ボードでルミが跳ぶときは、次の 1 マスのカード（cardTileKey のマスに付く）を
- * ルミがそのマスに着地するまで出さない（NEXT_CARD_HOLD_LIMIT_MS まで。画面を押して飛ばしたときは、その押しの click が済むまで）。
- * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する
+ * ルミがそのマスに着地するまで出さない（NEXT_CARD_HOLD_LIMIT_MS まで。画面を押して飛ばしたときは、その押しの click が済むまで。
+ * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れるときは、画面を戻すまで）。
+ * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する。
+ * 演出の前に最初の歩を見せる位置へ送る scrollToFirstStep も返す
  */
 export function useJumpCelebration({
   acknowledgeAction,
@@ -146,10 +170,43 @@ export function useJumpCelebration({
   const [openingUnitKey, setOpeningUnitKey] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState("")
   const isAfterHydration = useIsClient()
-  // 隠したカードを出すタイマーはハイドレーションの後にしか動かず、直接開いた頁では遅い端末で主要ボタンが長く隠れるので、隠すのはクライアントの遷移で開いたときだけにする
+  // 隠したカードを出すタイマーはハイドレーションの後にしか動かず、直接開いた頁では遅い端末で主要ボタンが長く隠れるので、最初から隠すのはクライアントの遷移で開いたときだけにする
   const [nextCardArrival, setNextCardArrival] = useState<NextCardArrival>(() => (isAfterHydration && plan.steps.some(step => !step.isInPlace) ? "held" : "shown"))
   const sound = useSoundEffects()
   const soundRef = useRef(sound)
+  // 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置（ルミのいるマスとカードが入る位置）。送っていなければ null。
+  // 最初の歩の分は、演出が始まる前に scrollToFirstStep が覚える
+  const scrollYBeforeRevealRef = useRef<number | null>(null)
+  const hasStartedStepsRef = useRef(false)
+  // scrollToFirstStep の参照を描き直しで変えないよう、演出の並びは ref から読む
+  const planRef = useRef(plan)
+
+  useLayoutEffect(() => {
+    planRef.current = plan
+  }, [plan])
+
+  /**
+   * 演出の最初の歩（塗るマス・跳ぶところ・籠）が今の画面に入らなければ、その歩を見せる位置へ画面をすぐに送り、今の位置を演出の後に戻す位置として覚える。
+   * 送った画面で次の 1 マスのカードの主要ボタンが隠れるなら、出しているカードも画面を戻すまで隠す。入っていれば何もせず、演出の歩を始めた後も何もしない
+   */
+  const scrollToFirstStep = useCallback(() => {
+    const board = boardRef.current
+    const currentPlan = planRef.current
+    const firstStep = currentPlan.steps[0]
+    // 歩を始めた後に送ると、演出がその位置から戻さないまま終わることがある
+    if (!board || firstStep === undefined || hasStartedStepsRef.current) return
+    const revealTarget = readRevealTargetOfStep({
+      board,
+      instantTileKeys: listStrandedTileKeysOfStep({ instantStrandedTileKeys: currentPlan.instantStrandedTileKeys, step: firstStep }),
+      isReduced: readPrefersReducedMotion(),
+      step: firstStep,
+    })
+    scrollYBeforeRevealRef.current = revealTarget === null ? null : window.scrollY
+    if (revealTarget === null) return
+    window.scrollTo({ behavior: "instant", top: revealTarget })
+    // 直接開いた頁ではカードを初めから出しているので、主要ボタンが下のタブの裏に隠れたカードを跳ぶ間ずっと見せないよう、ここで隠す
+    if (!isNextCardActionInView(board)) setNextCardArrival(current => (current === "shown" ? "held" : current))
+  }, [boardRef])
 
   useEffect(() => {
     soundRef.current = sound
@@ -165,10 +222,11 @@ export function useJumpCelebration({
     let isWaitingForPressClick = false
     let pressClickTimer: number | undefined
     /**
-     * ルミの着地を待っているカードを出す。飛ばしたときは縮んだ形から出さず、最後の形で出す。画面を押して飛ばした押しが終わるまでは出さない
+     * ルミの着地を待っているカードを出す。飛ばしたときは縮んだ形から出さず、最後の形で出す。画面を押して飛ばした押しが終わるまでと、
+     * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れている間は出さない（演出の終わりに画面を戻してから出す）
      */
     const releaseNextCard = () => {
-      if (isWaitingForPressClick) return
+      if (isWaitingForPressClick || (scrollYBeforeRevealRef.current !== null && !isNextCardActionInView(board))) return
       setNextCardArrival(current => (current === "held" ? (isSkipping ? "shown" : "arriving") : current))
     }
     const nextCardHoldTimer = window.setTimeout(releaseNextCard, NEXT_CARD_HOLD_LIMIT_MS)
@@ -222,18 +280,17 @@ export function useJumpCelebration({
      * ms だけ待つ。飛ばしたら、待っている途中でもすぐに戻る
      */
     const waitUnlessSkipped = async (ms: number) => Promise.race([new Promise<void>(resolve => window.setTimeout(resolve, ms)), skipped])
-    // 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置。送っていなければ null
-    let scrollYBeforeReveal: number | null = null
     /**
      * 1 歩で塗るマス・跳ぶところ・籠を見せるために送った画面を、送る前の位置（ルミのいるマスとカードが入る位置）へ戻す。動きを減らす設定では REDUCED_HOLD_MS 止めてからすぐに戻し、
      * 飛ばした後はすぐに戻し、画面を離れた後は戻さない
      */
     const restoreScrollAfterReveal = async () => {
-      if (scrollYBeforeReveal === null || isCancelled) return
-      const top = scrollYBeforeReveal
-      scrollYBeforeReveal = null
+      const top = scrollYBeforeRevealRef.current
+      if (top === null || isCancelled) return
       if (isReduced) await waitUnlessSkipped(REDUCED_HOLD_MS)
       await Promise.race([scrollWindowTo({ isInstant: isReduced || isSkipping, top }), skipped])
+      // 戻し終えるまで送る前の位置を残し、戻す途中に releaseNextCard がカードを出さないようにする
+      scrollYBeforeRevealRef.current = null
     }
     /**
      * tileKeys のマスをいっせいに塗り（飛ばした後は塗らずに）、ボードの状態で完了にして塗りの層の動きを外す
@@ -261,6 +318,7 @@ export function useJumpCelebration({
       await Promise.race([waitForPageTransitionEnd(), skipped])
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return
+      hasStartedStepsRef.current = true
       if (plan.instantTileKeys.length > 0) await paintInstantTiles(plan.instantTileKeys)
       let landedAt = 0
       for (const step of plan.steps) {
@@ -270,20 +328,12 @@ export function useJumpCelebration({
         const completesUnit = step.completesUnitKey !== null
         // その場で塗る歩ではルミは跳ばないので、ルミの絵は変えない
         const isLumiCelebrating = completesUnit && !step.isInPlace
-        // まとめて塗る取り残しのマスは、その場で塗る歩と同じ画面で塗る（取り残しが溜まったときは、その場で塗る歩は最後の 1 つだけ）
-        const instantStrandedTileKeys = step.isInPlace ? plan.instantStrandedTileKeys : []
-        const revealTarget = readStepRevealTarget({
-          board,
-          instantTileKeys: instantStrandedTileKeys,
-          isCompletingUnit: completesUnit,
-          isReduced,
-          jump: step.isInPlace ? null : { toTileKey: step.toTileKey },
-          tileKey: step.fromTileKey,
-        })
+        const instantStrandedTileKeys = listStrandedTileKeysOfStep({ instantStrandedTileKeys: plan.instantStrandedTileKeys, step })
+        const revealTarget = readRevealTargetOfStep({ board, instantTileKeys: instantStrandedTileKeys, isReduced, step })
         if (revealTarget !== null) {
           // 動きを減らす設定では画面がすぐに移るので、前の歩のために送った画面を送り直す前に止め、前の歩で塗ったマスを見せる
-          if (isReduced && scrollYBeforeReveal !== null) await waitUnlessSkipped(REDUCED_HOLD_MS)
-          scrollYBeforeReveal ??= window.scrollY
+          if (isReduced && scrollYBeforeRevealRef.current !== null) await waitUnlessSkipped(REDUCED_HOLD_MS)
+          scrollYBeforeRevealRef.current ??= window.scrollY
           await Promise.race([scrollWindowTo({ isInstant: isReduced, top: revealTarget }), skipped])
           if (isCancelled || isSkipping) break
         }
@@ -324,7 +374,7 @@ export function useJumpCelebration({
         if (!completesUnit || isCancelled || isSkipping) continue
         if (isReduced) {
           // 画面を戻すときは、restoreScrollAfterReveal が戻す前に止まる
-          await (scrollYBeforeReveal === null ? waitUnlessSkipped(REDUCED_HOLD_MS) : restoreScrollAfterReveal())
+          await (scrollYBeforeRevealRef.current === null ? waitUnlessSkipped(REDUCED_HOLD_MS) : restoreScrollAfterReveal())
           continue
         }
         /**
@@ -406,5 +456,6 @@ export function useJumpCelebration({
     nextCardArrival,
     openingUnitKey,
     preloadPoses: isPreloadingPoses && hasLumiCelebration(plan) ? [...UNIT_CELEBRATION_POSES, settledLumiPose] : NO_POSES,
+    scrollToFirstStep,
   }
 }

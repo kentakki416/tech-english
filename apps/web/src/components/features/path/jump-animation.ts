@@ -11,7 +11,7 @@ import {
   LUMI_TAKEOFF_MS,
   TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_HEAD_HEIGHT, type TilePoint } from "@/features/path/path-layout"
+import { calculateStepRevealTarget, isSpanInside, LUMI_APEX_TOP_GAP, PATH_LUMI_HEAD_HEIGHT, type TilePoint, type VerticalSpan } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 import { TOP_NAV_BAR_ID } from "@/libs/nav-bars"
 
@@ -297,6 +297,17 @@ const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTil
 }
 
 /**
+ * 画面の縦の範囲から、element の scroll-margin の分（上下のバーと縮めた帯）を除いた、要素が隠れずに見える範囲を返す
+ */
+const readVisibleSpan = (element: Element): VerticalSpan => {
+  const style = getComputedStyle(element)
+  return {
+    bottom: window.innerHeight - (Number.parseFloat(style.scrollMarginBottom) || 0),
+    top: Number.parseFloat(style.scrollMarginTop) || 0,
+  }
+}
+
+/**
  * 1 歩で塗るマス（tileKey）とその前にまとめて塗るマス（instantTileKeys）と、isCompletingUnit なら tileKey のユニットの籠が開くところと、
  * ルミが跳ぶ歩（jump）なら着くマスと跳ぶ間の頭の最高点（動きを減らす設定では弧を描かないので数えない）を見せるスクロールの位置を、画面の要素から測って返す。
  * それらが画面（上下のバーと縮めた帯の scroll-margin を除く。ルミの頭は上のバーの下まで）に入っている・tileKey のマスが無いときは null
@@ -324,7 +335,6 @@ export const readStepRevealTarget = ({
   const cage = isCompletingUnit ? queryUnitCage(board, tileKey) : null
   const tileRects = [tile, ...instantTileKeys.flatMap(key => queryTile(board, key) ?? [])].map(element => element.getBoundingClientRect())
   const landingTile = (jump?.toTileKey ? queryTile(board, jump.toTileKey) : null) ?? tile
-  const tileStyle = getComputedStyle(tile)
   return calculateStepRevealTarget({
     cage: cage?.getBoundingClientRect() ?? null,
     isCageOpening: !isReduced,
@@ -337,11 +347,16 @@ export const readStepRevealTarget = ({
     maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
     scrollY: window.scrollY,
     tile: { bottom: Math.max(...tileRects.map(rect => rect.bottom)), top: Math.min(...tileRects.map(rect => rect.top)) },
-    visible: {
-      bottom: window.innerHeight - (Number.parseFloat(tileStyle.scrollMarginBottom) || 0),
-      top: Number.parseFloat(tileStyle.scrollMarginTop) || 0,
-    },
+    visible: readVisibleSpan(tile),
   })
+}
+
+/**
+ * ボードの次の 1 マスのカードの主要ボタンが、画面（上下のバーと縮めた帯の scroll-margin を除く）に全部入っているかを返す。主要ボタンが無ければ true
+ */
+export const isNextCardActionInView = (board: HTMLElement): boolean => {
+  const action = board.querySelector("[data-next-card-side] [data-next-card-action]")
+  return !action || isSpanInside(action.getBoundingClientRect(), readVisibleSpan(action))
 }
 
 /**
