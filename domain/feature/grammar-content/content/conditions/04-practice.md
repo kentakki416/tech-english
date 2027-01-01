@@ -108,7 +108,7 @@ exercises:
 | `Do not A unless B.` | B のときだけ |
 | `Do A only when B.` | B のときだけ（`Do not A unless B.` と同じ） |
 | `A as long as B` | B の間・B を満たす限り |
-| `A provided (that) B` | B を満たすとき |
+| `A provided (that) B` | B を満たすときだけ |
 | `Do A in case B.` | 今（B に備えて） |
 
 ## 手順：条件の文を 2 行の表に直す
