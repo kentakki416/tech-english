@@ -5,6 +5,7 @@ import {
   PLANS,
   PROMO_ENDING_NOTICE_DAYS,
   SUBSCRIPTION_RENEWAL_GRACE_DAYS,
+  TRIAL_ENDING_NOTICE_DAYS,
   YEARLY_TRIAL_DAYS,
 } from "../../src/const/plan"
 import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "../../src/const/vocabulary"
@@ -25,6 +26,7 @@ import {
   judgeTodayVocabularyLimits,
   resolvePlan,
   shouldShowPromoEndingNotice,
+  shouldShowTrialEndingNotice,
   shouldSyncStripeSubscription,
 } from "../../src/rules/plan"
 import { calculateTodayNewVocabularyCount } from "../../src/rules/vocabulary"
@@ -499,6 +501,68 @@ describe("shouldShowPromoEndingNotice", () => {
       })
 
       expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: stripeSubscription })).toBe(false)
+    })
+  })
+})
+
+describe("shouldShowTrialEndingNotice", () => {
+  const MILLISECONDS_PER_DAY = 86_400_000
+  const TRIAL_ENDS_AT = new Date("2027-01-07T06:20:00.000Z")
+  const NOTICE_STARTS_AT = new Date(TRIAL_ENDS_AT.getTime() - TRIAL_ENDING_NOTICE_DAYS * MILLISECONDS_PER_DAY)
+  const trialingSubscription = buildSubscription({
+    billingInterval: "year",
+    endsAt: TRIAL_ENDS_AT,
+    source: "stripe",
+    startsAt: new Date("2026-12-31T05:20:00.000Z"),
+    status: "trialing",
+    stripeSubscriptionId: "sub_1",
+    trialEndsAt: TRIAL_ENDS_AT,
+  })
+
+  describe("正常系", () => {
+    it("体験中の決済の購読に、体験の終わる 3 日前ちょうどから知らせる（境界値）", () => {
+      expect(TRIAL_ENDING_NOTICE_DAYS).toBe(3)
+      expect(shouldShowTrialEndingNotice({ now: NOTICE_STARTS_AT, subscription: trialingSubscription })).toBe(true)
+    })
+
+    it("体験の終わりの 1 ミリ秒前まで知らせる（境界値）", () => {
+      expect(shouldShowTrialEndingNotice({ now: new Date(TRIAL_ENDS_AT.getTime() - 1), subscription: trialingSubscription })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("体験の終わる 3 日前の 1 ミリ秒前は知らせない（境界値）", () => {
+      expect(shouldShowTrialEndingNotice({ now: new Date(NOTICE_STARTS_AT.getTime() - 1), subscription: trialingSubscription })).toBe(false)
+    })
+
+    it("体験の終わりちょうどと、過ぎた後（webhook が届く前で trialing のまま）は知らせない（境界値）", () => {
+      expect(shouldShowTrialEndingNotice({ now: TRIAL_ENDS_AT, subscription: trialingSubscription })).toBe(false)
+      expect(shouldShowTrialEndingNotice({ now: new Date(TRIAL_ENDS_AT.getTime() + MILLISECONDS_PER_DAY), subscription: trialingSubscription })).toBe(false)
+    })
+
+    it("体験の途中で解約を予約した購読には知らせない", () => {
+      const subscription = { ...trialingSubscription, cancelAtPeriodEnd: true }
+
+      expect(shouldShowTrialEndingNotice({ now: NOTICE_STARTS_AT, subscription })).toBe(false)
+    })
+
+    it.each(["active", "past_due", "canceled"] as const)("体験中でない（%s）購読には知らせない", (status) => {
+      const subscription = { ...trialingSubscription, status }
+
+      expect(shouldShowTrialEndingNotice({ now: NOTICE_STARTS_AT, subscription })).toBe(false)
+    })
+
+    it("体験の終わりの無い購読と、購読の行が無い人には知らせない", () => {
+      const subscription = { ...trialingSubscription, trialEndsAt: null }
+
+      expect(shouldShowTrialEndingNotice({ now: NOTICE_STARTS_AT, subscription })).toBe(false)
+      expect(shouldShowTrialEndingNotice({ now: NOTICE_STARTS_AT, subscription: null })).toBe(false)
+    })
+
+    it("手で付けた行には知らせない", () => {
+      const subscription = { ...trialingSubscription, source: "manual" as const, stripeSubscriptionId: null }
+
+      expect(shouldShowTrialEndingNotice({ now: NOTICE_STARTS_AT, subscription })).toBe(false)
     })
   })
 })

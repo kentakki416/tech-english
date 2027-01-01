@@ -58,6 +58,11 @@ export const PROMO_ENDING_NOTICE_DAYS = 14
 export const SUBSCRIPTION_RENEWAL_GRACE_DAYS = 1
 
 /**
+ * 決済の購読の無料体験の終わりの知らせを出し始める、体験の終わりからさかのぼった日数
+ */
+export const TRIAL_ENDING_NOTICE_DAYS = 3
+
+/**
  * 年額の無料体験の日数。体験は 1 人 1 回
  */
 export const YEARLY_TRIAL_DAYS = 7

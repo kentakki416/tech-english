@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { FlashCard } from "@/components/features/vocabulary/FlashCard"
 import type { VocabularyCard } from "@/components/features/vocabulary/PaperCard"
 import type { Pronunciation } from "@/components/features/vocabulary/use-pronunciation"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 const CARD: VocabularyCard = {
   citation: "自作",
@@ -122,9 +123,56 @@ describe("FlashCard", () => {
       fireEvent.click(screen.getByRole("button", { name: /まだ/ }))
       expect(onAnswer).toHaveBeenCalledWith("forgot", expect.any(Number))
     })
+
+    it("めくった後に発音のボタン（押せる範囲を 44px に広げる）を押すと音を鳴らし、カードはめくれず動かない", () => {
+      const toggle = vi.fn()
+      const onAnswer = vi.fn()
+      const wordUrl = "https://media.example.com/words/deploy.mp3"
+      render(
+        <FlashCard
+          isFirst
+          card={{ ...CARD, pronunciation: { sentence: null, word_url: wordUrl } }}
+          pronunciation={{ ...PRONUNCIATION, toggle }}
+          remainingCount={3}
+          onAnswer={onAnswer}
+          onFlip={() => undefined}
+        />,
+      )
+      act(() => vi.advanceTimersByTime(300))
+      fireEvent.click(screen.getByRole("button", { name: /めくる/ }))
+      const soundButton = screen.getByRole("button", { name: "deploy の発音を聞く" })
+      expect(soundButton.className).toContain(TAP_TARGET_CLASS)
+
+      const pointer = { button: 0, buttons: 1, isPrimary: true, pointerId: 1 }
+      fireEvent.pointerDown(soundButton, { ...pointer, clientX: 200 })
+      fireEvent.pointerUp(soundButton, { ...pointer, buttons: 0, clientX: 202 })
+      fireEvent.click(soundButton, { detail: 1 })
+
+      expect(toggle).toHaveBeenCalledWith("word", { url: wordUrl })
+      expect(screen.getByRole("button", { name: /覚えた/ })).toBeTruthy()
+      expect(getSwipeElement().dataset.swipe).toBeUndefined()
+      expect(onAnswer).not.toHaveBeenCalled()
+    })
+
+    it("高さ 500px 以下では答えの段を画面の下端に張り付けてカードを中身の高さに詰め、カードへのフォーカスでは段に頁を送らせない", () => {
+      renderFlashCard()
+
+      // jsdom はスタイルを計算しないので、張り付く高さとカードの高さを決めるクラスで確かめる
+      const answerBar = screen.getByRole("button", { name: /めくる/ }).closest("[data-ready]")
+      const card = screen.getByRole("group")
+      expect(answerBar?.className).toContain("short-window:sticky")
+      expect(card.querySelector("[class*='h-[440px]']")?.className).toContain("short-window:h-auto")
+      expect(card.hasAttribute("data-focus-without-scroll")).toBe(true)
+    })
   })
 
   describe("異常系", () => {
+    it("音声が準備中で押せない発音のボタンは、押せる範囲を広げない", () => {
+      renderFlashCard()
+
+      expect(screen.getByRole("button", { name: "deploy の発音は準備中です" }).className).not.toContain(TAP_TARGET_CLASS)
+    })
+
     it("めくる前は、カードを横に動かしても答えない", () => {
       const onAnswer = renderFlashCard()
       dragCard(150)

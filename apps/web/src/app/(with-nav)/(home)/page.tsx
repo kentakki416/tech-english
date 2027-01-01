@@ -33,7 +33,7 @@ import { passageApi } from "@/features/passage/passage.api"
 import { countCompletedTiles, findCurrentTile, hasLockedTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
 import { getUserPlan } from "@/features/plan/get-user-plan"
-import { buildPlanPageHref, describePromoEndingNotice } from "@/features/plan/plan-page"
+import { buildPlanPageHref, describePromoEndingNotice, describeTrialEndingHomeNotice } from "@/features/plan/plan-page"
 import { buildRescueNoticeMessage, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
@@ -49,6 +49,8 @@ export const metadata: Metadata = {
  * 値は最後に知らせた全員 Pro の期間の終わり（プランの `ends_at`）。期間を延ばして終わりが変われば、また知らせる
  */
 const PROMO_ENDING_NOTICE_STORAGE_KEY = "tech-english:promo-ending-notice"
+
+const TRIAL_ENDING_NOTICE_STORAGE_KEY = "tech-english:trial-ending-notice"
 
 /**
  * 文法の目次と自分の文法の進みを取得し、見える章をすべて終えた後の章末テストの受け直しの行き先を返す（無ければ null）
@@ -114,6 +116,7 @@ export default async function HomePage() {
   // どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
   const rescuedDates = findRecentRescuedDates(userStats.streak)
   const promoEndingNotice = user && userPlan && describePromoEndingNotice(userPlan, user.timezone)
+  const trialEndingNotice = user && userPlan && describeTrialEndingHomeNotice(userPlan, user.timezone)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
@@ -164,7 +167,8 @@ export default async function HomePage() {
       </div>
       {/*
         * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない。
-        * ボードが避ける下の知らせは 1 つだけなので、両方あるときは救済を出す。救済の知らせは救済の後の数日しか出せないが、全員 Pro の期間の終わりの知らせは終わる日まで出せる。
+        * ボードが避ける下の知らせは 1 つだけなので、重なるときは救済 → 全員 Pro の期間の終わり → 無料体験の終わり の順に 1 つを出す。
+        * 救済の知らせは救済の後の数日しか出せないが、期間の終わりと体験の終わりの知らせは終わる日まで出せる。
         * 開いたまま切り替わったときに、前の知らせの閉じた状態を引き継がず、前の知らせを覚え損ねないよう、key で別の部品にする
         */}
       {rescuedDates.length > 0
@@ -177,15 +181,25 @@ export default async function HomePage() {
             seenValue={rescuedDates.at(-1) ?? ""}
           />
         )
-        : promoEndingNotice && (
-          <BottomNotice
-            key={PROMO_ENDING_NOTICE_STORAGE_KEY}
-            action={<ButtonLink href={buildPlanPageHref("promo_ending_notice")} size="sm" variant="secondary">プランを見る</ButtonLink>}
-            message={promoEndingNotice}
-            seenStorageKey={PROMO_ENDING_NOTICE_STORAGE_KEY}
-            seenValue={userPlan?.ends_at ?? ""}
-          />
-        )}
+        : promoEndingNotice
+          ? (
+            <BottomNotice
+              key={PROMO_ENDING_NOTICE_STORAGE_KEY}
+              action={<ButtonLink href={buildPlanPageHref("promo_ending_notice")} size="sm" variant="secondary">プランを見る</ButtonLink>}
+              message={promoEndingNotice}
+              seenStorageKey={PROMO_ENDING_NOTICE_STORAGE_KEY}
+              seenValue={userPlan?.ends_at ?? ""}
+            />
+          )
+          : trialEndingNotice && (
+            <BottomNotice
+              key={TRIAL_ENDING_NOTICE_STORAGE_KEY}
+              action={<ButtonLink href={buildPlanPageHref("trial_ending_notice")} size="sm" variant="secondary">プランを見る</ButtonLink>}
+              message={trialEndingNotice}
+              seenStorageKey={TRIAL_ENDING_NOTICE_STORAGE_KEY}
+              seenValue={userPlan?.subscription?.trial_ends_at ?? ""}
+            />
+          )}
     </main>
   )
 }

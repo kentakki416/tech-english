@@ -284,6 +284,20 @@ describe("buildDraftContent", () => {
       ])
     })
 
+    it("解説が選択肢を位置で指していれば、指した語句を示して要確認", () => {
+      const output = buildGeneratedOutput()
+      output.questions[0] = {
+        ...output.questions[0],
+        explanationJa: "段落 2 によると、リトライが安全なのは冪等なときだけ。2 つ目の選択肢と選択肢 B は本文と逆。",
+      }
+
+      const { content } = buildDraftContent(buildInput({ output }))
+
+      expect(content.attentionReasons).toEqual([
+        "Q1：解説が選択肢を位置で指しています（2 つ目の選択肢、選択肢 B）。選択肢は並べ替えるので、内容で書き直してください",
+      ])
+    })
+
     it("語義設問の対象が本文に無ければ紐づけず要確認", () => {
       const output = buildGeneratedOutput()
       const { content } = buildDraftContent(buildInput({

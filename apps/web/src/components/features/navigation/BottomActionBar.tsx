@@ -3,9 +3,13 @@
 import { type ReactNode, useEffect, useRef } from "react"
 
 import { calculateFocusScroll, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+import { FADE_ABOVE_BAR_CLASS } from "@/components/ui/fade-above-bar-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
-type StickyBreakpoint = "lg" | "sm"
+/**
+ * 張り付かせる条件。sm・lg は画面の幅がその境目より狭いとき、short-window は画面の高さが 500px 以下のとき（横向きのスマートフォンなど）
+ */
+type StickyBreakpoint = "lg" | "short-window" | "sm"
 
 /**
  * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。
@@ -15,6 +19,7 @@ type StickyBreakpoint = "lg" | "sm"
  */
 const BAR_CLASS: Record<StickyBreakpoint, string> = defineClassNames({
   lg: "group max-lg:sticky max-lg:z-10 max-lg:border-t max-lg:border-transparent max-lg:backdrop-blur max-lg:[--bottom-action-bar-h:0px] max-lg:data-ready:motion-safe:transition-[border-color,background-color] max-lg:data-ready:motion-safe:duration-[160ms] max-lg:data-ready:motion-safe:ease-out",
+  "short-window": "group short-window:sticky short-window:z-10 short-window:border-t short-window:border-transparent short-window:backdrop-blur short-window:[--bottom-action-bar-h:0px] short-window:data-ready:motion-safe:transition-[border-color,background-color] short-window:data-ready:motion-safe:duration-[160ms] short-window:data-ready:motion-safe:ease-out",
   sm: "group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-ready:motion-safe:transition-[border-color,background-color] max-sm:data-ready:motion-safe:duration-[160ms] max-sm:data-ready:motion-safe:ease-out",
 })
 
@@ -33,20 +38,24 @@ const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNam
 })
 
 /**
- * page-bottom を 1024px 未満で張り付かせるときの、PLACEMENT_CLASS の page-bottom と同じ見た目
+ * page-bottom を 1024px 未満（lg）か高さ 500px 以下（short-window）で張り付かせるときの、PLACEMENT_CLASS の page-bottom と同じ見た目
  */
-const PAGE_BOTTOM_BELOW_LG_CLASS = defineClassNames("max-lg:bottom-0 max-lg:bg-canvas/95 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:data-resting:bg-transparent max-lg:data-resting:backdrop-blur-none")
+const PAGE_BOTTOM_CLASS: Record<Exclude<StickyBreakpoint, "sm">, string> = defineClassNames({
+  lg: "max-lg:bottom-0 max-lg:bg-canvas/95 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:data-resting:bg-transparent max-lg:data-resting:backdrop-blur-none",
+  "short-window": "short-window:bottom-0 short-window:bg-canvas/95 short-window:pt-3 short-window:pb-[calc(0.75rem+env(safe-area-inset-bottom))] short-window:data-resting:bg-transparent short-window:data-resting:backdrop-blur-none",
+})
 
 /**
- * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ
+ * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる
  */
-const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out")
+const FADE_CLASS = defineClassNames(`${FADE_ABOVE_BAR_CLASS} opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out`)
 
 /**
- * 張り付かない幅では淡い地を出さない
+ * 張り付かない幅・高さでは淡い地を出さない
  */
 const FADE_HIDDEN_CLASS: Record<StickyBreakpoint, string> = defineClassNames({
   lg: "lg:hidden",
+  "short-window": "hidden short-window:block",
   sm: "sm:hidden",
 })
 
@@ -69,7 +78,7 @@ const isInsideFixedLayer = (element: Element): boolean => {
 }
 
 /**
- * 主要ボタン（children）の区画を出し、640px 未満（`stickyBelow="lg"` では 1024px 未満）で下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
+ * 主要ボタン（children）の区画を出し、640px 未満（`stickyBelow="lg"` では 1024px 未満、`"short-window"` では画面の高さが 500px 以下）で下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
  * 張り付いている間は区画の上に淡い地を重ね、Tab で移った要素が区画や下のタブの裏に隠れたら区画の上まで送る。
  * sticky の区画は親の要素の外に出ないので、親の要素が低いと止まる位置まで上がらない
  */
@@ -161,14 +170,15 @@ export function BottomActionBar({
     const bar = barRef.current
     if (!bar) return
     /**
-     * フォーカスした要素が区画や下のタブの裏に隠れていれば、区画の上に出るまでページを送る。区画の中・固定の層の中の要素と、区画が張り付かない幅では送らない
+     * フォーカスした要素が区画や下のタブの裏に隠れていれば、区画の上に出るまでページを送る。区画の中・固定の層の中の要素、
+     * `data-focus-without-scroll` を付けた要素と、区画が張り付かない幅・高さでは送らない
      */
     const scrollFocusedElementAboveBar = (event: FocusEvent) => {
       const target = event.target
       /**
        * 下のタブなど固定の層の中の要素は、ページを送っても動かないので送らない
        */
-      if (!(target instanceof Element) || bar.contains(target) || isInsideFixedLayer(target)) return
+      if (!(target instanceof Element) || bar.contains(target) || isInsideFixedLayer(target) || target.hasAttribute("data-focus-without-scroll")) return
       const barStyle = getComputedStyle(bar)
       if (barStyle.position !== "sticky") return
       const barRect = bar.getBoundingClientRect()
@@ -190,7 +200,7 @@ export function BottomActionBar({
   }, [])
 
   return (
-    <div ref={barRef} className={`${BAR_CLASS[stickyBelow]} ${stickyBelow === "lg" ? PAGE_BOTTOM_BELOW_LG_CLASS : PLACEMENT_CLASS[placement]} ${className}`}>
+    <div ref={barRef} className={`${BAR_CLASS[stickyBelow]} ${stickyBelow === "sm" ? PLACEMENT_CLASS[placement] : PAGE_BOTTOM_CLASS[stickyBelow]} ${className}`}>
       <span aria-hidden className={`${FADE_CLASS} ${FADE_HIDDEN_CLASS[stickyBelow]} ${FADE_PLACEMENT_CLASS[placement]}`} />
       {children}
     </div>

@@ -12,6 +12,7 @@ import {
 import type { GeneratedQuestion, GenerateQuestionsOutput } from "../../prompt"
 import type { DraftContent, DraftGlossaryEntry, DraftQuestion } from "../../repository"
 
+import { findChoicePositionReferences } from "./find-choice-position-references"
 import { findUntranslatedEnglish, joinSourceWords } from "./find-untranslated-english"
 
 /**
@@ -167,7 +168,7 @@ const listUntranslatedEnglishReasons = (
 
 /**
  * LLM の出力を、保存する下書きの中身（和訳を入れたブロック・位置の順の用語集・選択肢を並べ替えた設問・制限時間）にし、本文に見つからず捨てた用語集の語句を添えて返す。
- * 和訳の欠け・本文に無い根拠の引用・語義の設問の対象の追加と不在・和訳に残った英語は、要確認の理由に入れる
+ * 和訳の欠け・本文に無い根拠の引用・語義の設問の対象の追加と不在・和訳に残った英語・選択肢を位置で指す解説は、要確認の理由に入れる
  */
 export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftContentResult => {
   const { output } = input
@@ -225,6 +226,12 @@ export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftCont
     }
 
     attentionReasons.push(...listUntranslatedEnglishReasons(question, questionLabel, passageTexts))
+    const choicePositionReferences = findChoicePositionReferences(question.explanationJa)
+    if (choicePositionReferences.length > 0) {
+      attentionReasons.push(
+        `${questionLabel}：解説が選択肢を位置で指しています（${choicePositionReferences.join("、")}）。選択肢は並べ替えるので、内容で書き直してください`,
+      )
+    }
 
     // 生成のモデルは正解を特定の位置に置きがちなので、保存の前に並べ替える
     const shuffledChoices = shuffleQuestionChoices({

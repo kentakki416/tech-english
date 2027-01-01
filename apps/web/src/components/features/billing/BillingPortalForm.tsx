@@ -4,6 +4,7 @@ import { useActionState } from "react"
 
 import { openBillingPortalAction, type OpenBillingPortalState } from "@/app/(with-nav)/settings/plan/actions"
 import { SubmitButton } from "@/components/ui/SubmitButton"
+import { BILLING_PORTAL_BUTTON_LABEL } from "@/features/billing/billing-portal"
 
 import { useReloadOnBackForwardRestore } from "./use-reload-on-back-forward-restore"
 
@@ -22,7 +23,7 @@ export function BillingPortalForm() {
   useReloadOnBackForwardRestore()
   return (
     <form action={formAction} className="mt-4">
-      <SubmitButton pendingLabel="移動しています…" variant="secondary">支払いの管理を開く</SubmitButton>
+      <SubmitButton pendingLabel="移動しています…" variant="secondary">{BILLING_PORTAL_BUTTON_LABEL}</SubmitButton>
       {state.failure !== null && <p className="mt-2 text-sm text-wrong" role="alert">{PORTAL_FAILURE_MESSAGES[state.failure]}</p>}
     </form>
   )

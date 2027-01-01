@@ -15,6 +15,7 @@ import {
   type ResolvedPlan,
   resolvePlan,
   shouldShowPromoEndingNotice,
+  shouldShowTrialEndingNotice,
   type User,
   type UserSubscription,
 } from "@repo/domain"
@@ -44,6 +45,7 @@ export type UserPlanView = ResolvedPlan & {
   isPromoOnlyPro: boolean
   plans: { entitlements: Entitlements, plan: Plan }[]
   shouldShowPromoEndingNotice: boolean
+  shouldShowTrialEndingNotice: boolean
   /**
    * 決済（Stripe）の購読。無ければ null
    */
@@ -74,7 +76,8 @@ export const convertToBillingSubscriptionView = (subscription: UserSubscription 
     : null
 
 /**
- * ユーザーの今のプランと終わる日時・できること・今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限・すべてのプラン（PLANS の順）のできること・決済の購読・申し込みの可否と全員 Pro の期間を返す。
+ * ユーザーの今のプランと終わる日時・できること・今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限・すべてのプラン（PLANS の順）のできること・決済の購読・申し込みの可否と全員 Pro の期間・
+ * 全員 Pro の期間の終わりの知らせと無料体験の終わりの知らせを出すかを返す。
  * プランは契約と全員 Pro の期間の終わり（promoProUntil）から決め、申し込みを始められない理由には決済をつないでいない（isBillingEnabled が false）ことも含み、ユーザーが居なければ 401
  */
 export const getUserPlan = async (
@@ -111,6 +114,7 @@ export const getUserPlan = async (
     plan: resolvedPlan.plan,
     plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
     shouldShowPromoEndingNotice: shouldShowPromoEndingNotice({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
+    shouldShowTrialEndingNotice: shouldShowTrialEndingNotice({ now: deps.now, subscription }),
     subscription: convertToBillingSubscriptionView(subscription),
     usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: newPassageCountStartedToday } },
   })

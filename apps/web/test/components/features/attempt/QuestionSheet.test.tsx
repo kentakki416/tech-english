@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import type { ComponentProps } from "react"
 
 import { QuestionSheet } from "@/components/features/attempt/QuestionSheet"
+import { FADE_ABOVE_BAR_CLASS } from "@/components/ui/fade-above-bar-class-name"
 
 /**
  * 設問 4 問・回答 1 問の QuestionSheet を描く。overrides で props を差し替える
@@ -54,6 +55,17 @@ describe("QuestionSheet", () => {
 
       expect(screen.getByRole("button", { expanded: true })).toBe(toggle)
       expect(document.activeElement).toBe(toggle)
+    })
+
+    it("開いているときは、提出の区画の線の上に、裏へ続く設問の切れ目を淡くするシートの地の色の層を、読み上げと押す操作から外して重ねる", () => {
+      renderSheet()
+
+      // jsdom はスタイルを計算しないので、淡い地を重ねるクラスで確かめる
+      const submitArea = screen.getByRole("button", { name: "提出する" }).parentElement
+      const fade = submitArea?.parentElement?.querySelector(":scope > span[aria-hidden]")
+      expect(submitArea?.className).toContain("border-t")
+      expect(fade?.className).toContain(FADE_ABOVE_BAR_CLASS)
+      expect(fade?.className).toContain("to-surface")
     })
   })
 
