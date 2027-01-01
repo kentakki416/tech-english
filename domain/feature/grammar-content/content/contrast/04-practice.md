@@ -127,7 +127,7 @@ although の後ろ（まだベータ版）は認めることで、本体の「�
 
 ::example{#post-even-if-instead}
 
-even if なので、タイムアウトしてもしなくても、`POST` はやり直さない。Instead の後ろの「エラーを呼び出し側に返す」が本題で、やり直すかどうかは呼び出し側が決める。
+even if なので、タイムアウトしてもしなくても、`POST` はやり直さない。Instead の後ろの「エラーを呼び出し側に返す」が本題で、やり直す代わりにすること。
 
 ::example{#cache-whereas-restart}
 
