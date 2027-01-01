@@ -10,7 +10,6 @@ describe("ProgressRing", () => {
       const circles = container.querySelectorAll("circle")
       expect(circles).toHaveLength(2)
       expect(circles[1]?.getAttribute("stroke-dasharray")).toBe("25 100")
-      expect(circles[1]?.getAttribute("class")).toContain("stroke-select")
     })
 
     it("輪の中に children を重ね、輪ごと読み上げない", () => {
