@@ -1,7 +1,7 @@
 ---
 key: comparison-and-quantity.comparatives
 title: 比較級と as ... as ── 何と何を比べているか
-summary: 比較級（faster・larger・more stable）+ than は「〜より」で、than の後ろが比べる相手。than の後ろは、前と同じ語を省いて短く書くことが多い（than usual・than it did in v2）。as + 形容詞 + as は「同じくらい」。not as ... as と less ... than は、後ろの相手のほうが上、と読む。
+summary: 比較級（faster・larger・more stable）+ than は「〜より」で、than の後ろが比べる相手。than の後ろは、前と同じ語を省いて短く書くことが多い（than it did in v2・than the old one）。than usual（いつもより）のように、1 語で相手を言う形もある。as + 形容詞 + as は「同じくらい」。not as ... as と less ... than は、後ろの相手のほうが上、と読む。
 kind: read
 minutes: 10
 status: draft
@@ -75,7 +75,7 @@ exercises:
     answers:
       - ["The", "migration", "is", "taking", "much", "longer", "than", "expected."]
     hint_ja: "この節の最初の表の much の行と、「than の後ろは、省かれた語を戻して読む」の表を見直す。大文字で始まる語とピリオドの付いた語から、文の頭と終わりを決める。"
-    explanation_ja: "主語 The migration の後ろに、is taking（今かかっている）を置く。かかる時間を比べる much longer（ずっと長く）を続け、比べる相手の than expected（見込んでいたより）で終える。than expected は、かかると見込んでいた時間と比べる形で、見込みの語を省いて短くしている。much は longer のすぐ前に置いて、差が大きいことを言う。ピリオドの付いた expected. が文の終わり。"
+    explanation_ja: "主語 The migration の後ろに、is taking（今かかっている）を置く。かかる時間を比べる much longer（ずっと長く）を続け、比べる相手の than expected（見込んでいたより）で終える。than expected は、than usual と同じく、かかると見込んでいた時間を expected の 1 語で言う形。much は longer のすぐ前に置いて、差が大きいことを言う。ピリオドの付いた expected. が文の終わり。"
     mistake_ja: "和文の「ずっと」を、is の後ろや文の終わりに置きやすい。much は比較級の longer のすぐ前に置いて、差の大きさを言う。"
   - key: test-env-not-as-many-users
     type: choice
