@@ -80,6 +80,79 @@ describe("convertMdastToBlocks", () => {
       expect(convertMarkdown(source)).toEqual([{ text: expected, type: "paragraph" }])
     })
 
+    it("Kramdown の属性の並びを、属性だけの行・行の末尾・インラインコードの直後から消し、属性だけの段落は捨てる", () => {
+      const blocks = convertMarkdown([
+        "```yaml",
+        "language: ruby",
+        "```",
+        "{: data-file=\".travis.yml\"}",
+        "",
+        "The spill folder is `⟨name⟩.tmp`{:.language-sql .highlight} by default.",
+        "",
+        "- Ruby, Go, and Python are supported",
+        "{: .toc-list}",
+        "",
+        "> Logs are kept for a week.",
+        "{: .beta }",
+        "",
+        "![Web client](/images/web.png){:.app}{:.official}",
+        "",
+        "The official client runs in the browser.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([
+        { lang: "yaml", text: "language: ruby", type: "code" },
+        { text: "The spill folder is `⟨name⟩.tmp` by default.", type: "paragraph" },
+        { text: "Ruby, Go, and Python are supported", type: "list_item" },
+        { text: "Logs are kept for a week.", type: "quote" },
+        { text: "The official client runs in the browser.", type: "paragraph" },
+      ])
+    })
+
+    it.each([
+      ["インラインコードの中の属性", "Add `{: .note}` under a paragraph to style it."],
+      ["インラインコードの中の書式の指定", "The `{:02d}` format pads a number with zeros."],
+      ["本文の Elixir のタプル", "The call returns {:ok, value} when it works."],
+      ["本文の小数の書式の指定", "Use {:.2f} to round the value."],
+    ])("%sは Kramdown の属性の並びとみなさない", (_label, text) => {
+      expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
+    })
+
+    it("Liquid のタグを文の中に持つ段落は、タグが作る文が分からないので段落ごと落とす", () => {
+      const blocks = convertMarkdown([
+        "Report problems in the tracker and cc {% for m in page.maintainers %}<a href=\"https://example.com/{{m}}\">@{{m}}</a> {% endfor %}.",
+        "",
+        "The next paragraph stays.",
+      ].join("\n"))
+
+      expect(blocks).toEqual([{ text: "The next paragraph stays.", type: "paragraph" }])
+    })
+
+    it("インラインコードの中の Liquid のタグは、段落を落とす理由にしない", () => {
+      const text = "Write `{% include note.html %}` to reuse a note."
+
+      expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
+    })
+
+    it.each([
+      ["Tip", "> Tip To see the plan, run the query with `EXPLAIN`.", "Tip: To see the plan, run the query with `EXPLAIN`."],
+      ["インラインコードが続く Warning", "> Warning `VACUUM` does not free the space.", "Warning: `VACUUM` does not free the space."],
+      ["Bestpractice", "> Bestpractice Avoid storing numbers as strings.", "Best practice: Avoid storing numbers as strings."],
+      ["後ろに段落が続く強調の Note", "> **Note**\n>\n> The type system exists only while you write code.", "Note: The type system exists only while you write code."],
+      ["BETA", "> BETA Custom builds are a beta feature.", "BETA: Custom builds are a beta feature."],
+    ])("引用の頭の注意書きの語の後ろに「:」を足す（%s）", (_label, source, text) => {
+      expect(convertMarkdown(source)).toEqual([{ text, type: "quote" }])
+    })
+
+    it.each([
+      ["文の一部の Note that", "> Note that the cache is cleared on each deploy.", { text: "Note that the cache is cleared on each deploy.", type: "quote" }],
+      ["動詞の Note", "> Note the `set -e` at the top of the script.", { text: "Note the `set -e` at the top of the script.", type: "quote" }],
+      ["「:」のある語", "> Tip: Keep the cache small.", { text: "Tip: Keep the cache small.", type: "quote" }],
+      ["引用でない段落", "Warning The file is large.", { text: "Warning The file is large.", type: "paragraph" }],
+    ])("%s は注意書きの語とみなさない", (_label, source, block) => {
+      expect(convertMarkdown(source)).toEqual([block])
+    })
+
     it("GitHub の注記マーカー（[!NOTE]）を消して quote にする", () => {
       const blocks = convertMarkdown("> [!NOTE]\n> Use the **latest** version.\n")
 

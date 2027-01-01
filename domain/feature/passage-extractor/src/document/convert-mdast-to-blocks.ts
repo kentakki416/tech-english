@@ -96,9 +96,32 @@ const hasInlineValueShortcode = (rawText: string): boolean => {
 }
 
 /**
+ * Liquid のタグ（`{% for m in page.maintainers %}`）。Hugo のショートコード（`{{% tab %}}`）は含めない
+ */
+const LIQUID_TAG_PATTERN = /(?<!\{)\{%[^%]*%\}(?!\})/
+
+/**
+ * テキストのインラインコードの外に、Liquid のタグがあるかを判定する
+ */
+const hasLiquidTag = (rawText: string): boolean => LIQUID_TAG_PATTERN.test(rawText.replace(INLINE_CODE_PATTERN, " "))
+
+/**
  * GitHub の注記（`> [!NOTE]` / `> [!WARNING]` など）の先頭のマーカー
  */
 const GITHUB_ALERT_MARKER_PATTERN = /^\[![A-Za-z]+\]\s*/
+
+/**
+ * 引用の頭の注意書きの語（DuckDB の `> Tip To …`・`> Bestpractice Avoid …`、Travis CI の `> BETA Custom builds …`）。
+ * 後ろの語が大文字・インラインコード・引用符・括弧で始まるものだけにし、文の一部の語（「Note that …」「Note the …」）は含めない
+ */
+const CALLOUT_LABEL_PATTERN = /^(BETA|Bestpractice|Deprecated|Important|Note|Tip|Warning)\s+(?=[A-Z`"“(])/
+
+/**
+ * 引用のテキストの頭の注意書きの語の後ろに「:」を足したテキストを返す（「Tip To visualize …」→「Tip: To visualize …」）。Bestpractice は「Best practice」にする
+ */
+const addCalloutLabelColon = (text: string): string =>
+  // DuckDB のサイトは Bestpractice を「Best practice」と出すので、それに合わせる
+  text.replace(CALLOUT_LABEL_PATTERN, (_match, label: string) => `${label === "Bestpractice" ? "Best practice" : label}: `)
 
 /**
  * コード以外のテキストを本文の形に整える。glossary_tooltip は語に置き換え、それ以外のショートコードは消し、空白の連続を 1 つにして前後の空白を除く
@@ -108,12 +131,18 @@ const normalizeProseText = (text: string): string =>
   replaceGlossaryTooltips(text.replace(/\s+/g, " ")).replace(HUGO_SHORTCODE_PATTERN, "").replace(/\s+/g, " ").trim()
 
 /**
- * インラインのノードをテキストにする。インラインコードはバッククォートつきで残し、リンクはテキストだけ残す
+ * Kramdown の属性の並び（`{: data-file=".travis.yml"}`・`{:.app}`・`` `x`{:.language-sql .highlight} ``）。
+ * 属性は英字で始まる `.class`・`#id` と `key="value"` だけに限り、Elixir のタプル（`{:ok, value}`）や数字で始まる書式の指定（`{:02d}`・`{:.2f}`）は含めない
+ */
+const KRAMDOWN_ATTRIBUTE_LIST_PATTERN = /\{:\s*(?:(?:[.#][A-Za-z][\w-]*|[\w-]+=(?:"[^"]*"|'[^']*'))\s*)+\}/g
+
+/**
+ * インラインのノードをテキストにする。インラインコードはバッククォートつきで残し、リンクはテキストだけ残す。テキストの中の Kramdown の属性の並びは消す
  */
 const convertInlineToText = (node: PhrasingContent): string => {
   switch (node.type) {
   case "text":
-    return node.value
+    return node.value.replace(KRAMDOWN_ATTRIBUTE_LIST_PATTERN, "")
   case "inlineCode":
     return `\`${node.value}\``
   case "break":
@@ -243,11 +272,14 @@ const DEFINITION_LINE_PATTERN = /\s*\n:[ \t]+/
 const isLinkOnlyParagraph = (node: Paragraph): boolean => !hasImageContent(node) && isLinkOnly(node.children)
 
 /**
- * 段落を本文に残さないか（リンクだけの段落を落とすときのリンクだけの段落か、値を埋める Hugo のショートコードを文の中に持つ段落か）を判定する
+ * 段落を本文に残さないか（リンクだけの段落を落とすときのリンクだけの段落か、値を埋める Hugo のショートコードか Liquid のタグを文の中に持つ段落か）を判定する
  */
-const isDiscardedParagraph = (node: Paragraph, shouldDropLinkOnly: boolean): boolean =>
-  // ショートコードの値は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
-  (shouldDropLinkOnly && isLinkOnlyParagraph(node)) || hasInlineValueShortcode(node.children.map(convertInlineToText).join(""))
+const isDiscardedParagraph = (node: Paragraph, shouldDropLinkOnly: boolean): boolean => {
+  if (shouldDropLinkOnly && isLinkOnlyParagraph(node)) return true
+  const rawText = node.children.map(convertInlineToText).join("")
+  // ショートコードの値や Liquid のタグが作る文は分からず、消すと「such as v, the latest minor release」のような文が残るため、段落ごと落とす
+  return hasInlineValueShortcode(rawText) || hasLiquidTag(rawText)
+}
 
 /**
  * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる。定義の一覧の段落は「term: definition」の list_item にする。
@@ -293,7 +325,7 @@ const findListItemLabel = (children: RootContent[], shouldDropLinkOnly: boolean)
 }
 
 /**
- * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除く）、
+ * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除き、注意書きの語の後ろに「:」を足す）、
  * それ以外の子（入れ子の list / code など）は再帰で変換する。入れ子の list は list_item として続けて並ぶ（1 段に平坦化）。
  * 画像を持つ段落は、そこまでの段落をつないだ後ろに本文に残さなかった内容の印を置く。本文に残さない段落（isDiscardedParagraph）は捨てる
  */
@@ -309,7 +341,7 @@ const convertContainerChildren = (
    */
   const flushParagraphs = (): void => {
     const joinedText = normalizeProseText(paragraphTexts.join(" "))
-    const text = type === "quote" ? joinedText.replace(GITHUB_ALERT_MARKER_PATTERN, "") : joinedText
+    const text = type === "quote" ? addCalloutLabelColon(joinedText.replace(GITHUB_ALERT_MARKER_PATTERN, "")) : joinedText
     if (text) blocks.push({ text, type })
     paragraphTexts = []
   }

@@ -1,4 +1,5 @@
 import type { ConvertedBlock, DocumentBlock } from "./convert-mdast-to-blocks"
+import { INLINE_CODE_PATTERN } from "./passage-rules"
 
 /**
  * 末尾の「:」。GitHub の絵文字のショートコード（`Happy hacking :rocket:`）の閉じの「:」は除く
@@ -10,8 +11,6 @@ const DANGLING_COLON_PATTERN = /(?<!:[\w+-]+):$/
  * 略語（e.g.・i.e.・etc.・vs.・cf.）の後ろでは区切らない
  */
 const SENTENCE_BOUNDARY_PATTERN = /(?<=[.!?]["'”’)\]]*)(?<!\b(?:[Ee]\.g|[Ii]\.e|etc|vs|cf)\.)\s+(?=["'“‘(`[]?[A-Z0-9])/
-
-const INLINE_CODE_PATTERN = /`[^`]*`/g
 
 /**
  * 文に分けている間、インラインコードの代わりに置く印（`0`・`1` …）
