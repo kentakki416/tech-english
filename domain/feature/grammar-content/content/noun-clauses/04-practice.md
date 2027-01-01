@@ -118,7 +118,7 @@ exercises:
 
 ::example{#report-whether-how-long}
 
-(whether each test passed) と (how long it took) の 2 つのかたまりを and で並べて、shows の「何を」にしている。it は each test（それぞれのテスト）。
+(whether each test passed) と (how long it took) の 2 つのかたまりを and で並べて、shows の「何を」にしている。どちらのかたまりにも、中に主語 + 動詞（each test passed・it took）がある。
 
 ::example{#what-changed-is-that}
 
