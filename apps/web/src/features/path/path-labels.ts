@@ -93,6 +93,12 @@ export const resolveTileHref = (tile: LearningPathTile): string | null => {
 }
 
 /**
+ * 次の 1 マスのカードの主要ボタン（actionHref へ移る）が、マス（tile）の文法の節を開くかを返す。章末テストのマスと、マスと違う行き先（全部の章を終えた後の読解など）は false
+ */
+export const isTileSectionEntry = ({ actionHref, tile }: { actionHref: string, tile: LearningPathTile }): boolean =>
+  tile.target.type === "grammar_section" && actionHref === buildGrammarSectionHref(tile.target.section_key)
+
+/**
  * 鍵のマスの、Free でも読める解説の URL を返す。節は節のページ、章末テストは章のトップ（節の一覧から解説を開く）
  */
 export const resolveLockedTileReadHref = (tile: LearningPathTile): string =>

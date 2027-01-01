@@ -66,7 +66,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ja">
+    // React は頁の切り替えで、html の style に view-transition-name が無いと根（root）の写しを止める。根の写しで頁全体を縮める・寄せる（globals.css）ので、名前を書いて止めさせない
+    <html lang="ja" style={{ viewTransitionName: "root" }}>
       <body
         className={`${literata.variable} ${plexMono.variable} ${rubik.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
       >
