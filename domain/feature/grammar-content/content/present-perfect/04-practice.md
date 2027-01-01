@@ -81,7 +81,7 @@ exercises:
     answer: 3
     hint_ja: "「今の状態と、いつからの物差し」の表で 's been が何の短い形かを確かめ、「手順」の 2 で、hasn't で終わる文に何を補うかを確かめる。"
     explanation_ja: "The deploy's been rolled back は The deploy has been rolled back の短い形で、デプロイはロールバックされた（今は前の版に戻っている）。but の後ろの the config change hasn't は、前と同じ been rolled back を省いた形（hasn't been rolled back）で、設定の変更はまだロールバックされていない。「ロールバックしているところ」は、's been を is being（6-2）と読んだもの。's の後ろが been なら has。「どちらもロールバックされた」は、hasn't の not を読み落としたもの。「設定の変更はまだ入っていない」は、hasn't の後ろに、前のかたまりに無い been applied（入った）を補ったもの。省いた語は、前と同じ been rolled back。"
-    mistake_ja: "hasn't で文が終わっているので、設定の変更の何がまだなのかを、前のかたまりと関係なく補いやすい。but の後ろの hasn't は、前の has been の後ろ（been rolled back）を省いた形で、前と同じことがまだ、と言っている。"
+    mistake_ja: "hasn't で文が終わっているので、設定の変更の何がまだなのかを、前のかたまりと関係なく補いやすい。but の後ろの hasn't は、前の has の後ろ（been rolled back）を省いた形で、前と同じことがまだ、と言っている。"
   - key: warning-seen-last-month
     type: fill_blank
     source: issue
