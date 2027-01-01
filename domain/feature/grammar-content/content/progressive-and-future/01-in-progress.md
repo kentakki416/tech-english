@@ -1,7 +1,7 @@
 ---
 key: progressive-and-future.in-progress
 title: be + -ing ── 今、途中で、まだ終わっていない
-summary: be 動詞 + -ing（進行形）は、今進んでいる途中で、まだ終わっていないことを言う。障害のお知らせの We are investigating は「調べている途中」で、調べ終わってはいない。is being + 過去分詞 は「〜されている途中」。still（まだ）は、まだ終わっていないことを強める。いつもの動き（現在形）と並ぶ進行形は、今だけのこと。is increasing は、変わっている途中。
+summary: be 動詞 + -ing（進行形）は、今進んでいる途中で、まだ終わっていないことを言う。障害のお知らせの We are investigating は「調べている途中」で、調べ終わってはいない。is being + 過去分詞 は「〜されている途中」。still（まだ）は、まだ終わっていないことを強める。いつもの動き（現在形）と並ぶ進行形は、今だけのことを言うことが多い。is increasing は、変わっている途中。
 kind: read
 minutes: 10
 status: published
@@ -55,8 +55,8 @@ exercises:
       - "決済の API は、デプロイのたびに、前の版に戻すようにしている"
     answer: 2
     hint_ja: "この節の最初の図と表を見直す。"
-    explanation_ja: "are rolling back は進行形で、後ろにこれからの時の語が無いので、今元に戻している途中と読む。まだ終わっていない。戻し終えたことを言うなら、We have rolled back the deploy. のように、済んだことを言う現在完了（20-1）で書く。「もう元に戻し終えている」は、進行形を、済んだことを言う現在完了（have rolled back）と読んだもの。「次のリリースで元に戻す予定」は、進行形を、決まった予定と読んだもの。進行形を予定と読む手がかりは、後ろの next week・in v4 のようなこれからの時の語（21-3）で、この文には無い。「デプロイのたびに、前の版に戻す」は、進行形を、いつもそうすることを言う現在形（We roll back ...。3-1）と読んだもの。"
-    mistake_ja: "お知らせの「戻しています」を、戻し終えた報告と読みやすい。進行形は途中で、まだ終わっていない。戻し終えたなら、現在完了の have rolled back のように書く。"
+    explanation_ja: "are rolling back は進行形で、後ろにこれからの時の語が無いので、今元に戻している途中と読む。まだ終わっていない。戻し終えたことを言うなら、We have rolled back the deploy. のように、済んだことを言う現在完了（20-1）で書くことが多い。「もう元に戻し終えている」は、進行形を、済んだことを言う現在完了（have rolled back）と読んだもの。「次のリリースで元に戻す予定」は、進行形を、決まった予定と読んだもの。進行形を予定と読む手がかりは、後ろの next week・in v4 のようなこれからの時の語（21-3）で、この文には無い。「デプロイのたびに、前の版に戻す」は、進行形を、いつもそうすることを言う現在形（We roll back ...。3-1）と読んだもの。"
+    mistake_ja: "お知らせの「戻しています」を、戻し終えた報告と読みやすい。この文の are rolling back は途中で、まだ終わっていない。戻し終えたなら、現在完了の have rolled back のように書くことが多い。"
   - key: db-being-migrated
     type: choice
     source: docs
@@ -82,7 +82,7 @@ exercises:
     answer: 3
     hint_ja: "この節の「一時的なことと、変わっている途中」の見出しの例文と段落を見直す。"
     explanation_ja: "usually takes は現在形で、いつものこと（10 分）。this week it is taking は進行形で、今週は、いつもと違って 1 時間近くかかっている（今だけのこと）。「今週から毎回…変わった」は、進行形を、これからも続く新しいいつもの動きと読んだもの。いつもの動きが変わったと言うなら、現在形で it now takes almost an hour のように書くことが多い。「今週のうちに…なる見込み」は、進行形を、これからのことと読んだもの。this week は、1 時間近くかかっている今の期間。「いつもは 1 時間近く…今週は 10 分」は、usually の付いた動詞と、this week の付いた動詞を入れ替えて読んだもの。"
-    mistake_ja: "is taking を見ると、今週から新しくそうなった、と読みやすい。進行形は今だけのことで、いつもの動き（usually takes）とは別。いつもの動きが変わったなら、現在形で書くことが多い。"
+    mistake_ja: "is taking を見ると、今週から新しくそうなった、と読みやすい。この文の is taking は今週だけのことで、いつもの動き（usually takes）とは別。いつもの動きが変わったなら、現在形で書くことが多い。"
   - key: old-workers-still-processing
     type: reorder
     source: chat
@@ -134,7 +134,7 @@ still は「まだ」で、まだ終わっていないことを強める。肯�
 
 ::example{#builds-taking-longer}
 
-are taking は、ランナーを移している間だけのこと。いつもかかる時間を言うなら、現在形で `Builds take about five minutes.` のように書く。than usual（いつもより）も、今だけ違うことを言っている。
+are taking は、ランナーを移している間だけのこと。いつもかかる時間を言うなら、現在形で `Builds take about five minutes.` のように書くことが多い。than usual（いつもより）も、今だけ違うことを言っている。
 
 ::example{#memory-increasing}
 

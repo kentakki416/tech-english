@@ -1,7 +1,7 @@
 ---
 key: progressive-and-future.practice
 title: 練習：今の途中か、これからの予定かを読む
-summary: 進行形なら、後ろの時の語が動作の起きる時を言うか、決めて行う動作かを見て、今の途中か、決まった予定かを考える。will・be going to・is scheduled to なら、時の語を手がかりにいつ変わるかを読み、それまでは今のままと読む。has been + 過去分詞（第 20 章）なら、もう済んでいる。リリースノートの予告と障害のお知らせを、文ごとに分けて読む。
+summary: 進行形なら、後ろの時の語が動作の起きる時を言うか、決めて行う動作かを見て、今の途中か、決まった予定かを考える。will・be going to・is scheduled to なら、時の語を手がかりにいつ変わるかを読み、それまでは今のままと読む。has been deployed のような has been + 過去分詞（第 20 章）なら、もう済んでいることが多い。リリースノートの予告と障害のお知らせを、文ごとに分けて読む。
 kind: practice
 minutes: 9
 status: published
@@ -55,7 +55,7 @@ exercises:
       - "修正はこれからすべてのリージョンに入れる予定で、その前にエラー率を見ている"
     answer: 2
     hint_ja: "この節の物差しの表を見直す。"
-    explanation_ja: "1 つめの文の has been deployed は、デプロイされた（もう済んでいる。20-1）。2 つめの文の are monitoring は進行形で、エラー率を見ている途中。to make sure the issue is resolved（問題が解決したことを確かめるために）は見ている目的で、確かめ終えたとは言っていない。「もう解決したと確かめられている」は、are monitoring を、済んだことと読んだもの。確かめ終えたなら、The issue has been resolved.（20-3）のように書く。「入れている途中」は、has been deployed を is being deployed（21-1）と読んだもの。「これから入れる予定」は、has been deployed を will be deployed と読んだもの。"
+    explanation_ja: "1 つめの文の has been deployed は、デプロイされた（もう済んでいる。20-1）。2 つめの文の are monitoring は進行形で、エラー率を見ている途中。to make sure the issue is resolved（問題が解決したことを確かめるために）は見ている目的で、確かめ終えたとは言っていない。「もう解決したと確かめられている」は、are monitoring を、済んだことと読んだもの。確かめ終えたなら、The issue has been resolved.（20-3）のように書くことが多い。「入れている途中」は、has been deployed を is being deployed（21-1）と読んだもの。「これから入れる予定」は、has been deployed を will be deployed と読んだもの。"
     mistake_ja: "to make sure の後ろの the issue is resolved を見て、問題はもう解決したと読みやすい。これは見ている目的で、今は are monitoring（見ている途中）。解決を確かめ終えたら、has been resolved のように書く。"
   - key: weekly-report-in-progress
     type: choice

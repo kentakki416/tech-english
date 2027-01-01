@@ -40,7 +40,7 @@ figures:
       - { text: "is going to", role: auxiliary, label_ja: "これから（be going to）" }
       - { text: "break", role: base_verb, label_ja: "動詞の原形" }
       - { text: "older clients", role: object, label_ja: "何を" }
-    caption_ja: "is going to の後ろは動詞の原形で、これからのこと。is があっても、今壊している途中ではない。"
+    caption_ja: "この is going to の後ろは動詞の原形の break で、これからのこと。is があっても、今壊している途中ではない。"
 exercises:
   - key: traffic-half-going-to
     type: choice
