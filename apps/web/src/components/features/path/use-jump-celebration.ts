@@ -1,6 +1,6 @@
 "use client"
 
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
 import { FIREFLY_CAGE_OPEN_MS } from "@/components/features/path/FireflyCage"
@@ -123,7 +123,7 @@ const readRevealTargetOfStep = ({ board, isReduced, plan, step }: { board: HTMLE
  * ルミがそのマスに着地するまで出さない（NEXT_CARD_HOLD_LIMIT_MS まで。画面を押して飛ばしたときは、その押しの click が済むまで。
  * 塗るマス・跳ぶところ・籠を見せるために送った画面でカードの主要ボタンが隠れるときは、画面を戻すまで）。
  * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する。
- * 返す scrollToFirstStep は、最初の歩が画面に入らなければ、その歩を見せる位置へ画面を送る
+ * 返す scrollToFirstStep は、演出の歩を始める前に、最初の歩が画面に入らなければ、その歩を見せる位置へ画面を送る
  */
 export function useJumpCelebration({
   acknowledgeAction,
@@ -172,19 +172,29 @@ export function useJumpCelebration({
   // 1 歩で塗るマス・跳ぶところ・籠を見せるために画面を送る前のスクロールの位置（ルミのいるマスとカードが入る位置）。送っていなければ null。
   // 最初の歩の分は、演出が始まる前に scrollToFirstStep が覚える
   const scrollYBeforeRevealRef = useRef<number | null>(null)
+  // 演出の歩（跳ぶ・塗る）を始めたら true
+  const hasStartedStepsRef = useRef(false)
+  // scrollToFirstStep を描き直しのたびに作り直すと、それを使う画面の送りが描き直しのたびにやり直されるので、演出の並びは ref から読む
+  const planRef = useRef(plan)
+
+  useLayoutEffect(() => {
+    planRef.current = plan
+  }, [plan])
 
   /**
    * 演出の最初の歩（塗るマス・跳ぶところ・籠）が今の画面に入らなければ、その歩を見せる位置へ画面をすぐに送り、今の位置を演出の後に戻す位置として覚える。
-   * 入っていれば何もしない
+   * 入っていれば何もせず、演出の歩を始めた後も何もしない
    */
   const scrollToFirstStep = useCallback(() => {
     const board = boardRef.current
-    const firstStep = plan.steps[0]
-    if (!board || firstStep === undefined) return
-    const revealTarget = readRevealTargetOfStep({ board, isReduced: readPrefersReducedMotion(), plan, step: firstStep })
+    const currentPlan = planRef.current
+    const firstStep = currentPlan.steps[0]
+    // 歩を始めた後に送ると、演出がその位置から戻さないまま終わることがある
+    if (!board || firstStep === undefined || hasStartedStepsRef.current) return
+    const revealTarget = readRevealTargetOfStep({ board, isReduced: readPrefersReducedMotion(), plan: currentPlan, step: firstStep })
     scrollYBeforeRevealRef.current = revealTarget === null ? null : window.scrollY
     if (revealTarget !== null) window.scrollTo({ behavior: "instant", top: revealTarget })
-  }, [boardRef, plan])
+  }, [boardRef])
 
   useEffect(() => {
     soundRef.current = sound
@@ -296,6 +306,7 @@ export function useJumpCelebration({
       await Promise.race([waitForPageTransitionEnd(), skipped])
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return
+      hasStartedStepsRef.current = true
       if (plan.instantTileKeys.length > 0) await paintInstantTiles(plan.instantTileKeys)
       let landedAt = 0
       for (const step of plan.steps) {

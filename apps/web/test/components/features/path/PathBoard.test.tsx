@@ -430,6 +430,45 @@ describe("PathBoard", () => {
       expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 979 })
       expect(card?.hasAttribute("inert")).toBe(false)
     })
+
+    it("跳ぶ前にボードを描き直しても（units を作り直しても）、画面を送り直さない", async () => {
+      const scrollTo = mockScrollTo()
+      const { rerender } = renderPendingJump()
+
+      await act(async () => vi.advanceTimersByTimeAsync(100))
+      rerender(
+        <LayoutProbe onLayout={() => undefined}>
+          <PathBoard
+            acknowledgeAction={vi.fn().mockResolvedValue({ status: "failed" })}
+            currentTileKey="passive-voice.practice"
+            isCompleted={false}
+            lumiPose="idle"
+            pendingCelebrationTileKeys={["passive-voice.by-and-phrases"]}
+            primaryAction={ACTION}
+            units={[buildUnit(["completed", "completed", "completed", "current", "upcoming"])]}
+          />
+        </LayoutProbe>,
+      )
+
+      expect(scrollTo).toHaveBeenCalledTimes(2)
+    })
+
+    it("演出を終えた後に画面の下の知らせが開いてカードを覆ったときは、カードを見せる位置へだけ送り直し、跳ぶところを見せる位置へは送らない", async () => {
+      const scrollTo = mockScrollTo()
+      renderPendingJump()
+      await act(async () => vi.advanceTimersByTimeAsync(900))
+      const callCountBeforeNotice = scrollTo.mock.calls.length
+
+      const notice = document.createElement("div")
+      // Element.prototype の getBoundingClientRect を差し替えているので、知らせの要素にだけ画面に張り付いた位置を持たせる
+      Object.defineProperty(notice, "getBoundingClientRect", { value: () => ({ bottom: 507, height: 97, left: 16, right: 304, top: 410, width: 288, x: 16, y: 410, toJSON: () => ({}) }) })
+      act(() => bottomNoticeStore.register(notice))
+
+      const scrollTopsAfterNotice = scrollTo.mock.calls.slice(callCountBeforeNotice).map(([options]) => (options as ScrollToOptions).top)
+      expect(scrollTopsAfterNotice).toHaveLength(1)
+      expect(scrollTopsAfterNotice).not.toContain(791)
+      bottomNoticeStore.register(null)
+    })
   })
 
   describe("画面の下の知らせ", () => {
