@@ -176,6 +176,20 @@ describe("PassageReader", () => {
   })
 
   describe("異常系", () => {
+    it("単語の上の余白にカードが収まらないときは、カードの上端を画面の上端から 12px の所で止める", async () => {
+      vi.stubGlobal("innerWidth", 667)
+      vi.stubGlobal("innerHeight", 375)
+      const user = userEvent.setup()
+      renderReader()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      vi.spyOn(word, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ height: 27, width: 60, x: 300, y: 150 }))
+
+      await user.click(word)
+
+      const card = await screen.findByRole("dialog", { name: "gallery の意味" })
+      expect({ left: card.style.left, top: card.style.top, transform: card.style.transform }).toEqual({ left: "300px", top: "142px", transform: "translateY(max(-100%, -130px))" })
+    })
+
     it("コードが枠に収まるときは区画にせず、Tab で移れない", () => {
       stubScrollAreaWidths({ clientWidth: 600, scrollWidth: 600 })
       renderReader([CODE_BLOCK])
