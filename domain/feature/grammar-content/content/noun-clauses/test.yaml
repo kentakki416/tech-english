@@ -82,7 +82,7 @@ exercises:
     sentence: "The tool cannot tell ____ a file was changed by a user or by a script."
     choices: ["whether", "that", "what", "which"]
     answer: 0
-    explanation_ja: "tell（見分ける）の「何を」は、「ファイルを変えたのが人かスクリプトか」。空所の後ろの a file was changed by a user or by a script は欠けの無い文で、or で 2 つを並べているので、whether A or B（A か B か）。「that」を選ぶのは、or で 2 つを並べていることを読み落としたとき。that は「〜ということ」と言い切る語で、人とスクリプトのどちらかを決めずに置けない。「what」を選ぶのは、空所の後ろの文に欠けが無いことを読み落としたとき。what の後ろの文には欠けがある（18-3）。「which」を選ぶのも、空所の後ろの文に欠けが無いことを読み落としたとき。which のかたまり（どれが・どれを〜か）の中にも、what と同じく欠けがある。"
+    explanation_ja: "tell（見分ける）の「何を」は、「ファイルを変えたのが人かスクリプトか」。空所の後ろの a file was changed by a user or by a script は欠けの無い文で、or で 2 つを並べているので、whether A or B（A か B か）。「that」を選ぶのは、後ろの or で「人かスクリプトか」が言えると考えたとき。that は「〜ということ」と言い切る語で、人とスクリプトのどちらかを決めずに置けない。「what」を選ぶのは、空所の後ろの文に欠けが無いことを読み落としたとき。what の後ろの文には欠けがある（18-3）。「which」を選ぶのも、空所の後ろの文に欠けが無いことを読み落としたとき。which のかたまり（どれが・どれを〜か）の中にも、what と同じく欠けがある。"
     mistake_ja: "「人かスクリプトか」を、後ろの or だけで言えると考えて、that を選びやすい。2 つのうちどちらかを決めずに「A か B か」と言うのは、whether A or B。"
   - key: report-why-rolled-back
     type: fill_blank
