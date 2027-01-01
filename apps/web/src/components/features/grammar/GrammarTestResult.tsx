@@ -24,7 +24,7 @@ import { CorrectStreakChip } from "./CorrectStreakChip"
 import { GrammarTestResultList } from "./GrammarTestResultList"
 
 /**
- * 章末テストの採点の直後の結果。完了の区画（ルミ・正解の数・得た XP・時間。続けて正解した数のいちばん長いものが札を出す数に届いていれば、その数の「N 連続」の札）・主要ボタン・問題ごとの結果を出し、「もう一度受ける」で onRetake を呼ぶ。
+ * 章末テストの採点の直後の結果。完了の区画（ルミ・正解の数・得た XP・時間。問題の順で続けて正解した数のいちばん長いものが札を出す数に届いていれば、その数の「N 連続」の札）・主要ボタン・問題ごとの結果を出し、「もう一度受ける」で onRetake を呼ぶ。
  * 合格の印（✓ 合格・合格の印はまだです・マスの文）は最高点の合格で、ルミ・チャイム・間違えた問題の案内はこの回の合格で決める（受け直して下回っても印は消えない）
  */
 export function GrammarTestResult({

@@ -6,14 +6,14 @@ const CORRECT_STREAK_BADGE_MIN_COUNT = 3
 /**
  * 答えた順の正誤の並びの末尾で、続けて正解した数を返す。最後が不正解・まだ答えていないときは 0
  */
-export const countTrailingCorrectStreak = (isCorrectSequence: readonly boolean[]): number =>
-  isCorrectSequence.length - 1 - isCorrectSequence.lastIndexOf(false)
+export const countTrailingCorrectStreak = (answerCorrectness: readonly boolean[]): number =>
+  answerCorrectness.length - 1 - answerCorrectness.lastIndexOf(false)
 
 /**
  * 正誤の並びの中で、続けて正解した数のいちばん長いものを返す。正解が無ければ 0
  */
-export const findLongestCorrectStreak = (isCorrectSequence: readonly boolean[]): number =>
-  isCorrectSequence.reduce(
+export const findLongestCorrectStreak = (answerCorrectness: readonly boolean[]): number =>
+  answerCorrectness.reduce(
     ({ current, longest }, isCorrect) => {
       const next = isCorrect ? current + 1 : 0
       return { current: next, longest: Math.max(longest, next) }
