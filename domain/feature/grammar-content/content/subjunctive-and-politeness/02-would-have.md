@@ -1,7 +1,7 @@
 ---
 key: subjunctive-and-politeness.would-have
 title: would have と should have ── 過去の、しなかったことを言う
-summary: If + had + 過去分詞, would have + 過去分詞 は、過去の事実と違うことを仮に置いて、その時どうなっていたかを言う。事実は if の中の逆で、実際にはしなかった・起きた。障害の振り返りでは、should have（すべきだった）・could have（できた）で、実際にはしなかったことを書くことが多い。might have・could have は、分からない過去のことを推し量るときにも使う。'd の後ろが過去分詞なら had、原形か have なら would。
+summary: If + had + 過去分詞, would have + 過去分詞 は、過去の事実と違うことを仮に置いて、その時どうなっていたかを言う。事実は if の中の逆で、実際にはしなかった・起きた。障害の振り返りでは、should have（すべきだった）・could have（できた）で、実際にはしなかったことを書くことが多い。might have・could have は、分からない過去のことを推し量るときにも使う。'd の後ろが過去分詞なら had、原形か have なら would（原形と過去分詞が同じ形の動詞は、前後の形で決める）。
 kind: read
 minutes: 10
 status: draft
@@ -159,7 +159,7 @@ should have + 過去分詞も、`The deploy should have finished by now.`（デ�
 
 ## 'd は had か would か
 
-had と would は、どちらも 'd と短く書く。後ろの語で見分ける。
+had と would は、どちらも 'd と短く書く。多くは後ろの語で見分けられる。
 
 | 'd の後ろ | 'd は |
 | --- | --- |
@@ -169,5 +169,7 @@ had と would は、どちらも 'd と短く書く。後ろの語で見分け�
 ::example{#wed-checked-wed-have}
 
 if のかたまりの we'd は後ろが checked（過去分詞）なので had、本体の we'd は後ろが have seen なので would。If we had checked ..., we would have seen ... と同じ。
+
+set・run・put のように、原形と過去分詞が同じ形の動詞では、後ろの語だけでは決まらない。`If we'd set a timeout, the job would have stopped.` は、本体が would have + 過去分詞の過去の仮定なので、if のかたまりの 'd は had（had set）。`If the job hung again, we'd set a timeout.` は、if の中が過去形の仮定の本体なので、'd は would（would set）。if のかたまりの中か本体か、前後の形で決める。
 
 `You'd better ...`（〜したほうがいい）の 'd は had（had better）、`I'd rather ...`（できれば〜したい）の 'd は would（would rather）。どちらも決まった形として覚える。
