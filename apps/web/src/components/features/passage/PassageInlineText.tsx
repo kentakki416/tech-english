@@ -14,8 +14,10 @@ export const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_
  */
 export function PassageInlineCode({ children, isReading = false }: { children: string, isReading?: boolean }) {
   return (
+    // コードの書体は上下の寸法が周りの書体と違い、行の高さが周りと同じ比のままだと行の上下にはみ出して、1 行の題を 1px ほど高くするので、行の高さを 1 にする。
+    // 地と枠は書体の寸法で描くので、行の高さを変えても見た目は変わらない
     <code
-      className={`rounded border border-line px-1 py-px font-code text-[0.82em] text-fg ${isReading ? READING_WORD_CLASS : "bg-surface"}`}
+      className={`rounded border border-line px-1 py-px font-code text-[0.82em] leading-none text-fg ${isReading ? READING_WORD_CLASS : "bg-surface"}`}
       {...buildReadingWordAttributes(isReading)}
     >
       {children}
