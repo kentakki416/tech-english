@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
@@ -62,6 +62,16 @@ describe("Lumi", () => {
       render(<Lumi isEager pose="idle" size={96} />)
 
       expect(screen.getByRole("presentation").getAttribute("loading")).toBe("eager")
+    })
+
+    it.each([true, false])("onLoad を渡すと、isAnimated が %s でも img を読み終えたときに呼ぶ", async (isAnimated) => {
+      const onLoad = vi.fn()
+      render(<Lumi isAnimated={isAnimated} pose="idle" size={96} onLoad={onLoad} />)
+
+      fireEvent.load(screen.getByRole("presentation"))
+
+      // 静止画（next/image）は、絵を decode してから onLoad を呼ぶ
+      await waitFor(() => expect(onLoad).toHaveBeenCalledTimes(1))
     })
 
     it("画像の外に動きのクラスを付けない（待機の動きは SVG の中）", () => {
