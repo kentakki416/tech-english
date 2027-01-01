@@ -8,6 +8,7 @@ import { BottomActionBar } from "@/components/features/navigation/BottomActionBa
 import { calculateRevealScroll } from "@/components/features/navigation/sticky-bar-geometry"
 import { Button } from "@/components/ui/Button"
 import { Keycap } from "@/components/ui/Keycap"
+import { describeCorrectStreakAnnouncement, shouldShowCorrectStreak } from "@/features/grammar/correct-streak"
 import type { ExerciseFeedback as Feedback } from "@/features/grammar/exercise-flow"
 import {
   buildGrammarAnswer,
@@ -71,6 +72,7 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
 /**
  * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
  * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
+ * 続けて正解した数（correctStreak）が出し始める数に届いていれば、帯に「N 連続」の札を出し、答えた直後の読み上げにも「N 問連続で正解です」を続ける。
  * 送れなかったら「もう一度送る」（onResend）を出す。「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。
  * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、advanceScrollTargetRef の要素をその scroll-margin-top の位置（上に張り付いたバーがあればそのすぐ下）へ送る
  * （640px 以上は、その要素から「答える」までが画面に入っていなければ）。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
@@ -78,6 +80,7 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
 export function ExerciseView({
   advanceScrollTargetRef,
   choiceOrder,
+  correctStreak,
   exercise,
   feedback,
   isRetry,
@@ -93,6 +96,10 @@ export function ExerciseView({
    * 表示の位置ごとの元の番号（4 択だけ。ほかは空）
    */
   choiceOrder: readonly number[]
+  /**
+   * 続けて正解した数（帯が出ている間は、答えた問題を含む）
+   */
+  correctStreak: number
   exercise: GrammarPublicExercise
   feedback: Feedback | null
   isRetry: boolean
@@ -124,6 +131,8 @@ export function ExerciseView({
   const answer = buildGrammarAnswer(exercise, draft)
   const isAnswered = feedback !== null
   const isLocked = isAnswered || sendStatus !== "idle"
+  // 帯の札と読み上げの「N 問連続で正解です」は同じ条件で出すので、ここで 1 回だけ決める
+  const shownCorrectStreak = isAnswered && shouldShowCorrectStreak(correctStreak) ? correctStreak : null
 
   useEffect(() => {
     if (!shouldFocusPrompt || isAnswered) return
@@ -297,8 +306,9 @@ export function ExerciseView({
       </div>
       <p className="sr-only" role="status">
         {feedback && describeAnswerResultAnnouncement({ choiceOrder, exercise, result: feedback.result })}
+        {shownCorrectStreak !== null && `。${describeCorrectStreakAnnouncement(shownCorrectStreak)}`}
       </p>
-      {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} />}
+      {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} correctStreak={shownCorrectStreak} exercise={exercise} feedback={feedback} />}
       {/*
         * 640px 未満は「答える」「次へ」を同じ区画に入れて下のタブの上に張り付かせ、指を画面の下から動かさずに選ぶ・答える・次へを続けられるようにする。
         * カードの左右の余白の分だけ広げて端まで地を敷く

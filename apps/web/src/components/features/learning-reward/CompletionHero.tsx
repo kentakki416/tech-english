@@ -27,9 +27,9 @@ const COMPLETION_DURATION_MS = 1500
 const CHIME_DELAY_MS = 420
 
 /**
- * 連続日数と「間違えた N 問」は札と内訳の行が出た後に出し、連続日数の明かりの点も同じ時刻から灯す
+ * 得たものの札と内訳の行が出た後の行（連続日数・「間違えた N 問」など）を出す時刻。連続日数の明かりの点も同じ時刻から灯す
  */
-const AFTER_STATS_DELAY_MS = 1000
+export const AFTER_STATS_DELAY_MS = 1000
 
 /**
  * 得た XP（earned）の光の粒を飛ばす先。hud はナビの HUD の XP の札、chip は区画の右上に重ねる XP の札（この回の後の累計 totalAfter まで増える）

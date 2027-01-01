@@ -165,6 +165,7 @@ const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => 
       <ExerciseView
         advanceScrollTargetRef={advanceScrollTarget}
         choiceOrder={ORDER}
+        correctStreak={0}
         exercise={CHOICE}
         feedback={null}
         isRetry={false}
@@ -224,6 +225,15 @@ describe("ExerciseView", () => {
       expect(screen.getByRole("status").textContent).toContain("不正解。正しい答えは B is thrown です")
       expect(screen.getByText("throws は能動態")).toBeTruthy()
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
+    })
+
+    it("3 問続けて正解して帯が出たら、正誤の行に「3 連続」の札を出し、読み上げの文にも続ける", () => {
+      renderView({ correctStreak: 3, feedback: CORRECT_FEEDBACK })
+
+      const badge = screen.getByText("3 問連続")
+      expect(badge.parentElement?.textContent).toBe("3連続3 問連続")
+      expect(badge.closest("div")?.querySelector("p")?.textContent).toBe("✓正解")
+      expect(screen.getByRole("status").textContent).toBe("正解。正しい答えは B is thrown です。3 問連続で正解です")
     })
 
     it("ほかの答え方があれば、正しい答えの下に「 ／ 」で区切って英文として出し、読み上げには「・」でつないで続ける", () => {
@@ -420,7 +430,7 @@ describe("ExerciseView", () => {
       const { rerender } = render(<></>)
       const handlers = { onNext: vi.fn(), onResend: vi.fn(), onSubmit: vi.fn() }
       const view = (feedback: ExerciseFeedback | null) => (
-        <ExerciseView advanceScrollTargetRef={createRef()} choiceOrder={ORDER} exercise={CHOICE} feedback={feedback} isRetry={false} nextLabel="次の問題へ" sendStatus="idle" shouldFocusPrompt={false} {...handlers} />
+        <ExerciseView advanceScrollTargetRef={createRef()} choiceOrder={ORDER} correctStreak={0} exercise={CHOICE} feedback={feedback} isRetry={false} nextLabel="次の問題へ" sendStatus="idle" shouldFocusPrompt={false} {...handlers} />
       )
       rerender(view(null))
       const answerBar = screen.getByRole("button", { name: /答える/ }).closest("div")?.parentElement
@@ -445,6 +455,13 @@ describe("ExerciseView", () => {
       vi.advanceTimersByTime(1)
       await user.click(screen.getByRole("button", { name: /次の問題へ/ }))
       expect(onNext).toHaveBeenCalledTimes(1)
+    })
+
+    it("続けて正解した数が 2 なら、「N 連続」の札を出さず、読み上げも正しい答えで終える（境界値）", () => {
+      renderView({ correctStreak: 2, feedback: CORRECT_FEEDBACK })
+
+      expect(screen.queryByText(/問連続/)).toBeNull()
+      expect(screen.getByRole("status").textContent).toBe("正解。正しい答えは B is thrown です")
     })
 
     it("選ぶまでは「答える」を押せず、理由を読み上げる", () => {
