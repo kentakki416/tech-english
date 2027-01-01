@@ -32,21 +32,21 @@ examples:
     en: "The cache hit rate [[has dropped]] to 40% [[since]] the last deploy."
     ja: "前回のデプロイから、キャッシュのヒット率が 40% に下がっている。"
 exercises:
-  - key: failover-latency-since-then
+  - key: replica-down-then-lagging
     type: choice
-    source: docs
-    context_ja: 障害のお知らせの続報
+    source: issue
+    context_ja: データベースの不具合の報告
     prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
-    sentence: "The database failover completed at 03:12. Since then, write latency has returned to normal."
+    sentence: "The replica was down for about an hour last night. It has been lagging behind the primary since it came back."
     choices:
-      - "データベースの切り替えは 03:12 から今も続いていて、書き込みの遅延も大きいままだ"
-      - "データベースの切り替えは 03:12 に終わり、それからは書き込みの遅延が通常に戻っている"
-      - "書き込みの遅延が通常に戻ったので、03:12 にデータベースを切り替えた"
-      - "データベースの切り替えは 03:12 に終わり、書き込みの遅延もこれから通常に戻る"
+      - "レプリカは昨夜 1 時間ほど止まっていて、今もまだ止まったままだ"
+      - "レプリカは昨夜 1 時間ほど止まり、戻ってから今までずっとプライマリーより遅れている"
+      - "レプリカは昨夜 1 時間ほど止まり、戻った後しばらくプライマリーより遅れていたが、今は追いついている"
+      - "レプリカは昨夜 1 時間ほど止まり、戻るまではプライマリーより遅れていた"
     answer: 1
-    hint_ja: "「手順：動詞の形から、今といつを読む」の 1・2・4 のとおり、2 つの文の動詞がそれぞれ過去形か現在完了かを決める。Since then の then が何の時を指すかも見る。"
-    explanation_ja: "1 つめの文の completed at 03:12 は過去形で、切り替えが 03:12 に終わったこと。2 つめの文の Since then（それから）は、その 03:12 を起点にし、has returned to normal（通常に戻っている）は、その時から今までの状態。今は書き込みの遅延が通常に戻っている。「03:12 から今も続いていて」は、過去形の completed（終わった）を、今まで続いていることと読んだもの。「遅延が通常に戻ったので…切り替えた」は、Since then を理由の since（16-3）と読み、2 つの文の順を逆にしたもの。then（その時）が起点なので、時の since。「遅延もこれから通常に戻る」は、has returned を、これから起きること（will return）と読んだもの。has + 過去分詞 は、もう戻って今そうなっていること。"
-    mistake_ja: "Since を見て「〜なので」と読み、切り替えと遅延の順を逆にしやすい。Since then の then は前の文の時（03:12）で、後ろの現在完了と合わせて「それから今まで」。"
+    hint_ja: "「手順：動詞の形から、今といつを読む」の 1・3・4 のとおり、2 つの文の動詞が過去形か現在完了かを決め、for about an hour と since がそれぞれどちらの動詞に付いているかを見る。"
+    explanation_ja: "1 つめの文の was down は過去形で、for about an hour last night は、昨夜止まっていた長さ（1 時間ほど）。過去形に付いた for + 長さ は、もう終わったこと（20-3）。2 つめの文の has been lagging は has been + -ing で、since it came back（戻った時）から今まで、ずっと遅れている（20-2）。今もプライマリーより遅れている。「今もまだ止まったまま」は、過去形の was down for about an hour を、現在完了の has been down for（20-2）と読んだもの。2 つめの文の came back（戻った）とも合わない。「しばらく遅れていたが、今は追いついている」は、has been lagging を、過去形の was lagging のように終わったことと読んだもの。「戻るまでは」は、since（〜から）を until（〜まで）と読んだもの。"
+    mistake_ja: "for + 長さ を見ると、20-2 の「〜前から今まで」と読みやすい。そう読むのは動詞が現在完了のときで、過去形の was down に付いた for は、昨夜の終わったことの長さ。今も続いているのは、2 つめの文の has been lagging。"
   - key: name-already-taken
     type: fill_blank
     source: error_message
