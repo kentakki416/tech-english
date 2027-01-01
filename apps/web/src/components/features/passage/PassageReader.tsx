@@ -367,7 +367,7 @@ const MemoizedReaderBlock = memo(ReaderBlock)
 
 /**
  * 押した単語の意味のカード。用語集の語句なら「この文での意味」を、それ以外は英和辞書の意味（調べている間・見つからない・失敗の表示を含む）を、
- * 押した単語の近く（640px 未満は画面の下）に表示する。640px 以上は単語の下に出し、下に収まらないときと、読み上げ中の語の行かそれより上の単語で、描いたカードが単語の上に収まるときは上に出す。
+ * 押した単語の近く（640px 未満は画面の下）に表示する。640px 以上は単語の下に出し、下に収まらないときと、読み上げ中の語の行かそれより上の単語で、描いたカードが単語の上に収まるときは上に出す（下に出したカードは上へ移さない）。
  * 英和辞書の意味を短くした単語は、「全部の意味」で辞書の全部の語義に切り替えられる。閉じるボタンで onClose を呼ぶ
  */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
@@ -377,11 +377,12 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
   const sensesId = useId()
   const isMeaningLoading = card.meaning.status === "loading"
 
-  // 単語の上に収まるかはカードを描くまで分からないので、開いた直後と英和辞書の意味が届いた直後（画面に出す前）に測る。
-  // 調べている間の高さで決めたままにすると、届いた意味で伸びたカードが上端を止められて単語に掛かる。
-  // 「全部の意味」を開いて伸びたときは、測り直して向きを変えるとカードが跳ぶので測り直さない
+  // 単語の上に収まるかはカードを描くまで分からないので、開いた直後と英和辞書の意味が届いた直後（画面に出す前）に測り、それまでで一番高い値で決める。
+  // 届いた意味で低くなった下のカードを上へ移すと、押した単語をまたいで跳ぶので移さない。上に出したカードが届いた意味で伸びて上に入らなくなったときは、
+  // 上端を止めると単語に掛かるので下へ移す。「全部の意味」を開いて伸びたときは、向きを変えるとカードが跳ぶので測り直さない
   useLayoutEffect(() => {
-    if (card.isOnOrAboveReadingLine) setMeasuredHeight(cardRef.current?.offsetHeight ?? null)
+    const height = cardRef.current?.offsetHeight
+    if (card.isOnOrAboveReadingLine && height !== undefined) setMeasuredHeight(current => Math.max(current ?? 0, height))
   }, [card.isOnOrAboveReadingLine, isMeaningLoading])
 
   // カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
@@ -424,6 +425,13 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-reading text-xl font-semibold text-fg">{card.surface}</p>
+          {/* 調べている間のカードを、原形の行がある意味のカードと同じ高さにする（低いと上に出したカードが意味の届いた時に上に入らなくなり、単語をまたいで下へ跳ぶ）。幅の無い字で原形の行と同じ字の行の高さにする */}
+          {meaning.status === "loading" && (
+            <p aria-hidden className="mt-0.5 text-xs">
+              <span className="font-reading italic">{"\u200b"}</span>
+              <span className="inline-block h-2.5 w-14 rounded bg-line-strong/70 align-middle motion-safe:animate-pulse" />
+            </p>
+          )}
           {subline !== null && (isLemmaVisible || subline.partOfSpeech) && (
             <p className="mt-0.5 text-xs text-fg-muted">
               {isLemmaVisible && <span className="mr-2 font-reading italic">{subline.lemma}</span>}

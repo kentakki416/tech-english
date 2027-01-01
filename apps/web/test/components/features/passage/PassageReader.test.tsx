@@ -72,7 +72,7 @@ const renderReader = (blocks: AttemptBlock[] = BLOCKS) =>
   )
 
 /**
- * BLOCKS の本文を、Pro の追いかけ中（「run」を読み上げ中）として、本文を送る箱（data-testid が scroller）の中に描画する
+ * BLOCKS の本文を、「run」を読み上げ中として、本文を送る箱（data-testid が scroller）の中に描画する
  */
 const renderReaderWhileReading = () =>
   render(
@@ -169,7 +169,7 @@ describe("PassageReader", () => {
       expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
     })
 
-    it("Pro の追いかけ中に読み上げ中の語の行の単語を押したら、カードが単語の上に収まるなら上に出す", async () => {
+    it("読み上げ中の語があるとき、読み上げ中の語の行の単語を押したら、カードが単語の上に収まるなら上に出す", async () => {
       stubDesktopCardHeight()
       const user = userEvent.setup()
       renderReaderWhileReading()
@@ -182,7 +182,7 @@ describe("PassageReader", () => {
       expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "392px", transform: "translateY(max(-100%, -380px))" })
     })
 
-    it("Pro の追いかけ中でも、読み上げ中の行より下の単語を押したら、下に収まるカードは下に出す", async () => {
+    it("読み上げ中の語があっても、読み上げ中の行より下の単語を押したら、下に収まるカードは下に出す", async () => {
       stubDesktopCardHeight()
       const user = userEvent.setup()
       renderReaderWhileReading()
@@ -345,6 +345,25 @@ describe("PassageReader", () => {
       // 調べている間のカードは 100px、意味が届いたカードは 160px
       vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
         return this.textContent?.includes("意味を調べています") ? 100 : 160
+      })
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 170)
+      stubWordRect(screen.getByText("run", { selector: "[data-word]" }), 170)
+
+      await user.click(word)
+
+      const card = await screen.findByRole("dialog", { name: "gallery の意味" })
+      await within(card).findByText("回廊、画廊、見物人")
+      expect(readCardPosition(card)).toEqual({ top: "205px", transform: "" })
+    })
+
+    it("読み上げ中の語の行の単語で、調べている間のカードが単語の上に入らず下に出たら、英和辞書の意味が届いて低くなっても上へ移さない", async () => {
+      stubDesktopCardHeight()
+      // 調べている間のカードは 160px、意味が届いたカードは 100px
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+        return this.textContent?.includes("意味を調べています") ? 160 : 100
       })
       const user = userEvent.setup()
       renderReaderWhileReading()
