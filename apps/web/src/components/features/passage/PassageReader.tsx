@@ -367,25 +367,27 @@ const MemoizedReaderBlock = memo(ReaderBlock)
 
 /**
  * 押した単語の意味のカード。用語集の語句なら「この文での意味」を、それ以外は英和辞書の意味（調べている間・見つからない・失敗の表示を含む）を、
- * 押した単語の近く（640px 未満は画面の下）に表示する。640px 以上は単語の下に出し、下に収まらないときと、読み上げ中の語の行かそれより上の単語で、開いた時のカードが単語の上に収まるときは上に出す。
+ * 押した単語の近く（640px 未満は画面の下）に表示する。640px 以上は単語の下に出し、下に収まらないときと、読み上げ中の語の行かそれより上の単語で、描いたカードが単語の上に収まるときは上に出す。
  * 英和辞書の意味を短くした単語は、「全部の意味」で辞書の全部の語義に切り替えられる。閉じるボタンで onClose を呼ぶ
  */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
   const [isAllShown, setIsAllShown] = useState(false)
-  const [openedHeight, setOpenedHeight] = useState<number | null>(null)
+  const [measuredHeight, setMeasuredHeight] = useState<number | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const sensesId = useId()
+  const isMeaningLoading = card.meaning.status === "loading"
 
-  // 単語の上に収まるかはカードを描くまで分からないので、開いた直後（画面に出す前）に測る。
-  // 意味が届く・「全部の意味」を開くとカードは伸びるが、測り直して向きを変えるとカードが跳ぶので、開いた時の高さで決めたままにする
+  // 単語の上に収まるかはカードを描くまで分からないので、開いた直後と英和辞書の意味が届いた直後（画面に出す前）に測る。
+  // 調べている間の高さで決めたままにすると、届いた意味で伸びたカードが上端を止められて単語に掛かる。
+  // 「全部の意味」を開いて伸びたときは、測り直して向きを変えるとカードが跳ぶので測り直さない
   useLayoutEffect(() => {
-    if (card.isOnOrAboveReadingLine) setOpenedHeight(cardRef.current?.offsetHeight ?? null)
-  }, [card.isOnOrAboveReadingLine])
+    if (card.isOnOrAboveReadingLine) setMeasuredHeight(cardRef.current?.offsetHeight ?? null)
+  }, [card.isOnOrAboveReadingLine, isMeaningLoading])
 
   // カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
   const isNarrow = typeof window !== "undefined" && window.innerWidth < 640
   const canFitBelow = card.anchor.bottom + WORD_CARD_ESTIMATED_HEIGHT <= window.innerHeight
-  const canFitAbove = openedHeight !== null && card.anchor.top - WORD_CARD_WORD_GAP - openedHeight >= WORD_CARD_VIEWPORT_MARGIN
+  const canFitAbove = measuredHeight !== null && card.anchor.top - WORD_CARD_WORD_GAP - measuredHeight >= WORD_CARD_VIEWPORT_MARGIN
   // 読み上げはこれから下の行へ進むので、読み上げ中の行とそれより上の単語のカードは、上に収まれば上に出して読み上げを覆わない
   const isAbove = !isNarrow && (!canFitBelow || (card.isOnOrAboveReadingLine && canFitAbove))
 

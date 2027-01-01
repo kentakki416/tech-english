@@ -340,6 +340,25 @@ describe("PassageReader", () => {
       expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "204px", transform: "" })
     })
 
+    it("読み上げ中の語の行の単語でも、英和辞書の意味が届いて伸びたカードが単語の上に 12px を残して収まらなくなったら、下に出す", async () => {
+      stubDesktopCardHeight()
+      // 調べている間のカードは 100px、意味が届いたカードは 160px
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+        return this.textContent?.includes("意味を調べています") ? 100 : 160
+      })
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 170)
+      stubWordRect(screen.getByText("run", { selector: "[data-word]" }), 170)
+
+      await user.click(word)
+
+      const card = await screen.findByRole("dialog", { name: "gallery の意味" })
+      await within(card).findByText("回廊、画廊、見物人")
+      expect(readCardPosition(card)).toEqual({ top: "205px", transform: "" })
+    })
+
     it("640px 未満は、読み上げ中の語の行の単語でも画面の下のシートに出す", async () => {
       vi.stubGlobal("innerWidth", 375)
       vi.stubGlobal("innerHeight", 667)
