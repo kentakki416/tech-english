@@ -199,16 +199,18 @@ describe("GrammarBlocks", () => {
       expect([...container.querySelectorAll("mark")].map(mark => mark.textContent).join("")).toBe("unless the request sets Cache-Control: no-store")
     })
 
-    it("例文の英文のコードと直後の句点が 1 行に入らないときは、コードの中でなく句点の前で折れるようにする", () => {
-      render(<GrammarBlocks blocks={[buildPaperExample([
-        { highlight: false, text: "To install the dependencies, " },
-        { highlight: true, text: "run" },
-        { highlight: false, text: " `npm install`." },
-      ])]}
+    it("例文の英文の語句のコードと直後の句点が 1 行に入らないときは、コードの中でなく句点の前で折れるようにし、1 語のコードは句点の前でも折らない", () => {
+      render(<GrammarBlocks blocks={[
+        buildPaperExample([{ highlight: false, text: "To install the dependencies, " }, { highlight: true, text: "run" }, { highlight: false, text: " `npm install`." }]),
+        buildPaperExample([{ highlight: false, text: "Ensure that your Node.js version matches the one in " }, { highlight: true, text: "`.nvmrc`" }, { highlight: false, text: "." }]),
+      ]}
       />)
 
-      const codeBox = screen.getByText("npm install").closest(".inline-block")
-      expect(codeBox?.querySelector("wbr")?.nextSibling?.textContent).toBe(".")
+      const phraseCodeBox = screen.getByText("npm install").closest(".inline-block")
+      expect(phraseCodeBox?.querySelector("wbr")?.nextSibling?.textContent).toBe(".")
+      const wordCodeBox = screen.getByText(".nvmrc").closest(".whitespace-nowrap")
+      expect(wordCodeBox?.textContent).toBe(".nvmrc.")
+      expect(wordCodeBox?.querySelector("wbr")).toBeNull()
     })
   })
 

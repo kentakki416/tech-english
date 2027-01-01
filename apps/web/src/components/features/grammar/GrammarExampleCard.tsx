@@ -25,13 +25,14 @@ const CODE_MARK_CLASS = defineClassNames("rounded-[2px] bg-primary font-semibold
 function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
   return buildExampleTextParts(segments).map((part, index) => {
     if (!part.isCode) return <PaperExampleWords key={index} isHighlighted={part.highlight} text={part.text} />
-    // 英文の字は和訳より大きく、コードと直後の句点を合わせると 1 行に入らないことがある（320px の `Cache-Control: no-store.`）。
-    // そのときに箱の中でコードを折ると 2 つのコードに見えるので、句点の前で折れるようにする。1 行に入るときは句点もコードと同じ行に残る
+    // 英文の字は和訳より大きく、語句のコードと直後の句点を合わせると 1 行に入らないことがある（320px の `Cache-Control: no-store.`）。
+    // そのときに箱の中でコードを折ると 2 つのコードに見えるので、句点の前で折る
     return (
       <GrammarInlineCode
         key={index}
+        canBreakBeforeAfter
         isOnPaper
-        after={part.after && <><wbr /><PaperExampleWords isHighlighted={part.after.highlight} text={part.after.text} /></>}
+        after={part.after && <PaperExampleWords isHighlighted={part.after.highlight} text={part.after.text} />}
         before={part.before && <PaperExampleWords isHighlighted={part.before.highlight} text={part.before.text} />}
         isHighlighted={part.highlight}
         text={part.text}
