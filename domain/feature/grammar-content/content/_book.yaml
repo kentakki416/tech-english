@@ -33,6 +33,7 @@ parts:
   - chapters:
       - present-perfect
       - progressive-and-future
+      - subjunctive-and-politeness
     key: tenses
     level: intermediate
     title: 時制編：変化と予定を読む

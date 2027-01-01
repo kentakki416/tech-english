@@ -1,0 +1,15 @@
+key: subjunctive-and-politeness
+title: 仮定法と丁寧な言い方
+description: "`If we cached ...` / `If you were to ...` / `would have` / `would` / `could` / `might want to`。過去の形で事実と違うことを仮に置く文から事実を取り出し、レビューの柔らかい指摘が何を頼んでいるかを取り違えずに読み書きする"
+required_plan: pro
+goals_ja:
+  - if の中が過去形（be 動詞は were）で、本体に would・could・might + 原形がある文を、今の事実と違うことを仮に置いた文と読み、書かれていない今の事実（if の中の逆）を取り出せる
+  - 現在形の if（3-4・15 章。そうなりうる条件）と過去形の if を、if の中の動詞の形と本体の would で読み分け、If you were to ...（仮に〜するとしたら）と、過去の時の語の付いた本当の過去の条件を取り違えない
+  - If + had + 過去分詞, would have + 過去分詞 と should have・could have + 過去分詞を、障害の振り返りで「実際にはしなかった・起きた」ことを言う文として読め、'd が had か would かを後ろの語で見分けられる
+  - would・could・might で柔らかくした依頼・提案・指摘（Would you mind + -ing?・I'd ...・It would be better to ...・This would + 動詞）を、直してほしいのか、任せているのかに分けて読める
+  - 命令の形の指摘を、Could you ...?・It would be better to ...・Would it make sense to ...? の形に書き換えられる
+sections:
+  - subjunctive-and-politeness.unreal-if
+  - subjunctive-and-politeness.would-have
+  - subjunctive-and-politeness.soft-reviews
+  - subjunctive-and-politeness.practice
