@@ -4,13 +4,13 @@ title: It is ... to / that ── 形だけの it は、後ろの中身から訳
 summary: It is recommended that ...・It is possible to ...・It takes ... to ... の It は、後ろの to・that のかたまりの代わりに先に置いた形だけの語（19-1）。日本語では It を訳さず、後ろのかたまりから「〜することは」「〜するのに」と読み、「〜するとよい」「〜できる」「〜かかる」と言い直す。It seems that ... は「〜らしい」、It turns out that ... は「〜と分かった」。make it easy to ... の it も、後ろの to のかたまりの代わり。
 kind: read
 minutes: 10
-status: published
+status: draft
 examples:
   - id: recommended-rotate-keys
     source: docs
-    context_ja: API キーの扱いの説明
-    en: "[[It is recommended that]] you rotate API keys every 90 days."
-    ja: "API キーは、90 日ごとに入れ替えることを勧める。"
+    context_ja: デプロイの鍵の扱いの説明
+    en: "[[It is recommended that]] you rotate the deploy key when someone leaves the team."
+    ja: "チームから人が抜けたら、デプロイの鍵を入れ替えることを勧める。"
   - id: possible-without-database
     source: docs
     context_ja: テストの流し方の説明
@@ -34,13 +34,13 @@ examples:
 figures:
   - id: recommended-structure
     kind: sentence_diagram
-    sentence: "It is recommended that you rotate API keys every 90 days."
+    sentence: "It is recommended that you rotate the deploy key when someone leaves the team."
     segments:
       - { text: "It", role: subject, label_ja: "形だけの主語（中身は後ろ）" }
       - { text: "is recommended", role: verb, label_ja: "勧められる" }
       - { text: "that", role: connector, label_ja: "〜ということ（中身の始まり）" }
-      - { text: "you rotate API keys every 90 days", role: subject, label_ja: "It の中身（API キーを 90 日ごとに入れ替えること）" }
-    caption_ja: "It は、後ろの that のかたまりの代わりに先に置いた語。日本語では It を訳さず、中身の「API キーを 90 日ごとに入れ替えること」から読み、最後に is recommended を「勧める」と言う。"
+      - { text: "you rotate the deploy key when someone leaves the team", role: subject, label_ja: "It の中身（人が抜けたら、デプロイの鍵を入れ替えること）" }
+    caption_ja: "It は、後ろの that のかたまりの代わりに先に置いた語。日本語では It を訳さず、中身の「人が抜けたら、デプロイの鍵を入れ替えること」から読み、最後に is recommended を「勧める」と言う。"
 exercises:
   - key: not-necessary-restart
     type: choice
@@ -54,9 +54,9 @@ exercises:
       - "サーバーを再起動しなくてよい"
       - "サーバーを再起動しないと、設定が入らない"
     answer: 2
-    hint_ja: "この節の「It の中身は後ろにある」の手順と表を見直し、19-1 の「気をつけること」の見分け方で It を確かめる。"
+    hint_ja: "この節の「It の中身は後ろにある」の手順と表と、19-1 の「気をつけること」を見直す。"
     explanation_ja: "It の所に、前の文の the cache を入れると「キャッシュは、サーバーを再起動するのに必要ではない」となり、前の文とつながらない。後ろの to restart the server（サーバーを再起動すること）を入れると「サーバーを再起動することは、必要ではない」と通るので、It は形だけの語（19-1）。日本語では「サーバーを再起動しなくてよい」と読む。設定が変わるとキャッシュは自動で作り直されるので、再起動は要らない。「再起動してはいけない」は、not necessary（要らない）を must not（してはいけない。5-2）と読み、強さを取り違えたもの。再起動しても困らない。「キャッシュは、…要らない」は、It を前の文の the cache と読んだもの。「再起動しないと、設定が入らない」は、not を読み落とし、再起動が要ると読んだもの。"
-    mistake_ja: "It を見ると前の文に戻り、the cache を入れたくなる。前の名詞と、後ろの to のかたまりの両方を入れて比べ、かたまりの方で通れば、It は形だけの語。not necessary は「しなくてよい」で、「してはいけない」ほど強くない。"
+    mistake_ja: "It を見ると前の文に戻り、the cache を入れたくなる。前の名詞と、後ろの to のかたまりの両方を入れて比べ、前の名詞では通らず、かたまりなら通るときが、形だけの It。not necessary は「しなくてよい」で、「してはいけない」ほど強くない。"
   - key: common-for-first-request
     type: fill_blank
     source: docs
@@ -85,21 +85,36 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "It turns out that the job was never scheduled in production."
     choices:
-      - "本番では、そのジョブは一度も予約されていなかったのかもしれない"
-      - "調べてみると、そのジョブは本番で一度も予約されていなかったと分かった"
-      - "そのジョブは、この先、本番で一度も予約されないことになる"
-      - "本番でそのジョブが予約されないように、設定を変えた"
+      - "本番では、そのジョブは一度もスケジュールされていなかったのかもしれない"
+      - "調べてみると、そのジョブは本番で一度もスケジュールされていなかったと分かった"
+      - "そのジョブは、この先、本番で一度もスケジュールされないことになる"
+      - "本番でそのジョブがスケジュールされないように、設定を変えた"
     answer: 1
     hint_ja: "この節の「It seems that ... / It turns out that ...」の表を見直す。"
-    explanation_ja: "It turns out (that) ... は「（調べてみると）〜だと分かった」。It は、後ろの that のかたまりの代わりの形だけの語で、that の後ろの was never scheduled（一度も予約されていなかった）が、分かったこと。「かもしれない」は、turns out を seems（〜らしい）のような見立てと読んだもの。turns out は、確かめて分かったことを言う。「この先、…ことになる」は、turn out を「（これから）〜になる」と読み、that の後ろの過去形の was を読み落としたもの。「予約されないように、設定を変えた」は、turn out を turn off（止める）のような操作と読んだもの。"
-    mistake_ja: "It seems that ... と同じ形なので、「〜らしい」と弱めて読みやすい。turns out は、調べて分かったことで、見立てより確か。"
+    explanation_ja: "It turns out (that) ... は「〜と分かった・実は〜だった」。不具合の報告への返事で、調べた流れがあるので、「調べてみると、〜と分かった」と読むと自然。It は、後ろの that のかたまりの代わりの形だけの語で、that の後ろの was never scheduled（一度もスケジュールされていなかった）が、分かったこと。「かもしれない」は、turns out を seems（〜らしい）のような見立てと読んだもの。turns out は、確かめて分かったことを言う。「この先、…ことになる」は、turn out を「（これから）〜になる」と読み、that の後ろの過去形の was を読み落としたもの。「スケジュールされないように、設定を変えた」は、turn out を turn off（止める）のような操作と読んだもの。"
+    mistake_ja: "It seems that ... と同じ形なので、「〜らしい」と弱めて読みやすい。turns out は、確かめて分かったことを言い、見立てより確か。"
+  - key: blamed-logs-cleft-backup
+    type: choice
+    source: issue
+    context_ja: 障害の振り返り
+    prompt_ja: "2 つめの文の意味として正しいものはどれですか。"
+    sentence: "We first blamed the logs. It was the nightly backup job that filled up the disk."
+    choices:
+      - "ログも夜のバックアップのジョブも、ディスクをいっぱいにしていた"
+      - "ログがディスクをいっぱいにしたのは、夜のバックアップのジョブが動いた後だった"
+      - "ディスクがいっぱいになったせいで、夜のバックアップのジョブが止まった"
+      - "ディスクをいっぱいにしたのは、ログではなく、夜のバックアップのジョブだった"
+    answer: 3
+    hint_ja: "この節の最後の「気をつけること」を見直す。"
+    explanation_ja: "It was と that を外すと The nightly backup job filled up the disk. と文が残るので、It was ... that は、間の the nightly backup job（夜のバックアップのジョブ）を強める形。前の文で、初めはログを疑った（blamed the logs）と言っているので、「ディスクをいっぱいにしたのは、ログではなく、夜のバックアップのジョブだった」と読む。「ログも…ジョブも」は、強める形を読み落とし、前の文の疑いもそのまま残したもの。強めているのは、疑いが外れて、本当の原因がバックアップのジョブだったこと。「ジョブが動いた後だった」は、It was ... that を、時を強める形と読んだもの。間にあるのは時を言う語句ではなく、ジョブの名前。「ディスクがいっぱいになったせいで、…止まった」は、filled up の向きを逆にしたもの。ディスクをいっぱいにしたのがジョブ。"
+    mistake_ja: "It was を見て、It を前の文の the logs と読み、that を後ろの説明と読みやすい。It was と that を外して文が残れば、間の語句を強める形で、「〜したのは、…だった」と読む。"
 ---
 
 ## It の中身は後ろにある
 
 19-1 の「気をつけること」で、`It is recommended to run the migration at night.` の It が、後ろの to のかたまりの代わりに置いた形だけの語で、前の文を指さないことを読んだ。英語は、長い to・that のかたまりを主語の位置に置かずに、It を先に置いて、かたまりを後ろに回すことが多い。日本語では It を訳さず、後ろのかたまりから読む。
 
-1. It の所に、前の文の名詞と、後ろの to・that のかたまり（〜すること）を入れて比べる（19-1）。かたまりの方で通れば、形だけの It
+1. It の所に、前の文の名詞と、後ろの to・that のかたまり（〜すること）の両方を入れて比べる（19-1）。前の名詞では通らず、かたまりなら通るときが、形だけの It。前の名詞で通るなら、It はその名詞を指す
 2. 日本語では、かたまりを「〜することは」「〜するのに」から読み、最後に It is の後ろの語（recommended・possible・important）を言う
 3. 「〜することが推奨される」「〜することは可能だ」より、「〜することを勧める（〜するとよい）」「〜できる」と言い直すと、自然なことが多い
 
@@ -124,7 +139,7 @@ recommended（勧められる）は「そうするとよい」で、must（し�
 possible の後ろの to の動作を、読む人がするなら「〜できる」。`It is possible for a request to time out.` のように、for の後ろが物で、起きてほしくないことなら、「〜することがある（起きうる）」と読むことが多い。
 
 :::note{tone="tip"}
-`It is recommended that the key be rotated ...` のように、recommended・required・important の後ろの that のかたまりの動詞が、原形（be・use）のことがある。これからすること・そうあるべきことを言う形で、「〜するとよい」「〜しなければならない」と読む。
+`It is recommended that the key be rotated ...` のように、recommended・required・important の後ろの that のかたまりの動詞が、原形（be・use）のことがある。should を付けた形（`that the key should be rotated`）や、ふつうの現在形（`that users rotate the key`）で書くこともあり、意味は変わらない。どの形でも、recommended なら「〜するとよい」、required なら「〜しなければならない」、important なら「〜することが大事だ」と、形容詞の意味で読む。
 :::
 
 ## It takes + 時間 + to ...
@@ -135,7 +150,7 @@ It の中身は、to build the image for the first time（初めてイメージ�
 
 ## It seems that ... / It turns out that ...
 
-seems・appears・turns out の前の It も、後ろの that のかたまり（that は省かれることもある）の代わりの形だけの語。ただし、かたまりを It の所に入れると、英文の形としては通りにくい。この形は、It に中身が無く、後ろの文が言いたいこと、という決まった形として読む。
+`It seems that` + 文・`It turns out that` + 文（that は省かれることもある）の It も、前の文の何かを指さない形だけの語。ただ、この形は、It の所にかたまりを入れて比べるのではなく、`It seems that` を 1 つの決まった形として覚え、後ろの文を「〜らしい」「〜と分かった」と読む。It の所に前の名詞とかたまりを入れて比べるのは、`It is` + 形容詞・過去分詞 + to・that の形のとき。
 
 ::example{#seems-ran-out-of-memory}
 
@@ -144,10 +159,10 @@ seems は、書き手が確かめきっていない見立て。日本語でも�
 | 書かれている形 | 日本語にするとき |
 | --- | --- |
 | `It seems (that)` / `It appears (that)` + 文 | 〜らしい・〜のようだ（書き手の見立て） |
-| `It turns out (that)` + 文 | （調べてみると）〜だと分かった |
+| `It turns out (that)` + 文 | 〜と分かった・実は〜だった |
 | `It looks like` + 文 | 〜のようだ（チャットに多い） |
 
-`It seems to be a DNS issue.` のように、後ろが that のかたまりではなく to のときは、It が前に出てきた不具合を指していることもある。19-1 のとおり、前の名詞を入れて比べる。
+turns out は、前に調べた流れがあれば、「調べてみると、〜と分かった」と読むと自然（23-4 の例文）。`It seems to be a DNS issue.` のように、seems の後ろが that のかたまりではなく to be + 名詞のときは、It の中身になるかたまりが後ろに無い。It が前に出てきた不具合を指していることがあるので、19-1 のとおり、前の名詞を入れて確かめる。
 
 ## make it + 形容詞 + to ...
 
@@ -158,5 +173,5 @@ it は、文の主語の位置だけでなく、make の後ろにも来る。
 `makes it easy to switch` の it は、後ろの to switch between accounts（アカウントを切り替えること）の代わり。23-1 の make + X + 形容詞 で、X が長い to のかたまりのときに it を先に置く形。「新しいオプションは、アカウントを切り替えることを簡単にする」より、オプションを「〜で」にして、「〜で、簡単に切り替えられる」と読む。
 
 :::note{tone="pitfall"}
-`It was the retry logic that caused the outage.` のように、It is / was の後ろが名詞で、It is / was と that を外しても `The retry logic caused the outage.` と文が残るときは、その名詞を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた名詞を最後に言うと自然。`It is important that clients check ...` は、外すと `important clients check ...` になり、文が残らない。
+`It was the retry logic that caused the outage.` のように、It is / was と that を外しても `The retry logic caused the outage.` と文が残るときは、間の語句（the retry logic）を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた語句を最後に言うと自然。強めるのは名詞のほか、`It was after the deploy that errors began.`（エラーが出始めたのは、デプロイの後だった）のように、時を言う語句のこともある。`It is important that clients check ...` は、外すと `important clients check ...` になり、文が残らない。
 :::

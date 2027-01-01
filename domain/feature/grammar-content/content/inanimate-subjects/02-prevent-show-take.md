@@ -1,10 +1,10 @@
 ---
 key: inanimate-subjects.prevent-show-take
 title: prevent・show・take ── 日本語では動詞ごと言い換える
-summary: prevent・stop・keep + X + from -ing は「S があるので、X は〜しない（できない）」、require + 名詞 は「〜には…が要る」、show・tell は「S を見ると…と分かる」、walk you through は「S では…を順に説明する」、take you to は「S を押すと…に移る」、take + 時間・save は「かかる」「省ける」。物が主語の文は、主語を読み替えるだけでなく、動詞も日本語に合う語に言い換えると読みやすい。
+summary: prevent・stop・keep + X + from -ing は「S があるので、X は〜しない（できない）」、require + 名詞 は「〜には…が要る」。show・tell は、後ろが which などのかたまりなら「S を見ると…と分かる」、画面・表が主語で後ろが名詞なら「S には…が表示される」。mean は「…ということだ」「…することになる」、walk you through は「S では…を順に説明する」、take you to は「S を押すと…に移る」、take + 時間・save は「かかる」「省ける」。物が主語の文は、主語を読み替えるだけでなく、動詞も日本語に合う語に言い換えると読みやすい。
 kind: read
 minutes: 10
-status: published
+status: draft
 examples:
   - id: lock-prevents-two-workers
     source: code_comment
@@ -55,14 +55,14 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "The migration lock keeps users from editing settings until the migration finishes."
     choices:
-      - "移行のロックがかかっていても、移行が終わるまで、ユーザーは設定を変え続けられる"
+      - "移行のロックがあるので、移行が終わるまで、ユーザーは設定を変え続ける"
       - "移行のロックがあるので、移行が終わるまで、ユーザーは設定を変えられない"
       - "移行のロックは、移行が終わるまで、ユーザーをほかの人の設定の変更から守る"
       - "移行が終わるまでにユーザーが設定を変えると、移行のロックがかかる"
     answer: 1
     hint_ja: "この節の「できなくする：prevent・stop・keep + X + from -ing」の表と、「気をつけること」を見直す。"
-    explanation_ja: "keep + users + from editing で「ユーザーが変えないようにする」。from の後ろの editing settings（設定を変えること）は、users がしないこと。主語の移行のロックを「〜があるので」にし、ユーザーを主語にすると「ユーザーは設定を変えられない」。「設定を変え続けられる」は、from を読み落とし、keep + X + -ing（X に〜させ続ける）と読んだもの。「ほかの人の設定の変更から守る」は、keep ... from を「〜から守る」と直訳し、users を守られる側と読んだもの。設定を変えないのは users 自身。「設定を変えると、移行のロックがかかる」は、どちらが先に起きるかを逆にしたもの。ロックが先にあって、設定を変えることを止めている。"
-    mistake_ja: "keep を「保つ・続ける」と覚えていて、from を読み落とし、ユーザーが設定を変え続けられると読みやすい。keep + X + from -ing は、X が〜しないようにすること。from が有るかを先に確かめる。"
+    explanation_ja: "keep + users + from editing で「ユーザーが変えないようにする」。from の後ろの editing settings（設定を変えること）は、users がしないこと。主語の移行のロックを「〜があるので」にし、ユーザーを主語にすると「ユーザーは設定を変えられない」。「ユーザーは設定を変え続ける」は、from を読み落とし、keep + X + -ing（X に〜させ続ける）と読んだもの。「ほかの人の設定の変更から守る」は、keep ... from を「〜から守る」と直訳し、users を守られる側と読んだもの。設定を変えないのは users 自身。「設定を変えると、移行のロックがかかる」は、どちらが先に起きるかを逆にしたもの。ロックが先にあって、設定を変えることを止めている。"
+    mistake_ja: "keep を「保つ・続ける」と覚えていて、from を読み落とし、ユーザーが設定を変え続けると読みやすい。keep + X + from -ing は、X が〜しないようにすること。from が有るかを先に確かめる。"
   - key: config-prevents-from
     type: fill_blank
     source: error_message
@@ -72,7 +72,7 @@ exercises:
     accepted: ["from"]
     hint_ja: "この節の「できなくする：prevent・stop・keep + X + from -ing」の表を見直す。"
     explanation_ja: "prevent + X + from + -ing で「X が〜しないようにする（X は〜できない）」。X は the server で、起動できないのはサーバー。from の後ろは -ing の starting（13-2 の前置詞 + -ing）。to を入れると、後ろが原形でない starting なので形が合わない（to start にしても、prevent の後ろの形としては from -ing がふつう）。主語の A missing config file（無い設定ファイル）は、「設定ファイルが無いので」と読む。"
-    mistake_ja: "「〜できない」から、to を入れて prevents the server to start の形にしやすい。prevent・stop・keep の後ろは、X + from + -ing。"
+    mistake_ja: "「〜できない」から、to を入れて prevents the server to start の形にしやすい。「X が〜できない」を言う prevent・stop・keep は、X + from + -ing の形を取る。"
   - key: guide-walks-region
     type: reorder
     source: docs
@@ -91,14 +91,14 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "The link in the email takes you to a page where you can set a new password."
     choices:
-      - "メールのリンクは、新しいパスワードを決められるページを取ってくる"
+      - "メールのリンクを開くと、新しいパスワードを決められるページが、あなたに届く"
       - "新しいパスワードを決めると、メールのリンクのページに移る"
-      - "メールのリンクを開くと、新しいパスワードを決めるまでに時間がかかる"
+      - "メールのリンクを開いてから、新しいパスワードを決められるようになるまで、時間がかかる"
       - "メールのリンクを開くと、新しいパスワードを決められるページに移る"
     answer: 3
-    hint_ja: "この節の「移る・かかる・省ける：take・save」の表を見直し、takes の後ろが時間か、you + to + 場所かを確かめる。"
-    explanation_ja: "take + you + to + 場所 は「〜に連れていく」で、リンクが主語なら「リンクを開くと、〜に移る」。移る先は a page where you can set a new password（新しいパスワードを決められるページ）。「ページを取ってくる」は、take を「取る」と読んだもの。後ろに you + to があるので、ここでは「連れていく」。「新しいパスワードを決めると、メールのリンクのページに移る」は、リンクを開くことと、パスワードを決めることの順を逆にしたもの。「決めるまでに時間がかかる」は、take + 時間（〜かかる）と読んだもの。takes の後ろは時間ではなく you。"
-    mistake_ja: "take を「取る」や「（時間が）かかる」と覚えていると、リンクが何かを取ってくる、時間がかかる、と読みやすい。takes の後ろが you + to + 場所 なら、「〜に移る」。"
+    hint_ja: "この節の「移る・かかる・省ける：take・save」の表を見直す。"
+    explanation_ja: "take + you + to + 場所 は「〜に連れていく」で、リンクが主語なら「リンクを開くと、〜に移る」。移る先は a page where you can set a new password（新しいパスワードを決められるページ）。「ページが、あなたに届く」は、take ... to を「〜を…に持っていく」と読み、運ばれるのをページ、行き先を you と取り違えたもの。連れていかれるのは you で、行き先が a page。「新しいパスワードを決めると、メールのリンクのページに移る」は、リンクを開くことと、パスワードを決めることの順を逆にしたもの。「決められるようになるまで、時間がかかる」は、take + 時間（〜かかる）と読んだもの。takes の後ろは時間ではなく you。"
+    mistake_ja: "take を「持っていく」や「（時間が）かかる」と覚えていると、ページが届く、時間がかかる、と読みやすい。takes の後ろに you + to + 場所 が続くときは、you がそこへ連れていかれるので、「〜に移る」。"
   - key: conflict-means-changed
     type: choice
     source: api_reference
@@ -107,13 +107,13 @@ exercises:
     sentence: "A 409 response means that another request changed the record first."
     choices:
       - "409 が返ってきたら、別のリクエストが先にそのレコードを変えた、ということだ"
-      - "409 を返すと、別のリクエストが先にそのレコードを変えてしまう"
-      - "409 を返すのは、別のリクエストに先にレコードを変えさせるためだ"
+      - "409 が返ってきたら、別のリクエストが、これからそのレコードを変える、ということだ"
+      - "409 が返ってきたら、別のリクエストより先に、こちらがそのレコードを変えた、ということだ"
       - "409 が返ってきたら、別のリクエストで、先にそのレコードを変える"
     answer: 0
     hint_ja: "この節の「分かる・説明する：show・tell・mean・walk you through」の表で、mean の行を見直す。"
-    explanation_ja: "S means (that) + 文 は「S は〜ということだ」。409 のレスポンス（が返ってきたこと）は、別のリクエストが先にレコードを変えた、ということ。changed は過去形で、409 が返る前に起きたこと。「409 を返すと、…変えてしまう」は、means を「〜を起こす」と原因に読み、順を逆にしたもの。レコードが先に変わったから 409 が返る。「変えさせるためだ」は、mean を「〜するつもりだ」（mean to）と読み、目的にしたもの。「別のリクエストで、先にそのレコードを変える」は、することの手順と読んだもの。文は何が起きたかを言うだけで、何をするかは言っていない。"
-    mistake_ja: "409 を主語にした文を、409 が何かを起こすと読みやすい。mean(s) that の後ろは、主語が何を表しているか。「〜ということだ」と読む。"
+    explanation_ja: "S means (that) + 文 は「S は〜ということだ」。409 のレスポンス（が返ってきたこと）は、別のリクエストが先にレコードを変えた、ということ。changed は過去形で、409 が返る前に起きたこと。「これからそのレコードを変える」は、過去形の changed を読み落とし、これから起きることと読んだもの。「別のリクエストより先に、こちらが…変えた」は、first を読み違え、先に変えたのをこちらのリクエストと読んだもの。changed の主語は another request で、先に変えたのは別のリクエスト。「別のリクエストで、先にそのレコードを変える」は、することの手順と読んだもの。文は、409 が何を表しているかを言っていて、何をするかは言っていない。"
+    mistake_ja: "another request changed the record first の first を、こちらが先に、と読みやすい。changed の主語は another request で、first はその別のリクエストが先だったこと。"
 ---
 
 ## 主語を読み替え、動詞も言い換える
@@ -133,9 +133,10 @@ prevent + X + from -ing は「X が〜しないようにする」。from の後�
 | `S prevents X from` + -ing | S があるので（S で）、X は〜しない・〜できない |
 | `S stops X from` + -ing | 同じく、X は〜しない・〜できない |
 | `S keeps X from` + -ing | 同じく、X は〜しない・〜できない |
+| `S prevents X`（X が名詞で、from が無い） | S で、X が防げる（X が起きない） |
 
 :::note{tone="pitfall"}
-keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing は「X が〜しないようにする」、from の無い `keeps X` + -ing・形容詞 は「X に〜させ続ける・X を〜のままにする」（`The client keeps the connection open.`：クライアントは接続を開けたままにする）。keep を見たら、後ろに from が有るかを先に確かめる。
+keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing は「X が〜しないようにする」、from の無い `keeps X` + -ing・形容詞 は「X に〜させ続ける・X を〜のままにする」（`The client keeps the connection open.`：クライアントは接続を開けたままにする）。keep を見たら、後ろに from が有るかを先に確かめる。prevent・stop は、from が無いときは後ろの名詞を防ぐ・止める形で（`Locking prevents duplicate writes.`：ロックで、重複した書き込みが防げる）、keep のように意味が逆にはならない。
 :::
 
 ## 要る：require + 名詞
@@ -153,16 +154,20 @@ keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing 
 
 ::example{#stack-trace-shows}
 
-show・tell の主語が、ログ・スタックトレース・エラーメッセージのような読む物なら、「S を見ると、〜が分かる」と読む。後ろの which function threw the error（どの関数がエラーを投げたか）は、18-3 の名詞のかたまり。
+show・tell の主語が、ログ・スタックトレース・エラーメッセージのような読む物で、後ろが which・what などのかたまりなら、「S を見ると、〜が分かる」と読む。後ろの which function threw the error（どの関数がエラーを投げたか）は、18-3 の名詞のかたまり。主語が画面・表・コマンドの出力で、後ろが名詞だけのときは、`The dashboard shows the error rate for the last hour.`（ダッシュボードには、直近 1 時間のエラー率が表示される）のように、「S には〜が表示される・出る」と読むことが多い。
+
+mean は、後ろが that + 文なら「S は、〜ということだ」。後ろが -ing なら、`Skipping the migration means losing the old data.`（マイグレーションを飛ばすと、古いデータを失うことになる）のように、「S すると、〜することになる」と読むことが多い。後ろが名詞のときは、`This means downtime.`（これだと、サービスが止まることになる）と同じように読めることもあれば、`A red icon means an error.`（赤いアイコンはエラーを表す）のように「〜を表す」のこともある。
 
 ::example{#guide-walks-through}
 
-walk you through は「あなたに付いて、〜の中を一緒に歩く」で、手順を一つずつ説明すること。主語が手引き・ページなら、「S では、〜を順に説明する」と読む。
+walk you through は「あなたに付いて、〜の中を一緒に歩く」で、手順を一つずつ説明すること。主語が手引き・ページなら、「S では、〜を順に説明する」と読むと自然。
 
 | 書かれている形 | 日本語にするとき |
 | --- | --- |
-| `S shows` / `S tells you` + 名詞・文 | S を見ると、〜が分かる |
+| `S shows` / `S tells you` + which などのかたまり | S を見ると、〜が分かる |
+| `S shows` + 名詞（S が画面・表・出力） | S には、〜が表示される・出る |
 | `S means (that)` + 文 | S は、〜ということだ |
+| `S means` + -ing | S すると、〜することになる |
 | `S walks you through` + 名詞・-ing | S では、〜の手順を順に説明する |
 | `S shows you how to` + 動詞 | S では、〜のやり方を説明する |
 
@@ -170,11 +175,11 @@ walk you through は「あなたに付いて、〜の中を一緒に歩く」で
 
 ::example{#save-takes-back}
 
-take + you + to（back to）+ 場所 は「〜に連れていく」。主語がボタン・リンクを押すことなら、「〜を押すと、〜に移る（戻る）」と読む。
+take + you + to（back to）+ 場所 は「〜に連れていく」。主語がボタン・リンクを押すことなら、「〜を押すと、〜に移る（戻る）」と読むと自然。
 
 ::example{#batching-saves}
 
-save の後ろが時間・手間なら「〜が省ける」。主語の -ing のかたまりを「〜すると」にして、「〜すると、〜短くなる」と読む。
+物・ことが主語の save は、後ろが時間・手間なら「〜が省ける」と読むことが多い。主語の -ing のかたまりを「〜すると」にして、「〜すると、〜短くなる」と読む。
 
 | 書かれている形 | 日本語にするとき |
 | --- | --- |
@@ -183,4 +188,4 @@ save の後ろが時間・手間なら「〜が省ける」。主語の -ing の
 | `S saves (you)` + 時間・手間 | S で（S すると）、〜が省ける・短くなる |
 | `S gives you` + 名詞 | S で、〜が得られる |
 
-take は、後ろが時間なら「かかる」、you + to + 場所なら「〜に移る」と読む。`This function takes two arguments.`（この関数は引数を 2 つ取る）のように、後ろが物なら「取る」のこともあるので、take の後ろに何が来ているかを先に見る。
+物・ことが主語の take は、後ろが時間なら「かかる」、you + to + 場所なら「〜に移る」と読むことが多い。`This function takes two arguments.`（この関数は引数を 2 つ取る）のように、後ろが物なら「取る」のこともあるので、take の後ろに何が来ているかを先に見る。

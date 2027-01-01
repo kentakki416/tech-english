@@ -4,7 +4,7 @@ title: 練習：主語を読み替えて、自然な日本語にする
 summary: 物・ことが主語の文は、主語を「〜で」「〜すると」にし、動詞の後ろの人・物を日本語の主語にする。形だけの It の文は、後ろのかたまりから読む。動詞は、日本語に合う語（できる・しない・分かる・かかる）に言い換える。言い換えた後に、誰が何をするか・どれだけ強いか・どれだけ確かかが、英文と同じかを確かめる。
 kind: practice
 minutes: 9
-status: published
+status: draft
 examples:
   - id: feature-flags-let-easy
     source: docs
@@ -35,33 +35,33 @@ exercises:
     sentence: "Each service writes its logs in the same JSON format. This makes it easy to search all the logs at once."
     choices:
       - "それぞれのサービスは、すべてのログをまとめて簡単に検索できる"
-      - "こうしておくと、JSON の形式が簡単になるので、ログをまとめて検索できる"
+      - "すべてのログをまとめて検索するには、それぞれのサービスが同じ JSON の形式で書かなければならない"
       - "すべてのログをまとめて検索すると、同じ JSON の形式にそろう"
       - "こうしておくと、すべてのログをまとめて簡単に検索できる"
     answer: 3
     hint_ja: "物差しの表の、This が主語の行と make it の行を見直す。"
-    explanation_ja: "This は、前の文の全体（それぞれのサービスが、同じ JSON の形式でログを書くこと）で、「こうしておくと」と読む（23-1）。makes it easy to search ... の it は、後ろの to search all the logs at once（すべてのログをまとめて検索すること）の代わりの形だけの語（23-3）。合わせて「こうしておくと、すべてのログをまとめて簡単に検索できる」。「それぞれのサービスは、…検索できる」は、This を前の文の each service と読み、検索する側をサービスにしたもの。検索するのはログを読む人で、サービスではない。「JSON の形式が簡単になるので」は、make it easy の it を、前の文の the same JSON format と読んだもの。it の中身は後ろの to のかたまり。「検索すると、同じ JSON の形式にそろう」は、どちらが先かを逆にしたもの。形式をそろえたから、まとめて検索できる。"
-    mistake_ja: "make it easy の it を、前の文の名詞（JSON format）と読みやすい。it の後ろに easy + to のかたまりが続いていたら、it の所にかたまりを入れて比べる。"
+    explanation_ja: "This は、前の文の全体（それぞれのサービスが、同じ JSON の形式でログを書くこと）で、「こうしておくと」と読む（23-1）。makes it easy to search ... の it は、後ろの to search all the logs at once（すべてのログをまとめて検索すること）の代わりの形だけの語（23-3）。合わせて「こうしておくと、すべてのログをまとめて簡単に検索できる」。「それぞれのサービスは、…検索できる」は、This を前の文の each service と読み、検索する側をサービスにしたもの。検索するのはログを読む人で、サービスではない。「検索するには、…書かなければならない」は、makes it easy（しやすくする）を、しなければならない決まりと強く読み、どちらが先かも逆にしたもの。文は、形式をそろえた結果、検索しやすくなると言っているだけ。「検索すると、同じ JSON の形式にそろう」は、どちらが先かを逆にしたもの。形式をそろえたから、まとめて検索できる。"
+    mistake_ja: "This を、前の文の主語の each service と読みやすい。This は、前の文の名詞 1 つのこともあるが、ここでは前の文で言ったこと全体（同じ形式で書くこと）。検索するのは、サービスではなくログを読む人。"
   - key: setting-keeps-trying
     type: fill_blank
     source: docs
     context_ja: クライアントの設定の説明
-    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。「この設定を入れると、接続が切れた後も、クライアントはつなぎ直そうとし続ける。」"
-    sentence: "This setting keeps the client ____ (try) to reconnect after the connection drops."
-    accepted: ["trying"]
+    prompt_ja: "「この設定を入れると、接続が切れた後も、クライアントはつなぎ直そうとし続ける。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "This setting keeps the client ____ to reconnect after the connection drops."
+    accepted: ["trying", "attempting"]
     hint_ja: "物差しの表で、keep の 2 つの行を見直す。"
-    explanation_ja: "keep + X + -ing は「X に〜させ続ける」で、「クライアントは、〜しようとし続ける」。X（the client）の後ろに -ing の trying を置く。from は付けない。from を付けた keeps the client from trying は「クライアントが〜しないようにする」で、和文と逆になる（23-2）。原形の try・to try は、keep + X の後ろの形にならない。"
+    explanation_ja: "keep + X + -ing は「X に〜させ続ける」で、「クライアントは、〜しようとし続ける」。X（the client）の後ろに、「〜しようとする」の try を -ing にした trying を置く（attempting も同じ意味で入る）。from は付けない。from を付けた keeps the client from trying は「クライアントが〜しないようにする」で、和文と逆になる（23-2）。原形の try・to try は、keep + X の後ろに続けにくい。"
     mistake_ja: "23-2 の keep + X + from -ing につられて、「しないようにする」と「し続ける」を取り違えやすい。from が無い keep + X + -ing は、「X に〜させ続ける」。"
   - key: output-shows-not-run
     type: reorder
     source: cli
     context_ja: マイグレーションのコマンドの説明
-    prompt_ja: "「このコマンドの出力を見ると、どのマイグレーションがまだ流れていないかが分かる。」という意味になるように並べ替えてください。"
-    tokens: ["shows", "this", "have", "The", "run", "migrations", "of", "yet.", "command", "not", "output", "which"]
+    prompt_ja: "「このコマンドの出力を見ると、どのマイグレーションがまだ適用されていないかが分かる。」という意味になるように並べ替えてください。"
+    tokens: ["shows", "this", "have", "The", "applied", "migrations", "of", "yet.", "command", "not", "output", "which", "been"]
     answers:
-      - ["The", "output", "of", "this", "command", "shows", "which", "migrations", "have", "not", "run", "yet."]
+      - ["The", "output", "of", "this", "command", "shows", "which", "migrations", "have", "not", "been", "applied", "yet."]
     hint_ja: "物差しの表の show の行を見直す。"
-    explanation_ja: "和文の「〜を見ると、〜が分かる」は、見る物を主語にした S shows + 名詞のかたまり で書く（23-2）。主語は The output of this command（このコマンドの出力）。shows の後ろは、which migrations have not run yet（どのマイグレーションがまだ流れていないか。18-3 の名詞のかたまり）。have not run yet は、今の時点でまだ流れていない（20-1）。yet. が文の終わり。The output shows which migrations of this command have not run yet. も語からは組めるが、「このコマンドのマイグレーション」になり、和文の「このコマンドの出力」と合わない。"
+    explanation_ja: "和文の「〜を見ると、〜が分かる」は、見る物を主語にした S shows + which などのかたまり で書く（23-2）。主語は The output of this command（このコマンドの出力）。shows の後ろは、which migrations have not been applied yet（どのマイグレーションがまだ適用されていないか。18-3 の名詞のかたまり）。have not been applied yet は、受け身の現在完了で、今の時点でまだ適用されていない（20-1）。yet. が文の終わり。The output shows which migrations of this command have not been applied yet. も語からは組めるが、「このコマンドのマイグレーション」になり、和文の「このコマンドの出力」と合わない。"
     mistake_ja: "和文の「〜を見ると」につられて、見る人（you）を主語にする形を探しやすい。語に you は無いので、見る物の The output of this command を主語にし、shows の後ろに分かることを続ける。"
   - key: public-require-recommended
     type: choice
@@ -104,18 +104,21 @@ exercises:
 | -ing のかたまり・`This` が主語 | 〜すると・こうしておくと（23-1） |
 | `S prevents / stops / keeps X from` + -ing | S があるので、X は〜しない・〜できない（23-2） |
 | `S keeps X` + -ing・形容詞（from が無い） | S で、X は〜し続ける・〜のままになる（23-2） |
+| `S prevents X`（X が名詞で、from が無い） | S で、X が防げる（23-2） |
 | `S requires X` | S を使う（呼ぶ）には、X が要る（23-2） |
-| `S shows` / `S tells you`、`S means (that)` | S を見ると〜が分かる、S は〜ということだ（23-2） |
+| `S shows` / `S tells you` + which などのかたまり | S を見ると〜が分かる（23-2） |
+| `S shows` + 名詞（S が画面・表・出力） | S には〜が表示される・出る（23-2） |
+| `S means (that)` + 文、`S means` + -ing | S は〜ということだ、S すると〜することになる（23-2） |
 | `S walks you through`、`S takes you to` | S では〜を順に説明する、S を押すと〜に移る（23-2） |
 | `S takes` + 時間、`S saves` + 時間 | S には〜かかる、S で〜が省ける（23-2） |
-| `It is` + 形容詞・過去分詞 + `to` / `that` | 〜することを勧める・〜できる・〜しなくてよい（23-3） |
+| `It is` + 形容詞・過去分詞 + `to` / `that` | 形容詞に合わせる。recommended は勧める、possible はできる、not necessary はしなくてよい、important は大事だ（23-3） |
 | `It takes (人)` + 時間 + `to` | 〜するのに、…かかる（23-3） |
-| `It seems that`、`It turns out that` | 〜らしい、（調べてみると）〜と分かった（23-3） |
+| `It seems that`、`It turns out that` | 〜らしい、〜と分かった・実は〜だった（23-3） |
 | `make it` + 形容詞 + `to` | 〜しやすくなる・〜できるようになる（23-3） |
 
 ## 手順：主語を読み替えて、言い換える
 
-1. 文の主語を見つけ、物・こと（-ing のかたまり・This を含む）か、形だけの It かを決める。It なら、前の文の名詞と、後ろのかたまりを入れて比べる（19-1）
+1. 文の主語を見つけ、物・こと（-ing のかたまり・This を含む）か、形だけの It かを決める。It なら、前の文の名詞と、後ろのかたまりの両方を入れて比べ、前の名詞では通らず、かたまりなら通るときを形だけの It とする（19-1）
 2. 物・ことが主語なら、主語を「〜を使うと」「〜で」「〜すると」にし、動詞の後ろの人・物を日本語の主語にする。形だけの It なら、後ろのかたまりから読む
 3. 動詞を、物差しの表で日本語に合う語に言い換える（できる・しない・分かる・かかる・移る）。keep は、後ろに from が有るかを先に見る
 4. 言い換えた日本語で、誰が何をするか（誰ができるか・何が起きないか）と、強さ（勧める・しなくてよい）・確かさ（らしい・分かった）が、英文と同じかを確かめる
@@ -134,4 +137,4 @@ keep + the server + running で、from が無いので「サーバーを動か�
 
 ::example{#took-two-days-turned-out}
 
-1 つめの文は It takes + 人 + 時間 + to の過去形で、「原因を見つけるのに、2 日かかった」。2 つめの文の It turned out that は、調べて分かったことで、seems（らしい）より確か。
+1 つめの文は It takes + 人 + 時間 + to の過去形で、「原因を見つけるのに、2 日かかった」。2 つめの文の It turned out that は、原因を探した流れの後なので、「調べてみると、〜と分かった」と読む。seems（らしい）より確か。
