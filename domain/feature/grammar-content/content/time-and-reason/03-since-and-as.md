@@ -91,8 +91,9 @@ exercises:
     tokens: ["the", "shown", "is", "default", "table", "30", "As", "below,", "in", "seconds.", "the"]
     answers:
       - ["As", "shown", "in", "the", "table", "below,", "the", "default", "is", "30", "seconds."]
+      - ["As", "shown", "below,", "the", "default", "in", "the", "table", "is", "30", "seconds."]
     hint_ja: "「as の後ろが文でないとき」の表で、as + 過去分詞 の形を確かめる。大文字で始まる語から始め、カンマの付いた語で区切ってから本体を組む。"
-    explanation_ja: "As shown in the table below,（下の表に示すように）は As it is shown ... の it is を省いた形で、as + 過去分詞 は「〜のように」。本体は the default is 30 seconds（既定の値は 30 秒）。"
+    explanation_ja: "As shown in the table below,（下の表に示すように）は As it is shown ... の it is を省いた形で、as + 過去分詞 は「〜のように」。本体は the default is 30 seconds（既定の値は 30 秒）。As shown below, the default in the table is 30 seconds.（下に示すように、表の既定の値は 30 秒）も、as + 過去分詞 の同じ形なので正解にする。"
     mistake_ja: "As を見て「〜なので」と読み、As の後ろに主語と動詞を探しやすい。As のすぐ後ろが過去分詞なら、「〜のように」と読む。"
 ---
 
