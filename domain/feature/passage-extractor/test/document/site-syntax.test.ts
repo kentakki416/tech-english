@@ -145,6 +145,12 @@ describe("removeSiteSyntax", () => {
       expect(removeSiteSyntax("{% for vers in site.data.versions %}\nKeep this paragraph.")).toBe("Keep this paragraph.")
     })
 
+    it("入れ子の閉じが行の中にある Liquid の繰り返しは、最後の閉じの行までを消して後ろの本文を残す", () => {
+      const source = "{% for os in site.data.os %}\n{% for vers in os.versions %}\n- `{{ vers }}` on {{ os.name }}{% endfor %}\n{% endfor %}\n\nKeep this paragraph."
+
+      expect(removeSiteSyntax(source)).toBe("\nKeep this paragraph.")
+    })
+
     it("Liquid の highlight を、その言語のコードブロックにする", () => {
       const source = "Before.\n\n{% highlight yaml %}\naddons:\n  hostname: short-name\n{% endhighlight %}\n\nAfter."
 

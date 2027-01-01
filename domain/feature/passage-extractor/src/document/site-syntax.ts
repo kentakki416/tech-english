@@ -1,3 +1,5 @@
+import { INLINE_CODE_PATTERN } from "./passage-rules"
+
 const CODE_FENCE_PATTERN = /^\s*(`{3,}|~{3,})/
 
 /**
@@ -81,9 +83,9 @@ const HEADING_BADGE_PATTERN = /:[a-zA-Z][\w-]*\[[^\]]*\]\{[^}]*\}\s*$/
 const LIQUID_LINK_DESTINATION_PATTERN = /\]\((?=[^()\n]*(?:(?<!\{)\{\s*%|\{\{(?![<%])))[^()\n]*\)/g
 
 /**
- * 行のインラインコード（`code`）。split に渡し、奇数番目の要素をインラインコードにする
+ * 行のインラインコード（`code`）をキャプチャするもの。split に渡し、奇数番目の要素をインラインコードにする
  */
-const INLINE_CODE_SPAN_PATTERN = /(`[^`\n]*`)/
+const INLINE_CODE_SPAN_PATTERN = new RegExp(`(${INLINE_CODE_PATTERN.source})`)
 
 /**
  * Liquid のタグか変数だけの行（`{{ site.data.snippets.linux_note }}`・`{% include deployments.html %}`・`{% if … %}`・`{% endif %}`）。
@@ -158,6 +160,8 @@ export const removeSiteSyntax = (source: string): string => {
       if (liquidLoopDepth > 0) {
         if (LIQUID_LOOP_OPENING_PATTERN.test(line)) liquidLoopDepth += 1
         if (LIQUID_LOOP_CLOSING_PATTERN.test(line)) liquidLoopDepth -= 1
+        // 入れ子の閉じが行の中にあると深さが 0 に戻らないので、最後の閉じの行で繰り返しを終え、後ろの本文を消さない
+        if (index === lastLoopClosingIndex) liquidLoopDepth = 0
         return []
       }
       if (mdcPropsState === "inside") {
