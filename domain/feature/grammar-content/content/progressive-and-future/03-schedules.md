@@ -30,7 +30,7 @@ examples:
     source: docs
     context_ja: メンテナンスのお知らせ
     en: "We [[will be upgrading]] the database during the maintenance window, so the API will be read-only."
-    ja: "メンテナンスの時間のあいだは、データベースをアップグレードする作業の最中なので、API は読み取りだけになる。"
+    ja: "メンテナンスの時間のあいだは、データベースをアップグレードする作業の最中なので、API は読み取り専用になる。"
 figures:
   - id: scheduled-structure
     kind: sentence_diagram
@@ -148,7 +148,7 @@ if・when のかたまりの中では、予定でなくても、これからの�
 
 ::example{#will-be-upgrading-db}
 
-will be + -ing は、これからのある時に、〜している最中であることを言う。メンテナンスの時間のあいだ、データベースをアップグレードする作業が続いていて、その間は API が読み取りだけになる。
+will be + -ing は、これからのある時に、〜している最中であることを言う。メンテナンスの時間のあいだ、データベースをアップグレードする作業が続いていて、その間は API が読み取り専用になる。
 
 ### 予定をやわらかく知らせる will be + -ing
 

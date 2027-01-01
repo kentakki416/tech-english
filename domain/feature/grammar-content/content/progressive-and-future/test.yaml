@@ -16,7 +16,7 @@ exercises:
       - "export はこれから書き直される予定で、今は export-legacy だけを使える"
     answer: 0
     explanation_ja: "1 つめの文の has been rewritten は現在完了で、v2.5 で書き直された（今の export は新しい版。20-1）。2 つめの文の is still available は、古い版が今もまだ使えること。will be removed in v3 は v3 からの予告で、v2.5 では消えていない。3 つめの文の is scheduled for v2.6 は、CSV の出力が v2.6 に予定されていることで、v2.5 ではまだ使えない。「export-legacy はもう消されている」は、will be removed in v3 を、has been removed と読んだもの。「CSV の出力も、もう使える」は、is scheduled for v2.6 を、今の版のことと読んだもの。scheduled for の後ろの v2.6 は、これからの版。「export はこれから書き直される予定」は、has been rewritten を、will be rewritten と読んだもの。"
-    mistake_ja: "CSV output is scheduled for v2.6 を、v2.6 で予定されていた機能が今の版に入った、と読みやすい。scheduled for + 版 は、その版に予定されていること。v2.5 には、まだ無い。"
+    mistake_ja: "CSV output is scheduled for v2.6 を、v2.6 に予定されている CSV の出力が、もう v2.5 に入っている、と読みやすい。scheduled for + 版 は、その版に予定されていること。v2.5 には、まだ無い。"
   - key: failover-writes-replicas
     type: choice
     source: docs
