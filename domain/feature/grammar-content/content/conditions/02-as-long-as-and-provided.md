@@ -20,7 +20,7 @@ examples:
     source: docs
     context_ja: 料金のページ
     en: "Unused credits are refunded, [[provided that the request is made within 30 days]]."
-    ja: "30 日以内に申し込むという条件で、使っていないクレジットは返金される。"
+    ja: "30 日以内に申請するという条件で、使っていないクレジットは返金される。"
   - id: merge-provided
     source: code_review
     context_ja: PR のレビューのコメント
@@ -44,8 +44,8 @@ figures:
       - { text: "Unused credits", role: subject, label_ja: "主語" }
       - { text: "are refunded,", role: verb, label_ja: "本体（返金される）" }
       - { text: "provided that", role: connector, label_ja: "〜という条件で" }
-      - { text: "the request is made within 30 days", role: modifier, label_ja: "条件（30 日以内に申し込む）" }
-    caption_ja: "本体は「返金される」。provided that の後ろは、本体が成り立つための条件で、30 日を過ぎてから申し込んでも返金されない。"
+      - { text: "the request is made within 30 days", role: modifier, label_ja: "条件（30 日以内に申請する）" }
+    caption_ja: "本体は「返金される」。provided that の後ろは、本体が成り立つための条件で、30 日を過ぎてから申請しても返金されない。"
 exercises:
   - key: token-as-long-as
     type: choice
