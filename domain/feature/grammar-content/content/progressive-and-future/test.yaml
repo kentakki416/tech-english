@@ -75,8 +75,8 @@ exercises:
     mistake_ja: "will が 2 つあるので、どちらも v3 からの予告と読みやすい。If you set it の後ろの will は、--retry を付ければそうなる、という仕様。In v3 のような、いつから変わるかの語が付いた will が、予告。"
   - key: sync-job-about-to-start
     type: choice
-    source: log
-    context_ja: ジョブの実行のログ
+    source: chat
+    context_ja: 運用のチャット
     prompt_ja: "今の状態として正しいものはどれですか。"
     sentence: "The sync job is about to start. The backup job is still running, so the sync job will wait until it finishes. Starting next week, the two jobs are going to run at the same time."
     choices:
