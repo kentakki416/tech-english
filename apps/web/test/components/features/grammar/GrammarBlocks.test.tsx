@@ -126,6 +126,25 @@ describe("GrammarBlocks", () => {
       const heading = screen.getByRole("heading", { name: "名詞句に、-ed と -ing が両方出るとき" })
       expect([...heading.querySelectorAll(".whitespace-nowrap")].map(word => word.textContent)).toEqual(["-ed", "-ing"])
     })
+
+    it("例文の英文と場面の語頭のハイフンとその後ろの英字は、ハイフンの後で折らない", () => {
+      render(
+        <GrammarBlocks blocks={[{
+          example: {
+            id: "run-with-verbose",
+            code: null,
+            context_ja: "`--verbose` の説明",
+            en_segments: [{ highlight: true, text: "For more information" }, { highlight: false, text: ", run the command with --verbose." }],
+            ja: "くわしい情報は、コマンドを `--verbose` 付きで実行して確かめる。",
+            source: "docs",
+          },
+          type: "example",
+        }]}
+        />,
+      )
+
+      expect(screen.getAllByText("--verbose").map(word => word.classList.contains("whitespace-nowrap"))).toEqual([true, true, true])
+    })
   })
 
   describe("異常系", () => {
