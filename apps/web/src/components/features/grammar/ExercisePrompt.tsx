@@ -34,7 +34,7 @@ export function ExercisePrompt({
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
         {isRetry && <span className="rounded-full bg-select-wash px-2 py-0.5 font-bold text-select">解き直し</span>}
         <span className="rounded-md border border-line px-1.5 py-0.5">{GRAMMAR_SOURCE_LABELS[exercise.source]}</span>
-        {exercise.context_ja !== null && <span>{exercise.context_ja}</span>}
+        {exercise.context_ja !== null && <span><GrammarInlineText text={exercise.context_ja} /></span>}
       </p>
       <div className="mt-2 flex items-start justify-between gap-3">
         <h3 ref={headingRef} className="text-[15px] leading-relaxed font-bold text-fg outline-none" tabIndex={-1}>

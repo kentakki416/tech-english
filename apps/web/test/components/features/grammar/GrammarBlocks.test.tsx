@@ -145,6 +145,26 @@ describe("GrammarBlocks", () => {
 
       expect(screen.getAllByText("--verbose").map(word => word.classList.contains("whitespace-nowrap"))).toEqual([true, true, true])
     })
+
+    it("例文の場面のバッククォートで囲んだ英語はコードとして表示し、バッククォートを出さない", () => {
+      render(
+        <GrammarBlocks blocks={[{
+          example: {
+            id: "overwrite-with-force",
+            code: null,
+            context_ja: "コマンドの `--force` の説明",
+            en_segments: [{ highlight: true, text: "Overwrite the file" }, { highlight: false, text: " without asking for confirmation." }],
+            ja: "確認を求めずに、ファイルを上書きする。",
+            source: "cli",
+          },
+          type: "example",
+        }]}
+        />,
+      )
+
+      expect(screen.getByText("--force").closest("code")).not.toBeNull()
+      expect(screen.getByText(/の説明$/).textContent).toBe("コマンドの --force の説明")
+    })
   })
 
   describe("異常系", () => {

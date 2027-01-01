@@ -72,7 +72,7 @@ export function GrammarTestResultItem({
         <div className="border-t border-line px-4 pt-4 pb-5 sm:px-5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             <span className="rounded-md border border-line px-1.5 py-0.5">{GRAMMAR_SOURCE_LABELS[exercise.source]}</span>
-            {exercise.context_ja !== null && <span>{exercise.context_ja}</span>}
+            {exercise.context_ja !== null && <span><GrammarInlineText text={exercise.context_ja} /></span>}
           </p>
           <p className="mt-2 text-[15px] leading-relaxed font-bold text-fg"><GrammarInlineText text={exercise.prompt_ja} /></p>
           <AnsweredExercise choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} />

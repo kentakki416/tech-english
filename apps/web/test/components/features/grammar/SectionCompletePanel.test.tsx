@@ -14,9 +14,9 @@ const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.
 const NEXT_SECTION = { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }
 
 /**
- * SectionCompletePanel を、設問 1 問の節を初めて完了した（5 XP・300 秒）結果で描く。completedTiles は埋めたマスで、次が採点済みの章末テストか・次へ進むリンクは引数で変える
+ * SectionCompletePanel を、設問 1 問の節を初めて完了した（5 XP・300 秒）結果で描く。completedTiles は埋めたマスで、次が採点済みの章末テストか・次へ進むリンク・次の節の名前は引数で変える
  */
-const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = false, next = NEXT_SECTION } = {}) => {
+const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = false, next = NEXT_SECTION, nextUpLabel = "1-2 時制と助動詞の付いた受動態" } = {}) => {
   const result: CompletedResult = {
     activeSeconds: 300,
     isFirstCompletion: true,
@@ -34,7 +34,7 @@ const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = f
       exerciseKeys={["q1"]}
       isNextGradedTest={isNextGradedTest}
       next={next}
-      nextUp={{ label: "1-2 時制と助動詞の付いた受動態", minutes: 9 }}
+      nextUp={{ label: nextUpLabel, minutes: 9 }}
       records={[]}
       result={result}
       sectionLabel="1-1"
@@ -93,6 +93,19 @@ describe("SectionCompletePanel", () => {
       if (!bar) throw new Error("ボードに戻るが張り付く区画の中に無い")
       expect(within(bar).getAllByRole("link").map(link => link.textContent)).toEqual(["ボードに戻る"])
       expect(screen.queryByText(/^次は/)).toBeNull()
+    })
+
+    it("次の節の案内の語頭のハイフンとその後ろの英字は、ハイフンの後で折らない", () => {
+      renderPanel([], { nextUpLabel: "13-2 前置詞 + -ing ── before -ing・by -ing・without -ing" })
+
+      const words = screen.getAllByText("-ing")
+      expect(words.map(word => [word.closest("strong") !== null, word.classList.contains("whitespace-nowrap")])).toEqual([
+        [true, true],
+        [true, true],
+        [true, true],
+        [true, true],
+      ])
+      expect(words[0].closest("p")?.textContent).toBe("次は 13-2 前置詞 + -ing ── before -ing・by -ing・without -ing（約\u00a09\u00a0分）")
     })
   })
 })
