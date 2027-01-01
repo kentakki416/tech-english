@@ -26,7 +26,7 @@ function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"
   return buildExampleTextParts(segments).map((part, index) => {
     if (!part.isCode) return <PaperExampleWords key={index} isHighlighted={part.highlight} text={part.text} />
     // 英文の字は和訳より大きく、語句のコードと直後の句点を合わせると 1 行に入らないことがある（320px の `Cache-Control: no-store.`）。
-    // そのときに箱の中でコードを折ると 2 つのコードに見えるので、句点の前で折る
+    // 箱の中でコードを折ると 2 つのコードに見えるので、句点をカードの余白（16px 以上）へはみ出させ、それでも入らなければ句点の前で折る
     return (
       <GrammarInlineCode
         key={index}

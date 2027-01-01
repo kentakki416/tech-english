@@ -199,14 +199,16 @@ describe("GrammarBlocks", () => {
       expect([...container.querySelectorAll("mark")].map(mark => mark.textContent).join("")).toBe("unless the request sets Cache-Control: no-store")
     })
 
-    it("例文の英文の語句のコードと直後の句点が 1 行に入らないときは、コードの中でなく句点の前で折れるようにし、1 語のコードは句点の前でも折らない", () => {
+    it("例文の英文の語句のコードと直後の句点は、行の外へはみ出せる中身の幅の箱に入れ、それでも入らないときはコードの中でなく句点の前で折れるようにし、1 語のコードは句点の前でも折らない", () => {
       render(<GrammarBlocks blocks={[
         buildPaperExample([{ highlight: false, text: "To install the dependencies, " }, { highlight: true, text: "run" }, { highlight: false, text: " `npm install`." }]),
         buildPaperExample([{ highlight: false, text: "Ensure that your Node.js version matches the one in " }, { highlight: true, text: "`.nvmrc`" }, { highlight: false, text: "." }]),
       ]}
       />)
 
-      const phraseCodeBox = screen.getByText("npm install").closest(".inline-block")
+      // jsdom は幅を計算しないので、中身の幅にする箱（w-max）を探し、句点がコードと同じ箱に入っていることを確かめる
+      const phraseCodeBox = screen.getByText("npm install").closest(".w-max")
+      expect(phraseCodeBox?.textContent).toBe("npm install.")
       expect(phraseCodeBox?.querySelector("wbr")?.nextSibling?.textContent).toBe(".")
       const wordCodeBox = screen.getByText(".nvmrc").closest(".whitespace-nowrap")
       expect(wordCodeBox?.textContent).toBe(".nvmrc.")
