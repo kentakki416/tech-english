@@ -98,6 +98,7 @@ const keepWordLineInView = ({ dock, followed, section, word }: { dock: Element, 
 /**
  * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。段落が変わると段落の頭を上へ送り、
  * 読み上げ中の語（READING_WORD_ATTRIBUTE の付いた要素）の次の行が読み上げのバーの上端を越えるか、語が段落の頭を送る位置より上に外れたら、語の行を段落の頭と同じ所まで送る。
+ * 窓の大きさが変わったときは、一時停止中でも読み上げ中の語を見直す。
  * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
 export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegmentStart }: {
@@ -137,26 +138,36 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, readingSegment
     followedRef.current = scrollToBlock(activeBlockIndex)
   }, [activeBlockIndex, isFollowing])
 
-  useEffect(() => {
+  /**
+   * 段落を追っていて読み上げ中の語があれば、語の行を keepWordLineInView で見て、送ったら最後に送った先（followedRef）を語にする。
+   * followed は送り終えた後の位置で見る基準の要素で、null なら今の位置で見る
+   */
+  const followReadingWord = useCallback((followed: Element | null) => {
     if (activeBlockIndex === null || readingSegmentStart === null || !isFollowing) return
     const section = findBlockSection(activeBlockIndex)
     const word = section?.querySelector(`[${READING_WORD_ATTRIBUTE}]`)
     if (!section || !word || !dockRef.current) return
-    if (keepWordLineInView({ dock: dockRef.current, followed: followedRef.current, section, word })) followedRef.current = word
+    if (keepWordLineInView({ dock: dockRef.current, followed, section, word })) followedRef.current = word
   }, [activeBlockIndex, dockRef, isFollowing, readingSegmentStart])
 
-  // 端末を回すなどで窓の大きさが変わると、本文の行が組み直されて最後に送った先も動き、送った位置に着くとは限らないので、次の語は今の位置で見る
+  useEffect(() => {
+    followReadingWord(followedRef.current)
+  }, [followReadingWord])
+
+  // 端末を回すなどで窓の大きさが変わると、本文の行が組み直されて最後に送った先も動き、送った位置に着くとは限らない。
+  // 一時停止中は次の語が来ないので、次の語を待たずにその場で見直す
   useEffect(() => {
     if (!isReading) return
     /**
-     * 最後に送った先（followedRef）を空にし、次の語を、送っている途中の補正をせずに今の位置で見るようにする
+     * 最後に送った先（followedRef）を空にし、読み上げ中の語を今の位置で見て、外れていれば語の行を送る
      */
-    const forgetFollowed = () => {
+    const recheckReadingWord = () => {
       followedRef.current = null
+      followReadingWord(null)
     }
-    window.addEventListener("resize", forgetFollowed)
-    return () => window.removeEventListener("resize", forgetFollowed)
-  }, [isReading])
+    window.addEventListener("resize", recheckReadingWord)
+    return () => window.removeEventListener("resize", recheckReadingWord)
+  }, [followReadingWord, isReading])
 
   // scrollIntoView が起こすスクロールは scroll イベントだけなので、利用者が動かしたことは wheel / touchmove / キーで見分ける
   useEffect(() => {
