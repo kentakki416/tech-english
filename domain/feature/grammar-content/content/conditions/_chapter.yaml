@@ -1,0 +1,15 @@
+key: conditions
+title: 条件の接続詞
+description: "`unless` / `as long as` / `provided that` / `in case` / `If enabled,` / `otherwise`。どの場合に動き、どの場合に動かないかを読み違えない"
+required_plan: pro
+goals_ja:
+  - A unless B を「ふつうは A。B のときだけ A にならない」と読み、本体に not がある文（The worker does not start unless ...）を「B のときだけ A」と言い換えられる
+  - unless otherwise specified（特に指定が無ければ）を、全体に当てはまる既定の決まりとして読める
+  - as long as / provided (that) を「その条件を満たす間だけ・満たすときだけ」と読み、名詞の後ろの provided（9-1 の「渡された」）と見分けられる
+  - in case + 文（〜に備えて、今やっておく）を、if（〜なら）と in case of（〜の場合は。7-4）と取り違えない
+  - 主語と be 動詞を省いた条件（If enabled, / When set to true, / Once created,）と、if any / if so / if not / otherwise を、何についての・どちらの場合の話かを補って読める
+sections:
+  - conditions.unless
+  - conditions.as-long-as-and-provided
+  - conditions.shortened-conditions
+  - conditions.practice
