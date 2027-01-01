@@ -2142,6 +2142,7 @@ flowchart LR
 - **M9-G13：#404 でマージ済み（2026-12-27 11:55。合格。follow-up なし。D271）**。第 13 章を `published` にした。表 7 つは 2 列で 375px に収まる。第 14 章の PR は `_book.yaml` の `modifiers` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 13 章の後ろで足す
 - **M9-G14：#405 でマージ済み（2026-12-27 21:46。合格。follow-up なし。D272）**。第 14 章を `published` にした。表 6 つは 2 列で 375px に収まる。これで第 2 部「修飾編」の 6 章がそろう
 - **M9-G15：#507 でマージ済み（2027-01-01 23:52。合格。follow-up なし。D325）**。第 3 部「つなぐ編：文と文の論理を追う」（`connectives`）を本に足し、第 15 章を `published` にした。表 12 個は 2 列で C14 の 7 つの幅で枠に収まる。第 16 章の PR は `_book.yaml` の `connectives` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 15 章の後ろで足す
+- **M9-G16：#514 でマージ済み（2027-01-02 01:14。合格。follow-up なし。D331）**。第 16 章「時と理由の接続詞」（`time-and-reason`）を `published` にした。表 9 個は 2 列で C14 の 7 つの幅で枠に収まる。並べ替えで、和文と同じことを言う別の並びが語から組めるときは `answers` に足す（16-3 問 4。直しは正解を足すだけなので G2 の解き直しは要らない）。第 17 章の PR は `_book.yaml` の `connectives` の `chapters` と `RELEASED_UNIT_TILE_KEYS` に第 16 章の後ろで足す
 
 ### M9-G9a 第 1〜8 章を終えた Free の人のホームの札で、Pro の第 9 章を案内する（#395 の follow-up。web）
 
