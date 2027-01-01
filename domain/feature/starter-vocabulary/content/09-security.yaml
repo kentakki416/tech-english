@@ -1,0 +1,444 @@
+category: security
+title_ja: セキュリティ
+description_ja: 脆弱性の報告・セキュリティの勧告・認証と権限の説明・レビューの指摘で出る語。攻撃の名前そのものより、何が起きるか・何を守るかを読み取るのに要る語を集めた（credential・privilege・vulnerability などの基本の語は「読み方の基礎語」へ）。
+status: published
+entries:
+  - lemma: encrypt
+    part_of_speech: 動詞
+    meaning_ja: "暗号化する"
+    note_ja: "decrypt は「復号する（元に戻す）」。encryption は名詞。"
+    difficulty: 1
+    surface: encrypted
+    sentence: "All backups are encrypted before they are uploaded."
+    sentence_ja: "バックアップはすべて、アップロードする前に暗号化されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: plaintext
+    part_of_speech: 名詞
+    meaning_ja: "平文（暗号化していない文字列）"
+    note_ja: "暗号の文脈で 1 語で書くと「平文」。2 語の plain text は「飾りの無いただのテキスト」の意味でも使う。"
+    difficulty: 2
+    surface: plaintext
+    sentence: "Never store passwords in plaintext."
+    sentence_ja: "パスワードを平文で保存してはいけません。"
+    source: code_review
+    citation: 自作
+
+  - lemma: at rest
+    part_of_speech: 熟語
+    meaning_ja: "（ディスクに）保存されている状態で"
+    note_ja: "一般の英語では「休んで・止まって」。in transit（送られている途中で）と対で、encrypted at rest（保存時に暗号化）のように使う。"
+    difficulty: 3
+    surface: at rest
+    sentence: "The database volumes are encrypted at rest with a key managed by the cloud provider."
+    sentence_ja: "データベースのボリュームは、クラウドの事業者が管理する鍵で、保存時に暗号化されています。"
+    source: docs
+    citation: 自作
+
+  - lemma: in transit
+    part_of_speech: 熟語
+    meaning_ja: "（ネットワークを）送られている途中で"
+    note_ja: "at rest（保存されている状態で）と対で使う。TLS は in transit の暗号化。"
+    difficulty: 3
+    surface: in transit
+    sentence: "TLS protects the data in transit between the browser and the server."
+    sentence_ja: "TLS は、ブラウザとサーバーの間で送られている途中のデータを守ります。"
+    source: docs
+    citation: 自作
+
+  - lemma: leak
+    part_of_speech: 動詞
+    meaning_ja: "（秘密・情報を）漏らす、漏れる"
+    note_ja: "秘密の値や個人情報が外に出ること。memory leak（解放されずにメモリの使用が増え続けること）にも使う。"
+    difficulty: 1
+    surface: leaks
+    sentence: "This log line leaks the user's email address."
+    sentence_ja: "このログの行は、ユーザーのメールアドレスを漏らしています。"
+    source: code_review
+    citation: 自作
+
+  - lemma: breach
+    part_of_speech: 名詞
+    meaning_ja: "（不正な侵入による）侵害、情報の流出"
+    note_ja: "守りが破られたこと。data breach は、不正に入られて情報が外に出た事故。動詞では「（約束・規則を）破る」。"
+    difficulty: 2
+    surface: breach
+    sentence: "After the breach, all API keys were replaced with new ones."
+    sentence_ja: "不正アクセスの後、すべての API キーを新しいものに替えました。"
+    source: issue
+    citation: 自作
+
+  - lemma: rotate
+    part_of_speech: 動詞
+    meaning_ja: "（鍵・パスワードを）新しいものに替える"
+    note_ja: "一般の英語では「回転する」。漏れたときの被害を小さくするため、定期的に替えること。ログの rotate（新しいファイルに切り替えて古い分を分ける）にも使う。"
+    difficulty: 2
+    surface: Rotate
+    sentence: "Rotate the signing key every 90 days."
+    sentence_ja: "署名の鍵は、90 日ごとに新しいものに替えてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: secret
+    part_of_speech: 名詞
+    meaning_ja: "秘密の値（API キー・パスワードなど）"
+    note_ja: "一般の英語では「秘密」。コードに直接書かず、環境変数や専用の保管の仕組みから読む値を指す。"
+    difficulty: 1
+    surface: secrets
+    sentence: "Do not commit secrets to the repository; use environment variables instead."
+    sentence_ja: "秘密の値をリポジトリにコミットしないでください。代わりに環境変数を使います。"
+    source: code_review
+    citation: 自作
+
+  - lemma: exploit
+    part_of_speech: 動詞
+    meaning_ja: "（弱点を）突く、悪用する"
+    note_ja: "一般の英語では「（資源を）活用する・搾取する」。名詞では、弱点を突く攻撃のコードそのもの。"
+    difficulty: 2
+    surface: exploit
+    sentence: "An attacker could exploit this bug to read other users' files."
+    sentence_ja: "攻撃者は、この不具合を突いてほかのユーザーのファイルを読めてしまいます。"
+    source: issue
+    citation: 自作
+
+  - lemma: inject
+    part_of_speech: 動詞
+    meaning_ja: "（不正な値を）差し込む、注入する"
+    note_ja: "SQL injection は、入力に SQL を混ぜて実行させる攻撃。dependency injection（依存の注入）の inject は、よい意味で使う。"
+    difficulty: 2
+    surface: inject
+    sentence: "Building the query with string concatenation lets users inject SQL."
+    sentence_ja: "文字列の連結でクエリを組み立てると、ユーザーが SQL を差し込めてしまいます。"
+    source: code_review
+    citation: 自作
+
+  - lemma: escape
+    part_of_speech: 動詞
+    meaning_ja: "（特別な意味の記号を）ただの文字に変える"
+    note_ja: "一般の英語では「逃げる」。HTML の < を &lt; にするなど、記号が命令として働かないようにすること。"
+    difficulty: 2
+    surface: escaped
+    sentence: "User input must be escaped before it is inserted into the HTML."
+    sentence_ja: "ユーザーの入力は、HTML に入れる前に、記号をただの文字に変えておかなければなりません。"
+    source: docs
+    citation: 自作
+
+  - lemma: untrusted
+    part_of_speech: 形容詞
+    meaning_ja: "信頼できない（悪意があるかもしれない）"
+    note_ja: "外からの入力や第三者のコードのように、検査するまで安全と見なさないものに使う。"
+    difficulty: 2
+    surface: untrusted
+    sentence: "Treat any data from the request body as untrusted."
+    sentence_ja: "リクエストの本文から来るデータは、どれも信頼できないものとして扱ってください。"
+    source: docs
+    citation: 自作
+
+  - lemma: spoof
+    part_of_speech: 動詞
+    meaning_ja: "（送り主などを）偽る"
+    note_ja: "一般の英語では「ちゃかす・パロディにする」。送信元のアドレスやヘッダーを偽って、別の相手からのように見せること。"
+    difficulty: 3
+    surface: spoofed
+    sentence: "The `X-Forwarded-For` header can be spoofed, so do not use it for access control."
+    sentence_ja: "`X-Forwarded-For` ヘッダーは偽れるので、アクセスの制御には使わないでください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: impersonate
+    part_of_speech: 動詞
+    meaning_ja: "（他人に）なりすます"
+    note_ja: "他人のふりをすること。管理者が問い合わせの調べのために、利用者としてログインする機能の名前にも使う。"
+    difficulty: 3
+    surface: impersonate
+    sentence: "A stolen session token allows an attacker to impersonate the user."
+    sentence_ja: "盗まれたセッションのトークンがあれば、攻撃者はそのユーザーになりすませます。"
+    source: docs
+    citation: 自作
+
+  - lemma: tamper
+    part_of_speech: 動詞
+    meaning_ja: "（不正に）書き換える、いじる"
+    note_ja: "tamper with 〜 の形で使う。tamper-proof は「改ざんできない」。"
+    difficulty: 3
+    surface: tampered
+    sentence: "The signature lets the server detect whether the cookie has been tampered with."
+    sentence_ja: "署名があるので、サーバーはクッキーが不正に書き換えられたかどうかを見分けられます。"
+    source: docs
+    citation: 自作
+
+  - lemma: forge
+    part_of_speech: 動詞
+    meaning_ja: "偽造する"
+    note_ja: "一般の英語では「（鉄を）鍛える」。CSRF（cross-site request forgery）は、利用者のふりをしたリクエストを偽造する攻撃。"
+    difficulty: 3
+    surface: forge
+    sentence: "Without the CSRF token, another site could forge a request from the user's browser."
+    sentence_ja: "CSRF トークンが無いと、ほかのサイトが利用者のブラウザからのリクエストを偽造できてしまいます。"
+    source: code_review
+    citation: 自作
+
+  - lemma: brute force
+    part_of_speech: 名詞
+    meaning_ja: "総当たり（の攻撃）"
+    note_ja: "考えられる値を順にすべて試すこと。攻撃のほか、工夫の無い力任せの解き方の意味でも使う。"
+    difficulty: 2
+    surface: brute force
+    sentence: "Add a delay after each failed login to slow down brute force attacks."
+    sentence_ja: "総当たりの攻撃を遅らせるため、ログインに失敗するたびに待ち時間を入れてください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: least privilege
+    part_of_speech: 熟語
+    meaning_ja: "最小権限（要る分だけの権限）"
+    note_ja: "principle of least privilege は、仕事に要る最小の権限だけを与える考え方。"
+    difficulty: 2
+    surface: least privilege
+    sentence: "Following the principle of least privilege, we only let the worker read from the bucket."
+    sentence_ja: "最小権限の考え方に従い、ワーカーにはバケットの読み取りしか許していません。"
+    source: docs
+    citation: 自作
+
+  - lemma: attack surface
+    part_of_speech: 名詞
+    meaning_ja: "攻撃を受けうる範囲"
+    note_ja: "外から触れる入口（公開した API・開いたポート・依存）の広さ。狭いほど安全になる。"
+    difficulty: 2
+    surface: attack surface
+    sentence: "Removing the unused endpoints reduces our attack surface."
+    sentence_ja: "使っていないエンドポイントを消すと、攻撃を受けうる範囲が狭まります。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: harden
+    part_of_speech: 動詞
+    meaning_ja: "（攻撃されにくいよう）守りを固める"
+    note_ja: "一般の英語では「固くする」。不要な機能を切り、権限を絞って攻撃されにくくすること。hardening は名詞。"
+    difficulty: 3
+    surface: hardens
+    sentence: "This PR hardens the default configuration of the web server."
+    sentence_ja: "この PR は、Web サーバーの既定の設定の守りを固めます。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: allowlist
+    part_of_speech: 名詞
+    meaning_ja: "許可リスト（載ったものだけを通す）"
+    note_ja: "denylist（拒否リスト）と対。以前は whitelist / blacklist と呼んだが、今は allowlist / denylist と書く文書が多い。"
+    difficulty: 2
+    surface: allowlist
+    sentence: "Only domains on the allowlist can be used as redirect targets."
+    sentence_ja: "許可リストに載ったドメインだけを、リダイレクトの先に使えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: audit
+    part_of_speech: 動詞
+    meaning_ja: "（記録・設定を）監査する、点検する"
+    note_ja: "audit log は「誰がいつ何をしたか」の記録。npm audit は、依存の既知の脆弱性を点検するコマンド。"
+    difficulty: 2
+    surface: audit
+    sentence: "We audit access to the production database every quarter."
+    sentence_ja: "本番のデータベースへのアクセスは、四半期ごとに監査しています。"
+    source: docs
+    citation: 自作
+
+  - lemma: disclose
+    part_of_speech: 動詞
+    meaning_ja: "（脆弱性・情報を）公にする、明かす"
+    note_ja: "responsible disclosure は、直す時間を与えてから公にする報告の仕方。"
+    difficulty: 2
+    surface: disclose
+    sentence: "Please do not disclose the issue publicly until a fix is released."
+    sentence_ja: "修正が出るまで、この問題を公にしないでください。"
+    source: docs
+    citation: 自作
+
+  - lemma: advisory
+    part_of_speech: 名詞
+    meaning_ja: "（セキュリティの）勧告、注意の知らせ"
+    note_ja: "security advisory は、脆弱性の中身・影響を受ける版・直った版を知らせる文書。"
+    difficulty: 2
+    surface: advisory
+    sentence: "A security advisory was published for versions before 2.3.1."
+    sentence_ja: "2.3.1 より前の版について、セキュリティの勧告が出ました。"
+    source: changelog
+    citation: 自作
+
+  - lemma: patch
+    part_of_speech: 動詞
+    meaning_ja: "（不具合・脆弱性を）直す"
+    note_ja: "名詞では直しそのもの。patch version は 1.2.3 の 3 の部分で、直しだけを含む版。"
+    difficulty: 1
+    surface: patched
+    sentence: "The vulnerability is patched in version 3.4.2."
+    sentence_ja: "その脆弱性は、バージョン 3.4.2 で直っています。"
+    source: changelog
+    citation: 自作
+
+  - lemma: intercept
+    part_of_speech: 動詞
+    meaning_ja: "（途中で）横取りする、傍受する"
+    note_ja: "通信を途中で読むこと。テストで、送られるリクエストを途中で受け止める（intercept a request）意味でも使う。"
+    difficulty: 2
+    surface: intercept
+    sentence: "Without HTTPS, anyone on the same network can intercept the login request."
+    sentence_ja: "HTTPS でないと、同じネットワークにいる誰でも、ログインのリクエストを傍受できます。"
+    source: docs
+    citation: 自作
+
+  - lemma: hijack
+    part_of_speech: 動詞
+    meaning_ja: "乗っ取る"
+    note_ja: "session hijacking は、他人のセッションを盗んで使うこと。"
+    difficulty: 2
+    surface: hijack
+    sentence: "Set the `HttpOnly` flag so that scripts cannot read the cookie and hijack the session."
+    sentence_ja: "スクリプトがクッキーを読んでセッションを乗っ取れないように、`HttpOnly` の属性を付けてください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: elevated
+    part_of_speech: 形容詞
+    meaning_ja: "（ふだんより）高い"
+    note_ja: "一般の英語では「高い所にある」。elevated privileges は管理者の権限、障害の報告の elevated error rates は「エラー率がふだんより高い」。"
+    difficulty: 2
+    surface: elevated
+    sentence: "This command needs elevated privileges, so run it with `sudo`."
+    sentence_ja: "このコマンドには高い権限が要るので、`sudo` を付けて実行してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: threat
+    part_of_speech: 名詞
+    meaning_ja: "脅威"
+    note_ja: "threat model は、誰が何を狙ってどう攻めてくるかを書き出したもの。"
+    difficulty: 1
+    surface: threat
+    sentence: "Phishing is the most common threat to our employees' accounts."
+    sentence_ja: "社員のアカウントにとって、最も多い脅威はフィッシングです。"
+    source: docs
+    citation: 自作
+
+  - lemma: compromise
+    part_of_speech: 動詞
+    meaning_ja: "（攻撃者に）破られる、漏れる"
+    note_ja: "一般の英語では「妥協する」。compromised account は、攻撃者に入られたアカウント。受け身の形で使うことが多い。"
+    difficulty: 3
+    surface: compromised
+    sentence: "If you think your token has been compromised, revoke it immediately."
+    sentence_ja: "トークンが攻撃者の手に渡ったと思ったら、すぐに取り消してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: redact
+    part_of_speech: 動詞
+    meaning_ja: "（秘密の部分を）伏せる"
+    note_ja: "文書の黒塗りのこと。ログに出す前に、パスワードやトークンを [REDACTED] などに置き換えること。"
+    difficulty: 3
+    surface: redacted
+    sentence: "Authorization headers are redacted before the request is logged."
+    sentence_ja: "リクエストをログに残す前に、Authorization ヘッダーは伏せられます。"
+    source: docs
+    citation: 自作
+
+  - lemma: mask
+    part_of_speech: 動詞
+    meaning_ja: "（値の一部を）隠して見せる"
+    note_ja: "カードの番号の下 4 桁だけを見せるように、値の一部を * などで隠すこと。全部を伏せるのは redact。"
+    difficulty: 2
+    surface: masked
+    sentence: "Card numbers are masked except for the last four digits."
+    sentence_ja: "カードの番号は、下 4 桁のほかは隠して表示されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: obfuscate
+    part_of_speech: 動詞
+    meaning_ja: "（わざと）分かりにくくする"
+    note_ja: "難読化。暗号化と違い、手間をかければ元に戻せるので、秘密を守る手段にはならない。"
+    difficulty: 3
+    surface: Obfuscated
+    sentence: "Obfuscated code is harder to read, but it does not keep secrets safe."
+    sentence_ja: "難読化したコードは読みにくくなりますが、秘密を守ることにはなりません。"
+    source: docs
+    citation: 自作
+
+  - lemma: sign
+    part_of_speech: 動詞
+    meaning_ja: "署名する"
+    note_ja: "signed URL は、期限と署名を付けた、一時的にだけ使える URL。"
+    difficulty: 1
+    surface: signed
+    sentence: "The download link is signed and expires after one hour."
+    sentence_ja: "ダウンロードのリンクには署名が付いていて、1 時間で期限が切れます。"
+    source: docs
+    citation: 自作
+
+  - lemma: scope
+    part_of_speech: 名詞
+    meaning_ja: "（トークンに許す）権限の範囲"
+    note_ja: "一般の英語では「範囲・視野」。OAuth では、トークンで何をしてよいか（read:user など）を scope で指定する。変数の scope（有効な範囲）にも使う。"
+    difficulty: 2
+    surface: scope
+    sentence: "Request only the `read` scope if the app never writes data."
+    sentence_ja: "アプリがデータを書かないなら、`read` の権限の範囲だけを求めてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: consent
+    part_of_speech: 名詞
+    meaning_ja: "同意"
+    note_ja: "consent screen は、アプリに権限を渡してよいかを利用者に聞く画面。"
+    difficulty: 2
+    surface: consent
+    sentence: "The app cannot access the user's calendar without explicit consent."
+    sentence_ja: "はっきりした同意が無ければ、アプリは利用者のカレンダーにアクセスできません。"
+    source: docs
+    citation: 自作
+
+  - lemma: nonce
+    part_of_speech: 名詞
+    meaning_ja: "（一度だけ使う）使い捨ての値"
+    note_ja: "number used once の略とされる。サーバーが使われた値を覚えておき、同じ値のリクエストを拒むことで、盗んだリクエストを送り直す攻撃（replay attack）を防ぐ。"
+    difficulty: 3
+    surface: nonce
+    sentence: "The server rejects any request whose nonce it has already seen, so a captured request cannot be replayed."
+    sentence_ja: "サーバーは、一度使われた使い捨ての値が付いたリクエストを拒むので、盗み取ったリクエストを送り直しても通りません。"
+    source: docs
+    citation: 自作
+
+  - lemma: vet
+    part_of_speech: 動詞
+    meaning_ja: "（使う前に）よく調べる、審査する"
+    note_ja: "名詞の vet（獣医）と同じつづり。新しい依存を入れる前に、保守の状態やライセンスを調べること。"
+    difficulty: 3
+    surface: vet
+    sentence: "We vet every new dependency before adding it to the project."
+    sentence_ja: "新しい依存は、プロジェクトに足す前にすべてよく調べています。"
+    source: docs
+    citation: 自作
+
+  - lemma: supply chain
+    part_of_speech: 名詞
+    meaning_ja: "サプライチェーン（使うものが届く経路）"
+    note_ja: "supply chain attack は、使っているライブラリやビルドの道具に悪いコードを混ぜる攻撃。"
+    difficulty: 2
+    surface: supply chain
+    sentence: "Pinning dependency versions reduces the risk of supply chain attacks."
+    sentence_ja: "依存のバージョンを固定すると、サプライチェーン攻撃の危険が減ります。"
+    source: docs
+    citation: 自作
+
+  - lemma: rate limit
+    part_of_speech: 名詞
+    meaning_ja: "（一定の時間の）回数の上限"
+    note_ja: "一定の時間に受け付けるリクエストの数の上限。超えると 429 Too Many Requests が返る。"
+    difficulty: 2
+    surface: rate limit
+    sentence: "The login endpoint has a stricter rate limit than the rest of the API."
+    sentence_ja: "ログインのエンドポイントには、API のほかの部分より厳しい回数の上限があります。"
+    source: api_reference
+    citation: 自作
