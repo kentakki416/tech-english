@@ -2210,13 +2210,14 @@ flowchart LR
 - 第 15 章（#507 で公開。D325）も 2 桁の章なので、完了条件の「第 10〜14 章」は第 10〜15 章として測る（#507 の相互レビューが 320px の章のトップで「15- / 1」を見た）
 - 依存：なし（#503 はマージ済み） ／ 並行：✅。今すぐ切れる
 - **#513（M9-G9e）を先にマージした（D334）**。#512 は、部品の名前の付け替え（`LeadingHyphenNowrapText` → `NowrapHyphenText`）に合わせて、rebase で #513 が足した `SectionCompletePanel` の import と使う所、`GrammarExampleCard` の import を直してから判定に回す
+- **#512 でマージ済み（2027-01-02 02:05。合格。D335）**。#503 の部品を `NowrapHyphenText`（`splitNowrapHyphenWords`）に改め、数字をハイフンでつないだ語（`13-1`）も `whitespace-nowrap` の span で包む（英字の間・英字と数字の間のハイフンは包まない）。章のページの番号の列は `min-w-8`、目次の番号の列は 28px のまま `whitespace-nowrap`（2 桁の章の番号は右の隙間へ 1.6px はみ出す。名前の行の数を変えないため）。第 10〜16 章のページ・目次・本文で番号の折れ 0。follow-up は無し（M9-G9g は今すぐ切れる）
 
 ### M9-G9g 紙の上の例文の英文のコードを、行の途中で分けない（#513 の follow-up。web）
 
 - 目的：例文のカードの英文（紙の上。`GrammarExampleCard` の `PaperExampleText`）は、バッククォートで囲んだコードを `InkCode` のまま描いていて、`GrammarInlineCode` の折り方（1 語は折らない・空白を含む語句は箱ごと次の行へ送る）になっていない。15-4 の `X-Api-Version` が 375・768・1024・1280px で「X-Api- / Version」、4-3 の `npm install` が 320・667px で「npm / install」、15-1 の `Cache-Control: no-store` が 320px で「Cache- / Control: no-store」と、2 つのコードに見える（main から。#513 のデザイナとディレクタの計測）。同じカードの和訳のコードは箱ごと次の行へ送られる
 - 範囲：web。紙の上の例文の英文のコードを、本文・和訳と同じ折り方にする（`GrammarInlineCode` の `isOnPaper` で描く、など。作者が決める）。蛍光ペン（`mark`）の中のコードの見た目と、コードの箱の中の英文（`CodeExampleText`）は変えない。教材は書き換えない
 - 完了条件：英文にハイフンか空白を含むコードのある例文 6 つ（4-1・4-3 の `npm install`、4-4 の `docker ps`、5-2 の `Content-Type`、15-1 の `Cache-Control: no-store`、15-4 の `X-Api-Version`）を C14 の 7 つの幅で測り、コードが 2 行に分かれる数が 0（作者が DOM で数えて main と表にする）。ほかの例文の英文の HTML は main と同じ
-- 依存：#512（M9-G9f。同じ部品の名前を変える）の後に切る ／ 並行：✅。急がない
+- 依存：#512（M9-G9f。同じ部品の名前を変える。済み。部品は `NowrapHyphenText`） ／ 並行：✅。今すぐ切れる。急がない
 
 ### M9-G10a 第 10 章の 3 列の表を、375px で枠に収まる 2 列にする（#396 の follow-up。教材）
 
