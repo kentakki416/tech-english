@@ -60,7 +60,7 @@ exercises:
       - "定期実行のタスクが決まった時刻にだけ動くので、キューのワーカーは新しいメッセージが届くとすぐに動き出す"
     answer: 1
     hint_ja: "「対比と譲歩の語の物差し」の表の whereas の行で、前後のどちらが本題かを確かめ、比べる 2 つと物差しを 2 行の表に直す。"
-    explanation_ja: "Whereas の後ろの the scheduled task runs only at fixed times（定期実行のタスクは決まった時刻にだけ動く）と、本体の the queue worker starts as soon as a new message arrives（キューのワーカーは新しいメッセージが届くとすぐに動き出す）は、どちらも成り立つ事実で、いつ動き出すかという同じ物差しで比べている。そのため、メッセージが届くと、ワーカーはすぐに動き、定期実行のタスクは次の決まった時刻まで動かない。「動いている間に」は、whereas を while の時（〜の間）と読んだもの。「同じく、定期実行のタスクも」は、whereas の前を although のように認めるだけの部分と読み、本体の動きを両方に当てはめたもの。「動くので」は、whereas を理由と読んだもの。文には、なぜそう分けたかは書いていない。"
+    explanation_ja: "Whereas の後ろの the scheduled task runs only at fixed times（定期実行のタスクは決まった時刻にだけ動く）と、本体の the queue worker starts as soon as a new message arrives（キューのワーカーは新しいメッセージが届くとすぐに動き出す）は、どちらも成り立つ事実で、いつ動き出すかという同じ物差しで比べている。そのため、メッセージが届くと、ワーカーはすぐに動き、定期実行のタスクは次の決まった時刻まで動かない。「動いている間に」は、whereas を while の時（〜の間）と読んだもの。「同じく、定期実行のタスクも」は、whereas の前のかたまり（決まった時刻にだけ動く）を読み飛ばし、本体の動きを両方に当てはめたもの。「動くので」は、whereas を理由と読んだもの。文には、なぜそう分けたかは書いていない。"
     mistake_ja: "whereas の前のかたまりを読み飛ばし、本体だけで考えやすい。whereas の前後は同じ重さの事実で、比べた 2 つを合わせて読むと、それぞれがいつ動くかが分かる。"
   - key: cli-even-if-missing
     type: fill_blank
