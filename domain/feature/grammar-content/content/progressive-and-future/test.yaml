@@ -113,7 +113,7 @@ exercises:
     tokens: ["expected", "The", "may", "fix", "ship", "is", "the", "to", "date", "in", "but", "v3.2,", "change."]
     answers:
       - ["The", "fix", "is", "expected", "to", "ship", "in", "v3.2,", "but", "the", "date", "may", "change."]
-    explanation_ja: "主語は The fix（修正）。is expected to（〜する見込みだ。21-3）の後ろは動詞の原形で、ship（〈版として〉出る）を続け、いつかの in v3.2 を置く。カンマの後ろは but（でも）と、the date may change（日付は変わるかもしれない。5-3）。is expected to は見込みで、決まった予定を言う is scheduled to より、ずれることがある。fix と date を入れ替えた The date is expected to ship in v3.2, but the fix may change. も語からは組めるが、和文と合わない。"
+    explanation_ja: "主語は The fix（修正）。is expected to（〜する見込みだ。21-3）の後ろは動詞の原形で、ship（〈版として〉出る）を続け、いつかの in v3.2 を置く。カンマの後ろは but（でも）と、the date may change（日付は変わるかもしれない。5-3）。is expected to は見込みで、決まった予定を言う is scheduled to より、ずれることがある。fix と date を入れ替えた The date is expected to ship in v3.2, but the fix may change. も語からは組めるが、和文と合わない。may と is expected to を入れ替えた The fix may ship in v3.2, but the date is expected to change. も組めるが、修正が v3.2 で出るのが「かもしれない」、日付が変わるのが「見込み」になり、和文と確かさが逆になる。"
     mistake_ja: "「出る見込み」から、expected のすぐ後ろに ship を置いて is expected ship と組みやすい。ship を続けるなら、expected の後ろは to + 動詞の原形（expected to ship）。"
   - key: admin-scheduled-turned-off
     type: reorder
