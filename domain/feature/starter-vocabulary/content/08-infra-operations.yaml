@@ -296,7 +296,7 @@ entries:
     difficulty: 2
     surface: sustained
     sentence: "The alert fires only on sustained high CPU usage, not on short spikes."
-    sentence_ja: "通知は、CPU の高い使用が続いたときだけ出て、短い急増では出ません。"
+    sentence_ja: "通知は、CPU の使用率が高い状態が続いたときだけ出て、短い急増では出ません。"
     source: docs
     citation: 自作
 
@@ -435,7 +435,7 @@ entries:
   - lemma: warm up
     part_of_speech: 句動詞
     meaning_ja: "（使える状態に）前もって準備を整える"
-    note_ja: "一般の英語では「準備運動をする」。起動の直後のインスタンスや、空のキャッシュに値を入れておくこと（warm the cache）に使う。"
+    note_ja: "一般の英語では「準備運動をする」。起動の直後のインスタンスを慣らすことや、空のキャッシュに前もって値を入れておくこと（warm the cache）に使う。"
     difficulty: 2
     surface: warm up
     sentence: "The new instances need a few minutes to warm up before they take traffic."
