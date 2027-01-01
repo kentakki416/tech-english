@@ -70,6 +70,16 @@ describe("useSoundEffects", () => {
       expect(createConvolver).toHaveBeenCalledTimes(1)
       expect(createOscillator).toHaveBeenCalled()
     })
+
+    it("レベルが上がった音は、4 音をベルの音（倍音 4 つ）で鳴らす", async () => {
+      const { createOscillator } = stubAudioContext()
+      vi.stubGlobal("navigator", { ...window.navigator, userActivation: { hasBeenActive: true } })
+      const { result } = renderHook(await loadUseSoundEffects())
+
+      result.current.playLevelUp()
+
+      expect(createOscillator).toHaveBeenCalledTimes(16)
+    })
   })
 
   describe("異常系", () => {
@@ -92,6 +102,7 @@ describe("useSoundEffects", () => {
 
       result.current.prepareAudioContext()
       result.current.playTileLight()
+      result.current.playLevelUp()
 
       expect(AudioContextMock).not.toHaveBeenCalled()
     })

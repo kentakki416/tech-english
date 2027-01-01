@@ -5,13 +5,14 @@ import { SubmitButton } from "@/components/features/attempt/SubmitButton"
 
 describe("SubmitButton", () => {
   describe("正常系", () => {
-    it("押すと onSubmit を呼ぶ", async () => {
+    it("押すと、押したボタンの要素を渡して onSubmit を呼ぶ", async () => {
       const onSubmit = vi.fn()
       render(<SubmitButton isNudged={false} isSubmitting={false} onSubmit={onSubmit} />)
+      const submitButton = screen.getByRole("button", { name: "提出する" })
 
-      await userEvent.setup().click(screen.getByRole("button", { name: "提出する" }))
+      await userEvent.setup().click(submitButton)
 
-      expect(onSubmit).toHaveBeenCalledOnce()
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith(submitButton)
     })
   })
 

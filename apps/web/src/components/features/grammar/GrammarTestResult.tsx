@@ -106,6 +106,7 @@ export function GrammarTestResult({
           )}
           hasChime={result.is_passed}
           isAnimated
+          levelUp={result.rewards.level_up}
           reaction={reaction}
           streak={summarizeStreakRewards([result.rewards])}
           wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: scrollToFirstWrongAnswer }}

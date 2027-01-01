@@ -12,11 +12,11 @@ export type StreakRescueRule = {
 }
 
 /**
- * 救済の残りの数を文にする。1 つ以上なら残りの数を言い、0 なら「残り 0 つ」と言わずに救済が無いと言う
+ * 救済の残りの数を文にする。1 つ以上なら残りの数を言い（数と「つ」の間では折らない）、0 なら「残り 0 つ」と言わずに救済が無いと言う
  */
 export const describeRescuesLeft = (available: number): string =>
   // 0 のときは、まだ救済を持ったことのない人にも合う言い方にする
-  available > 0 ? `救済は残り ${available} つです` : "救済はありません"
+  available > 0 ? `救済は残り ${available}\u00a0つです` : "救済はありません"
 
 /**
  * 救済のしくみ（学習しなかった日を自動でお休みにすること・増える間隔 earnIntervalDays と週のミッションの達成・持てる数 max）を説明する文を作る

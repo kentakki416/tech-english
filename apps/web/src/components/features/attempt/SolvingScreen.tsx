@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { unstable_rethrow } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
 
 import {
   type InProgressAttempt,
@@ -17,6 +17,7 @@ import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
 import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
+import { buildReadAloudDockClassName } from "@/components/features/read-aloud/read-aloud-dock-class-name"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -94,6 +95,12 @@ const STATUS_LABEL: Record<TimerPhase, string> = {
 }
 
 const HEADER_BUTTON_CLASS = defineClassNames(`${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`)
+
+/**
+ * 1024px 未満は、読み上げのバーが本文の列の下の余白（`pb-20`）の上、閉じた設問シート（64px）の上 16px に止まり、その間に裏の本文の行が見えるので、
+ * 同じ高さを `canvas` の地で埋める。余白の内側に収まるので、送れる量は変わらない
+ */
+const READ_ALOUD_SHEET_GAP_FILL_CLASS = defineClassNames("max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-4 max-lg:after:bg-canvas")
 
 /**
  * 単語の記録の文字（表層形・見出し語）が、空白だけでない、提出で受け付ける長さ（SUBMIT_ATTEMPT_MAX_WORD_LENGTH）以内の文字列かを判定する
@@ -235,6 +242,7 @@ function SolvingSession({
   const [isExpired, setIsExpired] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, startSubmitting] = useTransition()
+  const pressedSubmitButtonRef = useRef<HTMLButtonElement | null>(null)
   const [fontSize, setFontSize] = useReaderFontSize()
   const lookupDictionary = useDictionaryLookup()
   const passageListPath = useRememberedPassageListPath()
@@ -486,12 +494,21 @@ function SolvingSession({
   }
 
   /**
-   * 提出を求められたときに、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
+   * 提出を求めた「提出する」（上部バーかシート。キーで求めたときは null）を覚え、まだの設問が無ければ確認せずに提出し、あれば確認のダイアログを開く
    */
-  const requestSubmit = () => {
+  const requestSubmit = (submitButton: HTMLButtonElement | null) => {
+    // Safari はクリックで押したボタンにフォーカスを移さないので、document.activeElement ではなく押したボタンを覚える
+    pressedSubmitButtonRef.current = submitButton
     if (answeredCount === questions.length) submitAttempt()
     else openSubmitConfirm()
   }
+
+  // 確認なしの提出の間は押した「提出する」が押せなくなってフォーカスが body に落ち、失敗で開いた確認のダイアログは body を覚えて閉じても戻さないので、
+  // 閉じたら押した「提出する」へ戻す。ダイアログが戻したフォーカスと、ほかへ移したフォーカスは奪わない
+  useEffect(() => {
+    if (isConfirmOpen || document.activeElement !== document.body) return
+    pressedSubmitButtonRef.current?.focus()
+  }, [isConfirmOpen])
 
   useAttemptShortcuts({
     isDialogOpen: isConfirmOpen || isShortcutsOpen,
@@ -504,7 +521,7 @@ function SolvingSession({
     onCloseDialog: closeDialogs,
     onMoveQuestion: delta => moveQuestion(currentIndex + delta),
     onOpenShortcuts: () => setIsShortcutsOpen(true),
-    onRequestSubmit: requestSubmit,
+    onRequestSubmit: () => requestSubmit(null),
     onToggleAllTranslations: toggleAllTranslations,
     onToggleReadAloud: toggleReadAloud,
   })
@@ -628,11 +645,7 @@ function SolvingSession({
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
-            {/*
-              * 1024px 未満の高さ 500px 以下は、上のバー・閉じた設問シートと合わせて張り付く所が高さの半分近くになり本文が読みにくいので、
-              * 張り付かせず本文の後に置く
-              */}
-            <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 max-lg:short-window:static">
+            <div className={`pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 ${buildReadAloudDockClassName({ isActive: readAloud.playback !== null, isUpsellOpen: readAloudUpsell !== null })} ${READ_ALOUD_SHEET_GAP_FILL_CLASS}`}>
               <div className="pointer-events-auto">
                 {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar

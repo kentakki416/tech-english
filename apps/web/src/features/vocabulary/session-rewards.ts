@@ -42,3 +42,11 @@ export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): Se
  */
 export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[]): StreakRewardSummary | null =>
   summarizeStreakRewards(answers.flatMap(answer => (answer.rewards ? [answer.rewards] : [])))
+
+/**
+ * 単語帳の 1 回分で上がった先のレベル（途中で 2 回以上上がったら一番上）を、報酬が返ってきた答えから返す。上がらなければ null
+ */
+export const summarizeSessionLevelUp = (answers: readonly SessionAnswerRewards[]): number | null => {
+  const levelUps = answers.flatMap(({ rewards }) => (rewards !== null && rewards.level_up !== null ? [rewards.level_up] : []))
+  return levelUps.length === 0 ? null : Math.max(...levelUps)
+}

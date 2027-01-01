@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 
@@ -14,6 +15,50 @@ const renderWithWidths = (widths: { clientWidth: number, scrollWidth: number }) 
       <table><tbody><tr><td>be + 過去分詞</td></tr></tbody></table>
     </HorizontalScrollArea>,
   )
+}
+
+/**
+ * 月の見出しと同じく大きさの決まった包みの中に札を 1 つ入れた区画を描き、区画の枠と札の画面の左右の位置を決めた値にする（jsdom は位置を計算しない）。
+ * フォーカスがキーボードで移ったか（:focus-visible）は focusVisible に、動きを減らす設定は reducedMotion にし、次の描画の前に呼ぶ関数はすぐに呼ぶ。
+ * 枠を送った量は返す scrollBy で見る。返す moveChip で札の位置を替え、notifyChipResize で札の大きさが変わったことを知らせる
+ */
+const renderTagChipArea = ({ chip, focusVisible = true, frame, reducedMotion = false }: {
+  chip: { left: number, right: number }
+  focusVisible?: boolean
+  frame: { left: number, right: number }
+  reducedMotion?: boolean
+}) => {
+  const { notifyResize } = stubScrollAreaWidths({ clientWidth: frame.right - frame.left, scrollWidth: 730 })
+  // jsdom の :focus-visible は、同じファイルの前のテストの操作で答えが変わる
+  const matches = Element.prototype.matches
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selectors: string) {
+    return selectors === ":focus-visible" ? focusVisible : matches.call(this, selectors)
+  })
+  vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: reducedMotion, media: query, removeEventListener: vi.fn() }))
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    callback(0)
+    return 1
+  })
+  render(
+    <HorizontalScrollArea ground="backdrop" label="技術タグ">
+      <span className="inline-block w-3">
+        <button type="button">react</button>
+      </span>
+    </HorizontalScrollArea>,
+  )
+  const toRect = ({ left, right }: { left: number, right: number }) => ({ bottom: 32, height: 32, left, right, toJSON: () => ({}), top: 0, width: right - left, x: left, y: 0 })
+  const region = screen.getByRole("region", { name: "技術タグ" })
+  vi.spyOn(region, "getBoundingClientRect").mockReturnValue(toRect(frame))
+  // jsdom の要素は scrollBy を持たないので、描いた区画にだけ足す
+  const scrollBy = vi.fn()
+  region.scrollBy = scrollBy
+  const chipButton = screen.getByRole("button", { name: "react" })
+  const chipRect = vi.spyOn(chipButton, "getBoundingClientRect").mockReturnValue(toRect(chip))
+  return {
+    moveChip: (nextChip: { left: number, right: number }) => chipRect.mockReturnValue(toRect(nextChip)),
+    notifyChipResize: () => notifyResize(chipButton),
+    scrollBy,
+  }
 }
 
 describe("HorizontalScrollArea", () => {
@@ -52,9 +97,42 @@ describe("HorizontalScrollArea", () => {
       )
 
       const region = screen.getByRole("region", { name: "技術タグ" })
-      expect(region.classList).toContain("mask-r-from-[calc(100%-24px)]")
-      expect(region.classList).not.toContain("mask-l-from-[calc(100%-24px)]")
+      expect(region.classList).toContain("mask-r-from-[calc(100%-var(--edge-fade-width))]")
+      expect(region.classList).not.toContain("mask-l-from-[calc(100%-var(--edge-fade-width))]")
       expect(container.querySelector("[aria-hidden]")).toBeNull()
+    })
+
+    it("中の札に Tab で移ったとき、札が右の透かしに掛かっていれば、透かしの外（枠の端から 25px の内側）に全部入るまで枠をなめらかに送る", async () => {
+      const user = userEvent.setup()
+      const { scrollBy } = renderTagChipArea({ chip: { left: 280, right: 340 }, frame: { left: 0, right: 300 } })
+
+      await user.tab()
+      await user.tab()
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", left: 65 })
+    })
+
+    it("フォーカスのある札が大きさの決まった包みの中で広がって右の透かしに掛かったときも、札の大きさが変わった知らせで、透かしの外まで枠を送る", async () => {
+      const user = userEvent.setup()
+      const { moveChip, notifyChipResize, scrollBy } = renderTagChipArea({ chip: { left: 200, right: 260 }, frame: { left: 0, right: 300 } })
+
+      await user.tab()
+      await user.tab()
+      expect(scrollBy).not.toHaveBeenCalled()
+      moveChip({ left: 200, right: 290 })
+      notifyChipResize()
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", left: 15 })
+    })
+
+    it("中の札に Tab で移ったとき、札が左の透かしに掛かっていれば、左へ送る。動きを減らす設定ではすぐに送る", async () => {
+      const user = userEvent.setup()
+      const { scrollBy } = renderTagChipArea({ chip: { left: -56, right: 4 }, frame: { left: 0, right: 300 }, reducedMotion: true })
+
+      await user.tab()
+      await user.tab()
+
+      expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", left: -81 })
     })
   })
 
@@ -64,6 +142,26 @@ describe("HorizontalScrollArea", () => {
 
       expect(screen.queryByRole("region")).toBeNull()
       expect(screen.getByRole("table").parentElement?.hasAttribute("tabindex")).toBe(false)
+    })
+
+    it("区画そのものに Tab で移ったときは、枠を送らない", async () => {
+      const user = userEvent.setup()
+      const { scrollBy } = renderTagChipArea({ chip: { left: 280, right: 340 }, frame: { left: 0, right: 300 } })
+
+      await user.tab()
+
+      expect(screen.getByRole("region", { name: "技術タグ" })).toBe(document.activeElement)
+      expect(scrollBy).not.toHaveBeenCalled()
+    })
+
+    it("札をマウスで押したときのように、キーボードでないフォーカスでは、押している間に下の札が替わらないよう、枠を送らない", async () => {
+      const user = userEvent.setup()
+      const { scrollBy } = renderTagChipArea({ chip: { left: 280, right: 340 }, focusVisible: false, frame: { left: 0, right: 300 } })
+
+      await user.click(screen.getByRole("button", { name: "react" }))
+
+      expect(screen.getByRole("button", { name: "react" })).toBe(document.activeElement)
+      expect(scrollBy).not.toHaveBeenCalled()
     })
   })
 })

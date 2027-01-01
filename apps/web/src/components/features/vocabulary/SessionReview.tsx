@@ -12,7 +12,7 @@ import { Button, ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { describeNextSessionLabel, describeRemainingCards, resolveSessionReaction } from "@/features/learning-reward/completion-reaction"
-import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
+import { summarizeSessionLevelUp, summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 import type { VocabularyLimitNoticeContent } from "@/features/vocabulary/vocabulary-limit"
 import { countTodayVocabularyCards } from "@/features/vocabulary/vocabulary-session"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
@@ -182,6 +182,7 @@ export function SessionReview({
         <CompletionHero
           isAnimated
           hasChime={reaction.motion === "celebrate"}
+          levelUp={isSaving ? null : summarizeSessionLevelUp(answers)}
           reaction={reaction}
           streak={sessionStreak}
           wrongAnswers={null}
