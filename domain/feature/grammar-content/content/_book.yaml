@@ -32,6 +32,7 @@ parts:
     title: つなぐ編：文と文の論理を追う
   - chapters:
       - present-perfect
+      - progressive-and-future
     key: tenses
     level: intermediate
     title: 時制編：変化と予定を読む

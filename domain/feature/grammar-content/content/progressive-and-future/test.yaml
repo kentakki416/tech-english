@@ -1,0 +1,127 @@
+key: progressive-and-future.test
+title: 章末テスト：進行形と未来
+minutes: 10
+status: published
+exercises:
+  - key: export-rewritten-legacy
+    type: choice
+    source: changelog
+    context_ja: v2.5 のリリースノート
+    prompt_ja: "v2.5 を使っている人にとって、正しいものはどれですか。"
+    sentence: "In v2.5, the `export` command has been rewritten. The old version is still available as `export-legacy`, but it will be removed in v3. CSV output is scheduled for v2.6."
+    choices:
+      - "新しい export も、古い export-legacy も使える。CSV の出力は、まだ使えない"
+      - "新しい export は使えるが、古い export-legacy はもう消されている。CSV の出力は、まだ使えない"
+      - "新しい export も、古い export-legacy も使える。CSV の出力も、もう使える"
+      - "export はこれから書き直される予定で、今は export-legacy だけを使える"
+    answer: 0
+    explanation_ja: "1 つめの文の has been rewritten は現在完了で、v2.5 で書き直された（今の export は新しい版。20-1）。2 つめの文の is still available は、古い版が今もまだ使えること。will be removed in v3 は v3 からの予告で、v2.5 では消えていない。3 つめの文の is scheduled for v2.6 は、CSV の出力が v2.6 に予定されていることで、v2.5 ではまだ使えない。「export-legacy はもう消されている」は、will be removed in v3 を、has been removed と読んだもの。「CSV の出力も、もう使える」は、is scheduled for v2.6 を、今の版のことと読んだもの。scheduled for の後ろの v2.6 は、これからの版。「export はこれから書き直される予定」は、has been rewritten を、will be rewritten と読んだもの。"
+    mistake_ja: "CSV output is scheduled for v2.6 を、v2.6 に予定されている CSV の出力が、もう v2.5 に入っている、と読みやすい。scheduled for + 版 は、その版に予定されていること。v2.5 には、まだ無い。"
+  - key: failover-writes-replicas
+    type: choice
+    source: docs
+    context_ja: 障害のお知らせの続報
+    prompt_ja: "今の状態として正しいものはどれですか。"
+    sentence: "The failover has finished, and all writes are going to the new primary. The replicas are still catching up, so some reads may return old data for a few minutes."
+    choices:
+      - "フェイルオーバーは終わり、書き込みはこれから新しいプライマリーへ移す。レプリカは追いついている途中だ"
+      - "フェイルオーバーは終わり、書き込みは新しいプライマリーへ行っている。レプリカは追いついている途中だ"
+      - "フェイルオーバーは終わり、書き込みは新しいプライマリーへ行っている。レプリカはもう追いついている"
+      - "フェイルオーバーは今している途中で、書き込みは新しいプライマリーへ行っている。レプリカは追いついている途中だ"
+    answer: 1
+    explanation_ja: "has finished は現在完了で、フェイルオーバーはもう終わっている（20-1）。are going to the new primary の going to の後ろは名詞で、これからの時の語も無いので、go の進行形。書き込みは、今もう新しいプライマリーへ行っている（21-2）。are still catching up は進行形で、レプリカはまだ追いついている途中（21-1）。だから so の後ろで、数分は古いデータが返ることがある、と言っている。「書き込みはこれから新しいプライマリーへ移す」は、going to の後ろの名詞を見ずに、これからのことと読んだもの。「レプリカはもう追いついている」は、still の付いた進行形を、済んだことと読んだもの。「フェイルオーバーは今している途中」は、has finished を、進行形のように読んだもの。"
+    mistake_ja: "are going to を見ると、これからのことと読みやすい。この文の going to の後ろは名詞の the new primary で、go の進行形。書き込みは今もう新しいプライマリーへ行っている。"
+  - key: backup-tonight-later
+    type: choice
+    source: docs
+    context_ja: 運用のお知らせ
+    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
+    sentence: "The backup usually runs at 1 a.m. Tonight it is running at 3 a.m. because of the maintenance."
+    choices:
+      - "バックアップはいつもは午前 1 時に動き、今は午前 3 時の分を動かしている途中だ"
+      - "バックアップはメンテナンスのため、今夜から毎晩午前 3 時に動くようになる"
+      - "バックアップはいつもは午前 1 時に動くが、今夜はメンテナンスのため午前 3 時に動く予定だ"
+      - "バックアップはいつもは午前 3 時に動くが、今夜はメンテナンスのため午前 1 時に動く"
+    answer: 2
+    explanation_ja: "usually runs は現在形で、いつもの動き（午前 1 時）。Tonight it is running at 3 a.m. は進行形だが、Tonight（今夜）と at 3 a.m. は、バックアップが動く時を言う時の語で、何時に動かすかは運用する側が決めることなので、今夜の決まった予定と読む（21-3）。いつもと違うのは今夜だけで、理由は because of the maintenance。「今は午前 3 時の分を動かしている途中」は、時の語を見ずに、進行形を今の途中（21-1）と読んだもの。「今夜から毎晩」は、進行形を、新しいいつもの動きと読んだもの。いつもの動きが変わったと言うなら、現在形で it now runs at 3 a.m. のように書くことが多い。「いつもは午前 3 時…今夜は午前 1 時」は、usually の付いた動詞と Tonight の付いた動詞の時刻を入れ替えて読んだもの。"
+    mistake_ja: "is running を見ると、今動いている途中と読みやすい。この文の Tonight・at 3 a.m. は、バックアップが動く時を言う時の語で、何時に動かすかは運用する側が決めることなので、今夜の予定と読む。"
+  - key: outage-due-to-expire
+    type: choice
+    source: docs
+    context_ja: 障害の振り返り
+    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
+    sentence: "Yesterday's outage was due to an expired certificate. The new certificate is due to expire in 90 days."
+    choices:
+      - "昨日の障害のせいで、証明書の期限が切れた。新しい証明書は、90 日後に期限が切れる予定だ"
+      - "昨日の障害は、期限の切れた証明書のせいだった。新しい証明書は、90 日たったせいで期限が切れた"
+      - "昨日の障害は、期限の切れた証明書のせいだった。新しい証明書の期限が 90 日後に切れるかは、まだ分からない"
+      - "昨日の障害は、期限の切れた証明書のせいだった。新しい証明書は、90 日後に期限が切れる予定だ"
+    answer: 3
+    explanation_ja: "1 つめの文の was due to の後ろは、名詞の an expired certificate（期限の切れた証明書）。1 つめの文の due to + 名詞 は理由（〜のせいで。16-2）で、障害の原因が、期限の切れた証明書だった。2 つめの文の is due to の後ろは、動詞の原形の expire で、予定（21-3）。新しい証明書は 90 日後に期限が切れる予定。「障害のせいで、証明書の期限が切れた」は、原因と結果を逆にしたもの。was due to の後ろが原因。「90 日たったせいで期限が切れた」は、2 つめの文の due to も理由と読んだもの。ここは後ろが動詞の原形の expire で予定なので、まだ切れていない。「切れるかは、まだ分からない」は、予定を言う is due to を、はっきりしない言い方と読んだもの。"
+    mistake_ja: "2 つの due to を、どちらも「〜のせいで」と読みやすい。1 つめの文の due to の後ろは名詞で理由、2 つめの文の due to の後ろは動詞の原形の expire で予定。"
+  - key: retry-option-default-v3
+    type: choice
+    source: changelog
+    context_ja: v2.3 のリリースノート
+    prompt_ja: "v2.3 を使っている人にとって、正しいものはどれですか。"
+    sentence: "The `--retry` option is new in v2.3. If you set it, the CLI will retry failed uploads up to three times. In v3, retries will be on by default."
+    choices:
+      - "v2.3 では、何も付けなくても、失敗したアップロードを 3 回までやり直す"
+      - "v2.3 では、--retry を付ければ、失敗したアップロードを 3 回までやり直す"
+      - "v2.3 では、--retry を付けても、やり直すのは v3 に上げてからだ"
+      - "v2.3 では、--retry を付けると、やり直すことも、やり直さないこともある"
+    answer: 1
+    explanation_ja: "2 つめの文の If you set it, the CLI will retry ... は、--retry を付ければそうなる、という仕様の will と読む（21-2）。v2.3 で足されたオプションなので、v2.3 で付ければ、失敗したアップロードを 3 回までやり直す。3 つめの文の In v3, retries will be on by default は v3 からの予告で、v3 からは付けなくてもやり直すようになる。「何も付けなくても」は、In v3 の予告を、今の v2.3 のことと読んだもの。「やり直すのは v3 に上げてから」は、2 つめの文の仕様の will を、3 つめの文と同じ予告と読んだもの。2 つめの文には、いつから変わるかを言う時の語が無い。「やり直すことも、やり直さないこともある」は、will を may（5-3）のように弱く読んだもの。"
+    mistake_ja: "will が 2 つあるので、どちらも v3 からの予告と読みやすい。If you set it の後ろの will は、--retry を付ければそうなる、という仕様。In v3 のような、いつから変わるかの語が付いた will が、予告。"
+  - key: sync-job-about-to-start
+    type: choice
+    source: chat
+    context_ja: 運用のチャット
+    prompt_ja: "今の状態として正しいものはどれですか。"
+    sentence: "The sync job is about to start. The backup job is still running, so the sync job will wait until it finishes. Starting next week, the two jobs are going to run at the same time."
+    choices:
+      - "同期のジョブはまだ始まっておらず、バックアップのジョブが終わるまで待つ。2 つのジョブを同時に動かすのは来週から"
+      - "同期のジョブはもう始まっていて、バックアップのジョブと同時に動いている"
+      - "同期のジョブはまだ始まっておらず、バックアップのジョブが終わるまで待つ。2 つのジョブは、今週から同時に動いている"
+      - "バックアップのジョブはもう終わっていて、同期のジョブがまもなく始まる"
+    answer: 0
+    explanation_ja: "1 つめの文の is about to start は「まもなく始まる」で、まだ始まっていない（21-2）。2 つめの文の is still running は、バックアップのジョブがまだ動いている途中（21-1）で、so の後ろの will wait は、同期のジョブが、それが終わるまで待つこと。3 つめの文の Starting next week は「来週から」で、are going to run は、来週からのこと（21-2）。「もう始まっていて…同時に動いている」は、is about to start を、もう始まったことと読んだもの。「今週から同時に動いている」は、are going to run を、are + -ing の形から今のことと読み、Starting next week を読み落としたもの。「バックアップのジョブはもう終わっていて」は、is still running を、済んだことと読んだもの。"
+    mistake_ja: "is about to start を、もう始まったことと読みやすい。is about to は「まもなく〜する」で、まだ始まっていない。"
+  - key: build-still-running
+    type: fill_blank
+    source: chat
+    context_ja: CI の様子のやりとり
+    prompt_ja: "「ビルドはまだ動いている途中なので、成果物はまだできていません。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The build is ____ running, so the artifacts are not ready yet."
+    accepted: ["still"]
+    explanation_ja: "空所は is と running の間。進行形に「まだ」を足して、まだ終わっていないことを言うのは still（21-1）。後ろの not ... yet（まだ〜ない。20-1）も「まだ」と訳すが、yet はここでは否定の文の終わりに置く語で、is と -ing の間には入らない。currently（今）・now も文としては入るが、「まだ」が出ない。already（もう）は、もう始まっていることを言い、和文の「まだ」と合わない。"
+    mistake_ja: "文の終わりの not ... yet につられて、yet を入れやすい。否定の文の終わりの yet は「まだ〜ない」。この空所は is と -ing の間で、「まだ〜している」と言うのは still。"
+  - key: will-be-replacing-servers
+    type: fill_blank
+    source: docs
+    context_ja: メンテナンスのお知らせ
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。「明日の朝は、サーバーを入れ替える作業の最中なので、ログインできません。」"
+    sentence: "We will be ____ (replace) the servers tomorrow morning, so you will not be able to log in."
+    accepted: ["replacing"]
+    explanation_ja: "主語の We が入れ替える側で、後ろに「何を」の the servers が続く。明日の朝のあいだ作業の最中であることは、will be + -ing の will be replacing（21-3）。過去分詞の replaced を入れると will be replaced（入れ替えられる）の受け身（6-2）になり、We が入れ替えられる側の文になる。We はサーバーを入れ替える側なので、受け身ではなく will be + -ing。サーバーが入れ替えられる側だと言うなら、The servers will be replaced ... のように、サーバーを主語にする。原形の replace は、will be の後ろに置けない。"
+    mistake_ja: "will be の後ろは過去分詞、と覚えていて replaced を入れやすい。will be + 過去分詞 は受け身（〜される）。ここは主語の We が入れ替える側なので、will be + -ing（〜している最中）。"
+  - key: fix-expected-to-ship
+    type: reorder
+    source: issue
+    context_ja: 不具合の報告への返事
+    prompt_ja: "「修正は v3.2 で出る見込みですが、日付は変わるかもしれません。」という意味になるように並べ替えてください。"
+    tokens: ["expected", "The", "may", "fix", "ship", "is", "the", "to", "date", "in", "but", "v3.2,", "change."]
+    answers:
+      - ["The", "fix", "is", "expected", "to", "ship", "in", "v3.2,", "but", "the", "date", "may", "change."]
+    explanation_ja: "主語は The fix（修正）。is expected to（〜する見込みだ。21-3）の後ろは動詞の原形で、ship（〈版として〉出る）を続け、いつかの in v3.2 を置く。カンマの後ろは but（でも）と、the date may change（日付は変わるかもしれない。5-3）。is expected to は見込みで、決まった予定を言う is scheduled to より、ずれることがある。fix と date を入れ替えた The date is expected to ship in v3.2, but the fix may change. も語からは組めるが、和文と合わない。may と is expected to を入れ替えた The fix may ship in v3.2, but the date is expected to change. も組めるが、修正が v3.2 で出るのが「かもしれない」、日付が変わるのが「見込み」になり、和文と確かさが逆になる。"
+    mistake_ja: "「出る見込み」から、expected のすぐ後ろに ship を置いて is expected ship と組みやすい。ship を続けるなら、expected の後ろは to + 動詞の原形（expected to ship）。"
+  - key: admin-scheduled-turned-off
+    type: reorder
+    source: docs
+    context_ja: 管理画面のお知らせ
+    prompt_ja: "「古い管理画面は、5 月 31 日に止められる予定です。」という意味になるように並べ替えてください。"
+    tokens: ["be", "The", "to", "old", "is", "turned", "admin", "scheduled", "panel", "off", "on", "May", "31."]
+    answers:
+      - ["The", "old", "admin", "panel", "is", "scheduled", "to", "be", "turned", "off", "on", "May", "31."]
+    explanation_ja: "主語は The old admin panel（古い管理画面）。is scheduled to（〜する予定になっている）の後ろは動詞の原形で、管理画面は止められる側なので、受け身の be turned off を続ける。turn off（止める）は句動詞（8 章）で、受け身でも off は turned のすぐ後ろ。いつかの on May 31 を最後に置く。"
+    mistake_ja: "turned の後ろに on を置いて、turned on（点ける）と組みやすい。止めるのは turn off で、on は May 31 の前の「〜日に」。"
