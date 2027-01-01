@@ -77,15 +77,20 @@ exercises:
     answer: 0
     explanation_ja: "Whereas の後ろの a soft delete（論理削除）と、本体の a hard delete（物理削除）を、行をどうするかという同じ物差しで比べている。前後のどちらも成り立つ事実で、論理削除は印を付けるだけ（行は残る）、物理削除は行を消す。「付けている間に」は、whereas を while の時（〜の間）と読んだもの。「付けるだけなので、…必要がある」は、whereas を理由と読んだもの。「どちらも…印を付けるだけ」は、本体を読み落としたもの。"
     mistake_ja: "Whereas で始まるので、前のかたまりを although と同じく認めることと読み、本体だけが大事だと考えやすい。whereas の前後は同じ重さで、2 つの削除の違いを比べている。"
-  - key: build-in-spite-of
-    type: fill_blank
-    source: log
-    context_ja: ビルドのログ
-    prompt_ja: "「警告が出ていたが、ビルドは通った。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "The build passed in spite ____ the warnings."
-    accepted: ["of"]
-    explanation_ja: "in spite of は 3 語で「〜にもかかわらず」で、後ろに名詞（the warnings）を続ける。despite と同じ意味で、despite には of を付けない。"
-    mistake_ja: "despite と混ぜて、in spite の後ろの of を落としやすい。in spite of は of まで 3 語で 1 つ。"
+  - key: timeout-in-spite-of
+    type: choice
+    source: issue
+    context_ja: 障害の報告
+    prompt_ja: "次の文と同じ意味になる、正しい英文はどれですか。"
+    sentence: "Although the request timed out, the order was saved."
+    choices:
+      - "Because of the timeout, the order was saved."
+      - "In spite of the timeout, the order was saved."
+      - "Despite of the timeout, the order was saved."
+      - "Although the timeout, the order was saved."
+    answer: 1
+    explanation_ja: "Although の後ろの文（リクエストがタイムアウトした）を名詞の the timeout にするなら、in spite of か despite を使う。「In spite of the timeout, the order was saved.」（タイムアウトしたのに、注文は保存された）が同じ意味。「Despite of the timeout」は、despite に of を付けた形で、英語では言わない。「Although the timeout」は、although の後ろに名詞だけを置いた形で、although の後ろには主語 + 動詞 が要る。「Because of the timeout」は形は正しいが、「タイムアウトのせいで保存された」と理由になり、意味が替わる。"
+    mistake_ja: "despite と in spite of を混ぜて、despite of と書きやすい。of が付くのは in spite of だけで、despite は後ろにすぐ名詞を置く。"
   - key: password-instead-hash
     type: choice
     source: docs
