@@ -84,14 +84,15 @@ exercises:
     answer: 0
     explanation_ja: "tell（見分ける）の「何を」は、「ファイルを変えたのが人かスクリプトか」。空所の後ろの a file was changed by a user or by a script は欠けの無い文で、or で 2 つを並べているので、whether A or B（A か B か）。「that」を選ぶのは、or で 2 つを並べていることを読み落としたとき。that は「〜ということ」と言い切る語で、人とスクリプトのどちらかを決めずに置けない。「what」を選ぶのは、空所の後ろの文に欠けが無いことを読み落としたとき。what の後ろの文には欠けがある（18-3）。「which」を選ぶのも、空所の後ろの文に欠けが無いことを読み落としたとき。which のかたまり（どれが・どれを〜か）の中にも、what と同じく欠けがある。"
     mistake_ja: "「人かスクリプトか」を、後ろの or だけで言えると考えて、that を選びやすい。2 つのうちどちらかを決めずに「A か B か」と言うのは、whether A or B。"
-  - key: job-why-failed
+  - key: report-why-rolled-back
     type: fill_blank
-    source: chat
-    prompt_ja: "「昨夜、ジョブがなぜ失敗したのか分からない。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
-    sentence: "I don't know why the job ____ (fail) last night."
-    accepted: ["failed"]
-    explanation_ja: "why the job failed last night（昨夜、ジョブがなぜ失敗したのか）は、know の「何を」に当たるかたまり。かたまりの中は疑問文の語順にせず、主語の the job の後ろに動詞を置く。last night（昨夜）のことなので、過去形の failed。疑問文なら Why did the job fail last night? だが、文の中のかたまりでは did を使わない。"
-    mistake_ja: "why を見て疑問文と考え、原形の fail にしやすい（疑問文の did を落とした形）。文の中のかたまりは主語 + 動詞 の順で、動詞は時制を持つ形（ここでは過去形の failed）。"
+    source: docs
+    context_ja: 障害の報告書
+    prompt_ja: "「報告書には、デプロイが巻き戻されたことだけでなく、なぜ巻き戻されたのかが書いてある。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The incident report explains ____ the deploy was rolled back, not just that it was."
+    accepted: ["why"]
+    explanation_ja: "explains の「何を」に当たるかたまりを、空所から始める。空所の後ろの the deploy was rolled back には欠けが無いので、what は入らない。後ろの not just that it was（巻き戻されたということだけでなく）は、that it was rolled back の rolled back を省いた形で、巻き戻されたことはもう分かっている。that を入れると、同じことを 2 回言うことになる。whether（〜かどうか）を入れると、巻き戻されたと分かっているのに「巻き戻されたかどうか」を説明することになる。残るのは、和文の「なぜ」に当たる why。"
+    mistake_ja: "explains のすぐ後ろなので、「〜ということ」の that を入れやすい。後ろの not just that it was が that のかたまりをもう言っていて、空所のかたまりはそれとは別のこと（なぜか）を言う。"
   - key: readme-what-whether
     type: choice
     source: code_review

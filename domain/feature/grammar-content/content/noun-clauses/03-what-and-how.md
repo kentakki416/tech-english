@@ -51,16 +51,16 @@ exercises:
     hint_ja: "「what + 文 は『〜するもの』『何を〜か』」で、空所の後ろの文（it would do）に欠けがあるかを確かめる。"
     explanation_ja: "空所の後ろの it would do（それがする）には、do の「何を」が欠けている。欠けのある文をまとめて「何を〜か」にするのは what。prints の「何を」が、what it would do（するはずのこと・何をするか）。「that」「how」「whether」を選ぶのは、do の「何を」が欠けていることを読み落としたとき。that（〜ということ。18-1）・how（どう〜か）・whether（〜かどうか。18-2）の後ろは、どれも欠けの無い文で、it would do のままでは do の「何を」が無い。"
     mistake_ja: "日本語の「何をするか」の「するか」につられて、how（どう〜するか）や whether（〜するかどうか）を選びやすい。do の「何を」が欠けていたら、その「何を」に当たる what。"
-  - key: what-endpoint-returns
+  - key: faq-how-find-out
     type: fill_blank
-    source: api_reference
-    context_ja: エンドポイントの説明
-    prompt_ja: "「このエンドポイントが何を返すかは、`Accept` ヘッダーによる。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
-    sentence: "What this endpoint ____ (return) depends on the `Accept` header."
-    accepted: ["returns"]
-    hint_ja: "「かたまりの中は、疑問文の語順にしない」で、かたまりの中の主語の後ろに来る動詞の形を確かめる。文の本体の動詞が depends であることも手がかり。"
-    explanation_ja: "What this endpoint returns（このエンドポイントが何を返すか）が文の主語で、本体の動詞は depends on。かたまりの中は疑問文の語順にせず、主語の this endpoint の後ろに動詞を置く。主語が 1 つで、いつもそうなる仕様なので、現在形の returns（3-2 の -s）。疑問文の What does this endpoint return? の形にして、does ... return と書かない。"
-    mistake_ja: "What で始まるので疑問文と考えて、原形の return にしやすい（疑問文の does を落とした形）。文の中のかたまりは主語 + 動詞 の順で、動詞は主語に合わせて returns。"
+    source: docs
+    context_ja: よくある質問のページ
+    prompt_ja: "「どのバージョンが入っているかをどうすれば調べられるかが、FAQ に書いてある。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The FAQ shows ____ you can find out which version is installed."
+    accepted: ["how"]
+    hint_ja: "空所の後ろの find out（調べる）の「何を」が、もう書かれているかを確かめる。和文の「どうすれば」も手がかり。"
+    explanation_ja: "shows の「何を」に当たるかたまりを、空所から始める。空所の後ろの you can find out which version is installed では、find out の「何を」が which version is installed（どのバージョンが入っているか）として書かれていて、欠けが無い。欠けの無い文に付いて「どう〜か」にするのは how。「what」を入れると、find out の「何を」が 2 つになる。「whether」も欠けの無い文に付くが、「調べられるかどうか」になり、和文の「どうすれば調べられるか」と合わない。"
+    mistake_ja: "後ろの which version is installed を見落とし、find out の「何を」が欠けていると読んで what を入れやすい。かたまりの中にもう 1 つかたまりがあるときは、内側（which version is installed）を先にくくる。"
   - key: retry-after-how-long
     type: choice
     source: api_reference
