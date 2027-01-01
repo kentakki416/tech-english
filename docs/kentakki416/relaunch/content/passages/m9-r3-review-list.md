@@ -73,7 +73,7 @@ main の `generate:questions` で、自分の DB（`tech-english_dev_e106`。202
 | 3514 | 段落 12〜17 の切れ方 | 断片的な列挙で、語義の設問が段落 15・17 を読まないと決められない | 語義の設問（Reorders）が段落 14 だけで決まることを確かめ、解説をそう直した。本文の切れ方は元の文書の箇条書きのまま |
 | 3564 | 難易度 | Hard なのに詳細・語義の設問だけ（見直しの 1 人） | 3564 には要旨の設問もある。本文が抽象的なトレードオフと成句（black and white・signed yourself up for・on this end of the spectrum）で、Hard のまま |
 
-G2 の後に選択肢か設問文を変えた設問は 23 問（3877 Q1・3944 Q1・4058 Q2・3480 Q1・3583 Q3・3582 Q2・3594 Q1・3622 Q3・3626 Q1・3623 Q3・3703 Q3・3824 Q3・3773 Q3・4005 Q1・4005 Q3・3741 Q3・2381 Q2・2303 Q1・2385 Q2・2376 Q3・3165 Q2・2773 Q3・2819 Q3）。正解の位置はどれも変えていない。3165 Q2 は設問を替えた（Q1 と同じ事実を問うていたので、段落 8 の `search` による展開を問う）。このうち 4 問（3165 Q2・4005 Q1・4005 Q3・4058 Q2）は下の「利用者として解いてみた結果」で解き直して正解した。ほかは PR のレビューで見る。`questions` テーブルの `verification_choice_index` カラム（検証モデルの答え）は直す前の選択肢に対するもの。
+G2 の後に選択肢か設問文を変えた設問は 23 問（3877 Q1・3944 Q1・4058 Q2・3480 Q1・3583 Q3・3582 Q2・3594 Q1・3622 Q3・3626 Q1・3623 Q3・3703 Q3・3824 Q3・3773 Q3・4005 Q1・4005 Q3・3741 Q3・2381 Q2・2303 Q1・2385 Q2・2376 Q3・3165 Q2・2773 Q3・2819 Q3）。正解の位置はどれも変えていない。3165 Q2 は設問を替えた（Q1 と同じ事実を問うていたので、段落 8 の `search` による展開を問う）。このうち 4 問（3165 Q2・4005 Q1・4005 Q3・4058 Q2）は下の「利用者として解いてみた結果」で解き直して正解した。ほかは PR のレビューで見る。PR のセルフレビューで 23 問の解説が引く英語を選択肢・本文と機械で突き合わせ、4005 Q3 の解説が直す前の選択肢の形（「to start」）を引いていたのを直した。`questions` テーブルの `verification_choice_index` カラム（検証モデルの答え）は直す前の選択肢に対するもの。
 
 ## M9-R4 の材料
 
@@ -138,7 +138,7 @@ Free の 1 日の新しい問題の上限（2 問）に当たるので、3 件�
 | 3825 | [Builds, Stages, Jobs, and Phases](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/for-beginners.md) | Travis CI 公式ドキュメント（MIT） | Normal | 221 語・3 問・4:00 | 公開 | 語義の設問の誤りの理由（型3） |
 | 3824 | [What Is Continuous Integration?](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/for-beginners.md) | Travis CI 公式ドキュメント（MIT） | Normal | 235 語・3 問・4:00 | 公開 | 語義の設問の選択肢を原形にし、当てはまりうる「waiting for」を外して、誤りの理由を足す（型3） |
 | 3773 | [What Are Build Stages?](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/build-stages.md) | Travis CI 公式ドキュメント（MIT） | Normal | 308 語・4 問・5:30 | 公開 | 段落 2 の誤訳（「できるようになりました」）を直す（推奨）。Q3（目的）の正解を、例の中身ではなく筆者の意図の形に（推奨・G2 の「中」）。語義の設問の誤りの理由（型3） |
-| 4005 | [How Pull Requests are Built](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/pull-requests.md) | Travis CI 公式ドキュメント（MIT） | Normal | 230 語・3 問・4:00 | 公開 | Q1 の正解 B の英文「not just the pushed commits」（コミットもビルドすると読める）を「not the pushed commits」にし、誤りの A を「両方をビルドする」に（誤り）。語義の設問の選択肢を原形に（型3） |
+| 4005 | [How Pull Requests are Built](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/pull-requests.md) | Travis CI 公式ドキュメント（MIT） | Normal | 230 語・3 問・4:00 | 公開 | Q1 の正解 B の英文「not just the pushed commits」（コミットもビルドすると読める）を「not the pushed commits」にし、誤りの A を「両方をビルドする」に（誤り）。語義の設問の選択肢を原形に（型3）。語義の設問の解説が引く選択肢の形（「to start」など）を、直した選択肢（「start」など）に合わせる（セルフレビュー） |
 | 3741 | [Leaking secrets to build logs](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/best-practices-security.md) | Travis CI 公式ドキュメント（MIT） | Normal | 320 語・4 問・5:30 | 公開 | 語義の設問の正解を look out for の意味（注意して見張る）にし、解説で誤りの理由を書く（推奨・G2 の「中」）。段落 10 の「following example」のコードは画面に出るので直さない |
 | 3784 | [Broken Tests that previously worked](https://github.com/travis-ci/docs-travis-ci-com/blob/master/user/common-build-problems.md) | Travis CI 公式ドキュメント（MIT） | Normal | 266 語・3 問・4:30 | 公開 | 段落 13 の和訳の係り方（推奨） |
 | 2301 | [Dependencies with `yield` and `except`, Technical Details](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/advanced/advanced-dependencies.md) | FastAPI 公式ドキュメント（MIT） | Hard | 311 語・4 問・5:00 | 公開 | 語義の設問の誤りの理由（型3） |

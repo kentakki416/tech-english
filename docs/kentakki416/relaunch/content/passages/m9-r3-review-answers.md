@@ -2036,7 +2036,7 @@ Q3（vocabulary）正解 A（検証モデル A）
   C. report
   D. limit
   根拠：段落 9「To only build pull requests targeting specific branches you can use the `branches: only:` key, which will also restrict the branches that trigger builds.」
-  解説：「trigger builds」は、ビルドを開始させるという意味です。ここでは、どのブランチがビルドを開始させるかを制限するという文脈なので「to start」が最も近いです。「to limit」は直前の「restrict」に近い意味で、「to finish」や「to report」は文脈に合いません。
+  解説：「trigger builds」は、ビルドを開始させるという意味です。ここでは、どのブランチがビルドを開始させるかを制限するという文脈なので「start」が最も近いです。「limit」(制限する)は同じ文の「restrict」の意味で、trigger の意味ではありません。「finish」(終える)や「report」(報告する)は文脈に合いません。
 
 ---- 本文の和訳 ----
 (1) プルリクエストのビルドは Travis CI に欠かせない機能です。GitHub でプルリクエストが作成されるたびに、Travis CI はそれをビルドし、プルリクエストのページのステータスアイコンを更新します。
