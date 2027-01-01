@@ -76,14 +76,24 @@ const stubLineRects = () => {
 }
 
 /**
- * jsdom は大きさを計算しないので、本文のスクロール領域の scrollHeight・clientHeight を scrollportScrollHeight・SCROLLPORT_CLIENT_HEIGHT にする
+ * 単語のカードの語義の一覧の見える高さと中身の高さ。中身の方が高く、縦に送れる
+ */
+const WORD_CARD_MEANINGS_HEIGHTS = { clientHeight: 176, scrollHeight: 400 }
+
+/**
+ * jsdom は大きさを計算しないので、本文のスクロール領域の scrollHeight・clientHeight を scrollportScrollHeight・SCROLLPORT_CLIENT_HEIGHT に、
+ * 単語のカードの語義の一覧を WORD_CARD_MEANINGS_HEIGHTS にする
  */
 const stubScrollportHeights = () => {
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
-    return this.getAttribute("data-testid") === "scrollport" ? scrollportScrollHeight : 0
+    const testId = this.getAttribute("data-testid")
+    if (testId === "word-card-meanings") return WORD_CARD_MEANINGS_HEIGHTS.scrollHeight
+    return testId === "scrollport" ? scrollportScrollHeight : 0
   })
   vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
-    return this.getAttribute("data-testid") === "scrollport" ? SCROLLPORT_CLIENT_HEIGHT : 0
+    const testId = this.getAttribute("data-testid")
+    if (testId === "word-card-meanings") return WORD_CARD_MEANINGS_HEIGHTS.clientHeight
+    return testId === "scrollport" ? SCROLLPORT_CLIENT_HEIGHT : 0
   })
 }
 
@@ -110,7 +120,7 @@ const stubMatchMedia = (isReduced: boolean) => {
 
 /**
  * 本文のスクロール領域に段落 2 つ（id が block-1・block-2）と読み上げのバーを置き、読み上げ中の語（block-1 の readingSegmentStart の添字の語）に印を付けて、追いかけのフックを使う。
- * isPageScroll なら、スクロール領域を作らずにページ全体をスクロールさせる。isWordCardOpen なら、単語のカードに見立てた要素を body に描く（PassageReader と同じく portal で描く）
+ * isPageScroll なら、スクロール領域を作らずにページ全体をスクロールさせる。isWordCardOpen なら、縦に送れる語義の一覧を持つ単語のカードに見立てた要素を body に描く（PassageReader と同じく portal で描く）
  */
 function ReadingHarness({ activeBlockIndex = 1, isPageScroll = false, isWordCardOpen = false, readingSegmentStart }: {
   activeBlockIndex?: number
@@ -131,7 +141,14 @@ function ReadingHarness({ activeBlockIndex = 1, isPageScroll = false, isWordCard
       </section>
       <section data-testid="section-2" id="block-2" style={{ scrollMarginTop: "96px" }} />
       <div ref={dockRef} data-testid="dock" />
-      {isWordCardOpen && createPortal(<div data-testid="word-card" />, document.body)}
+      {isWordCardOpen && createPortal(
+        <div data-testid="word-card">
+          <ol data-testid="word-card-meanings" style={{ overflowY: "auto" }}>
+            <li data-testid="word-card-meaning">meaning</li>
+          </ol>
+        </div>,
+        document.body,
+      )}
     </main>
   )
 }
@@ -348,15 +365,25 @@ describe("useReadingAutoScroll", () => {
       expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
     })
 
-    it("単語のカードの中でホイールを回しても追いかけを止めず、閉じた後も読み上げ中の語を追って送る", () => {
+    it("単語のカードの語義の一覧をホイールで送っても追いかけを止めず、閉じた後も読み上げ中の語を追って送る", () => {
       const { rerender } = render(<ReadingHarness isWordCardOpen readingSegmentStart={1} />)
-      fireEvent.wheel(screen.getByTestId("word-card"))
+      fireEvent.wheel(screen.getByTestId("word-card-meaning"))
       rerender(<ReadingHarness readingSegmentStart={1} />)
       screen.getByTestId("scrollport").scrollTop = 100
 
       rerender(<ReadingHarness readingSegmentStart={2} />)
 
       expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "smooth", top: 160 }]])
+    })
+
+    it("単語のカードの、語義の一覧の外でホイールを回したら（ページへ伝わる）、追いかけを止め、閉じた後も送らない", () => {
+      const { rerender } = render(<ReadingHarness isWordCardOpen readingSegmentStart={1} />)
+      fireEvent.wheel(screen.getByTestId("word-card"))
+      rerender(<ReadingHarness readingSegmentStart={1} />)
+
+      rerender(<ReadingHarness readingSegmentStart={2} />)
+
+      expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
     })
 
     it("利用者が本文を送った後は、読み上げ中の語がバーに近づいても送らない", () => {

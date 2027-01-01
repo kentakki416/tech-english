@@ -199,11 +199,15 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, isWordCardOpen
 
   const scrollHandlers = useMemo(() => {
     /**
-     * 読み上げ中に、本文のスクロール領域の中の要素でホイール・タッチの送りが起きたら、段落を追うのをやめる
+     * 読み上げ中に、本文か、本文を含む箱（ページ）を送るホイール・タッチが起きたら、段落を追うのをやめる
      */
     const stopFollowing = (event: SyntheticEvent<HTMLElement>) => {
-      // portal で本文の外に描いた要素（単語のカード）の中の送りも React の木をたどって届くが、本文は動かないので見ない
-      if (isReading && event.currentTarget.contains(event.target as Node)) setIsFollowing(false)
+      if (!isReading) return
+      const target = event.target as Element
+      // portal で本文の外に描いた単語のカードの中の送りも、React の木をたどって届く。語義の一覧のように本文を含まない箱を送るときは本文が動かないので見ないが、
+      // それ以外はページへ伝わり、ページがスクロールする画面では本文が動く
+      if (!event.currentTarget.contains(target) && !findScrollport(target).scroller.contains(event.currentTarget)) return
+      setIsFollowing(false)
     }
     return { onTouchMove: stopFollowing, onWheel: stopFollowing }
   }, [isReading])
