@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2027-01-01T16:36:14.103Z",
+  "exportedAt": "2027-01-01T16:39:58.590Z",
   "formatVersion": 1,
   "sources": [
     {
@@ -1900,7 +1900,7 @@
             {
               "choices": [
                 "Install a Vite integration for the backend framework before doing anything else.",
-                "Run the JavaScript code through Babel and turn on its React preset.",
+                "Run the JavaScript code through Babel and turn on Babel's React preset.",
                 "Remove the existing setup and rebuild the whole app with Rails.",
                 "Replace all `import` statements with a single JavaScript file."
               ],

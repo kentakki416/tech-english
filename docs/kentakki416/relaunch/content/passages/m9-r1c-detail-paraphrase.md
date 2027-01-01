@@ -22,7 +22,7 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 
 - **直したのは正解の選択肢の英文と、その和訳（`choices_ja` カラム）だけ**。`correct_choice_index` カラム・選択肢の並び・誤りの選択肢・設問文・根拠・解説は変えず、再生成していない
 - 言い換えは、本文の事実を別の語と文の形で言う（例：`ship the template compiler to the browser` → `needs its template compiler sent to the browser`、`takes precedence` → `Vite uses the value from its own config`）。本文と重なる並びは 4 語まで（製品名・技術の語も語数に数える。生成のプロンプトと同じ）
-- **正解の書き出しと文の形は、同じ設問の誤りの選択肢にそろえた**（`It …`・`They are invoked …`・`Because …`・`So that …`・`How fast the application …`）。M9-R1b (d) の相互レビューで、正解だけ形が違うことが手がかりになると指摘されたため。Q663 の 4 語（`how fast the application`）は、4 つの選択肢が共通に持つ書き出しで、本文を写した手がかりにはならない
+- **正解の書き出しと文の形は、同じ設問の誤りの選択肢にそろえた**（`It …`・`They are invoked …`・`Because …`・`So that …`・`How fast the application …`）。M9-R1b (d) の相互レビューで、正解だけ形が違うことが手がかりになると指摘されたため。Q663 の 4 語（`how fast the application`）は、4 つの選択肢がそろえる書き出し `How fast the` に、誤りの選択肢にもある主語 `the application` が続いた形で、本文を写した手がかりにはならない
 - 言い換えで正解が短くなったものは、いちばん長い誤りより短いままにした（下の「決めたこと」の 1）
 - 解説（`explanation_ja` カラム）は直していない。22 問の解説は本文の中身を日本語で言い直したもので、直す前の正解の英文を引いているものは無い（英語の語句は `Babel React preset`・`Page Load Performance` の本文の用語だけ）。解説が言う正解の中身は、言い換えた正解と食い違わない
 
@@ -61,7 +61,7 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 
 | 設問 | 問題 | 写しの語数（前 → 後） | 後に本文と重なる最長の並び | 比（前 → 後） | 正解がいちばん長い（前 → 後） |
 | --- | --- | --- | --- | --- | --- |
-| Q649 | #117 | 10 → **2** | javascript code | 0.94 → 0.84 | いいえ → いいえ |
+| Q649 | #117 | 10 → **2** | javascript code | 0.94 → 0.89 | いいえ → いいえ |
 | Q240 | #119 | 6 → **2** | your own | 0.77 → 0.81 | いいえ → いいえ |
 | Q360 | #141 | 7 → **1** | it | 0.87 → 0.91 | いいえ → いいえ |
 | Q341 | #162 | 10 → **2** | which data | 1.00 → 0.96 | はい → いいえ |
@@ -98,12 +98,12 @@ M0-5 の公開中の詳細の設問のうち、正解が本文と同じ語の並
 | | 選択肢（直した後） | 文字数 |
 | --- | --- | --- |
 | 誤り | Install a Vite integration for the backend framework before doing anything else. | 80 |
-| **正解** | **Run the JavaScript code through Babel and turn on its React preset.** | 67 |
+| **正解** | **Run the JavaScript code through Babel and turn on Babel's React preset.** | 71 |
 | 誤り | Remove the existing setup and rebuild the whole app with Rails. | 63 |
 | 誤り | Replace all `import` statements with a single JavaScript file. | 62 |
 
 - 和訳（直したもの）：JavaScript のコードを Babel で処理し、Babel の React preset を有効にする。
-- 本文と重なる最長の並び：2 語（javascript code）。比 0.94 → 0.84
+- 本文と重なる最長の並び：2 語（javascript code）。比 0.94 → 0.89
 
 ### Q240（#119 Responding to events・2 問目）
 
