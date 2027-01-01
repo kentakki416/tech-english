@@ -402,11 +402,11 @@ entries:
   - lemma: nonce
     part_of_speech: 名詞
     meaning_ja: "（一度だけ使う）使い捨ての値"
-    note_ja: "number used once の略とされる。盗んだリクエストを送り直す攻撃（replay attack）を防ぐために付ける。"
+    note_ja: "number used once の略とされる。サーバーが使われた値を覚えておき、同じ値のリクエストを拒むことで、盗んだリクエストを送り直す攻撃（replay attack）を防ぐ。"
     difficulty: 3
     surface: nonce
-    sentence: "Each request carries a random nonce, so a captured request cannot be sent again."
-    sentence_ja: "リクエストにはそれぞれ使い捨ての乱数が付いているので、盗み取ったリクエストを送り直すことはできません。"
+    sentence: "The server rejects any request whose nonce it has already seen, so a captured request cannot be replayed."
+    sentence_ja: "サーバーは、一度使われた使い捨ての値が付いたリクエストを拒むので、盗み取ったリクエストを送り直しても通りません。"
     source: docs
     citation: 自作
 
