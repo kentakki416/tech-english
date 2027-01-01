@@ -1,0 +1,118 @@
+key: time-and-reason.test
+title: 章末テスト：時と理由の接続詞
+minutes: 10
+status: published
+exercises:
+  - key: terminal-while-when
+    type: choice
+    source: docs
+    context_ja: 移行のスクリプトの手順
+    prompt_ja: "この 2 つの文の意味として正しいものはどれですか。"
+    sentence: "Keep the terminal open while running the script. You can close it when it prints `Done`."
+    choices:
+      - "スクリプトを動かし始めるまでターミナルを開いておき、動かし始めたら閉じてよい"
+      - "スクリプトを動かしている間にターミナルを開き、`Done` と出るまでは閉じてもよい"
+      - "スクリプトを動かしている間はターミナルを開いたままにし、`Done` と出たら閉じてよい"
+      - "スクリプトがターミナルを開いたままにし、`Done` と出したらスクリプトがターミナルを閉じる"
+    answer: 2
+    explanation_ja: "while running the script は while you are running the script の you are を省いた形で、スクリプトを動かすのは読む人。その間ずっと、ターミナルを開いたままにする（Keep ... open）。when it prints Done は「Done と出した時」で、その時から閉じてよい。「動かし始めるまで…動かし始めたら閉じてよい」は、while を until（〜するまで）と読んだもの。「動かしている間に開き、Done と出るまでは閉じてもよい」は、Keep ... open を「開く」と読み、when を until と読んだもの。「スクリプトが…閉じる」は、running と close をするのを、読む人ではなくスクリプトと取り違えたもの。"
+    mistake_ja: "while を「〜するまで」と読むと、スクリプトを動かし始めた途端にターミナルを閉じてしまう。while の後ろは続いている間で、その間ずっと本体（開いたままにする）を守る。"
+  - key: uploads-this-is-because
+    type: choice
+    source: docs
+    context_ja: よくある質問
+    prompt_ja: "この 2 つの文の関係として正しいものはどれですか。"
+    sentence: "Uploads larger than 10 MB fail. This is because the proxy limits the size of the request body."
+    choices:
+      - "10 MB より大きいアップロードが失敗するので、プロキシがリクエストの本文の大きさを制限している"
+      - "プロキシがリクエストの本文の大きさを制限しているので、10 MB より大きいアップロードが失敗する"
+      - "リクエストの本文の大きさを制限するために、10 MB より大きいアップロードを失敗させている"
+      - "プロキシが制限しているかどうかに関係なく、10 MB より大きいアップロードは失敗する"
+    answer: 1
+    explanation_ja: "This is because の後ろは、前の文（10 MB より大きいアップロードが失敗する）の理由。プロキシが本文の大きさを制限しているので、失敗する。「失敗するので、プロキシが制限している」は、This is because を This is why と読み、理由と結果を入れ替えたもの。「制限するために」は、理由を目的と読んだもの。「関係なく」は、This is because が 2 つの文をつないでいることを読み落としたもの。"
+    mistake_ja: "This is を「これは〜だ」と訳し、後ろの文を前の文と関係の無い説明と読みやすい。This は前の文を指し、This is because ... で「それは〜だからだ」。"
+  - key: beta-since-disabled
+    type: choice
+    source: changelog
+    context_ja: リリースノート
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Since this feature is still in beta, we have disabled it by default."
+    choices:
+      - "この機能がベータ版になってから、既定では無効にしてある"
+      - "この機能をベータ版にするために、既定では無効にしてある"
+      - "既定で無効にしてあるので、この機能はまだベータ版のままだ"
+      - "この機能はまだベータ版なので、既定では無効にしてある"
+    answer: 3
+    explanation_ja: "本体の we have disabled it by default（既定で無効にしてある）は現在完了だが、since の後ろの this feature is still in beta（まだベータ版だ）は現在形の文で、始まった時点ではなく今の事実。なので since は理由。「ベータ版になってから」は、本体の現在完了だけを見て時と読んだもの。時と読むのは、後ろが時点の名詞か、本体が現在完了で後ろが過去形の文のとき。「ベータ版にするために」は、since を so that（目的）と読んだもの。「無効にしてあるので、まだベータ版のまま」は、理由と結果を入れ替えたもの。"
+    mistake_ja: "本体が現在完了なので、since を「〜してから」と読みやすい。since の後ろも確かめ、過去形の文や時点の名詞ではなく、今の事実（現在形の文）なら理由と読む。"
+  - key: log-as-seen
+    type: fill_blank
+    source: issue
+    context_ja: 障害の報告
+    prompt_ja: "「上のログにあるように、ジョブは 30 秒でタイムアウトした。」という意味になるように、（ ）の動詞を正しい形にして空所に入れてください（1 語）。"
+    sentence: "As ____ (see) in the log above, the job timed out after 30 seconds."
+    accepted: ["seen"]
+    explanation_ja: "As seen in the log above は As it is seen ... の it is を省いた形で、as + 過去分詞 は「〜のように」（上のログの中に見られるように）。see の過去分詞は seen で、過去形の saw とは形が違う。As の後ろに主語が無いので、saw は置けない（主語を書いた As we saw なら置ける）。"
+    mistake_ja: "日本語の「あるように」「見たように」につられて、see・seeing・saw を入れやすい。as + 過去分詞 で「〜されているように」と読む形なので、過去分詞の seen。"
+  - key: retry-jitter-so-that
+    type: choice
+    source: docs
+    context_ja: やり直しの設定の説明
+    prompt_ja: "「クライアントがみな同じ瞬間にやり直さないように、やり直しのたびに短いランダムな待ち時間を足してください。」という意味になるように、空所に入るものを選んでください。"
+    sentence: "Add a short random delay to each retry ____ the clients do not all retry at the same moment."
+    choices: ["so that", "because", "in order to", "as long as"]
+    answer: 0
+    explanation_ja: "待ち時間を足すのは、クライアントがみな同じ瞬間にやり直さないようにするため（目的）。空所の後ろに主語 the clients と動詞 do not retry が続くので、so that（〜するように）が入る。in order to も目的を表すが、後ろは動詞の原形で、主語 + 動詞 は続かない。because は理由（同じ瞬間にやり直さないので、待ち時間を足す）、as long as は条件（同じ瞬間にやり直さない限り、待ち時間を足す）になり、どちらも和文と合わない。"
+    mistake_ja: "「〜するように」を見て、目的の in order to を選びやすい。to の後ろは動詞の原形で、目的に主語を書きたいときは so that + 主語 + 動詞。"
+  - key: old-page-this-is-because
+    type: fill_blank
+    source: docs
+    context_ja: よくある質問
+    prompt_ja: "「一部の人には古いページが見えています。これは、CDN がまだキャッシュを消していないためです。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Some users still see the old page. This is ____ the CDN has not cleared its cache yet."
+    accepted: ["because"]
+    explanation_ja: "2 つめの文は、1 つめの文（古いページが見える）の理由。前の文の理由を後ろに書くのは This is because（これは〜だからだ）。This is why にすると、「古いページが見えるので、CDN がまだキャッシュを消していない」になり、理由と結果が逆になる。"
+    mistake_ja: "日本語の「〜ないためです」の「ため」につられて、This is why を使いたくなる。why の後ろは前の文から起きた結果なので、前の文の理由を書くときは because。"
+  - key: memory-has-grown-since
+    type: fill_blank
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "「新しいキャッシュを有効にしてから、メモリーの使用量が 40% 増えた。」という意味になるように、（ ）の動詞を 2 語の形にして空所に入れてください。"
+    sentence: "Memory usage ____ (grow) by 40% since we enabled the new cache."
+    accepted: ["has grown"]
+    explanation_ja: "since の後ろの we enabled the new cache は過去形の文で、増え始めた時点を書く。その時点から今までに増えた量（by 40%。7-2 の差を表す by）を書く本体は、現在完了の has grown（増えた）。本体が現在完了で、since の後ろが過去形の文なので、since は時（〜して以来）。現在完了進行形の has been growing（ずっと増え続けている）も since と組み合わせられるが、増えた量を書くときは has grown にする。進行形の is growing は今のことだけを書く形で、since の「その時から」とは組み合わせない。"
+    mistake_ja: "「増えた」につられて過去形の grew に、「増えている」と考えて進行形の is growing にしやすい。since の後ろが過去形の文で、その時から今までに起きたことを書くなら、本体は現在完了（has + 過去分詞）。"
+  - key: retried-because-of
+    type: reorder
+    source: log
+    context_ja: ジョブのログ
+    prompt_ja: "「ネットワークのエラーのせいで、ジョブがやり直された。」という意味になるように並べ替えてください。"
+    tokens: ["network", "The", "because", "was", "error.", "job", "a", "retried", "of"]
+    answers:
+      - ["The", "job", "was", "retried", "because", "of", "a", "network", "error."]
+    explanation_ja: "本体は The job was retried（ジョブがやり直された）。理由の a network error（ネットワークのエラー）は名詞だけなので、because of で後ろに付ける。"
+    mistake_ja: "日本語の「〜のせいで」が文の頭にあるので、because of のかたまりを先に置きたくなる。大文字で始まるのは The だけなので、本体から始め、because of + 名詞 を後ろに付ける。"
+  - key: preview-as-soon-as
+    type: reorder
+    source: pull_request
+    context_ja: PR の自動のコメントの説明
+    prompt_ja: "「ビルドが終わるとすぐに、プレビューのリンクが投稿される。」という意味になるように並べ替えてください。"
+    tokens: ["soon", "link", "the", "as", "posted", "The", "build", "is", "as", "preview", "finishes."]
+    answers:
+      - ["The", "preview", "link", "is", "posted", "as", "soon", "as", "the", "build", "finishes."]
+    explanation_ja: "本体は The preview link is posted（プレビューのリンクが投稿される）。その時を as soon as the build finishes（ビルドが終わるとすぐに）で後ろに付ける。as soon as は、when より「待たずにすぐ」が強い。"
+    mistake_ja: "as を 2 つ離して置き、as the build finishes soon のように組みやすい。as soon as は 3 語で 1 つのつなぐ語で、後ろに主語 + 動詞が続く。"
+  - key: disk-almost-full-so
+    type: choice
+    source: log
+    context_ja: 定期実行のログ
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "INFO The disk was almost full, so logs older than 30 days were deleted."
+    choices:
+      - "30 日より古いログを消したので、ディスクがほぼいっぱいになった"
+      - "30 日より古いログを消すと、ディスクがほぼいっぱいになる"
+      - "ディスクがほぼいっぱいだったので、30 日より古いログが消された"
+      - "ディスクがほぼいっぱいになるように、30 日より古いログが消された"
+    answer: 2
+    explanation_ja: "カンマの後ろの so は「だから」で、前に書いたこと（ディスクがほぼいっぱいだった）から起きた結果を書く。ディスクがほぼいっぱいだったので、30 日より古いログが消された。「ログを消したので、いっぱいになった」は、理由と結果を入れ替えたもの。「消すと、いっぱいになる」は、so を条件と読み、向きも逆にしたもの。「いっぱいになるように」は、so を so that（目的）と読んだもの。"
+    mistake_ja: "so を見て so that と同じく「〜するように」と読みやすい。カンマの後ろで that が無く、前に書いたことから起きたことが続くなら、so は「だから」。"

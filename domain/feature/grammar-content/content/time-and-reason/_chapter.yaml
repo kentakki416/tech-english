@@ -1,0 +1,15 @@
+key: time-and-reason
+title: 時と理由の接続詞
+description: "`when` / `while` / `because` / `so that` / `since` / `as`。時か理由か目的かを、後ろの形と本体の時制で読み分ける"
+required_plan: pro
+goals_ja:
+  - when（その時・その場合）と while（続いている間）を読み分け、主語を省いた When using ... / while uploading ... の -ing をするのが誰かを補える
+  - because + 文 と because of / due to + 名詞 を見分け、This is because（前の文の理由）と This is why（前の文から起きた結果）の向きを取り違えない
+  - so that + 文（〜するように。目的）と、カンマの後ろの so（だから。結果）を読み分けられる
+  - since を、後ろの形と本体の時制から「〜から・〜して以来」（時）と「〜なので」（理由）に読み分けられる
+  - as を、後ろの形から「〜なので」「〜につれて」「〜として」「〜のように」に読み分けられる
+sections:
+  - time-and-reason.when-and-while
+  - time-and-reason.because-and-so-that
+  - time-and-reason.since-and-as
+  - time-and-reason.practice
