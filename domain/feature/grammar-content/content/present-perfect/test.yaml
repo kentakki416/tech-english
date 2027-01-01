@@ -48,7 +48,7 @@ exercises:
     tokens: ["times", "This", "failed", "week.", "has", "job", "three", "this"]
     answers:
       - ["This", "job", "has", "failed", "three", "times", "this", "week."]
-    explanation_ja: "主語 This job の後ろに、現在完了の has failed（失敗した）を置き、回数の three times（3 回）を続ける（20-2）。this week（今週）は、まだ終わっていない期間なので、今までの回数を言う現在完了と組む。last week（先週）のように終わった期間なら、過去形の failed three times last week になる（20-3）。This job has failed this week three times. も語は並ぶが、回数は動詞の近くに置くのがふつうで、自然な並びは 1 つ。"
+    explanation_ja: "主語 This job の後ろに、現在完了の has failed（失敗した）を置き、回数の three times（3 回）を続ける（20-2）。this week（今週）は、まだ終わっていない期間なので、今までの回数を言う現在完了と組む。last week（先週）のように終わった期間なら、過去形の failed three times last week になる（20-3）。回数の three times は動詞の has failed のすぐ後ろに置き、ピリオドの付いた week. が文の終わりになるので、this week は最後に来る。"
     mistake_ja: "和文の「今週」が前にあるので、this week を主語の前に置きたくなる。大文字で始まる This が主語の頭で、ピリオドの付いた week. が文の終わり。"
   - key: account-locked-short-form
     type: choice
