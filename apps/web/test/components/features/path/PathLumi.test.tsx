@@ -17,9 +17,9 @@ describe("PathLumi", () => {
         />,
       )
 
-      for (const part of ["idle", "fading", "jump"]) {
-        expect(document.querySelector(`[data-lumi-part='${part}']`)?.classList.contains("will-change-transform")).toBe(true)
-      }
+      const parts = ["fading", "idle", "jump"]
+      expect(Object.fromEntries(parts.map(part => [part, document.querySelector(`[data-lumi-part='${part}']`)?.classList.contains("will-change-transform")])))
+        .toEqual({ fading: true, idle: true, jump: true })
     })
   })
 })
