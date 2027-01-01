@@ -107,8 +107,8 @@ exercises:
 | --- | --- |
 | `A, but B.` / `A. However, B.` | B（A を受けて限る） |
 | `Although A, B.` / `Despite A, B.` | B（A は認めること） |
-| `B even if A.` | B（A でも A でなくても） |
-| `A, whereas B.` | A と B の両方（同じ物差しで比べる） |
+| `A even if B.` | A（B でも B でなくても） |
+| `A, whereas B.` / `Whereas A, B.` | A と B の両方（同じ物差しで比べる） |
 | `Use B instead.` / `Instead, B.` | B（前の文の A の代わり） |
 | `not A but B` | B（A は打ち消される） |
 | `However` + 形容詞・副詞 | どれほど〜でも（対比ではない） |
