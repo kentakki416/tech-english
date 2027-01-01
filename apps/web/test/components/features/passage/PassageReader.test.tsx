@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import type { AttemptBlock } from "@repo/api-schema"
@@ -71,6 +71,42 @@ const renderReader = (blocks: AttemptBlock[] = BLOCKS) =>
     />,
   )
 
+/**
+ * BLOCKS の本文を、Pro の追いかけ中（「run」を読み上げ中）として、本文を送る箱（data-testid が scroller）の中に描画する
+ */
+const renderReaderWhileReading = () =>
+  render(
+    <div data-testid="scroller">
+      <PassageReader
+        blocks={BLOCKS}
+        glossary={[]}
+        readAloud={{ activeBlockIndex: 0, isAvailable: true, playingBlockIndex: null, reading: { blockIndex: 0, segmentEnd: 3, segmentStart: 2 }, onPlayBlock: vi.fn() }}
+        translatedBlocks={new Set()}
+        onLookupDictionary={async word => DICTIONARY[word] ?? null}
+      />
+    </div>,
+  )
+
+/**
+ * jsdom は配置を計算しないので、element の getBoundingClientRect を、上端が top の高さ 27px の単語の箱に差し替える
+ */
+const stubWordRect = (element: Element, top: number) =>
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue(DOMRect.fromRect({ height: 27, width: 60, x: 300, y: top }))
+
+/**
+ * 1024×768 の画面で、描いた単語のカードの高さを 150px にする（jsdom は高さを計算しない）
+ */
+const stubDesktopCardHeight = () => {
+  vi.stubGlobal("innerWidth", 1024)
+  vi.stubGlobal("innerHeight", 768)
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(150)
+}
+
+/**
+ * 単語のカードの位置（style の top と transform）を返す
+ */
+const readCardPosition = (card: HTMLElement) => ({ top: card.style.top, transform: card.style.transform })
+
 describe("PassageReader", () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -131,6 +167,80 @@ describe("PassageReader", () => {
       renderReader([CODE_BLOCK])
 
       expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
+    })
+
+    it("Pro の追いかけ中に読み上げ中の語の行の単語を押したら、カードが単語の上に収まるなら上に出す", async () => {
+      stubDesktopCardHeight()
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 400)
+      stubWordRect(screen.getByText("run", { selector: "[data-word]" }), 400)
+
+      await user.click(word)
+
+      expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "392px", transform: "translateY(max(-100%, -380px))" })
+    })
+
+    it("Pro の追いかけ中でも、読み上げ中の行より下の単語を押したら、下に収まるカードは下に出す", async () => {
+      stubDesktopCardHeight()
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 400)
+      stubWordRect(screen.getByText("run", { selector: "[data-word]" }), 373)
+
+      await user.click(word)
+
+      expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "435px", transform: "" })
+    })
+
+    it("読み上げていないときは、下に収まるカードは下に出す", async () => {
+      stubDesktopCardHeight()
+      const user = userEvent.setup()
+      renderReader()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 400)
+
+      await user.click(word)
+
+      expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "435px", transform: "" })
+    })
+
+    it("本文を送っている途中に単語を押したら、本文を送る箱の送りをその場で止める", async () => {
+      vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
+        return this.getAttribute("data-testid") === "scroller" ? 2000 : 0
+      })
+      vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+        return this.getAttribute("data-testid") === "scroller" ? 600 : 0
+      })
+      // jsdom は scrollTo を持たない
+      Element.prototype.scrollTo = vi.fn()
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      screen.getByTestId("scroller").scrollTop = 120
+
+      await user.click(screen.getByText("gallery", { selector: "[data-word]" }))
+
+      expect(vi.mocked(Element.prototype.scrollTo).mock.calls).toEqual([[{ behavior: "instant", top: 120 }]])
+      expect(vi.mocked(Element.prototype.scrollTo).mock.contexts).toEqual([screen.getByTestId("scroller")])
+    })
+
+    it("止めた送りが次のフレームまで進んだら、カードを単語の新しい位置の隣へ置き直す", async () => {
+      const frameCallbacks: FrameRequestCallback[] = []
+      vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frameCallbacks.push(callback))
+      stubDesktopCardHeight()
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 400)
+      await user.click(word)
+      const card = await screen.findByRole("dialog", { name: "gallery の意味" })
+      stubWordRect(word, 370)
+
+      act(() => frameCallbacks.forEach(callback => callback(0)))
+
+      expect(readCardPosition(card)).toEqual({ top: "405px", transform: "" })
     })
 
     it("読み上げ中の範囲の単語とインラインコードにだけ、読み上げ中の語の属性を付ける", () => {
@@ -214,6 +324,34 @@ describe("PassageReader", () => {
 
       const card = await screen.findByRole("dialog", { name: "gallery の意味" })
       expect({ left: card.style.left, top: card.style.top, transform: card.style.transform }).toEqual({ left: "300px", top: "142px", transform: "translateY(max(-100%, -130px))" })
+    })
+
+    it("読み上げ中の語の行の単語でも、カードが単語の上に 12px を残して収まらないなら下に出す", async () => {
+      stubDesktopCardHeight()
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      // 上端 169px の単語の上には、カードの高さ（150px）と単語との間（8px）と画面の上端からの 12px に 1px 足りない
+      stubWordRect(word, 169)
+      stubWordRect(screen.getByText("run", { selector: "[data-word]" }), 169)
+
+      await user.click(word)
+
+      expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "204px", transform: "" })
+    })
+
+    it("640px 未満は、読み上げ中の語の行の単語でも画面の下のシートに出す", async () => {
+      vi.stubGlobal("innerWidth", 375)
+      vi.stubGlobal("innerHeight", 667)
+      const user = userEvent.setup()
+      renderReaderWhileReading()
+      const word = screen.getByText("gallery", { selector: "[data-word]" })
+      stubWordRect(word, 400)
+      stubWordRect(screen.getByText("run", { selector: "[data-word]" }), 400)
+
+      await user.click(word)
+
+      expect(readCardPosition(await screen.findByRole("dialog", { name: "gallery の意味" }))).toEqual({ top: "", transform: "" })
     })
 
     it("コードが枠に収まるときは区画にせず、Tab で移れない", () => {
