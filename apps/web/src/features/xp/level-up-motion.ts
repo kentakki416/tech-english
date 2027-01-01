@@ -8,7 +8,7 @@ export const LEVEL_UP_BURST_MS = 360
 /**
  * 札が出てから、はじけて落ち着くまで
  */
-export const LEVEL_UP_CHIP_MS = 900
+const LEVEL_UP_CHIP_MS = 900
 
 /**
  * はじけた後に「レベルアップ」の字が出るまで

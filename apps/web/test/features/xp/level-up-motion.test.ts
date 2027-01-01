@@ -1,4 +1,4 @@
-import { LEVEL_UP_ANIMATIONS, LEVEL_UP_BURST_MS, LEVEL_UP_CHIP_MS, LEVEL_UP_DURATION_MS } from "@/features/xp/level-up-motion"
+import { LEVEL_UP_ANIMATIONS, LEVEL_UP_BURST_MS, LEVEL_UP_DURATION_MS } from "@/features/xp/level-up-motion"
 
 /**
  * keyframes の中で、transform が scale(n) の n が一番大きいキーフレームの offset を返す
@@ -14,7 +14,7 @@ const findLargestScaleOffset = (keyframes: Keyframe[]): number | null | undefine
 describe("LEVEL_UP_ANIMATIONS", () => {
   describe("正常系", () => {
     it("札は、はじける時刻（LEVEL_UP_BURST_MS）までは縮んで力をため、その後に一番大きくはじける", () => {
-      const burstOffset = LEVEL_UP_BURST_MS / LEVEL_UP_CHIP_MS
+      const burstOffset = LEVEL_UP_BURST_MS / LEVEL_UP_ANIMATIONS.chip.options.duration
       const chargeFrame = LEVEL_UP_ANIMATIONS.chip.keyframes.find(keyframe => keyframe.offset === burstOffset)
 
       expect(chargeFrame?.transform).toBe("scale(0.86, 0.74)")

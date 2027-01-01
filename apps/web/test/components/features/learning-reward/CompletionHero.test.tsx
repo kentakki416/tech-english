@@ -417,7 +417,7 @@ describe("CompletionHero", () => {
     it("節目の日は、節目のお祝いを閉じてからレベルの演出を始める", () => {
       renderHero({ levelUp: 5, streak: buildStreak({ current: 7, milestone: 7 }) })
 
-      act(() => vi.advanceTimersByTime(1500))
+      act(() => vi.advanceTimersByTime(2000))
       expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
       expect(isLevelUpNoteHidden()).toBe(true)
       expect(levelUpMotion.playLevelUpMotion).not.toHaveBeenCalled()
@@ -667,6 +667,31 @@ describe("CompletionHero", () => {
       expect(playLevelUp).not.toHaveBeenCalled()
       levelHudHold.notifyShownValueChange()
       expect(xpParticles.bumpXpChip).not.toHaveBeenCalled()
+    })
+
+    it("はじけた後に節目のお祝いが出て行が隠れ、お祝いを閉じて行がまた出ても、効果音は 1 回だけ鳴らす", () => {
+      /**
+       * レベルが 5 に上がった完了の区画を、連続日数の報酬（streak）を差し替えて描く要素を作る
+       */
+      const buildHeroWithStreak = (streak: StreakRewardSummary | null) => (
+        <CompletionHero hasChime={false} isAnimated levelUp={5} reaction={CELEBRATE} streak={streak} wrongAnswers={null}>
+          <CompletionStats footnote={null}>
+            <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+          </CompletionStats>
+        </CompletionHero>
+      )
+      const { rerender } = render(buildHeroWithStreak(null))
+      act(() => vi.advanceTimersByTime(1500))
+      act(() => vi.advanceTimersByTime(400))
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
+
+      rerender(buildHeroWithStreak(buildStreak({ current: 7, milestone: 7 })))
+      expect(isLevelUpNoteHidden()).toBe(true)
+      act(() => vi.advanceTimersByTime(2000))
+      act(() => vi.advanceTimersByTime(2000))
+
+      expect(isLevelUpNoteHidden()).toBe(false)
+      expect(playLevelUp).toHaveBeenCalledTimes(1)
     })
 
     it("キーを押し続けた反復の keydown では、レベルの演出を止めない", () => {
