@@ -67,14 +67,17 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
     <WordSoundButton controls={pronunciation} isReady={card.pronunciation.word_url !== null} lemma={card.lemma} size={size} />
   )
   return (
-    <div className={size === "lg" ? "text-center" : `flex flex-wrap gap-x-2 ${pronunciation ? "items-center" : "items-baseline"}`}>
+    <div className={size === "lg" ? "flex flex-wrap items-center justify-center gap-2 text-center max-sm:short-window:gap-y-1" : `flex flex-wrap gap-x-2 ${pronunciation ? "items-center" : "items-baseline"}`}>
       {size === "lg" ? (
-        <div className="flex items-center justify-center gap-2">
-          {/**
-            * 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
-            */}
-          {pronunciation && <span aria-hidden className="w-9 shrink-0" />}
-          <p className="min-w-0 font-reading text-[30px] leading-tight font-semibold text-ink [overflow-wrap:anywhere] sm:text-[34px]">{card.surface}</p>
+        // 640px 未満はこの箱を外し（contents）、語句に 1 行の幅を全部使わせて、発音のボタンを次の行の原形・品詞の前に回す。
+        // ボタンと左の空きに挟むと、320px で 10 字ほどの 1 語が語の途中で折れるため
+        <div className="contents sm:flex sm:min-w-0 sm:basis-full sm:items-center sm:justify-center sm:gap-2">
+          {/* 640px 以上は、左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で語の間で折り返す） */}
+          {pronunciation && <span aria-hidden className="hidden w-9 shrink-0 sm:block" />}
+          {/* 360px 未満は行の幅が 280px を切るので字を 26px にし、30px で 257px になる microframework のような幅の広い 1 語も 1 行に入れる */}
+          <p className="min-w-0 basis-full font-reading text-[30px] leading-tight font-semibold break-words text-ink max-[360px]:text-[26px] sm:basis-auto sm:text-[34px]">
+            {card.surface}
+          </p>
           {wordButton}
         </div>
       ) : (
@@ -83,7 +86,8 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
           {wordButton}
         </p>
       )}
-      <p className={`flex items-center gap-2 text-ink-muted ${size === "lg" ? "mt-2 justify-center text-sm" : "text-xs"}`}>
+      {/* 表の大きな見出しは、640px 未満で中身が無いときに出さない（出すと、同じ行の発音のボタンが間の 8px の半分〈4px〉だけ中央から左へ寄る） */}
+      <p className={`flex items-center gap-2 text-ink-muted ${size === "lg" ? "justify-center text-sm max-sm:empty:hidden" : "text-xs"}`}>
         {card.lemma !== card.surface.toLowerCase() && <span className="font-reading">{card.lemma}</span>}
         {card.part_of_speech && (
           <span className="rounded-full border border-ink-faint/60 px-2 py-px text-[11px] text-ink-muted">{card.part_of_speech}</span>
@@ -105,7 +109,9 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
           新しい単語
         </span>
       )}
-      <div className="flex flex-1 flex-col justify-center gap-6 short-window:gap-3">
+      {/* 高さ 500px 以下で 640px 未満の画面は、原形・品詞の行に発音のボタン（36px）が入って中身が 16px 高くなり、4 行の例文の最後の行が張り付く答えの段に隠れる。
+          見出しと例文の間と、見出しの中の行の間（WordHeading）を 4px ずつ詰め、ボタンを 28px にして（WordSoundButton）16px を戻す */}
+      <div className="flex flex-1 flex-col justify-center gap-6 short-window:gap-3 max-sm:short-window:gap-2">
         <WordHeading card={card} pronunciation={pronunciation} size="lg" />
         {card.sentence && (
           <div className="space-y-2">

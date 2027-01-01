@@ -53,7 +53,7 @@ export function WordSoundButton({
       aria-pressed={isPlaying}
       // 準備中のボタンは押せないので押せる範囲を広げない。広げると、その範囲を押してもカードがめくれなくなる
       className={`inline-grid shrink-0 place-items-center rounded-full align-middle transition-colors ${FOCUS_RING_CLASS} ${isReady ? TAP_TARGET_CLASS : ""} ${
-        size === "lg" ? "size-9" : "size-7"
+        size === "lg" ? "size-9 max-sm:short-window:size-7" : "size-7"
       } ${
         isPlaying
           ? "bg-primary/20 text-ink-primary inset-ring inset-ring-ink-primary/35"
@@ -73,7 +73,7 @@ export function WordSoundButton({
       title={isReady ? "発音を聞く" : "発音を準備中です"}
       type="button"
     >
-      <SpeakerIcon className={size === "lg" ? "size-5" : "size-4"} isPlaying={isPlaying} />
+      <SpeakerIcon className={size === "lg" ? "size-5 max-sm:short-window:size-4" : "size-4"} isPlaying={isPlaying} />
     </button>
   )
 }
