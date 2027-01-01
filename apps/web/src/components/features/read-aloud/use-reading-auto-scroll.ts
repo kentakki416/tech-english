@@ -183,6 +183,11 @@ export function useReadingAutoScroll({ activeBlockIndex, dockRef, isWordCardOpen
     followReadingWord(followedRef.current)
   }, [followReadingWord])
 
+  // 単語のカードを開く時は、カードを単語の隣に置くために送りの途中でも本文を止めるので、最後に送った先に着くとは限らない。閉じた後は今の位置で見る
+  useEffect(() => {
+    if (isWordCardOpen) followedRef.current = null
+  }, [isWordCardOpen])
+
   // 端末を回すなどで窓の大きさが変わると、本文の行が組み直されて最後に送った先も動き、送った位置に着くとは限らない。
   // 一時停止中は次の語が来ないので、次の語を待たずにその場で見直す
   useEffect(() => {
