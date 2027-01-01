@@ -3,8 +3,10 @@
 import { usePathname } from "next/navigation"
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
 
+import { useHeldHudValue } from "@/components/features/navigation/hud-hold"
 import { RescueExplanation } from "@/components/features/streak/RescueExplanation"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
+import { streakHudHold } from "@/components/features/streak/streak-hud-hold"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { HUD_PRESSABLE_CHIP_CLASS, HUD_SLAB_CHIP_CLASS } from "@/components/ui/hud-chip-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
@@ -54,7 +56,9 @@ type StreakIndicatorButtonProps = {
 
 /**
  * ナビの連続学習日数の HUD の札。救済の上限が 1 以上なら押せる札（ボタン）にし、押すと救済の残りとしくみの説明を開閉する（開いている間は札を沈めておく）。
- * 上限が 0 なら押せない札にする。Esc で閉じたときは札にフォーカスを戻す。外を押したときとページが移ったときも閉じる
+ * 上限が 0 なら押せない札にする。Esc で閉じたときは札にフォーカスを戻す。外を押したときとページが移ったときも閉じる。
+ * streakHudHold が止めている間は止める前の日数・今日学習したか・救済の残りのまま出し、解けたら新しい値に替える。
+ * 札の要素を streakHudHold に覚えさせ、今日学習したかの表示が替わったことを streakHudHold に知らせる
  */
 export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescues }: StreakIndicatorButtonProps) {
   const pathname = usePathname()
@@ -62,7 +66,13 @@ export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescue
   const [previousPathname, setPreviousPathname] = useState(pathname)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const slabRef = useRef<HTMLSpanElement>(null)
   const explanationId = useId()
+  const shownCurrent = useHeldHudValue(streakHudHold, current)
+  const shownHasStudiedToday = useHeldHudValue(streakHudHold, hasStudiedToday)
+  const shownRescues = useHeldHudValue(streakHudHold, rescues)
+  const previousShownHasStudiedTodayRef = useRef(shownHasStudiedToday)
+  const isPressable = shownRescues.max > 0
 
   if (previousPathname !== pathname) {
     setPreviousPathname(pathname)
@@ -82,8 +92,17 @@ export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescue
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer)
   }, [isOpen])
 
-  const indicator = <StreakIndicator isRescueBelow current={current} hasStudiedToday={hasStudiedToday} rescues={rescues} />
-  if (rescues.max === 0) return <span className={`${HUD_SLAB_CHIP_CLASS} py-0.5`}>{indicator}</span>
+  useEffect(() => streakHudHold.registerChip(isPressable ? buttonRef.current : slabRef.current), [isPressable])
+
+  // 札の明かりの点は今日学習したかで灯るので、その表示が替わったときに知らせる
+  useEffect(() => {
+    if (previousShownHasStudiedTodayRef.current === shownHasStudiedToday) return
+    previousShownHasStudiedTodayRef.current = shownHasStudiedToday
+    streakHudHold.notifyShownValueChange()
+  }, [shownHasStudiedToday])
+
+  const indicator = <StreakIndicator isRescueBelow current={shownCurrent} hasStudiedToday={shownHasStudiedToday} rescues={shownRescues} />
+  if (!isPressable) return <span ref={slabRef} className={`${HUD_SLAB_CHIP_CLASS} py-0.5`}>{indicator}</span>
 
   /**
    * 押したキーが Esc で説明が開いていれば、閉じて印にフォーカスを戻す
@@ -109,8 +128,8 @@ export function StreakIndicatorButton({ current, hasStudiedToday, layout, rescue
       </button>
       {isOpen && (
         <div className={`absolute z-40 rounded-control border border-line-strong bg-overlay p-3 shadow-float ${EXPLANATION_PLACEMENT_CLASS[layout]}`} id={explanationId}>
-          <p className="text-sm font-bold text-fg">{describeRescuesLeft(rescues.available)}</p>
-          <RescueExplanation className="mt-1" earnIntervalDays={rescues.earnIntervalDays} max={rescues.max} />
+          <p className="text-sm font-bold text-fg">{describeRescuesLeft(shownRescues.available)}</p>
+          <RescueExplanation className="mt-1" earnIntervalDays={shownRescues.earnIntervalDays} max={shownRescues.max} />
         </div>
       )}
     </div>

@@ -8,6 +8,7 @@ import { BottomActionBar } from "@/components/features/navigation/BottomActionBa
 import { calculateRevealScroll } from "@/components/features/navigation/sticky-bar-geometry"
 import { Button } from "@/components/ui/Button"
 import { Keycap } from "@/components/ui/Keycap"
+import { describeCorrectStreakAnnouncement, shouldShowCorrectStreak } from "@/features/grammar/correct-streak"
 import type { ExerciseFeedback as Feedback } from "@/features/grammar/exercise-flow"
 import {
   buildGrammarAnswer,
@@ -46,6 +47,13 @@ const readScrollMargins = (element: Element) => {
 }
 
 /**
+ * 送り先の要素（advanceTarget）の上端から「答える」（submitButton）の下端までが、送り先の要素の scroll-margin-top の位置（上に張り付いたバーがあればその下）と画面の下端の間に入っていれば true を返す
+ */
+const isAdvanceRangeInView = ({ advanceTarget, submitButton }: { advanceTarget: HTMLElement, submitButton: HTMLElement }) =>
+  advanceTarget.getBoundingClientRect().top >= readScrollMargins(advanceTarget).top
+  && submitButton.getBoundingClientRect().bottom <= window.innerHeight
+
+/**
  * 正誤の帯（band）を、下に張り付いた区画の上まで画面に入れる。自分の答えと正解（4 択は答えた選択肢と正解の選択肢の行のうち上にある方、ほかは答えの欄）が
  * 上のバーの裏に入るほどは送らない
  */
@@ -64,12 +72,15 @@ const revealFeedbackBand = ({ answerArea, band }: { answerArea: HTMLElement, ban
 /**
  * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
  * 「答える」で onSubmit を呼び、採点が返ると答えの下に正誤の帯を出して画面に入れ、「答える」の場所を「次へ」（nextLabel。押すと onNext）に替える。
+ * 続けて正解した数（correctStreak）が出し始める数に届いていれば、帯に「N 連続」の札を出し、答えた直後の読み上げにも「N 問連続で正解です」を続ける。
  * 送れなかったら「もう一度送る」（onResend）を出す。「答える」「次へ」の区画は 640px 未満で下のタブの上に張り付く。
- * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、640px 未満では advanceScrollTargetRef の要素を上に張り付いたバーのすぐ下へ送る。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
+ * 前の問題から進んできたとき（shouldFocusPrompt）は、問いの見出しにフォーカスを移し、advanceScrollTargetRef の要素をその scroll-margin-top の位置（上に張り付いたバーがあればそのすぐ下）へ送る
+ * （640px 以上は、その要素から「答える」までが画面に入っていなければ）。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
  */
 export function ExerciseView({
   advanceScrollTargetRef,
   choiceOrder,
+  correctStreak,
   exercise,
   feedback,
   isRetry,
@@ -85,6 +96,10 @@ export function ExerciseView({
    * 表示の位置ごとの元の番号（4 択だけ。ほかは空）
    */
   choiceOrder: readonly number[]
+  /**
+   * 続けて正解した数（帯が出ている間は、答えた問題を含む）
+   */
+  correctStreak: number
   exercise: GrammarPublicExercise
   feedback: Feedback | null
   isRetry: boolean
@@ -116,18 +131,24 @@ export function ExerciseView({
   const answer = buildGrammarAnswer(exercise, draft)
   const isAnswered = feedback !== null
   const isLocked = isAnswered || sendStatus !== "idle"
+  // 帯の札と読み上げの「N 問連続で正解です」は同じ条件で出すので、ここで 1 回だけ決める
+  const shownCorrectStreak = isAnswered && shouldShowCorrectStreak(correctStreak) ? correctStreak : null
 
   useEffect(() => {
     if (!shouldFocusPrompt || isAnswered) return
-    if (!window.matchMedia(STICKY_BAR_MEDIA_QUERY).matches) {
-      headingRef.current?.focus()
-      return
-    }
     // フォーカスで送る位置はブラウザ任せ（Chrome は見出しが画面に入っていれば送らず、入っていなければ画面の中ほどへ送る）で、決まった位置に来ないので、
-    // 送り先の要素を scroll-margin-top（上に張り付いたバーの高さ）の位置へ送る。
+    // 送り先の要素を scroll-margin-top の位置（上に張り付いたバーがあればその下）へ送る。
     // 見出しが下の区画の裏にあると、フォーカスで区画の上へ送る処理（BottomActionBar の focusin）が動き、送り先への送りを途中で止めるので、先にフォーカスを移してから最後に送る
     headingRef.current?.focus({ preventScroll: true })
-    advanceScrollTargetRef.current?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
+    const advanceTarget = advanceScrollTargetRef.current
+    // 640px 以上は下に張り付く区画が無いので、送り先から「答える」までが画面に入っていれば、読んでいた位置を動かさない
+    if (
+      advanceTarget
+      && submitButtonRef.current
+      && !window.matchMedia(STICKY_BAR_MEDIA_QUERY).matches
+      && isAdvanceRangeInView({ advanceTarget, submitButton: submitButtonRef.current })
+    ) return
+    advanceTarget?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "auto" : "smooth", block: "start" })
   }, [advanceScrollTargetRef, isAnswered, shouldFocusPrompt])
 
   useEffect(() => {
@@ -285,8 +306,9 @@ export function ExerciseView({
       </div>
       <p className="sr-only" role="status">
         {feedback && describeAnswerResultAnnouncement({ choiceOrder, exercise, result: feedback.result })}
+        {shownCorrectStreak !== null && `。${describeCorrectStreakAnnouncement(shownCorrectStreak)}`}
       </p>
-      {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} />}
+      {feedback && <ExerciseFeedback bandRef={bandRef} choiceOrder={choiceOrder} correctStreak={shownCorrectStreak} exercise={exercise} feedback={feedback} />}
       {/*
         * 640px 未満は「答える」「次へ」を同じ区画に入れて下のタブの上に張り付かせ、指を画面の下から動かさずに選ぶ・答える・次へを続けられるようにする。
         * カードの左右の余白の分だけ広げて端まで地を敷く
