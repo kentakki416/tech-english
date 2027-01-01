@@ -671,6 +671,40 @@ describe("CompletionHero", () => {
 
       expect(onShow).toHaveBeenCalledTimes(1)
     })
+
+    it("幅 360px 未満と高さ 500px 以下の窓では、ルミを小さくして見出しと一言の左に並べる", () => {
+      renderHero()
+
+      const header = screen.getByRole("heading", { name: "全問正解" }).parentElement?.parentElement
+      const lumi = screen.getByRole("img", { name: CELEBRATE.alt }).closest("div.relative.mx-auto")
+      expect(header?.contains(lumi ?? null)).toBe(true)
+      expect(header?.className).toContain("max-[360px]:flex")
+      expect(header?.className).toContain("short-window:flex")
+      expect(lumi?.className).toContain("max-[360px]:size-12")
+      expect(lumi?.className).toContain("short-window:size-16")
+    })
+
+    it("640px 以上で高さ 500px 以下の窓では、得たものの札と、連続日数・レベル・間違えた問題の行を 2 列に並べる", () => {
+      renderHero({ isAnimated: false, levelUp: 5, streak: buildStreak(), wrongAnswers: { count: 1, onShow: vi.fn() } })
+
+      const statsColumn = screen.getByText("正解").closest("dl")?.parentElement?.parentElement
+      const afterStatsColumn = screen.getByText("連続 5 日目").closest("div.flex-col")?.parentElement
+      expect(statsColumn?.parentElement).toBe(afterStatsColumn?.parentElement)
+      expect(statsColumn?.parentElement?.className).toContain("sm:short-window:grid-cols-5")
+      expect(statsColumn?.className).toContain("sm:short-window:col-span-3")
+      expect(afterStatsColumn?.className).toContain("sm:short-window:col-span-2")
+      expect(afterStatsColumn?.contains(screen.getByText(LEVEL_UP_TEXT))).toBe(true)
+      expect(afterStatsColumn?.contains(screen.getByRole("button", { name: "間違えた 1 問の解説を見る" }))).toBe(true)
+    })
+
+    it("区画の右上の XP の札は、幅 360px 未満の窓と 640px 未満で高さ 500px 以下の窓では、ルミの横の見出しと重ならないよう見出しの上の行に置く", () => {
+      renderHeroWithXp({ earned: 10, target: "chip", totalAfter: 60 })
+
+      const chipPlace = screen.getByText(/^累計 \d+ XP$/).closest("[aria-hidden]")
+      expect(chipPlace?.className).toContain("absolute")
+      expect(chipPlace?.className).toContain("max-[360px]:static")
+      expect(chipPlace?.className).toContain("short-window:max-sm:static")
+    })
   })
 
   describe("異常系", () => {

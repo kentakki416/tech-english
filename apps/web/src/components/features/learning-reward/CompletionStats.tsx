@@ -7,6 +7,7 @@ import { type CompletionStatFormat, formatCompletionStatValue, shouldCountUpStat
 import { defineClassNames } from "@/libs/class-names"
 
 import { useIsCompletionAnimated } from "./completion-motion"
+import { COMPLETION_ROW_GAP_CLASS } from "./completion-row-gap-class-name"
 import { useCountUp } from "./use-count-up"
 
 export type CompletionStatTone = "correct" | "muted" | "primary" | "xp"
@@ -24,6 +25,11 @@ const LABEL_TONE_CLASS: Record<CompletionStatTone, string> = defineClassNames({
 const RESERVED_LINE_CLASS = defineClassNames("min-h-[1lh]")
 
 /**
+ * 幅 360px 未満の窓と高さ 500px 以下の窓では、完了の区画を低い画面に収めるため、札の上下の余白を 8px に詰める
+ */
+const STAT_CARD_COMPACT_CLASS = defineClassNames("max-[360px]:pt-2 max-[360px]:pb-2 short-window:pt-2 short-window:pb-2")
+
+/**
  * 札は 240ms から 120ms ずつずらして出し、出た所から数える。内訳の行は 3 つの札が数え始めた後に出す
  */
 const FIRST_CARD_DELAY_MS = 240
@@ -37,7 +43,7 @@ export function CompletionStats({ children, footnote }: { children: ReactNode, f
   return (
     <div>
       <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
-      <p className={`mt-3 text-center text-xs text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
+      <p className={`text-center text-xs text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise ${COMPLETION_ROW_GAP_CLASS} ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
     </div>
   )
 }
@@ -73,7 +79,7 @@ export function CompletionStatCard({
 
   return (
     <div
-      className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center shadow-slab motion-safe:animate-completion-rise"
+      className={`flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center shadow-slab motion-safe:animate-completion-rise ${STAT_CARD_COMPACT_CLASS}`}
       style={{ animationDelay: `${delayMs}ms` }}
     >
       <dt className={`text-[11px] font-bold [word-break:auto-phrase] ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>

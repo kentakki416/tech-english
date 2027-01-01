@@ -13,6 +13,8 @@ import { describeLevelUp } from "@/features/xp/xp-level"
 import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 import { useSoundEffects } from "@/libs/sound-effects"
 
+import { COMPLETION_ROW_GAP_CLASS } from "./completion-row-gap-class-name"
+
 /**
  * 完了の区画に、上がった先のレベル（level）を「Lv N」の札と「レベルアップ」の字で出す。行の場所は最初から取っておき、出す順が来る（hasTurnCome）まで見せない。
  * isAnimated のときは、順が来たら札が「ため → はじける → 落ち着く」で出て、はじける時刻に光の粒と効果音を出す。
@@ -89,7 +91,7 @@ export function LevelUpNote({ hasTurnCome, isAnimated, isHudTarget, level }: { h
   }, [isHudTarget, isPlaying])
 
   return (
-    <p className={`mt-3 flex items-center justify-center gap-2.5 ${isShown ? "" : "opacity-0"}`}>
+    <p className={`flex items-center justify-center gap-2.5 ${COMPLETION_ROW_GAP_CLASS} ${isShown ? "" : "opacity-0"}`}>
       <span aria-hidden className="relative grid place-items-center">
         <span ref={glowRef} className="absolute -inset-3 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-select)_55%,transparent),transparent)] opacity-0" />
         {/* 光の粒は札より先に置いて札の後ろに描き、札の縁の外へ飛んだところから見せる */}

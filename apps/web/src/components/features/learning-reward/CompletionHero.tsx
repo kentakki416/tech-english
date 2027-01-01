@@ -11,10 +11,12 @@ import { measureMsSinceCompletionShown } from "@/features/learning-reward/comple
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import { STREAK_LAMP_COMPLETION_MS } from "@/features/streak/streak-lamp"
 import { describeStreakRewardLines, shouldCelebrateMilestone, type StreakRewardSummary } from "@/features/streak/streak-rewards"
+import { defineClassNames } from "@/libs/class-names"
 import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 import { useSoundEffects } from "@/libs/sound-effects"
 
 import { CompletionMotionContext } from "./completion-motion"
+import { COMPLETION_ROW_GAP_CLASS } from "./completion-row-gap-class-name"
 import { LevelUpNote } from "./LevelUpNote"
 import { LumiReaction } from "./LumiReaction"
 import { StreakNote } from "./StreakNote"
@@ -41,13 +43,40 @@ export const AFTER_STATS_DELAY_MS = 1000
 const STREAK_LAMP_TO_LEVEL_UP_GAP_MS = 400
 
 /**
+ * 幅 360px 未満の窓（320×568 など）と高さ 500px 以下の窓（横向きなど）では、ルミを小さくして見出しと一言の左に並べる。
+ * ルミを見出しの上に置くと、得たものの札と連続日数・レベルの行が、出た時点で張り付く帯・下のタブの裏か画面の外に出るため
+ */
+const REACTION_HEADER_CLASS = defineClassNames("max-[360px]:flex max-[360px]:items-center max-[360px]:justify-center max-[360px]:gap-3 short-window:flex short-window:items-center short-window:justify-center short-window:gap-3")
+const REACTION_LUMI_CLASS = defineClassNames("max-[360px]:mx-0 max-[360px]:size-12 short-window:mx-0 short-window:size-16")
+const REACTION_TEXT_CLASS = defineClassNames("max-[360px]:min-w-0 max-[360px]:text-left short-window:min-w-0 short-window:text-left")
+
+/**
+ * ルミの横に並べた見出しの大きさ。見出しの幅が区画より 60px ほど狭くなり、26px では 9 字の「おつかれさまでした」が 1 つの句のまま収まらないので、640px 未満は 20px にする
+ */
+const REACTION_HEADING_COMPACT_CLASS = defineClassNames("max-[360px]:mt-0 max-[360px]:text-xl short-window:mt-0 short-window:max-sm:text-xl")
+
+/**
+ * 区画の XP の札の置き場所。幅 360px 未満の窓と、640px 未満で高さ 500px 以下の窓では、右上に重ねるとルミの横に並べた見出しと重なるので、見出しの上の行に置く
+ */
+const XP_CHIP_PLACE_CLASS = defineClassNames("absolute top-0 right-0 max-[360px]:static max-[360px]:mb-2 max-[360px]:flex max-[360px]:justify-end short-window:max-sm:static short-window:max-sm:mb-2 short-window:max-sm:flex short-window:max-sm:justify-end")
+
+/**
+ * 640px 以上で高さ 500px 以下の窓（横向き）では、得たものの札（5 分の 3）と、連続日数・レベル・間違えた問題の行（5 分の 2）を 2 列に並べる。
+ * ルミを小さくしても、縦に並べると札の後の行が画面の下を越えるため。後の行が無い回も 2 列のままにし、単語帳で保存の後に行が加わっても札を動かさない
+ */
+const RESULT_COLUMNS_CLASS = defineClassNames("sm:short-window:grid sm:short-window:grid-cols-5 sm:short-window:items-center sm:short-window:gap-x-6")
+const STATS_COLUMN_CLASS = defineClassNames("mt-5 text-left max-[360px]:mt-2 short-window:mt-2 sm:short-window:col-span-3")
+const AFTER_STATS_COLUMN_CLASS = defineClassNames("sm:short-window:col-span-2")
+
+/**
  * 得た XP（earned）の光の粒を飛ばす先。hud はナビの HUD の XP の札、chip は区画の右上に重ねる XP の札（この回の後の累計 totalAfter まで増える）
  */
 export type XpFlight = { earned: number, target: "hud" } | { earned: number, target: "chip", totalAfter: number }
 
 /**
  * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、
- * 出たときに見出しへ focus を移す。xpFlight の target が chip のときは、区画の右上に XP の札を重ねる。
+ * 出たときに見出しへ focus を移す。xpFlight の target が chip のときは、区画の右上に XP の札を重ねる（幅 360px 未満の窓と、640px 未満で高さ 500px 以下の窓では見出しの上の行に置く）。
+ * 幅 360px 未満の窓と高さ 500px 以下の窓では、ルミを小さくして見出しと一言の左に並べ、640px 以上で高さ 500px 以下の窓では、得たものと後の行を 2 列に並べる。
  * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、得た XP の数え上げの後に光の粒を XP の札へ飛ばして、着いたら札の数を増やす。
  * その日はじめての学習の回は、札がふくらみ終わった後に連続日数の明かりを灯し、ナビの HUD の連続学習日数の札は灯り終えるまで前の値のまま出して、出る順を 2 秒以内にする。
  * 画面のどこかを押すかキーを押すとその時点で最後の状態にする。
@@ -205,55 +234,60 @@ export function CompletionHero({
   return (
     <CompletionMotionContext value={isMoving}>
       <section ref={sectionRef} aria-labelledby={headingId} className="relative text-center" data-completion-still={isMoving ? undefined : ""}>
-        {/* 累計は XP の内訳の 1 行でも読み上げるので、札は読み上げない。札の行を足すと狭い窓で得たものと主要ボタンが下へ押し出されるので、中央のルミと重ならない右上に重ねる */}
+        {/* 累計は XP の内訳の 1 行でも読み上げるので、札は読み上げない。札の行を足すと得たものと主要ボタンが下へ押し出されるので、中央のルミと重ならない右上に重ねる */}
         {xpFlight?.target === "chip" && (
-          <div aria-hidden className="absolute top-0 right-0">
+          <div aria-hidden className={XP_CHIP_PLACE_CLASS}>
             <XpChip ref={xpChipRef} level={null} total={isXpFlying ? xpFlight.totalAfter - xpFlight.earned : xpFlight.totalAfter} />
           </div>
         )}
-        <LumiReaction isAnimated={isAnimated} reaction={reaction} />
-        {/**
-          * 9 字の「おつかれさまでした」は 1 つの句で折り返せる所が無く、26px では幅が 234px 要り、320px の窓では区画がそれより狭くなって 1 字だけ次の行に落ちるので、360px より狭いと 24px にする
-          */}
-        <h2
-          ref={headingRef}
-          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise max-[360px]:text-[24px]"
-          id={headingId}
-          style={{ animationDelay: "120ms" }}
-          tabIndex={-1}
-        >
-          {reaction.heading}
-        </h2>
-        <p className="mt-1 text-sm text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
-        <div className="mt-5 text-left">{children}</div>
-        {(streakDay !== null || rewardLines.length > 0) && (
-          <div
-            ref={delayStreakRowFromShown}
-            className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
-            style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
-          >
-            {streakDay !== null && <StreakNote days={streakDay.current} phase={streakLamp.phase} />}
-            {rewardLines.map(line => (
-              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
-                <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
-                {line}
-              </p>
-            ))}
+        <div className={REACTION_HEADER_CLASS}>
+          <LumiReaction className={REACTION_LUMI_CLASS} isAnimated={isAnimated} reaction={reaction} />
+          <div className={REACTION_TEXT_CLASS}>
+            <h2
+              ref={headingRef}
+              className={`mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none [word-break:auto-phrase] motion-safe:animate-completion-rise ${REACTION_HEADING_COMPACT_CLASS}`}
+              id={headingId}
+              style={{ animationDelay: "120ms" }}
+              tabIndex={-1}
+            >
+              {reaction.heading}
+            </h2>
+            <p className="mt-1 text-sm text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise max-[360px]:mt-0 short-window:mt-0" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
           </div>
-        )}
-        {shownLevelUp !== null && (
-          <LevelUpNote hasTurnCome={!isMoving && !isMilestoneShown && !isWaitingLevelUpGap} isAnimated={isAnimated} isHudTarget={xpFlight?.target === "hud"} level={shownLevelUp} />
-        )}
-        {wrongAnswers !== null && (
-          <button
-            className={`mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary motion-safe:animate-completion-rise ${FOCUS_RING_CLASS}`}
-            onClick={wrongAnswers.onShow}
-            style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
-            type="button"
-          >
-            {describeWrongAnswersLink(wrongAnswers.count)}
-          </button>
-        )}
+        </div>
+        <div className={RESULT_COLUMNS_CLASS}>
+          <div className={STATS_COLUMN_CLASS}>{children}</div>
+          <div className={AFTER_STATS_COLUMN_CLASS}>
+            {(streakDay !== null || rewardLines.length > 0) && (
+              <div
+                ref={delayStreakRowFromShown}
+                className={`flex flex-col items-center gap-1 motion-safe:animate-completion-rise ${COMPLETION_ROW_GAP_CLASS}`}
+                style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
+              >
+                {streakDay !== null && <StreakNote days={streakDay.current} phase={streakLamp.phase} />}
+                {rewardLines.map(line => (
+                  <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
+                    <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
+            {shownLevelUp !== null && (
+              <LevelUpNote hasTurnCome={!isMoving && !isMilestoneShown && !isWaitingLevelUpGap} isAnimated={isAnimated} isHudTarget={xpFlight?.target === "hud"} level={shownLevelUp} />
+            )}
+            {wrongAnswers !== null && (
+              <button
+                className={`mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary motion-safe:animate-completion-rise ${FOCUS_RING_CLASS}`}
+                onClick={wrongAnswers.onShow}
+                style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
+                type="button"
+              >
+                {describeWrongAnswersLink(wrongAnswers.count)}
+              </button>
+            )}
+          </div>
+        </div>
         {extra}
       </section>
       {isMilestoneShown && (
