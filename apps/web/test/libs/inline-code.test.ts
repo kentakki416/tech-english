@@ -1,4 +1,4 @@
-import { attachAdjacentPunctuationToCode } from "@/libs/inline-code"
+import { attachAdjacentPunctuationToCode, removeInlineCodeMarks } from "@/libs/inline-code"
 
 describe("attachAdjacentPunctuationToCode", () => {
   describe("正常系", () => {
@@ -75,6 +75,24 @@ describe("attachAdjacentPunctuationToCode", () => {
       ]
 
       expect(attachAdjacentPunctuationToCode(parts)).toEqual(parts)
+    })
+  })
+})
+
+describe("removeInlineCodeMarks", () => {
+  describe("正常系", () => {
+    it("インラインコードを囲むバッククォートだけを外す", () => {
+      expect(removeInlineCodeMarks("Constraint Checking in `UPDATE` Statements")).toBe("Constraint Checking in UPDATE Statements")
+    })
+
+    it("バッククォートの無い文はそのまま返す", () => {
+      expect(removeInlineCodeMarks("Responding to events")).toBe("Responding to events")
+    })
+  })
+
+  describe("異常系", () => {
+    it("対になっていないバッククォートは、コードの印ではないので残す", () => {
+      expect(removeInlineCodeMarks("Use ` to quote")).toBe("Use ` to quote")
     })
   })
 })

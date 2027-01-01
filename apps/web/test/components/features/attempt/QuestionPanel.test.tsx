@@ -60,6 +60,23 @@ describe("QuestionPanel", () => {
       expect(screen.getByText("エラーを記録する")).toBeTruthy()
     })
 
+    it("問い・選択肢とその和訳のバッククォートで囲んだ英語はコードの見た目にし、バッククォートを出さない", () => {
+      const codeQuestion: AttemptQuestion = {
+        ...QUESTION,
+        choices: ["A `[CHANGE]` note is added.", "The version goes up.", "The repository moves.", "The release is skipped."],
+        choices_ja: ["`[CHANGE]` の印を付ける。", "バージョンが上がる。", "リポジトリが移る。", "リリースを飛ばす。"],
+        prompt: "Why does the example `UPDATE` fail?",
+        prompt_ja: "例の `UPDATE` が失敗するのはなぜですか。",
+      }
+      renderPanel({ questions: [codeQuestion], translatedQuestionIds: new Set([11]) })
+
+      const heading = screen.getByRole("heading", { name: /Why does the example UPDATE fail\?/ })
+      expect(heading.querySelector("code")?.textContent).toBe("UPDATE")
+      expect(screen.getAllByText("UPDATE").map(element => element.tagName)).toEqual(["CODE", "CODE"])
+      expect(screen.getAllByText("[CHANGE]").map(element => element.tagName)).toEqual(["CODE", "CODE"])
+      expect(document.body.textContent).not.toContain("`")
+    })
+
     it("問いの見出しで、何問目かも読み上げる", () => {
       renderPanel()
 
