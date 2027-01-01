@@ -2,7 +2,6 @@ import type { Ref } from "react"
 
 import type { GrammarPublicExercise } from "@repo/api-schema"
 
-import { shouldShowCorrectStreakBadge } from "@/features/grammar/correct-streak"
 import type { ExerciseFeedback as Feedback } from "@/features/grammar/exercise-flow"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -30,8 +29,8 @@ const FOOT_TONE_CLASS: Record<FeedbackTone, string> = defineClassNames({
 export const resolveFeedbackFootClassName = (isCorrect: boolean): string => FOOT_TONE_CLASS[isCorrect ? "correct" : "wrong"]
 
 /**
- * 答えた直後の正誤の帯に、1 問の正誤・正しい答え・解説（不正解ならよくある間違いも）を出す。続けて正解した数（correctStreak。この問題を含む）が札を出す数に届いていれば、
- * 正誤の行の右端に「N 連続」の札をはねて出す。640px 以上は帯の下の余白と下の角を持たない
+ * 答えた直後の正誤の帯に、1 問の正誤・正しい答え・解説（不正解ならよくある間違いも）を出す。correctStreak があれば、正誤の行に「N 連続」の札をはねて出す。
+ * 640px 以上は帯の下の余白と下の角を持たない
  */
 export function ExerciseFeedback({
   bandRef,
@@ -42,7 +41,10 @@ export function ExerciseFeedback({
 }: {
   bandRef?: Ref<HTMLDivElement>
   choiceOrder: readonly number[]
-  correctStreak: number
+  /**
+   * 札に出す、続けて正解した数（札を出さないときは null）
+   */
+  correctStreak: number | null
   exercise: GrammarPublicExercise
   feedback: Feedback
 }) {
@@ -54,7 +56,7 @@ export function ExerciseFeedback({
         choiceOrder={choiceOrder}
         exercise={exercise}
         result={result}
-        resultBadge={shouldShowCorrectStreakBadge(correctStreak) && <CorrectStreakChip count={correctStreak} isPopping />}
+        resultBadge={correctStreak !== null && <CorrectStreakChip count={correctStreak} />}
       />
     </div>
   )

@@ -215,7 +215,7 @@ describe("ExerciseView", () => {
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
     })
 
-    it("3 問続けて正解して帯が出たら、正誤の行の右端に「3 連続」の札を出し、読み上げの文にも続ける", () => {
+    it("3 問続けて正解して帯が出たら、正誤の行に「3 連続」の札を出し、読み上げの文にも続ける", () => {
       renderView({ correctStreak: 3, feedback: CORRECT_FEEDBACK })
 
       const badge = screen.getByText("3 問連続")

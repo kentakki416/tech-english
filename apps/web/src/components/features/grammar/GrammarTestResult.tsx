@@ -2,12 +2,12 @@
 
 import type { GetGrammarTestResponse, SubmitGrammarTestResponse } from "@repo/api-schema"
 
-import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+import { AFTER_STATS_DELAY_MS, CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { Button, ButtonLink } from "@/components/ui/Button"
-import { findLongestCorrectStreak, shouldShowCorrectStreakBadge } from "@/features/grammar/correct-streak"
+import { findLongestCorrectStreak, shouldShowCorrectStreak } from "@/features/grammar/correct-streak"
 import {
   describeNextChapterUp,
   formatTestRate,
@@ -20,11 +20,10 @@ import type { ResultLink } from "@/features/learning-reward/path-progress"
 import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
-import { CorrectStreakChip } from "./CorrectStreakChip"
 import { GrammarTestResultList } from "./GrammarTestResultList"
 
 /**
- * 章末テストの採点の直後の結果。完了の区画（ルミ・正解の数・得た XP・時間。問題の順で続けて正解した数のいちばん長いものが札を出す数に届いていれば、その数の「N 連続」の札）・主要ボタン・問題ごとの結果を出し、「もう一度受ける」で onRetake を呼ぶ。
+ * 章末テストの採点の直後の結果。完了の区画（ルミ・正解の数・得た XP・時間。問題の順で続けて正解した数のいちばん長いものが出し始める数に届いていれば「最長 N 問連続で正解」の行）・主要ボタン・問題ごとの結果を出し、「もう一度受ける」で onRetake を呼ぶ。
  * 合格の印（✓ 合格・合格の印はまだです・マスの文）は最高点の合格で、ルミ・チャイム・間違えた問題の案内はこの回の合格で決める（受け直して下回っても印は消えない）
  */
 export function GrammarTestResult({
@@ -87,11 +86,17 @@ export function GrammarTestResult({
         <CompletionHero
           extra={(
             <div className="mt-5 space-y-4">
-              {/* 答えている間は正誤を出さないので、続けて正解した数は採点の後にまとめて出す。XP の粒・連続日数の明かりと同じ時刻に動かないよう、はねさせない */}
-              {shouldShowCorrectStreakBadge(longestCorrectStreak) && (
-                <p className="flex items-center justify-center gap-2 text-[13px] text-fg-muted">
-                  最長の連続正解
-                  <CorrectStreakChip count={longestCorrectStreak} isPopping={false} />
+              {/*
+                * 答えている間は正誤を出さないので、続けて正解した数は採点の後にまとめて出す。XP の粒・連続日数の明かりと重ならないよう、はねさせずに連続日数の行と同じ時刻に出す。
+                * 連続日数の「連続 N 日目」と取り違えないよう、札にせず「問」と「正解」を入れた文にする
+                */}
+              {shouldShowCorrectStreak(longestCorrectStreak) && (
+                <p className="text-[13px] text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}>
+                  最長
+                  {" "}
+                  <span className="font-bold text-correct tabular-nums">{longestCorrectStreak}</span>
+                  {" "}
+                  問連続で正解
                 </p>
               )}
               {isNewBest && <p className="text-[13px] font-bold text-fg">最高点を更新しました</p>}

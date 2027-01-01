@@ -1,7 +1,7 @@
 /**
- * 「N 連続」の札を出し始める、続けて正解した数
+ * 続けて正解した数を出し始める数
  */
-const CORRECT_STREAK_BADGE_MIN_COUNT = 3
+const CORRECT_STREAK_SHOWN_MIN_COUNT = 3
 
 /**
  * 答えた順の正誤の並びの末尾で、続けて正解した数を返す。最後が不正解・まだ答えていないときは 0
@@ -22,9 +22,9 @@ export const findLongestCorrectStreak = (answerCorrectness: readonly boolean[]):
   ).longest
 
 /**
- * 続けて正解した数が、「N 連続」の札を出す数に届いているか
+ * 続けて正解した数が、画面に出し始める数に届いているか
  */
-export const shouldShowCorrectStreakBadge = (count: number): boolean => count >= CORRECT_STREAK_BADGE_MIN_COUNT
+export const shouldShowCorrectStreak = (count: number): boolean => count >= CORRECT_STREAK_SHOWN_MIN_COUNT
 
 /**
  * 続けて正解した数を、札の読み上げの文（「3 問連続」）にする

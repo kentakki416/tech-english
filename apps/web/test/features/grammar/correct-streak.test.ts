@@ -2,7 +2,7 @@ import {
   countTrailingCorrectStreak,
   describeCorrectStreakAnnouncement,
   findLongestCorrectStreak,
-  shouldShowCorrectStreakBadge,
+  shouldShowCorrectStreak,
 } from "@/features/grammar/correct-streak"
 
 describe("correct-streak", () => {
@@ -39,11 +39,11 @@ describe("correct-streak", () => {
     })
   })
 
-  describe("shouldShowCorrectStreakBadge", () => {
+  describe("shouldShowCorrectStreak", () => {
     it("3 問から札を出し、2 問では出さない（境界値）", () => {
-      expect(shouldShowCorrectStreakBadge(2)).toBe(false)
-      expect(shouldShowCorrectStreakBadge(3)).toBe(true)
-      expect(shouldShowCorrectStreakBadge(4)).toBe(true)
+      expect(shouldShowCorrectStreak(2)).toBe(false)
+      expect(shouldShowCorrectStreak(3)).toBe(true)
+      expect(shouldShowCorrectStreak(4)).toBe(true)
     })
   })
 
