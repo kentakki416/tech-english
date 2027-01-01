@@ -44,13 +44,13 @@ exercises:
     type: choice
     source: cli
     context_ja: コマンドのヘルプ
-    prompt_ja: "「`--dry-run` を付けると、コマンドは何を消すかを表示し、何も消さない。」という意味になるように、空所に入るものを選んでください。"
-    sentence: "With `--dry-run`, the command prints ____ it would delete, but deletes nothing."
-    choices: ["which", "what", "that", "whether"]
+    prompt_ja: "「`--dry-run` を付けると、コマンドは何をするかを表示し、何も変えない。」という意味になるように、空所に入るものを選んでください。"
+    sentence: "With `--dry-run`, the command prints ____ it would do, but changes nothing."
+    choices: ["that", "what", "how", "whether"]
     answer: 1
-    hint_ja: "「what + 文 は『〜するもの』『何を〜か』」で、空所の後ろの文に欠けがあるか、空所の前に名詞があるかを確かめる。"
-    explanation_ja: "空所の後ろの it would delete（それが消す）には、delete の「何を」が欠けている。前に名詞を置かずに、欠けのある文をまとめて「何を〜か」にするのは what。prints の「何を」が、what it would delete（消すもの・何を消すか）。「which」と「that」を選ぶのは、空所の前が名詞ではなく動詞の prints であることを読み落としたとき。どちらも名詞の後ろで説明を始める語（10 章）。「whether」を選ぶのは、delete の「何を」が欠けていることを読み落としたとき。whether の後ろは欠けの無い文（18-2）。"
-    mistake_ja: "日本語の「〜するもの」に当たる語として、which や that を選びやすい。which と that の前には名詞が要り、名詞が無ければ what。"
+    hint_ja: "「what + 文 は『〜するもの』『何を〜か』」で、空所の後ろの文（it would do）に欠けがあるかを確かめる。"
+    explanation_ja: "空所の後ろの it would do（それがする）には、do の「何を」が欠けている。欠けのある文をまとめて「何を〜か」にするのは what。prints の「何を」が、what it would do（するはずのこと・何をするか）。「that」「how」「whether」を選ぶのは、do の「何を」が欠けていることを読み落としたとき。that（〜ということ。18-1）・how（どう〜か）・whether（〜かどうか。18-2）の後ろは、どれも欠けの無い文で、it would do のままでは do の「何を」が無い。"
+    mistake_ja: "日本語の「何をするか」の「するか」につられて、how（どう〜するか）や whether（〜するかどうか）を選びやすい。do の「何を」が欠けていたら、その「何を」に当たる what。"
   - key: what-endpoint-returns
     type: fill_blank
     source: api_reference
@@ -127,7 +127,7 @@ how の後ろに many・long・often などが付くと、「どれほど〜か�
 | `how long the export takes` | エクスポートにどれほど時間がかかるか |
 | `how to configure the proxy` | プロキシの設定のしかた（12-1） |
 
-which・why・when・where も、同じく文の中で 1 つの名詞になる。what と which は、後ろに名詞を付けて「どの〜」とも使う（`what version the server is running`：サーバーがどのバージョンを動かしているか。`which worker processed the job`：どのワーカーがジョブを処理したか）。
+which・why・when・where も、同じく文の中で 1 つの名詞になる。which は、選ぶ範囲（どのファイル・どのワーカーか）が決まっているときの「どれ」で、what は範囲を決めずに「何」と言う。what と which は、後ろに名詞を付けて「どの〜」とも使う（`what version the server is running`：サーバーがどのバージョンを動かしているか。`which worker processed the job`：どのワーカーがジョブを処理したか）。
 
 ## かたまりの中は、疑問文の語順にしない
 
