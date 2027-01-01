@@ -17,6 +17,7 @@ import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel } from "@/libs/format"
 
 import { CardMeaning } from "./CardMeaning"
+import { InkText } from "./InkText"
 import { PaperSheet } from "./PaperCard"
 import { SentenceText } from "./SentenceText"
 
@@ -58,7 +59,7 @@ function WordDetail({ word }: { word: VocabularyWordResponse }) {
     <PaperSheet className="relative" tone="back">
       <div className="flex flex-col px-5 pt-12 pb-5 sm:px-8">
         {word.sentence && <SentenceText className="text-[15px] text-ink-muted sm:text-base" sentence={word.sentence} />}
-        {source && <p className="mt-2 font-reading text-xs text-ink-faint italic">— {source}</p>}
+        {source && <p className="mt-2 font-reading text-xs text-ink-faint italic">— <InkText text={source} /></p>}
         <div className="my-4 border-t border-dashed border-ink-faint/50" />
         <CardMeaning word={word} />
         {word.due_date && <p className="mt-1 text-[11px] text-ink-muted">次の復習は {formatDayLabel(word.due_date)}</p>}

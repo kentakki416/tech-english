@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react"
 
 import type { AttemptQuestion } from "@repo/api-schema"
 
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { FADE_ABOVE_BAR_CLASS, FADE_ABOVE_BAR_CLEARANCE_CLASS } from "@/components/ui/fade-above-bar-class-name"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
@@ -87,13 +88,13 @@ export function QuestionPanel({
             */}
           <h2 ref={promptRef} className={`flex-1 rounded-control font-reading text-[17px] leading-relaxed text-fg ${FOCUS_RING_CLASS}`} tabIndex={-1}>
             <span className="sr-only">{`Q${currentIndex + 1}（${questions.length} 問中）`}</span>
-            {question.prompt}
+            <PassageInlineText text={question.prompt} />
           </h2>
           {question.prompt_ja !== null && (
             <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => onToggleTranslation(question.id)} />
           )}
         </div>
-        {isTranslated && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted">{question.prompt_ja}</p>}
+        {isTranslated && question.prompt_ja !== null && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted"><PassageInlineText text={question.prompt_ja} /></p>}
         <ul className="mt-5 space-y-2.5">
           {question.choices.map((choice, choiceIndex) => (
             <li key={choiceIndex}>
@@ -101,10 +102,10 @@ export function QuestionPanel({
                 index={choiceIndex}
                 lang="en"
                 state={answers[question.id] === choiceIndex ? "selected" : "default"}
-                translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
+                translation={isTranslated && question.choices_ja !== null ? <PassageInlineText text={question.choices_ja[choiceIndex]} /> : undefined}
                 onSelect={() => onChoose(question.id, choiceIndex)}
               >
-                {choice}
+                <PassageInlineText text={choice} />
               </ChoiceOption>
             </li>
           ))}

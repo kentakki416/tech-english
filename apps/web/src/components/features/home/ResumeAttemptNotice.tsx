@@ -1,6 +1,7 @@
 "use client"
 
 import { NAV_ICON_PATHS } from "@/components/features/navigation/nav-icon-paths"
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { ButtonLink } from "@/components/ui/Button"
 import { readAttemptProgress } from "@/features/attempt/attempt-progress"
 import type { ResumeNoticeContent } from "@/features/home/home-state"
@@ -34,7 +35,7 @@ export function ResumeAttemptNotice({ notice, variant }: { notice: ResumeNoticeC
           <span className="font-display text-[10px] font-extrabold text-fg-muted">挑戦中の読解</span>
           <span className={`text-[11px] ${notice.isUrgent ? "text-warning" : "text-fg-muted"}`}>{notice.deadline}</span>
         </p>
-        <p className="mt-0.5 truncate text-xs font-bold text-fg">{notice.title}</p>
+        <p className="mt-0.5 truncate text-xs font-bold text-fg"><PassageInlineText text={notice.title} /></p>
         <div className="mt-1.5 flex items-center justify-between gap-2">
           {attemptProgress && (
             <span className="text-[11px] text-fg-muted tabular-nums">回答 {Object.keys(attemptProgress.answers).length} / {notice.questionCount}</span>

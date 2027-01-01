@@ -15,6 +15,7 @@ import { CompletionHero } from "@/components/features/learning-reward/Completion
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { DIFFICULTY_LABELS } from "@/components/features/passage/labels"
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import { Button } from "@/components/ui/Button"
 import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
@@ -82,8 +83,8 @@ function TrialQuestion({
           <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => setIsTranslated(current => !current)} />
         )}
       </div>
-      <h3 className="mt-2 font-reading text-[17px] leading-relaxed text-fg" id={headingId} lang="en">{question.prompt}</h3>
-      {isTranslated && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted">{question.prompt_ja}</p>}
+      <h3 className="mt-2 font-reading text-[17px] leading-relaxed text-fg" id={headingId} lang="en"><PassageInlineText text={question.prompt} /></h3>
+      {isTranslated && question.prompt_ja !== null && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted"><PassageInlineText text={question.prompt_ja} /></p>}
       <ul className="mt-4 space-y-2.5">
         {question.choices.map((choice, choiceIndex) => (
           <li key={choiceIndex}>
@@ -97,10 +98,10 @@ function TrialQuestion({
                 correctIndex: result?.correct_choice_index ?? null,
                 selectedIndex,
               })}
-              translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
+              translation={isTranslated && question.choices_ja !== null ? <PassageInlineText text={question.choices_ja[choiceIndex]} /> : undefined}
               onSelect={result ? undefined : () => onChoose(choiceIndex)}
             >
-              {choice}
+              <PassageInlineText text={choice} />
             </ChoiceOption>
           </li>
         ))}
@@ -206,7 +207,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
       {/**
         * 見出し（h1）は本文の最初のブロックが持つので、題名は解答の画面の上の帯と同じく見出しにしない
         */}
-      <p className="mt-2 truncate font-reading text-[15px] text-fg" lang="en">{passage.title}</p>
+      <p className="mt-2 truncate font-reading text-[15px] text-fg" lang="en"><PassageInlineText text={passage.title} /></p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-muted">
         <DifficultyBadge label={DIFFICULTY_LABELS[passage.difficulty]} level={passage.difficulty} />
         <span>{passage.word_count} 語</span>

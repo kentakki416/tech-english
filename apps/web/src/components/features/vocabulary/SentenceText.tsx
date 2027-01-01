@@ -1,30 +1,8 @@
-import { Fragment } from "react"
-
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
-import { splitInlineCode } from "@/libs/inline-code"
+import { InkText } from "./InkText"
 
 type VocabularySentence = NonNullable<GetVocabularySessionResponse["cards"][number]["sentence"]>
-
-/**
- * text のうちバッククォートで囲んだインラインコードを、紙の上のコードの見た目（生成りの地・墨色）で描き、ほかはそのままの文字で出す
- */
-function InkText({ text }: { text: string }) {
-  return (
-    <>
-      {splitInlineCode(text).map((part, index) =>
-        part.isCode ? (
-          // 本文の InlineCode は暗い地の見た目なので、紙のカードでは使わない
-          <code key={index} className="rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.84em] text-ink">
-            {part.text}
-          </code>
-        ) : (
-          <Fragment key={index}>{part.text}</Fragment>
-        ),
-      )}
-    </>
-  )
-}
 
 /**
  * 単語カードの例文を出し、単語の出てきた範囲（highlight_start〜highlight_end）に蛍光ペンの印を付ける。isPlaying の間は印を光らせ、isGlowInset なら光を内側に出す

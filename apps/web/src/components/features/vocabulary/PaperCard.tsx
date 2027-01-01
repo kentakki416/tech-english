@@ -4,6 +4,7 @@ import { describeCardSource } from "@/features/vocabulary/vocabulary-session"
 import { defineClassNames } from "@/libs/class-names"
 
 import { CardMeaning } from "./CardMeaning"
+import { InkText } from "./InkText"
 import { type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { SentenceText } from "./SentenceText"
 
@@ -117,7 +118,7 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
           </div>
         )}
       </div>
-      {source && <p className="mt-4 truncate text-center short-window:mt-2 font-reading text-xs text-ink-faint italic">— {source}</p>}
+      {source && <p className="mt-4 truncate text-center short-window:mt-2 font-reading text-xs text-ink-faint italic">— <InkText text={source} /></p>}
     </div>
   )
 }

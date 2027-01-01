@@ -14,6 +14,7 @@ import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { getUserPlan } from "@/features/plan/get-user-plan"
 import { pickReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
 import { ApiClientError } from "@/libs/api-client"
+import { removeInlineCodeMarks } from "@/libs/inline-code"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -42,7 +43,7 @@ const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | nu
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadAttempt((await params).id), {
-      buildTitle: (attempt) => `結果：${attempt.passage.title}`,
+      buildTitle: (attempt) => `結果：${removeInlineCodeMarks(attempt.passage.title)}`,
       notFoundTitle: "挑戦が見つかりません",
     }),
   }

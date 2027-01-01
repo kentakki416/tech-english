@@ -5,6 +5,7 @@ import { cache } from "react"
 import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-schema"
 
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { PassageListLink } from "@/components/features/passage/PassageListLink"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
@@ -15,6 +16,7 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { passageApi } from "@/features/passage/passage.api"
 import { ApiClientError } from "@/libs/api-client"
 import { formatSeconds } from "@/libs/format"
+import { removeInlineCodeMarks } from "@/libs/inline-code"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -45,7 +47,7 @@ const loadPassage = cache(async (rawId: string): Promise<GetPassageResponse | nu
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadPassage((await params).id), {
-      buildTitle: (passage) => passage.title,
+      buildTitle: (passage) => removeInlineCodeMarks(passage.title),
       notFoundTitle: "問題が見つかりません",
     }),
   }
@@ -77,7 +79,7 @@ export default async function PassageStartPage({ params }: Props) {
               */}
             <TechTagList className="max-w-[70%] shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tags={passage.tags} />
           </div>
-          <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg">{passage.title}</h1>
+          <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg"><PassageInlineText text={passage.title} /></h1>
         </div>
 
         <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-4">

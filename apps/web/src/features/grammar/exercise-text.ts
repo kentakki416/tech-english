@@ -7,7 +7,7 @@ import {
 } from "@repo/api-schema"
 
 import { formatChoiceLetter } from "@/libs/format"
-import { splitInlineCode } from "@/libs/inline-code"
+import { removeInlineCodeMarks } from "@/libs/inline-code"
 
 import type { ExerciseFeedback } from "./exercise-flow"
 
@@ -243,11 +243,6 @@ export const describeOtherGrammarAnswers = (input: Parameters<typeof listOtherGr
   const otherAnswerTexts = listOtherGrammarAnswerTexts(input)
   return otherAnswerTexts.length === 0 ? null : otherAnswerTexts.join(OTHER_GRAMMAR_ANSWERS_SEPARATOR)
 }
-
-/**
- * 教材の文から、インラインコードを囲むバッククォートを外した文字を返す
- */
-const removeInlineCodeMarks = (text: string): string => splitInlineCode(text).map(part => part.text).join("")
 
 /**
  * 採点の結果を読み上げる文を返す。「正解。正しい答えは X です」（不正解なら「不正解。…」）の形で、ほかの答え方があれば「。ほかの答え方は Y・Z です」を続ける。

@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import type { LearningRecordAttemptResponse } from "@repo/api-schema"
 
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { formatSeconds } from "@/libs/format"
@@ -21,7 +22,7 @@ export function RecentAttempts({ attempts }: { attempts: LearningRecordAttemptRe
         {attempts.map(attempt => (
           <li key={attempt.id}>
             <Link className="block py-2.5 hover:text-primary-bright" href={`/attempts/${attempt.id}/result`}>
-              <span className="block truncate font-reading text-[15px] text-fg">{attempt.title}</span>
+              <span className="block truncate font-reading text-[15px] text-fg"><PassageInlineText text={attempt.title} /></span>
               <span className="mt-1 flex items-center gap-2 text-xs text-fg-muted tabular-nums">
                 <ScoreSquares
                   results={Array.from({ length: attempt.question_count }, (_, index) => index < attempt.correct_count)}

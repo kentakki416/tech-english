@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import type { StudyHistoryEntryResponse } from "@repo/api-schema"
 
+import { PassageInlineText } from "@/components/features/passage/PassageInlineText"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import {
@@ -29,6 +30,7 @@ const KIND_BADGE_CLASS = "shrink-0 rounded-full border border-line-strong px-2 t
 export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryResponse }) {
   const href = buildStudyHistoryEntryHref(entry)
   const result = formatStudyHistoryEntryResult(entry)
+  const title = getStudyHistoryEntryTitle(entry)
   const isOvertime = entry.kind === "reading" && entry.is_overtime
   const content = (
     <>
@@ -36,7 +38,7 @@ export function StudyHistoryEntryRow({ entry }: { entry: StudyHistoryEntryRespon
       <span className="flex min-w-0 items-center gap-2">
         <span className={`hidden sm:inline ${KIND_BADGE_CLASS}`}>{getStudyHistoryKindLabel(entry)}</span>
         <span className={`line-clamp-2 text-fg group-hover:text-primary-bright ${entry.kind === "reading" ? "font-reading text-[16px]" : "text-[15px]"}`}>
-          {getStudyHistoryEntryTitle(entry)}
+          {entry.kind === "reading" ? <PassageInlineText text={title} /> : title}
         </span>
       </span>
       <span className="flex items-center gap-2 text-sm text-fg tabular-nums">
