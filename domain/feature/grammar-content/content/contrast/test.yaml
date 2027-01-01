@@ -62,7 +62,7 @@ exercises:
     sentence: "The job keeps failing ____ though we increased the memory."
     accepted: ["even"]
     explanation_ja: "メモリーを増やしたことは本当にした事実で、それでも落ち続けている。事実を認めて「〜なのに」と言うのは even though で、空所には even が入る。even if にすると「たとえ増やしても」になり、増やしたかどうか分からない書き方になる。as though は「まるで〜かのように」で、意味が合わない。"
-    mistake_ja: "「〜のに」から although を入れたくなるが、空所の後ろに though がある。though の前に置いて「〜なのに」と強める 1 語は even。"
+    mistake_ja: "空所の後ろの though につられて、as though（まるで〜かのように）の as を入れやすい。増やしたのは本当にしたことなので、事実を受けて「〜なのに」と言う even though にする。"
   - key: delete-whereas
     type: choice
     source: docs
