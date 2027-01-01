@@ -119,6 +119,13 @@ describe("GrammarBlocks", () => {
         "表：確実 ↔ かもしれない・意味・例・訳",
       ])
     })
+
+    it("見出しの語頭のハイフンとその後ろの英字は、ハイフンの後で折らない", () => {
+      render(<GrammarBlocks blocks={[buildHeading(2, "名詞句に、-ed と -ing が両方出るとき")]} />)
+
+      const heading = screen.getByRole("heading", { name: "名詞句に、-ed と -ing が両方出るとき" })
+      expect([...heading.querySelectorAll(".whitespace-nowrap")].map(word => word.textContent)).toEqual(["-ed", "-ing"])
+    })
   })
 
   describe("異常系", () => {
