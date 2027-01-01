@@ -1,7 +1,7 @@
 ---
 key: present-perfect.state-now
 title: have / has + 過去分詞 ── 今そうなっている
-summary: have / has + 過去分詞（現在完了）は、前に起きたことの結果として、今そうなっていることを言う。has been + 過去分詞 は受け身の現在完了。already（もう）・just（たった今）・not ... yet（まだ〜ない）が付くと、今の時点で済んだか・まだかがはっきりする。短い形の 's been は has been。
+summary: have / has + 過去分詞（現在完了）は、前に起きたことを、今につながるものとして言う。moved・expired のように変化を言う文は、その結果として今そうなっている、と読む。has been + 過去分詞 は受け身の現在完了。already（もう）・just（たった今）・not ... yet（まだ〜ない）が付くと、今の時点で済んだか・まだかがはっきりする。短い形の 's been は has been。
 kind: read
 minutes: 10
 status: draft
@@ -91,7 +91,7 @@ exercises:
 
 ## have / has + 過去分詞 は「今そうなっている」
 
-6-2 で、`has been deprecated` を「非推奨になった（今もその状態）」と読んだ。has been + 過去分詞 に限らず、**have / has + 過去分詞**（現在完了）はどれも、前に起きたことの結果として、**今そうなっている** ことを言う。
+6-2 で、`has been deprecated` を「非推奨になった（今もその状態）」と読んだ。has been + 過去分詞 に限らず、**have / has + 過去分詞**（現在完了）は、前に起きたことを、今につながるものとして言う。この節で読むのは、moved・expired・has been revoked のように変化を言う文で、変化の結果として **今そうなっている**、と読む。今までの回数や経験を言う文は 20-2 で読む。
 
 ::figure{#moved-structure}
 

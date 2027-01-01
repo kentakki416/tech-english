@@ -61,7 +61,7 @@ exercises:
       - "サインインの失敗が多すぎた後は、アカウントをロックしなければならない"
       - "サインインの失敗が多すぎた後に、アカウントはロックされ、今もロックされたままだ"
     answer: 3
-    explanation_ja: "account's been locked は account has been locked の短い形（20-1）。's の後ろが been なら has で、受け身の現在完了「ロックされた（今もロックされたまま）」。今はこのアカウントでサインインできない。「いつもアカウントがロックされる」は、's を is と読み、いつもの決まりの is locked と読んだもの。been があるので is ではない。「一度ロックされたが、今はもう使える」は、has been locked を、済んで終わった過去の出来事と読んだもの。「ロックしなければならない」は、's been を has to be（5 章）と読んだもの。"
+    explanation_ja: "account's been locked は account has been locked の短い形（20-1）。's の後ろが been なら has で、受け身の現在完了「ロックされた（その結果、今ロックされている）」。このエラーメッセージが出ている今、このアカウントではサインインできない。「いつもアカウントがロックされる」は、's を is と読み、いつもの決まりの is locked と読んだもの。been があるので is ではない。「一度ロックされたが、今はもう使える」は、has been locked を、済んで終わった過去の出来事と読んだもの。「ロックしなければならない」は、's been を has to be（5 章）と読んだもの。"
     mistake_ja: "短い形の 's を見ると、it's と同じく is と読みやすい。後ろが been なら has の短い形で、has been + 過去分詞（〜された。今もそう）。"
   - key: week-since-last-backup
     type: fill_blank

@@ -1,9 +1,9 @@
 key: present-perfect
 title: 現在完了
-description: "`has been deprecated` / `have not yet been released` / `since` / `for`。現在完了を「今そうなっている」と読み、過去形（その時に起きたこと）と読み分けて、変更履歴と障害のお知らせを読む"
+description: "`has been deprecated` / `have not yet been released` / `since` / `for`。現在完了を「今につながっている」と読み、過去形（その時に起きたこと）と読み分けて、変更履歴と障害のお知らせを読む"
 required_plan: pro
 goals_ja:
-  - have / has + 過去分詞（現在完了）を「〜した結果、今そうなっている」と読み、has been + 過去分詞・already・just・not ... yet の付いた文から、今済んでいるか・まだかを取り出せる
+  - 変化を言う have / has + 過去分詞（現在完了）を「〜した結果、今そうなっている」と読み、has been + 過去分詞・already・just・not ... yet の付いた文から、今済んでいるか・まだかを取り出せる
   - since の後ろを起点、for の後ろを長さと読み、has been + -ing・形容詞の文と、How long ...?・It has been ... since ... から「いつから」「どれだけの間」を読める
   - so far・never・回数の付いた現在完了を、今までの期間に起きたことの数として読める
   - 過去形（その時に起きたこと。今のことは言わない）と現在完了（今につながっていること）を、yesterday・ago・in v2 のような時の語と合わせて読み分けられる
