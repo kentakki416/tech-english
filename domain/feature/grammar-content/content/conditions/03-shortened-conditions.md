@@ -112,6 +112,9 @@ API リファレンスの引数や設定の説明では、`if` / `when` / `unles
 | `Unless specified,` | 指定しなければ |
 | `If omitted,` | 省いたら |
 | `Once created,` | 一度作ったら |
+| `If left empty,` | 空のままなら |
+
+残るのは be 動詞の後ろの形なので、動詞は過去分詞になる。`left`（leave）・`set`（set）・`built`（build）のように、-ed で終わらない過去分詞もある。
 
 ::example{#if-enabled}
 
