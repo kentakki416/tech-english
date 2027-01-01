@@ -145,10 +145,34 @@ describe("removeSiteSyntax", () => {
       expect(removeSiteSyntax("{% for vers in site.data.versions %}\nKeep this paragraph.")).toBe("Keep this paragraph.")
     })
 
-    it("入れ子の閉じが行の中にある Liquid の繰り返しは、最後の閉じの行までを消して後ろの本文を残す", () => {
+    it("入れ子の閉じが行の中にある Liquid の繰り返しは、外の繰り返しの閉じまでを消して後ろの本文を残す", () => {
       const source = "{% for os in site.data.os %}\n{% for vers in os.versions %}\n- `{{ vers }}` on {{ os.name }}{% endfor %}\n{% endfor %}\n\nKeep this paragraph."
 
       expect(removeSiteSyntax(source)).toBe("\nKeep this paragraph.")
+    })
+
+    it("閉じが行の中にある Liquid の繰り返しは、その行で終わり、後ろの別の繰り返しとの間の本文を残す", () => {
+      const source = [
+        "{% for x in site.xs %}",
+        "- `{{ x }}` build{% endfor %}",
+        "",
+        "This paragraph explains how builds work.",
+        "",
+        "{% for y in site.ys %}",
+        "- {{ y }}",
+        "{% endfor %}",
+        "",
+        "After.",
+      ].join("\n")
+
+      expect(removeSiteSyntax(source)).toBe("\nThis paragraph explains how builds work.\n\n\nAfter.")
+    })
+
+    it("コードブロックの中の {% endfor %} は、閉じの無い Liquid の繰り返しの閉じとみなさない", () => {
+      const codeBlock = "```liquid\n{% for i in items %}\n{{ i }}\n{% endfor %}\n```"
+
+      expect(removeSiteSyntax(`{% for x in site.xs %}\n\nKeep this paragraph.\n\n${codeBlock}\n\nAfter code.`))
+        .toBe(`\nKeep this paragraph.\n\n${codeBlock}\n\nAfter code.`)
     })
 
     it("Liquid の highlight を、その言語のコードブロックにする", () => {

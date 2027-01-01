@@ -113,6 +113,7 @@ describe("convertMdastToBlocks", () => {
       ["インラインコードの中の属性", "Add `{: .note}` under a paragraph to style it."],
       ["インラインコードの中の書式の指定", "The `{:02d}` format pads a number with zeros."],
       ["本文の Elixir のタプル", "The call returns {:ok, value} when it works."],
+      ["本文の小数の書式の指定", "Use {:.2f} to round the value."],
     ])("%sは Kramdown の属性の並びとみなさない", (_label, text) => {
       expect(convertMarkdown(text)).toEqual([{ text, type: "paragraph" }])
     })

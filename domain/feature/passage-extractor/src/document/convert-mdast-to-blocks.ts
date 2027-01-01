@@ -117,7 +117,7 @@ const GITHUB_ALERT_MARKER_PATTERN = /^\[![A-Za-z]+\]\s*/
 const CALLOUT_LABEL_PATTERN = /^(BETA|Bestpractice|Deprecated|Important|Note|Tip|Warning)\s+(?=[A-Z`"“(])/
 
 /**
- * 引用のテキストの頭の注意書きの語の後ろに「:」を足したテキストを返す（「Tip To visualize …」→「Tip: To visualize …」）
+ * 引用のテキストの頭の注意書きの語の後ろに「:」を足したテキストを返す（「Tip To visualize …」→「Tip: To visualize …」）。Bestpractice は「Best practice」にする
  */
 const addCalloutLabelColon = (text: string): string =>
   // DuckDB のサイトは Bestpractice を「Best practice」と出すので、それに合わせる
@@ -132,9 +132,9 @@ const normalizeProseText = (text: string): string =>
 
 /**
  * Kramdown の属性の並び（`{: data-file=".travis.yml"}`・`{:.app}`・`` `x`{:.language-sql .highlight} ``）。
- * 属性は `.class`・`#id`・`key="value"` だけに限り、Elixir のタプル（`{:ok, value}`）や書式の指定（`{:02d}`）は含めない
+ * 属性は英字で始まる `.class`・`#id` と `key="value"` だけに限り、Elixir のタプル（`{:ok, value}`）や数字で始まる書式の指定（`{:02d}`・`{:.2f}`）は含めない
  */
-const KRAMDOWN_ATTRIBUTE_LIST_PATTERN = /\{:\s*(?:(?:[.#][\w-]+|[\w-]+=(?:"[^"]*"|'[^']*'))\s*)+\}/g
+const KRAMDOWN_ATTRIBUTE_LIST_PATTERN = /\{:\s*(?:(?:[.#][A-Za-z][\w-]*|[\w-]+=(?:"[^"]*"|'[^']*'))\s*)+\}/g
 
 /**
  * インラインのノードをテキストにする。インラインコードはバッククォートつきで残し、リンクはテキストだけ残す。テキストの中の Kramdown の属性の並びは消す

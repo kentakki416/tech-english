@@ -83,7 +83,7 @@ const HEADING_BADGE_PATTERN = /:[a-zA-Z][\w-]*\[[^\]]*\]\{[^}]*\}\s*$/
 const LIQUID_LINK_DESTINATION_PATTERN = /\]\((?=[^()\n]*(?:(?<!\{)\{\s*%|\{\{(?![<%])))[^()\n]*\)/g
 
 /**
- * 行のインラインコード（`code`）をキャプチャするもの。split に渡し、奇数番目の要素をインラインコードにする
+ * 行のインラインコード（`code`）を 1 つのグループでキャプチャする
  */
 const INLINE_CODE_SPAN_PATTERN = new RegExp(`(${INLINE_CODE_PATTERN.source})`)
 
@@ -94,11 +94,14 @@ const INLINE_CODE_SPAN_PATTERN = new RegExp(`(${INLINE_CODE_PATTERN.source})`)
 const LIQUID_ONLY_LINE_PATTERN = /^\s*(?:(?:\{%[^%]*%\}|\{\{(?![<%])[^{}]*\}\})\s*)+$/
 
 /**
- * Liquid の繰り返しの始まり（`{% for vers in site.data.versions %}`）と終わり（`{% endfor %}`）だけの行
+ * Liquid の繰り返しの始まり（`{% for vers in site.data.versions %}`）だけの行
  */
 const LIQUID_LOOP_OPENING_PATTERN = /^\s*\{%-?\s*for\b[^%]*%\}\s*$/
 
-const LIQUID_LOOP_CLOSING_PATTERN = /^\s*\{%-?\s*endfor\s*-?%\}\s*$/
+/**
+ * 行の中の Liquid の繰り返しの始まり（`{% for … %}`）と終わり（`{% endfor %}`）のタグ。1 つ目のグループが for か endfor
+ */
+const LIQUID_LOOP_TAG_PATTERN = /\{%-?\s*(for|endfor)\b[^%]*%\}/g
 
 /**
  * 行がまるごと消すサイトの記法（囲みの印・MDC・取り込み・目次・見出しのアンカー・Liquid のタグか変数だけの行）かを判定する
@@ -118,6 +121,40 @@ const findLastMatchingIndex = (lines: string[], pattern: RegExp): number =>
   lines.reduce((lastIndex, line, index) => (pattern.test(line) ? index : lastIndex), -1)
 
 /**
+ * 開いているコードの囲い（openFence）を、行の囲いの印（fenceMarker）が閉じるかを判定する
+ */
+const isClosingFence = (fenceMarker: string | null, openFence: string): boolean =>
+  fenceMarker !== null && fenceMarker[0] === openFence[0] && fenceMarker.length >= openFence.length
+
+/**
+ * 行のインラインコードの外にある Liquid の繰り返しのタグで、繰り返しの深さがいくつ変わるか（`{% for %}` は 1 足し、`{% endfor %}` は 1 引く）を返す
+ */
+const countLiquidLoopDepthChange = (line: string): number =>
+  Array.from(line.replace(INLINE_CODE_PATTERN, "").matchAll(LIQUID_LOOP_TAG_PATTERN))
+    .reduce((depthChange, match) => depthChange + (match[1] === "for" ? 1 : -1), 0)
+
+/**
+ * openingIndex の行で始まる Liquid の繰り返しが終わる行の番号を返す。コードの囲いの中のタグは数えず、行の中のタグも数える。
+ * 深さが 0 に戻る行が無ければ -1 を返す
+ */
+const findLiquidLoopEndIndex = (lines: string[], openingIndex: number): number => {
+  let depth = 1
+  let openFence: string | null = null
+  for (let index = openingIndex + 1; index < lines.length; index += 1) {
+    const fenceMarker = CODE_FENCE_PATTERN.exec(lines[index])?.[1] ?? null
+    if (openFence !== null) {
+      if (isClosingFence(fenceMarker, openFence)) openFence = null
+    } else if (fenceMarker !== null) {
+      openFence = fenceMarker
+    } else {
+      depth += countLiquidLoopDepthChange(lines[index])
+      if (depth <= 0) return index
+    }
+  }
+  return -1
+}
+
+/**
  * 見出しの行なら、末尾の `{#id}`・`{ #id }` と `:badge[...]{...}` を消す。見出しでない行はそのまま返す
  */
 const removeHeadingSuffix = (line: string): string => {
@@ -134,6 +171,7 @@ const removeHeadingSuffix = (line: string): string => {
 const removeLiquidLinkDestinations = (line: string): string =>
   line
     .split(INLINE_CODE_SPAN_PATTERN)
+    // split はキャプチャした区切り（インラインコード）を奇数番目に入れる
     .map((part, index) => (index % 2 === 1 ? part : part.replace(LIQUID_LINK_DESTINATION_PATTERN, "]()")))
     .join("")
 
@@ -146,10 +184,9 @@ export const removeSiteSyntax = (source: string): string => {
   let openFence: string | null = null
   let mdcPropsState: "after_opening" | "inside" | "outside" = "outside"
   let openCodeBlockSyntax: SiteCodeBlockSyntax | null = null
-  let liquidLoopDepth = 0
+  let liquidLoopEndIndex = -1
   const lines = source.split("\n")
   const lastClosingIndexes = SITE_CODE_BLOCK_SYNTAXES.map((syntax) => findLastMatchingIndex(lines, syntax.closing))
-  const lastLoopClosingIndex = findLastMatchingIndex(lines, LIQUID_LOOP_CLOSING_PATTERN)
   return lines
     .flatMap((line, index) => {
       if (openCodeBlockSyntax !== null) {
@@ -157,13 +194,7 @@ export const removeSiteSyntax = (source: string): string => {
         openCodeBlockSyntax = null
         return ["```"]
       }
-      if (liquidLoopDepth > 0) {
-        if (LIQUID_LOOP_OPENING_PATTERN.test(line)) liquidLoopDepth += 1
-        if (LIQUID_LOOP_CLOSING_PATTERN.test(line)) liquidLoopDepth -= 1
-        // 入れ子の閉じが行の中にあると深さが 0 に戻らないので、最後の閉じの行で繰り返しを終え、後ろの本文を消さない
-        if (index === lastLoopClosingIndex) liquidLoopDepth = 0
-        return []
-      }
+      if (index <= liquidLoopEndIndex) return []
       if (mdcPropsState === "inside") {
         if (line.trim() === MDC_PROPS_DELIMITER) mdcPropsState = "outside"
         return []
@@ -175,7 +206,7 @@ export const removeSiteSyntax = (source: string): string => {
       mdcPropsState = "outside"
       const fenceMarker = CODE_FENCE_PATTERN.exec(line)?.[1] ?? null
       if (openFence !== null) {
-        if (fenceMarker !== null && fenceMarker[0] === openFence[0] && fenceMarker.length >= openFence.length) openFence = null
+        if (isClosingFence(fenceMarker, openFence)) openFence = null
         return [line]
       }
       if (fenceMarker !== null) {
@@ -192,9 +223,12 @@ export const removeSiteSyntax = (source: string): string => {
         return [`\`\`\`${openCodeBlockSyntax.opening.exec(line)?.[1] ?? ""}`]
       }
       // 繰り返しの中身は値の分からない変数で作る本文なので消す。閉じの無い繰り返しで文書の終わりまで消さないよう、閉じがあるときだけにする
-      if (LIQUID_LOOP_OPENING_PATTERN.test(line) && index < lastLoopClosingIndex) {
-        liquidLoopDepth = 1
-        return []
+      if (LIQUID_LOOP_OPENING_PATTERN.test(line)) {
+        const loopEndIndex = findLiquidLoopEndIndex(lines, index)
+        if (loopEndIndex !== -1) {
+          liquidLoopEndIndex = loopEndIndex
+          return []
+        }
       }
       if (isSiteSyntaxLine(line)) return []
       return [removeLiquidLinkDestinations(removeHeadingSuffix(line)).replace(HUGO_SHORTCODE_OPENING_PATTERN, "{{< ")]
