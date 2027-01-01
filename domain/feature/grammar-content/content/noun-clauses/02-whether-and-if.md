@@ -102,9 +102,11 @@ whether は、後ろの文をまとめて「〜かどうか」という 1 つの
 
 check の「何を」は、whether the container is running（コンテナが動いているかどうか）。`docker ps` は動いているコンテナを一覧に出すので、一覧に出れば動いている。
 
-whether の後ろに `A or B` があれば「A か B か」。`whether or not ...` と `whether ... or not` は、ただの「〜かどうか」と同じ意味。whether の後ろに to + 動詞 が続くと「〜するかどうか」で、12-1 の how to と同じく主語を書かない（`You can choose whether to keep the old data.`：古いデータを残すかどうかを選べる）。
+whether の後ろに `A or B` があれば「A か B か」。
 
 ::example{#format-whether-or}
+
+`whether or not ...` と `whether ... or not` は、ただの「〜かどうか」と同じ意味。whether の後ろに to + 動詞 が続くと「〜するかどうか」で、12-1 の how to と同じく主語を書かない（`You can choose whether to keep the old data.`：古いデータを残すかどうかを選べる）。
 
 ## 動詞の後ろの if も「〜かどうか」
 
