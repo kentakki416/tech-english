@@ -80,8 +80,8 @@ exercises:
     sentence: "The worker saves its progress after every 100 rows. ____ lets it resume from the last saved row after a crash."
     accepted: ["this", "that"]
     hint_ja: "物差しの表で、後ろに名詞を置かずに、前の文の全体を指せる語を探す。"
-    explanation_ja: "空所は lets の主語。ワーカーが最後に保存した行から再開できるのは、前の文で言ったこと（100 行ごとに進み具合を保存すること）のおかげ。前の文の全体を受けて主語になるのは、後ろに名詞を置かない This（That も同じ意味で使える）。lets it の it は the worker。It も通らなくはないが、後ろの it（the worker）と並んで、どちらが何を指すかを読み分けにくい。前の文の全体を受けるときは、This・That を使うことが多い。Which は、前の文をピリオドで終えた後の文の頭には置かず、カンマで前の文につなぐ（19-2）。So を入れると、lets の主語が無いままになる。"
-    mistake_ja: "和文の「こうしておくことで」につられて、So や Which を文の頭に入れやすい。前の文をピリオドで終えた後で、前の文で言ったこと全体を主語で受けるのは This（That）。"
+    explanation_ja: "空所は lets の主語。ワーカーが最後に保存した行から再開できるのは、前の文で言ったこと（100 行ごとに進み具合を保存すること）のおかげ。前の文の全体を受けて主語になるのは、後ろに名詞を置かない This（That も同じ意味で使える）。lets it の it は the worker。It も通らなくはないが、後ろの it（the worker）と並んで、どちらが何を指すかを読み分けにくい。前の文の全体を受けるときは、This・That を使うことが多い。The を入れると後ろに名詞が要り、Then を入れると後ろに主語が要るので、どちらも lets の主語が欠けたままになる。"
+    mistake_ja: "和文の「こうしておくことで」につられて、t で始まる Then を入れやすい。Then の後ろには主語が要り、ここは lets の主語が欠けている。前の文で言ったこと全体を、名詞を置かずに主語で受けるのは This（That）。"
   - key: import-such-rows-them
     type: reorder
     source: docs

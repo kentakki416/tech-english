@@ -94,8 +94,8 @@ exercises:
     prompt_ja: "「サーバーは、すべてのレスポンスを圧縮している。そのため、サーバーの CPU の使用量が増える。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The server compresses every response, ____ makes it use more CPU."
     accepted: ["which"]
-    explanation_ja: "空所の後ろの makes には主語が無く、-s 付きで 1 つのものを受ける。CPU を多く使わせるのは、すべてのレスポンスを圧縮すること（カンマの前の部分の全体）で、カンマでそのままつないで全体を受けるのは which（19-2）。makes it の it は the server。this・that を入れると、カンマだけで 2 つの文をつなぐことになる。この書き方は正式な文書では避ける（This で受けるなら、前の文をピリオドで終える）。and を入れると makes の主語が the server になり、「サーバーがサーバーに CPU を多く使わせる」になる（同じものなら itself と書く）。"
-    mistake_ja: "和文の「そのため」を this で受けたくなる。カンマの後ろで文を続けるときは、this ではなく which で前の全体を受ける。"
+    explanation_ja: "空所の後ろの makes には主語が無く、-s 付きで 1 つのものを受ける。CPU を多く使わせるのは、すべてのレスポンスを圧縮すること（カンマの前の部分の全体）で、カンマでそのままつないで全体を受けるのは which（19-2）。makes it の it は the server。this・that を入れると、カンマだけで 2 つの文をつなぐことになる。この書き方は正式な文書では避けるので、この問では、カンマでつなぐ which を正解にする（This で受けるなら、前の文をピリオドで終える）。and を入れると makes の主語が the server になり、「サーバーがサーバーに CPU を多く使わせる」になる（同じものなら itself と書く）。"
+    mistake_ja: "和文の「そのため」を this で受けたくなる。カンマの後ろに続けて前の全体を受けるのは which（カンマだけで this につなぐ書き方は、正式な文書では避ける）。"
   - key: export-dummy-it
     type: choice
     source: api_reference

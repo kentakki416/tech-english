@@ -51,7 +51,7 @@ exercises:
     hint_ja: "この節の最初の表と、その後ろの「気をつけること」を見直す。"
     explanation_ja: "happens（起きる）の主語になるのは、物ではなく出来事。前の文の名詞の the SDK・the access token を This の所に入れても、「SDK がバックグラウンドで起きる」になり、通らない。前の文で言ったこと全体（期限の 5 分前に、SDK がアクセストークンを新しくすること）を入れると、それがバックグラウンドで起きるので、呼び出す側のコードは待たなくてよい、と通る。「SDK」は、This を前の文の主語と読んだもの。「アクセストークン」は、近くの名詞を当てはめたもの。「期限が切れること」は、before の後ろの it expires だけを指すと読んだもの。コードが待たなくてよいのは、新しくする作業がバックグラウンドで済むからで、期限が切れることは待つものではない。"
     mistake_ja: "This を「これは」と訳して、前の文の主語の SDK や、近くの the access token を入れやすい。happens のように出来事を主語に取る動詞なら、前の文で言ったこと全体を入れて読む。"
-  - key: save-no-longer-behavior
+  - key: save-created-folders-behavior
     type: choice
     source: changelog
     context_ja: v4 の変更点
@@ -74,7 +74,7 @@ exercises:
     sentence: "The job writes each result to disk before it moves on, ____ makes it slow but safe."
     accepted: ["which"]
     hint_ja: "この節の最後の見出しの段落を見直す。"
-    explanation_ja: "空所の後ろの makes には主語が無く、-s 付きで 1 つのものを受ける。ジョブを遅く、安全にしているのは、結果を 1 件ずつディスクに書くこと（カンマの前の部分の全体）。カンマで前の文にそのままつなぎ、前の部分の全体を受けるのは which（10-3）。before it moves on の it と makes it の it は、どちらも the job。this・that を入れると、カンマだけで 2 つの文をつなぐことになる。この書き方は正式な文書では避ける（This で受けるなら、前の文をピリオドで終える）。so を入れると、so の後ろに要る主語が無いままになる。and を入れると makes の主語が the job になり、「ジョブがジョブを遅くする」になる（同じものなら itself と書く）。"
+    explanation_ja: "空所の後ろの makes には主語が無く、-s 付きで 1 つのものを受ける。ジョブを遅く、安全にしているのは、結果を 1 件ずつディスクに書くこと（カンマの前の部分の全体）。カンマで前の文にそのままつなぎ、前の部分の全体を受けるのは which（10-3）。before it moves on の it と makes it の it は、どちらも the job。this・that を入れると、カンマだけで 2 つの文をつなぐことになる。この書き方は正式な文書では避けるので、この問では、カンマでつなぐ which を正解にする（This で受けるなら、前の文をピリオドで終える）。so を入れると、so の後ろに要る主語が無いままになる。and を入れると makes の主語が the job になり、「ジョブがジョブを遅くする」になる（同じものなら itself と書く）。"
     mistake_ja: "和文の「そのため」につられて、so を入れやすい。so の後ろには主語 + 動詞 が要り、ここは makes の主語が欠けている。カンマの前の全体を主語として受けるのは which。"
   - key: installer-these-files
     type: reorder
