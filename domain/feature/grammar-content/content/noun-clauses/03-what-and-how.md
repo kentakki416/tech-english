@@ -48,7 +48,7 @@ exercises:
     sentence: "With `--dry-run`, the command prints ____ it would do, but changes nothing."
     choices: ["that", "what", "how", "whether"]
     answer: 1
-    hint_ja: "「what + 文 は『〜するもの』『何を〜か』」で、空所の後ろの文（it would do）に欠けがあるかを確かめる。"
+    hint_ja: "この節の最初の表で、前に名詞が無く、後ろの文に欠けがあるときの語を確かめる。空所の後ろの it would do の do に「何を」が書かれているかを見る。"
     explanation_ja: "空所の後ろの it would do（それがする）には、do の「何を」が欠けている。欠けのある文をまとめて「何を〜か」にするのは what。prints の「何を」が、what it would do（するはずのこと・何をするか）。「that」「how」「whether」を選ぶのは、do の「何を」が欠けていることを読み落としたとき。that（〜ということ。18-1）・how（どう〜か）・whether（〜かどうか。18-2）の後ろは、どれも欠けの無い文で、it would do のままでは do の「何を」が無い。"
     mistake_ja: "日本語の「何をするか」の「するか」につられて、how（どう〜するか）や whether（〜するかどうか）を選びやすい。do の「何を」が欠けていたら、その「何を」に当たる what。"
   - key: faq-how-find-out

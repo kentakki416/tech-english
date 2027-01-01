@@ -79,7 +79,7 @@ exercises:
     sentence: "The script relies on the fact ____ the files are sorted by name."
     choices: ["which", "what", "that", "if"]
     answer: 2
-    hint_ja: "「名詞の後ろの that：中身を言うか、説明するか」の表で、空所の前の名詞が何かと、空所の後ろの文に主語か「何を」が欠けているかを確かめる。"
+    hint_ja: "この節の最後の表と「気をつけること」で、空所の前の名詞（fact）が中身を持つ名詞かと、空所の後ろの文に主語か「何を」が欠けているかを確かめる。"
     explanation_ja: "空所の後ろの the files are sorted by name（ファイルが名前の順に並んでいる）は、主語も動詞もそろった欠けの無い文で、the fact（事実）の中身を言っている。名詞の後ろで中身を言うのは that（〜という）。「which」を選ぶのは、後ろの文に欠けが無いことを読み落とし、10 章の名詞の説明と読んだとき。which の後ろには、主語か「何を」が欠けたかたまりが続く。「what」を選ぶのは、空所の前に名詞の the fact があることを読み落としたとき。what は前に名詞を置かない（18-3）。「if」は「〜かどうか」か「〜なら」（18-2）で、「〜かどうかという事実」「〜なら事実」では、和文の「〜ということ」と合わない。"
     mistake_ja: "名詞のすぐ後ろなので、10 章の説明の which と同じと考えて which を選びやすい。fact のような中身を持つ名詞の後ろで、後ろが欠けの無い文なら、名詞の中身を言う that で、which には置き換えられない。"
   - key: docs-say-removed
