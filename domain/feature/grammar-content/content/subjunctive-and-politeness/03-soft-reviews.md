@@ -1,7 +1,7 @@
 ---
 key: subjunctive-and-politeness.soft-reviews
 title: would・could・might ── レビューの柔らかい指摘を読む
-summary: "レビューのコメントは、would・could・might で頼みや提案を柔らかくすることが多い。Would you mind + -ing? と It would be great if you could ... は依頼、I'd ... と It would be better to ... と It might be worth + -ing は提案、This would + 動詞は不具合の指摘のことが多い。形が柔らかくても、直してほしいことが多い。直すかを任せているかは、nit: のような札と、but up to you のような任せる言葉で読む。"
+summary: "レビューのコメントは、would・could・might で頼みや提案を柔らかくすることが多い。Would you mind + -ing? と It would be great if you could ... は依頼、I'd ... と It would be better to ... と It might be worth + -ing は提案、This would + 動詞は、多くは不具合の指摘。形が柔らかくても、直してほしいことが多い。直すかを任せているかは、nit: のような札と、but up to you のような任せる言葉で読む。"
 kind: read
 minutes: 10
 status: draft
