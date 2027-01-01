@@ -1,0 +1,122 @@
+key: inanimate-subjects.test
+title: 章末テスト：無生物主語と it 構文
+minutes: 10
+status: published
+exercises:
+  - key: dropping-node-lets-us
+    type: choice
+    source: changelog
+    context_ja: リリースノートの「大きな変更」の項目
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Dropping support for Node 16 lets us use newer language features and makes the package about 30% smaller."
+    choices:
+      - "Node 16 のサポートをやめると、利用する人は新しい言語の機能を使えるようになり、パッケージもおよそ 3 割小さくなる"
+      - "Node 16 のサポートをやめることで、開発する側は新しい言語の機能を使えるようになり、パッケージもおよそ 3 割小さくなる"
+      - "新しい言語の機能を使い、パッケージを 3 割ほど小さくしたので、Node 16 のサポートをやめた"
+      - "Node 16 のサポートをやめることで、開発する側は新しい言語の機能を使えるようになり、その機能を使うと、パッケージがおよそ 3 割小さくなる"
+    answer: 1
+    explanation_ja: "主語は -ing のかたまり Dropping support for Node 16（Node 16 のサポートをやめること）で、「〜をやめることで（やめると）」と読む（23-1）。動詞は lets と makes の 2 つで、どちらもこの主語を受ける。lets us use ... は「私たち（パッケージを作る側）が〜を使える」、makes the package about 30% smaller は「パッケージを 3 割ほど小さくする」。「利用する人は…使えるようになり」は、us を、読む人の you と同じく読んだもの。us は書いた側のチーム。「小さくしたので、…やめた」は、lets・makes の主語（やめること）を、起きたことの結果と読み、順を逆にしたもの。「その機能を使うと、パッケージが…小さくなる」は、makes の主語を、すぐ前の newer language features と読んだもの。makes は and で lets と並び、主語は Dropping support for Node 16。"
+    mistake_ja: "makes のすぐ前に newer language features があるので、その機能がパッケージを小さくすると読みやすい。and でつながった後ろの動詞（makes）は、前の動詞（lets）と同じ主語を受けることが多い。"
+  - key: possible-for-job-twice
+    type: choice
+    source: docs
+    context_ja: ジョブのキューの説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "It is possible for a job to run twice if the worker crashes after finishing it but before reporting success."
+    choices:
+      - "ワーカーが、ジョブを終えた後、成功を知らせる前に落ちたら、そのジョブを 2 回動かしてよい"
+      - "ジョブが 2 回動くと、ワーカーが、成功を知らせる前に落ちることがある"
+      - "ワーカーが、ジョブを終えた後、成功を知らせる前に落ちると、そのジョブは 2 回動くようになる"
+      - "ワーカーが、ジョブを終えた後、成功を知らせる前に落ちると、同じジョブが 2 回動くことがある"
+    answer: 3
+    explanation_ja: "It は、後ろの for a job to run twice（ジョブが 2 回動くこと）の代わりの形だけの語で、for の後ろの a job が、to run twice の主語に当たる（23-3）。for の後ろが物で、起きてほしくないことなので、possible は「〜することがある（起きうる）」。if の後ろが、そうなる場合（終えた後、成功を知らせる前に落ちる）。「2 回動かしてよい」は、possible を、人がすることへの許しと読んだもの。2 回動くのは、ジョブに起きること。「ジョブが 2 回動くと、…落ちることがある」は、if の前後を入れ替え、どちらが先かを逆にしたもの。「2 回動くようになる」は、possible を読み落とし、いつもそうなると言い切ったもの。起きうる、と言っているだけ。"
+    mistake_ja: "It is possible を「〜できる」と覚えていて、2 回動かせる、と人がすることに読みやすい。for の後ろが物（a job）なら、その物に「〜することがある」と読む。"
+  - key: page-shows-how-without
+    type: choice
+    source: docs
+    context_ja: 運用の手引きの目次
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "This page shows you how to rotate the signing key without signing everyone out."
+    choices:
+      - "このページでは、全員をサインアウトさせずに、署名の鍵を入れ替えるやり方を説明する"
+      - "このページを開くと、全員をサインアウトさせずに、署名の鍵が入れ替わる"
+      - "このページでは、署名の鍵を入れ替えると、全員がサインアウトされることを説明する"
+      - "このページでは、全員をサインアウトさせるやり方と、署名の鍵を入れ替えるやり方を説明する"
+    answer: 0
+    explanation_ja: "S shows you how to + 動詞 は「S では、〜のやり方を説明する」（23-2）。やり方は、rotate the signing key（署名の鍵を入れ替える）で、without signing everyone out（全員をサインアウトさせずに）がその条件。「このページを開くと、…鍵が入れ替わる」は、shows you how to を、23-1 の lets you（〜できる）のように、ページを開くと鍵の入れ替えができると読んだもの。ページは、やり方を見せるだけで、入れ替えはしない。「入れ替えると、全員がサインアウトされること」は、without を読み落としたもの。「サインアウトさせるやり方と、…入れ替えるやり方」は、without を and と読み、2 つのやり方を並べたもの。"
+    mistake_ja: "物が主語の文を「〜を使うと、〜できる」と読むのに慣れると、ページを開けば鍵が入れ替わる、と読みやすい。show・tell・walk you through の主語が手引きやページなら、「〜では、〜を説明する」。"
+  - key: cleft-certificate-not-dns
+    type: choice
+    source: issue
+    context_ja: 障害の振り返り
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "It was the expired certificate, not the DNS change, that broke the login."
+    choices:
+      - "ログインが壊れた原因は、期限の切れた証明書ではなく、DNS の変更だった"
+      - "期限の切れた証明書と DNS の変更の両方で、ログインが壊れた"
+      - "ログインが壊れた原因は、DNS の変更ではなく、期限の切れた証明書だった"
+      - "ログインが壊れたせいで、DNS の変更ではなく、証明書の期限が切れた"
+    answer: 2
+    explanation_ja: "It was と that を外すと The expired certificate, not the DNS change, broke the login. と文が残るので、It was ... that は、その間の名詞を強める形（23-3 の「気をつけること」）。ログインを壊したのは、期限の切れた証明書で、DNS の変更ではない。日本語では「原因は、〜だった」と、強めた名詞を最後に言う。「証明書ではなく、DNS の変更だった」は、not の付いている側を取り違えたもの。not が付いているのは the DNS change。「両方で」は、not を読み落としたもの。「ログインが壊れたせいで、…期限が切れた」は、broke の向きを逆にし、ログインが壊れたことを原因と読んだもの。"
+    mistake_ja: "It was を見て、It を前に出てきた何かと読み、後ろの that を the DNS change の説明と読みやすい。It is / was と that を外して文が残れば、間の名詞を強める形。"
+  - key: caching-saves-minutes
+    type: choice
+    source: pull_request
+    context_ja: CI を速くする PR の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Caching the build artifacts saves about five minutes on every pull request."
+    choices:
+      - "ビルドの成果物をキャッシュすると、プルリクエストのたびに、5 分ぶんの成果物が保存される"
+      - "ビルドの成果物をキャッシュしておくと、プルリクエストのたびに、5 分ほど短くなる"
+      - "ビルドの成果物をキャッシュするのに、プルリクエストのたびに、5 分ほどかかる"
+      - "プルリクエストのたびに 5 分ほど待つと、ビルドの成果物がキャッシュされる"
+    answer: 1
+    explanation_ja: "主語は -ing のかたまり Caching the build artifacts（ビルドの成果物をキャッシュすること）で、「〜すると」と読む（23-1）。save の後ろが時間なので、「5 分ほど省ける（短くなる）」（23-2）。「5 分ぶんの成果物が保存される」は、save を「保存する」と読んだもの。save の後ろは時間で、保存する物ではない。「キャッシュするのに、…5 分ほどかかる」は、saves を takes（かかる）と読み、時間が増えるか減るかを逆にしたもの。「5 分ほど待つと、…キャッシュされる」は、主語と後ろを入れ替え、どちらが先かを逆にしたもの。"
+    mistake_ja: "save を「保存する」と覚えていて、何かが保存されると読みやすい。save の後ろが時間・手間なら、「〜が省ける・短くなる」。"
+  - key: token-allows-to-publish
+    type: fill_blank
+    source: docs
+    context_ja: CI の設定の説明
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（2 語）。「このトークンがあれば、CI のジョブはパッケージを公開できる。」"
+    sentence: "This token allows CI jobs ____ (publish) packages."
+    accepted: ["to publish"]
+    explanation_ja: "allow + X + to + 動詞 で「X が〜できるようにする」（12-3・23-1）。X は CI jobs で、公開するのは CI のジョブ。allow の後ろは、X + to + 動詞の原形 なので、to publish。let なら lets CI jobs publish と to が付かないが、allow には to が要る。publishing・published は、allow + X の後ろの形にならない。"
+    mistake_ja: "23-1 の lets you see の形につられて、to を付けずに publish だけを入れやすい。to が付かないのは let の後ろで、allow・enable の後ろには to が要る。"
+  - key: dashboard-shows-which
+    type: fill_blank
+    source: docs
+    context_ja: 監視の画面の説明
+    prompt_ja: "「ダッシュボードを見ると、この 1 時間にどのジョブが失敗したかが分かる。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "The dashboard ____ you which jobs failed in the last hour."
+    accepted: ["shows", "tells", "informs"]
+    explanation_ja: "「〜を見ると、〜が分かる」は、見る物を主語にした S shows you / S tells you + 名詞のかたまり で書く（23-2）。you の後ろの which jobs failed in the last hour（この 1 時間にどのジョブが失敗したか）が、分かること。informs（知らせる）も入るが、画面やログが主語の文では shows・tells が多い。主語の The dashboard は 1 つなので、-s を付ける。lets を入れると、you の後ろに動詞の原形（see など）が要り、which のかたまりだけでは続かない。gives も、you の後ろに which のかたまりを続ける形にはならない。"
+    mistake_ja: "和文の「分かる」から、know や find を探しやすい。見る物が主語の文では、「見せる」の shows か「教える」の tells を使い、分かることを後ろに続ける。"
+  - key: seems-certificate-expired
+    type: fill_blank
+    source: chat
+    context_ja: 障害の調べの途中のやりとり
+    prompt_ja: "「証明書は、週末の間に期限が切れたらしい。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "It ____ that the certificate expired over the weekend."
+    accepted: ["seems", "appears"]
+    explanation_ja: "It seems (that) ... / It appears (that) ... で「〜らしい・〜のようだ」（23-3）。It は形だけの語で、that の後ろの the certificate expired over the weekend（週末の間に証明書の期限が切れた）が、書き手の見立て。turns を入れても It turns that の形は無く、It turns out that（〜と分かった）なら 2 語で、和文の「らしい」より確か。looks は It looks like ... の形で、後ろに that は続かない。seemed は過去の見立て（らしかった）で、今の見立ての和文と合わない。"
+    mistake_ja: "It looks like ... を覚えていて、looks を入れやすい。that が続く「〜らしい」は、seems か appears。"
+  - key: stale-cache-make-read
+    type: reorder
+    source: issue
+    context_ja: 不具合の報告
+    prompt_ja: "「古いキャッシュのせいで、アプリが前の設定を読むことがある。」という意味になるように並べ替えてください。"
+    tokens: ["read", "can", "A", "app", "make", "settings.", "stale", "the", "cache", "old"]
+    answers:
+      - ["A", "stale", "cache", "can", "make", "the", "app", "read", "old", "settings."]
+    explanation_ja: "主語は A stale cache（古いキャッシュ）で、「〜のせいで」と読む。can は「〜することがある」（5-1）。make + the app + read で「アプリに読ませる」で、make の後ろの名詞の後ろは、to の無い原形の read（23-1）。何を読むかの old settings. が文の終わり。stale・old を、ほかの名詞に付け替えた並び（A stale app can make the cache read old settings.、A cache can make the stale app read old settings. など）も語からは組めるが、どれも「古いキャッシュ」が「前の設定」を読ませる文にならず、和文と合わない。"
+    mistake_ja: "和文の「アプリが〜読む」につられて、the app を主語にしたくなる。the は小文字で、文の頭に来ない。大文字の A から古いキャッシュを主語にし、make + X + 原形 で「〜のせいで、X が〜する」と書く。"
+  - key: takes-new-developers-hours
+    type: reorder
+    source: docs
+    context_ja: 新しく入った人への案内
+    prompt_ja: "「新しく入った開発者は、開発の環境を用意するのに、3 時間ほどかかる。」という意味になるように並べ替えてください。"
+    tokens: ["to", "about", "It", "environment.", "new", "prepare", "hours", "takes", "development", "developers", "the", "three"]
+    answers:
+      - ["It", "takes", "new", "developers", "about", "three", "hours", "to", "prepare", "the", "development", "environment."]
+    explanation_ja: "It takes + 人 + 時間 + to + 動詞 で「（人が）〜するのに、…かかる」（23-3）。It は、後ろの to prepare the development environment（開発の環境を用意すること）の代わりの形だけの語。takes の後ろに、誰にかかるかの new developers、次にかかる時間の about three hours を置き、to のかたまりを最後に続ける。It takes developers about three hours to prepare the new development environment. も語からは組めるが、「新しい開発の環境」になり、和文の「新しく入った開発者」と合わない。"
+    mistake_ja: "和文の順に、開発者と環境を先に置き、時間を後ろに回しやすい。It takes の後ろは、人 → 時間 → to のかたまり の順。"
