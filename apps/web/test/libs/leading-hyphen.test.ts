@@ -32,6 +32,22 @@ describe("splitLeadingHyphenWords", () => {
       expect(splitLeadingHyphenWords(text)).toEqual([{ isLeadingHyphenWord: false, text }])
     })
 
+    it("数字の間のハイフンの語（節の番号）を、1 つの部品に分ける", () => {
+      expect(splitLeadingHyphenWords("（動名詞。13-1・13-2）")).toEqual([
+        { isLeadingHyphenWord: false, text: "（動名詞。" },
+        { isLeadingHyphenWord: true, text: "13-1" },
+        { isLeadingHyphenWord: false, text: "・" },
+        { isLeadingHyphenWord: true, text: "13-2" },
+        { isLeadingHyphenWord: false, text: "）" },
+      ])
+    })
+
+    it("英字と数字の間のハイフンは、数字の間のハイフンとして分けない", () => {
+      const text = "UTF-8 と v2-beta と -1"
+
+      expect(splitLeadingHyphenWords(text)).toEqual([{ isLeadingHyphenWord: false, text }])
+    })
+
     it("語頭のハイフンの語の中のハイフンから後ろは、語の中のハイフンとして分けない", () => {
       expect(splitLeadingHyphenWords("--dry-run")).toEqual([
         { isLeadingHyphenWord: true, text: "--dry" },

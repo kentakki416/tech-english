@@ -45,5 +45,12 @@ describe("GrammarInlineText", () => {
       expect(screen.getByText(/long-running/).closest(".whitespace-nowrap")).toBeNull()
       expect(container.textContent).toBe("この -ing は run the tests with --verbose の long-running と違う")
     })
+
+    it("数字の間のハイフンの語（節の番号）は、ハイフンの後で折らず、文字は変えない", () => {
+      const { container } = render(<p><GrammarInlineText text="進行形（3-1）と動名詞（13-1・13-2）" /></p>)
+
+      expect(["3-1", "13-1", "13-2"].map(number => screen.getByText(number).classList.contains("whitespace-nowrap"))).toEqual([true, true, true])
+      expect(container.textContent).toBe("進行形（3-1）と動名詞（13-1・13-2）")
+    })
   })
 })

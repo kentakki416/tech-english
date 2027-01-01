@@ -15,5 +15,14 @@ describe("GrammarToc", () => {
       expect(screen.getByText("-ing").classList).toContain("whitespace-nowrap")
       expect(screen.getByText("-ing").closest("a")?.textContent).toBe("6動名詞と -ing の見分け")
     })
+
+    it("2 桁の章の節の番号は、ハイフンの後で折らない", () => {
+      const catalog = buildGrammarCatalog()
+      const currentChapter = catalog.parts[0].chapters[0]
+      currentChapter.number = 13
+      render(<GrammarToc catalog={catalog} chapter={currentChapter} currentKey={currentChapter.sections[0].key} />)
+
+      expect(screen.getByText("13-1").classList).toContain("whitespace-nowrap")
+    })
   })
 })
