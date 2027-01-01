@@ -343,6 +343,95 @@ describe("PathBoard", () => {
     })
   })
 
+  describe("低い画面で、演出待ちの最初の跳びを見せる", () => {
+    /**
+     * 要素のページの上からの縦の範囲。320×568 の画面に近い並びで、跳ぶ元のマスから次の 1 マスのカードの主要ボタンまでが、
+     * 上のバーと縮めた帯（scroll-margin-top 116px）と下のタブ（scroll-margin-bottom 61px）の間に入らない
+     */
+    const PAGE_SPANS: [selector: string, span: { bottom: number, top: number }][] = [
+      ["[data-unit-key] header", { bottom: 500, top: 300 }],
+      ["[data-lumi-part='mover']", { bottom: 1038, top: 954 }],
+      ["[data-tile-key='passive-voice.by-and-phrases']", { bottom: 1080, top: 1000 }],
+      ["[data-tile-key='passive-voice.practice']", { bottom: 1205, top: 1125 }],
+      ["[data-next-card-side]", { bottom: 1500, top: 1220 }],
+      ["[data-next-card-action]", { bottom: 1470, top: 1420 }],
+    ]
+
+    // jsdom に Web Animations が無いので、すぐ終わる動きに差し替え、動きを減らす設定の流れ（ルミが消えて次に現れる）で進める
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] })
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: query === "(prefers-reduced-motion: reduce)", media: query, removeEventListener: vi.fn() }))
+      Object.defineProperty(Element.prototype, "animate", { configurable: true, value: () => ({ cancel: vi.fn(), finish: vi.fn(), finished: Promise.resolve() }) })
+      Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })
+      Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value: 3000 })
+      vi.stubGlobal("innerHeight", 568)
+      vi.stubGlobal("scrollY", 0)
+      vi.stubGlobal("getComputedStyle", () => ({ lineHeight: "normal", scrollMarginBottom: "61px", scrollMarginTop: "116px", top: "0px" }))
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        const span = PAGE_SPANS.find(([selector]) => this.matches(selector))?.[1] ?? { bottom: window.scrollY, top: window.scrollY }
+        const top = span.top - window.scrollY
+        const bottom = span.bottom - window.scrollY
+        return { bottom, height: bottom - top, left: 0, right: 320, top, width: 320, x: 0, y: top, toJSON: () => ({}) }
+      })
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      Reflect.deleteProperty(Element.prototype, "animate")
+      Reflect.deleteProperty(Element.prototype, "getAnimations")
+      Reflect.deleteProperty(document.documentElement, "scrollHeight")
+    })
+
+    /**
+     * window.scrollTo を、送った位置を window.scrollY に入れるだけの関数に差し替えて返す
+     */
+    const mockScrollTo = () => vi.spyOn(window, "scrollTo").mockImplementation(((options: ScrollToOptions) => {
+      vi.stubGlobal("scrollY", options.top)
+    }) as typeof window.scrollTo)
+
+    /**
+     * 受動態のユニットの 3 マス目を終え、ルミが 3 マス目から 4 マス目（次の 1 マスのカードのマス）へ跳ぶのを待つボードを、LayoutProbe の中に描く
+     */
+    const renderPendingJump = (onLayout: () => void = () => undefined) => render(
+      <LayoutProbe onLayout={onLayout}>
+        <PathBoard
+          acknowledgeAction={vi.fn().mockResolvedValue({ status: "failed" })}
+          currentTileKey="passive-voice.practice"
+          isCompleted={false}
+          lumiPose="idle"
+          pendingCelebrationTileKeys={["passive-voice.by-and-phrases"]}
+          primaryAction={ACTION}
+          units={[buildUnit(["completed", "completed", "completed", "current", "upcoming"])]}
+        />
+      </LayoutProbe>,
+    )
+
+    it("現在地へ送った位置で最初の跳びが画面に入らないときは、描く前に跳ぶところを見せる位置へ送り、跳ぶ前には送り直さない", async () => {
+      const scrollTo = mockScrollTo()
+      const scrollTopsBeforePaint: (number | undefined)[] = []
+
+      renderPendingJump(() => scrollTopsBeforePaint.push(...scrollTo.mock.calls.map(([options]) => (options as ScrollToOptions).top)))
+
+      // 979 はカードの主要ボタンを下のタブの上に出す位置、791 は跳ぶ元のマスと着くマスを上の帯と下のタブの間の真ん中に置く位置
+      expect(scrollTopsBeforePaint).toEqual([979, 791])
+      await act(async () => vi.advanceTimersByTimeAsync(899))
+      expect(scrollTo).toHaveBeenCalledTimes(2)
+    })
+
+    it("跳ぶところを見せる位置でカードの主要ボタンが画面に入らない間は、ルミが着地してもカードを出さず、カードを見せる位置へ戻してから出す", async () => {
+      const scrollTo = mockScrollTo()
+      renderPendingJump()
+      const card = document.querySelector("[data-next-card-side]")
+
+      // 300ms で跳び（動きを減らす設定ではすぐに着地し）、600ms 止めてから戻す
+      await act(async () => vi.advanceTimersByTimeAsync(899))
+      expect(card?.hasAttribute("inert")).toBe(true)
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 979 })
+      expect(card?.hasAttribute("inert")).toBe(false)
+    })
+  })
+
   describe("画面の下の知らせ", () => {
     /**
      * element の getBoundingClientRect を、上下左右の端から作った矩形を返すように差し替える
