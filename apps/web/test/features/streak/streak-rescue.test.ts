@@ -56,7 +56,7 @@ describe("buildRescueNoticeMessage", () => {
   describe("正常系", () => {
     it("今日学んだ後で、救済の日が昨日なら「昨日は…つなぎました」", () => {
       const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, { has_studied: true }])
-      expect(buildRescueNoticeMessage({ available: 1, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日はお休みにして、連続日数をつなぎました。救済は残り 1 つです")
+      expect(buildRescueNoticeMessage({ available: 1, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日はお休みにして、連続日数をつなぎました。救済は残り 1\u00a0つです")
     })
 
     it("今日学んだ後で 2 日なら日数で言う", () => {
@@ -66,7 +66,7 @@ describe("buildRescueNoticeMessage", () => {
 
     it("今日学んだ後で、おとといだけなら日付で言う", () => {
       const recentDays = buildDays([{ is_rescued: true }, { has_studied: true }, { has_studied: true }])
-      expect(buildRescueNoticeMessage({ available: 1, recentDays, rescuedDates: ["2026-12-01"] })).toBe("12月1日（火）はお休みにして、連続日数をつなぎました。救済は残り 1 つです")
+      expect(buildRescueNoticeMessage({ available: 1, recentDays, rescuedDates: ["2026-12-01"] })).toBe("12月1日（火）はお休みにして、連続日数をつなぎました。救済は残り 1\u00a0つです")
     })
   })
 
@@ -99,8 +99,8 @@ describe("describeRecentDays", () => {
 
 describe("describeRescuesLeft", () => {
   describe("正常系", () => {
-    it("1 つ以上なら残りの数を言う", () => {
-      expect(describeRescuesLeft(2)).toBe("救済は残り 2 つです")
+    it("1 つ以上なら残りの数を言い、数と「つ」の間では折らない", () => {
+      expect(describeRescuesLeft(2)).toBe("救済は残り 2\u00a0つです")
     })
   })
 
