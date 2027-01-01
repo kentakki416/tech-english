@@ -4,6 +4,7 @@ import { LEGAL_FOOTER_HEIGHT_CLASS, LegalFooter } from "@/components/features/le
 import { Wordmark } from "@/components/ui/Wordmark"
 import { isDesignGalleryEnabled } from "@/features/design-gallery/design-gallery-visibility"
 import { BOTTOM_NAV_BAR_ID, TOP_NAV_BAR_ID } from "@/libs/nav-bars"
+import { PAGE_TRANSITION_NAV_NAMES } from "@/libs/page-transition"
 
 import { AppShellFrame } from "./AppShellFrame"
 import { NavLinks } from "./NavLinks"
@@ -20,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // 文字つきに広げるクラスは `nav-wide:` で書く。640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、バーの高さに合わせる部品と余白はどれもこの変数を読む
   return (
     <AppShellFrame className="min-h-dvh [--nav-bar-h:3.5rem] sm:pl-[72px] nav-wide:pl-60">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md [view-transition-name:app-nav-side] sm:flex nav-wide:w-60">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex nav-wide:w-60" style={{ viewTransitionName: PAGE_TRANSITION_NAV_NAMES.side }}>
         <div className="flex h-11 shrink-0 items-center justify-center nav-wide:justify-start nav-wide:px-3">
           <Wordmark isTextHiddenInIconNav />
         </div>
@@ -46,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
       </aside>
-      <header className="sticky top-0 z-30 flex h-(--nav-bar-h) items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md [view-transition-name:app-nav-top] sm:hidden" id={TOP_NAV_BAR_ID}>
+      <header className="sticky top-0 z-30 flex h-(--nav-bar-h) items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md sm:hidden" id={TOP_NAV_BAR_ID} style={{ viewTransitionName: PAGE_TRANSITION_NAV_NAMES.top }}>
         {/* 右の連続学習日数と XP は桁で幅が変わり、ロゴの文字を出すと狭い幅で「tech- / english」と折れるので、幅に依らずロゴは印だけにする */}
         <Wordmark isTextHidden />
         <div className="ml-auto">
@@ -71,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <LegalFooter />
       </div>
       {/* 下のタブは学習の 5 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため */}
-      <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md [view-transition-name:app-nav-bottom] sm:hidden" id={BOTTOM_NAV_BAR_ID}>
+      <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden" id={BOTTOM_NAV_BAR_ID} style={{ viewTransitionName: PAGE_TRANSITION_NAV_NAMES.bottom }}>
         <NavLinks layout="bottom" />
       </nav>
     </AppShellFrame>

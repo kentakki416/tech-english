@@ -478,8 +478,10 @@ describe("PathBoard", () => {
       renderUnitCompletion()
 
       const card = screen.getByRole("region", { name: ALL_DONE_ACTION.heading })
+      expect(card.classList.contains("invisible")).toBe(true)
       expect(card.hasAttribute("inert")).toBe(true)
       await vi.advanceTimersByTimeAsync(400)
+      expect(card.classList.contains("invisible")).toBe(false)
       expect(card.hasAttribute("inert")).toBe(false)
     })
 

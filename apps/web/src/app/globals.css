@@ -1027,7 +1027,7 @@
 
 /**
  * 頁をまたぐ動き（View Transitions）。React の <ViewTransition>（中身を名前で写さない default="none"）が頁の切り替えを始め、ここで動きを決める。
- * リンクが html の data-page-transition に付けた種類（libs/page-transition.ts の PAGE_TRANSITION_TYPES と同じ名前）のときだけ動かし、ほかの行き来は切り替わるだけにする。
+ * リンクが html の data-page-transition に付けた種類（libs/page-transition.ts の PAGE_TRANSITION_TYPES）のときだけ動かし、ほかの行き来は切り替わるだけにする。
  * 頁全体は根（root）の写しで動かし、縦に長い頁を名前で写さない（写すと重い）。写しは画面の大きさなので、縮める・寄せる中心が画面の中心になる
  */
 ::view-transition-group(root),
@@ -1040,7 +1040,7 @@
 }
 
 /**
- * ナビ（サイドバー・上のバー・下のタブ）は、名前を付けて根の写しから外し、縮む・寄る動きに入れない
+ * ナビ（サイドバー・上のバー・下のタブ）は、名前（libs/page-transition.ts の PAGE_TRANSITION_NAV_NAMES）を付けて根の写しから外し、縮む・寄る動きに入れない
  */
 ::view-transition-group(app-nav-side),
 ::view-transition-group(app-nav-top),

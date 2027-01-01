@@ -1,4 +1,9 @@
-import { markPageTransition, waitForPageTransitionEnd } from "@/libs/page-transition"
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+
+import { markPageTransition, PAGE_TRANSITION_NAV_NAMES, PAGE_TRANSITION_TYPES, TILE_ENTER_MORPH_PROPS, waitForPageTransitionEnd } from "@/libs/page-transition"
+
+const GLOBALS_CSS_PATH = resolve(import.meta.dirname, "../../src/app/globals.css")
 
 /**
  * 頁の切り替えの疑似要素（pseudoElement）の animation に見える値を作る。finished は渡した Promise
@@ -118,6 +123,28 @@ describe("waitForPageTransitionEnd", () => {
   describe("異常系", () => {
     it("Web Animations の無い環境では待たずに戻る", async () => {
       await expect(waitForPageTransitionEnd()).resolves.toBeUndefined()
+    })
+  })
+})
+
+describe("globals.css の頁をまたぐ動き", () => {
+  const globalsCss = readFileSync(GLOBALS_CSS_PATH, "utf8")
+
+  describe("正常系", () => {
+    it("種類ごとに、html の data-page-transition で動きを選ぶ規則がある", () => {
+      for (const type of Object.values(PAGE_TRANSITION_TYPES)) expect(globalsCss).toContain(`:root[data-page-transition="${type}"]`)
+    })
+
+    it("ナビの写しの名前ごとに、動きを止めて古い写しを隠す規則がある", () => {
+      for (const name of Object.values(PAGE_TRANSITION_NAV_NAMES)) {
+        expect(globalsCss).toContain(`::view-transition-group(${name})`)
+        expect(globalsCss).toContain(`::view-transition-new(${name})`)
+        expect(globalsCss).toContain(`::view-transition-old(${name})`)
+      }
+    })
+
+    it("カードと節の見出しの区画を結ぶ印に、写しの名前を付ける規則がある", () => {
+      for (const attribute of Object.keys(TILE_ENTER_MORPH_PROPS)) expect(globalsCss).toContain(`[data-page-transition="tile-enter"] [${attribute}]`)
     })
   })
 })

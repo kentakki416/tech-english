@@ -5,7 +5,7 @@ import { Panel } from "@/components/ui/Panel"
 import type { HomePrimaryAction } from "@/features/home/home-state"
 import { buildTileX, isNextCardOnLeft } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
-import { markPageTransition, PAGE_TRANSITION_TYPES } from "@/libs/page-transition"
+import { markPageTransition, PAGE_TRANSITION_TYPES, TILE_ENTER_MORPH_PROPS } from "@/libs/page-transition"
 
 import type { NextCardArrival } from "./use-jump-celebration"
 
@@ -68,7 +68,7 @@ export function PathNextCard({
   return (
     // ホームの主要ボタンを現在地のマスに付け、ボードと主要ボタンを離さない（「スタート」の吹き出しの代わり）。
     // 縦の余白を詰め、マスの下に出したときに札の厚みが 2 つ先のマスの縁にかからないようにする
-    <Panel aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]} ${ARRIVAL_CLASS[arrival]}`} data-next-card-side={side} data-tile-enter-morph={isSectionEntry ? "" : undefined} inert={arrival === "held"} padding="compact" style={style} variant="slab">
+    <Panel aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]} ${ARRIVAL_CLASS[arrival]}`} data-next-card-side={side} {...(isSectionEntry ? TILE_ENTER_MORPH_PROPS : {})} inert={arrival === "held"} padding="compact" style={style} variant="slab">
       <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
       <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-fg" id="next-tile-heading">{action.heading}</h2>
       <p className="mt-0.5 mb-2 text-xs text-balance text-fg-muted [word-break:auto-phrase]">{action.caption}</p>

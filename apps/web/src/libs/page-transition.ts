@@ -16,6 +16,20 @@ export const PAGE_TRANSITION_TYPES = {
 export type PageTransitionType = (typeof PAGE_TRANSITION_TYPES)[keyof typeof PAGE_TRANSITION_TYPES]
 
 /**
+ * 頁をまたぐ動きで、根（root）の写しから外して動かさないナビの写しの名前（view-transition-name）。globals.css でこの名前の動きを止める
+ */
+export const PAGE_TRANSITION_NAV_NAMES = {
+  bottom: "app-nav-bottom",
+  side: "app-nav-side",
+  top: "app-nav-top",
+} as const
+
+/**
+ * マスに入る動き（tileEnter）で、カードと節の見出しの区画を結ぶ印の props。付けた要素に globals.css が写しの名前を付ける
+ */
+export const TILE_ENTER_MORPH_PROPS = { "data-tile-enter-morph": "" } as const
+
+/**
  * 種類を付けたまま頁の切り替えが始まらないときに、種類を外すまでの時間。外した後に切り替わったときは、動かずに切り替わるだけになる
  */
 const PAGE_TRANSITION_MARK_LIMIT_MS = 10_000
