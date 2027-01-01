@@ -382,7 +382,7 @@ const CAGE_OPEN_OVERFLOW = 48
 /**
  * span が見える範囲（visible）に収まっているかを判定する
  */
-const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => span.top >= visible.top && span.bottom <= visible.bottom
+export const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => span.top >= visible.top && span.bottom <= visible.bottom
 
 /**
  * 1 歩で塗るマス（tile。まとめて塗るマスを含めた範囲）と、ユニットを終える歩なら籠（cage）が開くところと、跳ぶ歩ならルミが着くマス（jump.landing）と跳ぶ間の頭の最高点（jump.apex）を

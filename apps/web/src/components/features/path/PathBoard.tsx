@@ -151,7 +151,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     settledLumiPose,
     units,
   })
-  const { display, hasCelebration } = celebration
+  const { display, hasCelebration, scrollToFirstStep } = celebration
   // 全部の章を終えたときは、ルミもカードと同じ最後のマスに置き、達成を地図に残す
   const lumiTileKey = celebration.lumiTileKey ?? findLastUnlockedTileKey(units)
   const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
@@ -238,16 +238,25 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       })
       if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
     }
-    scrollToCurrentTile()
+    /**
+     * 開いたときのマスとカードが入る位置へ送り、演出待ちの最初の歩（跳ぶところなど）がそこで画面に入らなければ、その歩を見せる位置へ送り直す
+     */
+    const scrollToOpeningView = () => {
+      scrollToCurrentTile()
+      // 低い画面ではカードを見せる位置で跳ぶところが画面に入らない。演出を始めてから画面を上へ送って戻すと、跳ぶのが遅れてカードが下のタブの裏で出るので、
+      // 描く前に跳ぶところを見せる位置へ送っておく
+      scrollToFirstStep()
+    }
+    scrollToOpeningView()
     // 画面の下の知らせは、最初に送った後（ハイドレーションの後）に開く。覆わないときに送り直すと、知らせの分だけ伸びたページの終わりへ
-    // 画面が動くので、覆うときだけ送り直す
+    // 画面が動くので、覆うときだけ送り直す。跳ぶところを見せる位置へ送った後はカードが画面の下寄りにあるので、そこで覆わなければカードを見せる位置でも覆わない
     return bottomNoticeStore.subscribeOpen(() => {
       const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]")
       const notice = bottomNoticeStore.read()
       if (!card || !notice) return
-      if (isCardCoveredByNotice({ card: card.getBoundingClientRect(), gap: CARD_BOTTOM_GAP, notice: notice.getBoundingClientRect() })) scrollToCurrentTile()
+      if (isCardCoveredByNotice({ card: card.getBoundingClientRect(), gap: CARD_BOTTOM_GAP, notice: notice.getBoundingClientRect() })) scrollToOpeningView()
     })
-  }, [hasCelebration])
+  }, [hasCelebration, scrollToFirstStep])
 
   useEffect(() => {
     if (!unavailableTileHint) return

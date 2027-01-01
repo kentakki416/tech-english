@@ -11,7 +11,7 @@ import {
   LUMI_TAKEOFF_MS,
   TILE_LANDING_SINK_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_HEAD_HEIGHT, type TilePoint } from "@/features/path/path-layout"
+import { calculateStepRevealTarget, isSpanInside, LUMI_APEX_TOP_GAP, PATH_LUMI_HEAD_HEIGHT, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 import { TOP_NAV_BAR_ID } from "@/libs/nav-bars"
 
@@ -341,6 +341,19 @@ export const readStepRevealTarget = ({
       bottom: window.innerHeight - (Number.parseFloat(tileStyle.scrollMarginBottom) || 0),
       top: Number.parseFloat(tileStyle.scrollMarginTop) || 0,
     },
+  })
+}
+
+/**
+ * ボードの次の 1 マスのカードの主要ボタンが、画面（上下のバーと縮めた帯の scroll-margin を除く）に全部入っているかを返す。主要ボタンが無ければ true
+ */
+export const isNextCardActionInView = (board: HTMLElement): boolean => {
+  const action = board.querySelector("[data-next-card-side] [data-next-card-action]")
+  if (!action) return true
+  const actionStyle = getComputedStyle(action)
+  return isSpanInside(action.getBoundingClientRect(), {
+    bottom: window.innerHeight - (Number.parseFloat(actionStyle.scrollMarginBottom) || 0),
+    top: Number.parseFloat(actionStyle.scrollMarginTop) || 0,
   })
 }
 
