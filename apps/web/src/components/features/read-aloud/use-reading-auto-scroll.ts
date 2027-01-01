@@ -43,30 +43,53 @@ const scrollToBlock = (blockIndex: number): HTMLElement | null => {
 }
 
 /**
- * element を縦にスクロールする一番近い箱と、その上端（画面の上からの px）を返す。そういう箱が無ければ（ページ全体がスクロールする）、ページと 0 を返す
+ * element を縦にスクロールする一番近い箱（overflow-y が auto・scroll で、中身が縦にはみ出している祖先）と、その上端（画面の上からの px）を返す。
+ * そういう箱が無ければ（ページ全体がスクロールする）、ページと 0 を返す
  */
 const findScrollport = (element: Element): { scroller: Element, top: number } => {
   for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
     const { overflowY } = getComputedStyle(ancestor)
-    if (overflowY === "auto" || overflowY === "scroll") return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
+    // overflow-x だけを auto・hidden にした箱も overflow-y が auto になるので、はみ出しているかも見る
+    if ((overflowY === "auto" || overflowY === "scroll") && ancestor.scrollHeight > ancestor.clientHeight) return { scroller: ancestor, top: ancestor.getBoundingClientRect().top }
   }
   return { scroller: document.scrollingElement ?? document.documentElement, top: 0 }
 }
 
 /**
+ * element の最後の行の箱を返す。行末で 2 行に割れた語なら後ろの行の箱、ブロックの要素なら要素全体の箱。箱が無ければ（表示していない）、getBoundingClientRect の箱を返す
+ */
+const readLastLineRect = (element: Element): DOMRect => Array.from(element.getClientRects()).at(-1) ?? element.getBoundingClientRect()
+
+/**
+ * word を包むブロックの要素（段落の p・見出しの h1 など、display が inline で始まらない一番近い祖先）を返す。無ければ word を返す
+ */
+const findTextBlock = (word: Element): Element => {
+  for (let ancestor = word.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
+    if (!getComputedStyle(ancestor).display.startsWith("inline")) return ancestor
+  }
+  return word
+}
+
+/**
  * 読み上げ中の語（word）の次の行が読み上げのバー（dock）の上端を越えるなら、語の行を段落（section）の頭を送る位置（スクロール領域の上端から段落の scroll-margin-top の所）まで送り、true を返す。
+ * 語が段落の最後の行にあるときは、語の行がバーの上端を越えるときだけ送る。2 行に割れた語は後ろの行で見て、後ろの行を送る。
  * followed は最後に送った先（段落の頭か語）で、送っている途中でも、followed がその位置に着いた後の位置で見る
  */
 const scrollWordAboveDock = ({ dock, followed, section, word }: { dock: Element, followed: Element, section: Element, word: Element }): boolean => {
   const { scroller, top: scrollportTop } = findScrollport(section)
   const targetTop = scrollportTop + Number.parseFloat(getComputedStyle(section).scrollMarginTop)
-  const wordRect = word.getBoundingClientRect()
+  // 2 行に割れた語の全体の箱の上端は前の行なので、全体の箱で見ると前の行までしか送らず、後ろの行の語ですぐにまた送る
+  const wordLineRect = readLastLineRect(word)
   // 送っている途中の位置で見ると、段落の頭を送り始めた直後に 1 行目の語で、語の行を送り始めた直後に同じ行の語で、送り直してしまう
-  const settlingDistance = followed.isConnected ? targetTop - followed.getBoundingClientRect().top : 0
-  // インラインコードは字が小さく行の高さも低いので、語を包む段落の行の高さを使う
-  const lineHeight = Number.parseFloat(getComputedStyle(word.parentElement ?? word).lineHeight) || wordRect.height
-  if (wordRect.bottom + settlingDistance + lineHeight <= dock.getBoundingClientRect().top) return false
-  scroller.scrollTo({ behavior: readScrollBehavior(), top: scroller.scrollTop + wordRect.top - targetTop })
+  const settlingDistance = followed.isConnected ? targetTop - readLastLineRect(followed).top : 0
+  const textBlock = findTextBlock(word)
+  // インラインコードは字が小さく行の高さも低いので、語を包むブロックの行の高さを使う
+  const lineHeight = Number.parseFloat(getComputedStyle(textBlock).lineHeight) || wordLineRect.height
+  // 段落の最後の行には次の行が無く、すぐ後に次の段落の頭を送るので、先の行を見せるために送ると続けて 2 回動く
+  const isLastLine = wordLineRect.bottom + lineHeight / 2 > textBlock.getBoundingClientRect().bottom
+  const visibleBottom = wordLineRect.bottom + settlingDistance + (isLastLine ? 0 : lineHeight)
+  if (visibleBottom <= dock.getBoundingClientRect().top) return false
+  scroller.scrollTo({ behavior: readScrollBehavior(), top: scroller.scrollTop + wordLineRect.top - targetTop })
   return true
 }
 
