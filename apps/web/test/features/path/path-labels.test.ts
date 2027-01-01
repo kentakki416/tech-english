@@ -7,6 +7,7 @@ import {
   findLastUnlockedTileKey,
   formatTileCaption,
   hasLockedTile,
+  isTileSectionEntry,
   type LearningPathTile,
   type LearningPathUnit,
   resolveLockedTileReadHref,
@@ -91,6 +92,21 @@ describe("resolveTileHref", () => {
     it("未到達と鍵のマスは開かない", () => {
       expect(resolveTileHref(buildTile({ state: "upcoming" }))).toBeNull()
       expect(resolveTileHref(buildTile({ state: "locked" }))).toBeNull()
+    })
+  })
+})
+
+describe("isTileSectionEntry", () => {
+  describe("正常系", () => {
+    it("カードの主要ボタンがマスの節を開くなら true", () => {
+      expect(isTileSectionEntry({ actionHref: "/grammar/passive-voice/basics", tile: buildTile() })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("章末テストのマスと、主要ボタンがマスと違う行き先（全部の章を終えた後の読解など）なら false", () => {
+      expect(isTileSectionEntry({ actionHref: "/grammar/passive-voice/test", tile: TEST_TILE })).toBe(false)
+      expect(isTileSectionEntry({ actionHref: "/passages", tile: buildTile() })).toBe(false)
     })
   })
 })

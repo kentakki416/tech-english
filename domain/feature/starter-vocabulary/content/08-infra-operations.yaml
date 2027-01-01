@@ -1,0 +1,444 @@
+category: infra-operations
+title_ja: インフラと運用
+description_ja: 負荷・障害への対応・リリースの出し方を書いた運用の文書、障害の報告、当番のチャットで出る語。カタカナのまま通じる語（サーバー・キャッシュなど）は外し、訳語か使われ方を知らないと状況を読み違える語を集めた。
+status: published
+entries:
+  - lemma: latency
+    part_of_speech: 名詞
+    meaning_ja: "遅延（応答までにかかる時間）"
+    note_ja: "レイテンシとカタカナでも書く。throughput（一定の時間に処理できる量）と対で使う。p99 latency は、99% の応答がその時間までに返る値。"
+    difficulty: 2
+    surface: latency
+    sentence: "The p99 latency rose to 800 ms after yesterday's release."
+    sentence_ja: "昨日のリリースの後、p99 の遅延が 800 ms まで上がりました。"
+    source: chat
+    citation: 自作
+
+  - lemma: throughput
+    part_of_speech: 名詞
+    meaning_ja: "処理量（一定の時間に処理できる量）"
+    note_ja: "スループットとカタカナでも書く。1 秒あたりのリクエストの数などで測る。"
+    difficulty: 2
+    surface: throughput
+    sentence: "Batching the writes doubled the throughput of the worker."
+    sentence_ja: "書き込みをまとめたことで、ワーカーの処理量が 2 倍になりました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: capacity
+    part_of_speech: 名詞
+    meaning_ja: "（処理できる）容量、能力の上限"
+    note_ja: "capacity planning は、先の負荷を見積もってサーバーの数などを決めること。"
+    difficulty: 1
+    surface: capacity
+    sentence: "We are running close to capacity on the current database instance."
+    sentence_ja: "今のデータベースのインスタンスは、処理できる上限の近くで動いています。"
+    source: issue
+    citation: 自作
+
+  - lemma: headroom
+    part_of_speech: 名詞
+    meaning_ja: "（上限までの）余裕"
+    note_ja: "一般の英語では「頭上の空間」。負荷やメモリが上限までどれだけ余っているかに使う。"
+    difficulty: 3
+    surface: headroom
+    sentence: "Keep at least 30% headroom on CPU so that the service can absorb traffic spikes."
+    sentence_ja: "急なアクセスの増加を吸収できるよう、CPU には少なくとも 30% の余裕を残してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: spike
+    part_of_speech: 名詞
+    meaning_ja: "（短い間の）急な増加"
+    note_ja: "グラフがとがって跳ね上がる形から。動詞でも使う（CPU usage spiked）。"
+    difficulty: 2
+    surface: spike
+    sentence: "We saw a spike in 5xx errors right after the config change."
+    sentence_ja: "設定を変えた直後に、5xx のエラーが急に増えました。"
+    source: chat
+    citation: 自作
+
+  - lemma: saturate
+    part_of_speech: 動詞
+    meaning_ja: "（資源を）上限まで使い切る"
+    note_ja: "一般の英語では「しみ込ませる・飽和させる」。CPU・ネットワーク・接続の数が上限まで使われている状態に使う。"
+    difficulty: 3
+    surface: saturated
+    sentence: "The connection pool was saturated, so new requests had to wait."
+    sentence_ja: "接続のプールが上限まで使われていたので、新しいリクエストは待たされました。"
+    source: issue
+    citation: 自作
+
+  - lemma: utilization
+    part_of_speech: 名詞
+    meaning_ja: "使用率"
+    note_ja: "utilize（使う）の名詞。CPU utilization は、CPU がどれだけ使われているかの割合。"
+    difficulty: 2
+    surface: utilization
+    sentence: "Memory utilization stays around 60% during normal traffic."
+    sentence_ja: "ふだんのアクセスの量では、メモリの使用率は 60% 前後です。"
+    source: docs
+    citation: 自作
+
+  - lemma: redundancy
+    part_of_speech: 名詞
+    meaning_ja: "冗長性（1 つ壊れても止まらない予備）"
+    note_ja: "形容詞の redundant は「余分な」の意味が多いが、運用の redundancy は「わざと予備を持つ」よい意味で使う。"
+    difficulty: 2
+    surface: redundancy
+    sentence: "We run two instances in different zones for redundancy."
+    sentence_ja: "冗長性のために、別々のゾーンでインスタンスを 2 つ動かしています。"
+    source: docs
+    citation: 自作
+
+  - lemma: downtime
+    part_of_speech: 名詞
+    meaning_ja: "（サービスの）停止時間"
+    note_ja: "uptime（動いている時間）と対。zero-downtime deployment は、止めずに新しい版へ入れ替えること。"
+    difficulty: 1
+    surface: downtime
+    sentence: "The upgrade requires about ten minutes of downtime."
+    sentence_ja: "アップグレードには、約 10 分の停止時間が要ります。"
+    source: docs
+    citation: 自作
+
+  - lemma: postmortem
+    part_of_speech: 名詞
+    meaning_ja: "（障害の後の）振り返りの文書"
+    note_ja: "一般の英語では「検死」。誰かを責めずに原因と再発の防ぎ方を書く文書を blameless postmortem と呼ぶ。"
+    difficulty: 2
+    surface: postmortem
+    sentence: "Please add the timeline of the outage to the postmortem."
+    sentence_ja: "障害の経過を、振り返りの文書に足してください。"
+    source: chat
+    citation: 自作
+
+  - lemma: root cause
+    part_of_speech: 名詞
+    meaning_ja: "根本の原因"
+    note_ja: "直接のきっかけ（trigger）の奥にある原因。root cause analysis（RCA）は、原因を突き止める調べ。"
+    difficulty: 2
+    surface: root cause
+    sentence: "The root cause was an expired certificate on the load balancer."
+    sentence_ja: "根本の原因は、ロードバランサーの証明書の期限切れでした。"
+    source: issue
+    citation: 自作
+
+  - lemma: on-call
+    part_of_speech: 形容詞
+    meaning_ja: "（呼ばれたら対応する）当番の"
+    note_ja: "on-call engineer は、夜間・休日も障害の知らせを受けて対応する当番の人。名詞で、当番の仕事そのものも指す。"
+    difficulty: 2
+    surface: on-call
+    sentence: "The on-call engineer is notified when the error rate exceeds 5%."
+    sentence_ja: "エラー率が 5% を超えると、当番のエンジニアに知らせが届きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: page
+    part_of_speech: 動詞
+    meaning_ja: "（当番を）呼び出す"
+    note_ja: "名詞の「ページ」ではなく、昔のポケットベル（pager）から。障害の知らせで当番を呼び出す（夜なら起こす）ことに使う。"
+    difficulty: 3
+    surface: page
+    sentence: "Don't page anyone for this alert; it can wait until the morning."
+    sentence_ja: "この通知では誰も呼び出さないでください。朝まで待てます。"
+    source: chat
+    citation: 自作
+
+  - lemma: escalate
+    part_of_speech: 動詞
+    meaning_ja: "（上の担当・別のチームに）上げる"
+    note_ja: "一般の英語では「（争いが）激しくなる」。自分で片付かない問題を、権限や知識のある人に上げて巻き込むこと（担当を渡し切るのではない）。"
+    difficulty: 2
+    surface: escalate
+    sentence: "If the database does not recover within 15 minutes, escalate to the platform team."
+    sentence_ja: "15 分以内にデータベースが戻らなければ、基盤のチームに上げてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: runbook
+    part_of_speech: 名詞
+    meaning_ja: "運用の手順書"
+    note_ja: "障害のときに何を見て何をするかを書いた手順書。playbook とも言う。"
+    difficulty: 2
+    surface: runbook
+    sentence: "Follow the runbook to restart the queue workers safely."
+    sentence_ja: "手順書に従って、キューのワーカーを安全に再起動してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: recover
+    part_of_speech: 動詞
+    meaning_ja: "（障害から）戻る、復旧する"
+    note_ja: "recovery は名詞。time to recover（復旧までの時間）のように使う。"
+    difficulty: 1
+    surface: recovered
+    sentence: "The service recovered on its own after the payment provider came back."
+    sentence_ja: "決済の事業者の障害が直った後、こちらのサービスも自然に復旧しました。"
+    source: chat
+    citation: 自作
+
+  - lemma: drain
+    part_of_speech: 動詞
+    meaning_ja: "（止める前に）処理を抜く"
+    note_ja: "一般の英語では「（水を）抜く」。ノードやサーバーを止める前に、新しい処理を受けずに、受けた分を片付けること。"
+    difficulty: 3
+    surface: Drain
+    sentence: "Drain the node before you upgrade it, so that running jobs can finish."
+    sentence_ja: "アップグレードする前にノードから処理を抜き、動いているジョブが終われるようにしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: evict
+    part_of_speech: 動詞
+    meaning_ja: "（キャッシュ・ノードから）追い出す"
+    note_ja: "一般の英語では「（借家人を）立ち退かせる」。キャッシュが一杯のときに古いものを消すこと、メモリが足りないときにコンテナを止めることに使う。"
+    difficulty: 3
+    surface: evicted
+    sentence: "The least recently used keys are evicted when the cache reaches its memory limit."
+    sentence_ja: "キャッシュがメモリの上限に達すると、使われていない期間が最も長いキーから追い出されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: canary
+    part_of_speech: 名詞
+    meaning_ja: "（一部にだけ先に出す）試しの版"
+    note_ja: "炭鉱のカナリア（危険を先に知らせる鳥）から。canary release は、一部の利用者にだけ先に出して様子を見る出し方。"
+    difficulty: 2
+    surface: canary
+    sentence: "The canary receives 5% of the traffic for an hour before the full rollout."
+    sentence_ja: "全体に出す前の 1 時間、試しの版にアクセスの 5% を流します。"
+    source: docs
+    citation: 自作
+
+  - lemma: cutover
+    part_of_speech: 名詞
+    meaning_ja: "（古い方から新しい方への）切り替え"
+    note_ja: "移行の最後に、実際に使う先を新しい方へ替える時点や作業。"
+    difficulty: 3
+    surface: cutover
+    sentence: "The cutover to the new cluster is scheduled for Saturday night."
+    sentence_ja: "新しいクラスターへの切り替えは、土曜の夜に予定しています。"
+    source: chat
+    citation: 自作
+
+  - lemma: decommission
+    part_of_speech: 動詞
+    meaning_ja: "（使わなくなったものを）廃止する"
+    note_ja: "一般の英語では「（軍艦などを）退役させる」。サーバーやサービスを止めて片付け、二度と使わない状態にすること。"
+    difficulty: 3
+    surface: decommissioned
+    sentence: "The old build server will be decommissioned at the end of the month."
+    sentence_ja: "古いビルドのサーバーは、月末に廃止します。"
+    source: chat
+    citation: 自作
+
+  - lemma: scale
+    part_of_speech: 動詞
+    meaning_ja: "（負荷に合わせて）規模を変える"
+    note_ja: "scale up は 1 台を強くする、scale out は台数を増やす。scale well は「規模が大きくなってもうまく動く」。"
+    difficulty: 2
+    surface: scales
+    sentence: "The service scales out to ten replicas when the queue gets long."
+    sentence_ja: "キューが長くなると、サービスは 10 個のレプリカまで増えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: misconfigure
+    part_of_speech: 動詞
+    meaning_ja: "設定を誤る"
+    note_ja: "mis- は「誤って」の意味。misconfiguration は名詞で「設定の誤り」。"
+    difficulty: 2
+    surface: misconfigured
+    sentence: "The outage was caused by a misconfigured firewall rule."
+    sentence_ja: "障害の原因は、設定を誤ったファイアウォールのルールでした。"
+    source: issue
+    citation: 自作
+
+  - lemma: stagger
+    part_of_speech: 動詞
+    meaning_ja: "（時間を）ずらす"
+    note_ja: "一般の英語では「よろめく」。一斉に動かさず、少しずつ時間をずらして実行すること。"
+    difficulty: 3
+    surface: Stagger
+    sentence: "Stagger the restarts so that at least two instances are always available."
+    sentence_ja: "再起動の時間をずらし、常に少なくとも 2 つのインスタンスが使えるようにしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: lag
+    part_of_speech: 名詞
+    meaning_ja: "遅れ"
+    note_ja: "replication lag は、複製の先のデータが元に追いつくまでの遅れ。動詞で lag behind（遅れる）とも言う。"
+    difficulty: 2
+    surface: lag
+    sentence: "The replica is showing a lag of about two minutes."
+    sentence_ja: "レプリカに約 2 分の遅れが出ています。"
+    source: chat
+    citation: 自作
+
+  - lemma: shed
+    part_of_speech: 動詞
+    meaning_ja: "（負荷を）切り捨てる"
+    note_ja: "一般の英語では「（葉・皮を）落とす」。load shedding は、あふれそうなときに一部のリクエストをわざと断ること。"
+    difficulty: 3
+    surface: sheds
+    sentence: "When the queue is full, the gateway sheds low-priority requests."
+    sentence_ja: "キューが一杯になると、ゲートウェイは優先度の低いリクエストを切り捨てます。"
+    source: docs
+    citation: 自作
+
+  - lemma: sustained
+    part_of_speech: 形容詞
+    meaning_ja: "（一時的でなく）続いている"
+    note_ja: "短い急増（spike）と対で使う。sustained load は長く続く負荷。"
+    difficulty: 2
+    surface: sustained
+    sentence: "The alert fires only on sustained high CPU usage, not on short spikes."
+    sentence_ja: "通知は、CPU の使用率が高い状態が続いたときだけ出て、短い急増では出ません。"
+    source: docs
+    citation: 自作
+
+  - lemma: drift
+    part_of_speech: 名詞
+    meaning_ja: "（あるべき設定からの）ずれ"
+    note_ja: "一般の英語では「漂流」。手で直した結果などで、コードに書いた設定と実際の環境が少しずつ食い違っていくこと（configuration drift）。"
+    difficulty: 3
+    surface: drift
+    sentence: "A nightly check reports any drift between the config in the repository and the live servers."
+    sentence_ja: "毎晩の確認で、リポジトリの設定と実際のサーバーの間のずれを知らせます。"
+    source: docs
+    citation: 自作
+
+  - lemma: maintenance window
+    part_of_speech: 名詞
+    meaning_ja: "保守の時間帯（止めてよい時間）"
+    note_ja: "window は「窓」ではなく「（作業してよい）時間の枠」。"
+    difficulty: 2
+    surface: maintenance window
+    sentence: "Database upgrades are done during the maintenance window on Sunday mornings."
+    sentence_ja: "データベースのアップグレードは、日曜の朝の保守の時間帯に行います。"
+    source: docs
+    citation: 自作
+
+  - lemma: workload
+    part_of_speech: 名詞
+    meaning_ja: "（システムで動かす）処理、負荷"
+    note_ja: "一般の英語では「仕事量」。クラウドでは、動かしているアプリやジョブそのものを指すことが多い。"
+    difficulty: 2
+    surface: workloads
+    sentence: "Move batch workloads to a separate node pool."
+    sentence_ja: "バッチの処理は、別のノードプールに移してください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: ramp up
+    part_of_speech: 句動詞
+    meaning_ja: "（少しずつ）増やす"
+    note_ja: "ramp は「傾斜路」。一気にではなく、坂のように少しずつ増やすこと。減らすのは ramp down。"
+    difficulty: 2
+    surface: ramp up
+    sentence: "We will ramp up the traffic to the new region over three days."
+    sentence_ja: "新しいリージョンへのアクセスは、3 日かけて少しずつ増やします。"
+    source: chat
+    citation: 自作
+
+  - lemma: observability
+    part_of_speech: 名詞
+    meaning_ja: "（中の状態を）外から調べられること"
+    note_ja: "可観測性。ログ・メトリクス・トレースで、何が起きているかを後から調べられる度合い。"
+    difficulty: 2
+    surface: observability
+    sentence: "We need better observability into the payment flow before we add more features."
+    sentence_ja: "機能を足す前に、決済の流れの中で何が起きているかを調べやすくする必要があります。"
+    source: issue
+    citation: 自作
+
+  - lemma: instrument
+    part_of_speech: 動詞
+    meaning_ja: "（計測のコードを）組み込む"
+    note_ja: "一般の英語では名詞の「楽器・器具」。コードに計測（メトリクス・トレース）を仕込むこと。instrumentation は名詞。"
+    difficulty: 3
+    surface: instrument
+    sentence: "We should instrument the checkout handler to see where the time goes."
+    sentence_ja: "どこで時間がかかっているかを見るため、購入の処理に計測を組み込むべきです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: flap
+    part_of_speech: 動詞
+    meaning_ja: "（状態が）何度も切り替わる"
+    note_ja: "一般の英語では「（翼を）はためかせる」。ヘルスチェックや通知が、正常と異常を短い間に行ったり来たりすること。"
+    difficulty: 3
+    surface: flapping
+    sentence: "The health check keeps flapping between healthy and unhealthy."
+    sentence_ja: "ヘルスチェックが、正常と異常の間を何度も行ったり来たりしています。"
+    source: chat
+    citation: 自作
+
+  - lemma: steady state
+    part_of_speech: 名詞
+    meaning_ja: "（負荷が落ち着いた）定常の状態"
+    note_ja: "起動の直後や急増の最中ではなく、負荷が落ち着いた後のふだんの状態。"
+    difficulty: 2
+    surface: steady state
+    sentence: "At steady state, the cluster handles about 2,000 requests per second."
+    sentence_ja: "落ち着いた状態では、クラスターは毎秒約 2,000 件のリクエストをさばきます。"
+    source: docs
+    citation: 自作
+
+  - lemma: unresponsive
+    part_of_speech: 形容詞
+    meaning_ja: "応答しない"
+    note_ja: "responsive（すぐ応答する）の反対。落ちてはいないが、返事が無い状態。"
+    difficulty: 2
+    surface: unresponsive
+    sentence: "The node became unresponsive after it ran out of memory."
+    sentence_ja: "メモリを使い切った後、ノードが応答しなくなりました。"
+    source: issue
+    citation: 自作
+
+  - lemma: reachable
+    part_of_speech: 形容詞
+    meaning_ja: "（ネットワークで）到達できる"
+    note_ja: "unreachable は「つながらない」。host unreachable のように、エラーにも出る。"
+    difficulty: 2
+    surface: reachable
+    sentence: "Make sure the database is reachable from the worker's subnet."
+    sentence_ja: "ワーカーのサブネットからデータベースに到達できることを確かめてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: off-peak
+    part_of_speech: 形容詞
+    meaning_ja: "（利用の）少ない時間帯の"
+    note_ja: "peak hours（利用の多い時間帯）の反対。重い処理を off-peak hours に回す、のように使う。"
+    difficulty: 2
+    surface: off-peak
+    sentence: "Schedule the reindexing job during off-peak hours."
+    sentence_ja: "索引を作り直すジョブは、利用の少ない時間帯に予定してください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: cap
+    part_of_speech: 動詞
+    meaning_ja: "上限を設ける"
+    note_ja: "名詞では「ふた・帽子」。数や量に上限をかけること。名詞で上限そのものも指す。"
+    difficulty: 2
+    surface: capped
+    sentence: "Each tenant is capped at 100 requests per minute."
+    sentence_ja: "テナントごとに、1 分あたり 100 リクエストの上限を設けています。"
+    source: docs
+    citation: 自作
+
+  - lemma: warm up
+    part_of_speech: 句動詞
+    meaning_ja: "（使える状態に）前もって準備を整える"
+    note_ja: "一般の英語では「準備運動をする」。起動の直後のインスタンスを慣らすことや、空のキャッシュに前もって値を入れておくこと（warm the cache）に使う。"
+    difficulty: 2
+    surface: warm up
+    sentence: "The new instances need a few minutes to warm up before they take traffic."
+    sentence_ja: "新しいインスタンスは、アクセスを受ける前に数分かけて準備を整える必要があります。"
+    source: docs
+    citation: 自作

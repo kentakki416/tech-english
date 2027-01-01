@@ -89,7 +89,7 @@ describe("resolveSectionCompleteActions", () => {
   const nextUp = { label: "1-2 時制と助動詞の付いた受動態", minutes: 9 }
   const test = { href: "/grammar/passive-voice/test", label: "章末テストへ" }
   const testUp = { label: "章末テスト", minutes: 10 }
-  const board = { href: "/", label: "ボードに戻る" }
+  const board = { href: "/", label: "ボードに戻る", pageTransition: "board-return" }
 
   describe("正常系", () => {
     it("マスが埋まったら主要ボタンはボードに戻り、次の節は補助", () => {

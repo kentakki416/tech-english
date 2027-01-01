@@ -1,6 +1,10 @@
 import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
+  // ホームと文法の節の行き来で、React の <ViewTransition> の動き（マスに入る・マスから出る）を使う
+  experimental: {
+    viewTransition: true,
+  },
   images: {
     remotePatterns: [{ hostname: "avatars.githubusercontent.com", protocol: "https" }],
   },

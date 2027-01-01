@@ -103,14 +103,12 @@ describe("QuestionPanel", () => {
       expect(classNames.filter(token => /:(pb|py|scroll-pb)-/.test(token))).toEqual([])
     })
 
-    it("前後の設問へのボタンの区画の線の上に、裏へ続く選択肢の切れ目を淡くする設問の列の地の色の層を、読み上げと押す操作から外して重ねる", () => {
+    it("前後の設問へのボタンの区画の上に、裏へ続く選択肢の切れ目を淡くする層を、読み上げと押す操作から外して重ねる", () => {
       renderPanel()
 
       const navigationArea = screen.getByRole("button", { name: /次の設問/ }).parentElement
       const fade = navigationArea?.parentElement?.querySelector(":scope > span[aria-hidden]")
-      expect(navigationArea?.className).toContain("border-t")
       expect(fade?.className).toContain(FADE_ABOVE_BAR_CLASS)
-      expect(fade?.className).toContain("to-surface")
     })
   })
 

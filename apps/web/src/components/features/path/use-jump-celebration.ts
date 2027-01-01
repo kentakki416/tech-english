@@ -30,12 +30,19 @@ import {
   rewindPendingTiles,
 } from "@/features/path/jump-sequence"
 import type { LearningPathUnit } from "@/features/path/path-labels"
+import { waitForPageTransitionEnd } from "@/libs/page-transition"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 import { useSoundEffects } from "@/libs/sound-effects"
+import { useIsClient } from "@/libs/use-is-client"
 
 export type AcknowledgeCelebrationsAction = (tileKeys: string[]) => Promise<{ status: "failed" | "saved" }>
 
 export type CelebrationLumiPose = "celebrate" | "look-up-left" | "look-up-right"
+
+/**
+ * 次の 1 マスのカードの出方。held はルミが着地するまで見せずに待ち、arriving は縮んだ形から出し、shown は初めから出す
+ */
+export type NextCardArrival = "arriving" | "held" | "shown"
 
 /**
  * 現在地へのスクロールが落ち着いてから始める
@@ -43,6 +50,16 @@ export type CelebrationLumiPose = "celebrate" | "look-up-left" | "look-up-right"
 const START_DELAY_MS = 300
 
 const JUMP_POSE_WAIT_MS = 1500
+
+/**
+ * ルミが次のマスに着地する前でも、演出を始めてからこの時間で次の 1 マスのカードを出し、主要ボタンを長く待たせない
+ */
+const NEXT_CARD_HOLD_LIMIT_MS = 1000
+
+/**
+ * 画面を押して演出を飛ばしたとき、指を離してからこの時間 click が来なければ（長押しなど）、待たせていたカードを出す
+ */
+const PRESS_CLICK_WAIT_MS = 300
 
 const CELEBRATE_AFTER_LANDING_MS = 900
 
@@ -83,14 +100,16 @@ const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumi
 }
 
 /**
- * ボードの跳ぶ演出を進め、ボードに描く状態（マスの状態・ルミのマスと絵・塗っているマス・開く籠・読み上げの文）を返す。
- * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に 1 マスずつ跳ばせて（取り残しを埋めたマスはルミを動かさずにその場で塗り）
- * api の状態にそろえ、キーか画面を押すと飛ばす。
+ * ボードの跳ぶ演出を進め、ボードに描く状態（マスの状態・ルミのマスと絵・塗っているマス・開く籠・次の 1 マスのカードの出方・読み上げの文）を返す。
+ * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に頁の切り替えの動きが終わるのを待ってから 1 マスずつ跳ばせて（取り残しを埋めたマスはルミを動かさずにその場で塗り）
+ * api の状態にそろえ、キーか画面を押すと飛ばす。クライアントの遷移で開いた（ほかの頁から戻った）ボードでルミが跳ぶときは、次の 1 マスのカード（cardTileKey のマスに付く）を
+ * ルミがそのマスに着地するまで出さない（NEXT_CARD_HOLD_LIMIT_MS まで。画面を押して飛ばしたときは、その押しの click が済むまで）。
  * 最後まで見たとき・飛ばしたときに演出待ちのマスのキーを acknowledgeAction で記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する
  */
 export function useJumpCelebration({
   acknowledgeAction,
   boardRef,
+  cardTileKey,
   currentTileKey,
   pendingTileKeys,
   settledLumiPose,
@@ -98,6 +117,7 @@ export function useJumpCelebration({
 }: {
   acknowledgeAction: AcknowledgeCelebrationsAction
   boardRef: RefObject<HTMLElement | null>
+  cardTileKey: string | null
   currentTileKey: string | null
   pendingTileKeys: string[]
   /**
@@ -125,6 +145,9 @@ export function useJumpCelebration({
   const [celebratingUnitKey, setCelebratingUnitKey] = useState<string | null>(null)
   const [openingUnitKey, setOpeningUnitKey] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState("")
+  const isAfterHydration = useIsClient()
+  // 隠したカードを出すタイマーはハイドレーションの後にしか動かず、直接開いた頁では遅い端末で主要ボタンが長く隠れるので、隠すのはクライアントの遷移で開いたときだけにする
+  const [nextCardArrival, setNextCardArrival] = useState<NextCardArrival>(() => (isAfterHydration && plan.steps.some(step => !step.isInPlace) ? "held" : "shown"))
   const sound = useSoundEffects()
   const soundRef = useRef(sound)
 
@@ -138,6 +161,40 @@ export function useJumpCelebration({
     const isReduced = readPrefersReducedMotion()
     let isCancelled = false
     let isSkipping = false
+    // 画面を押して飛ばした押しが終わる（click が届く）のを待っている間は true。先にカードを出すと、同じ押しの click が出したばかりのカードのボタンに当たって次の節へ移る
+    let isWaitingForPressClick = false
+    let pressClickTimer: number | undefined
+    /**
+     * ルミの着地を待っているカードを出す。飛ばしたときは縮んだ形から出さず、最後の形で出す。画面を押して飛ばした押しが終わるまでは出さない
+     */
+    const releaseNextCard = () => {
+      if (isWaitingForPressClick) return
+      setNextCardArrival(current => (current === "held" ? (isSkipping ? "shown" : "arriving") : current))
+    }
+    const nextCardHoldTimer = window.setTimeout(releaseNextCard, NEXT_CARD_HOLD_LIMIT_MS)
+    /**
+     * 画面を押して飛ばした押しの終わりを待つのをやめ、待つための登録とタイマーを外す
+     */
+    const stopWaitingForPressClick = () => {
+      isWaitingForPressClick = false
+      window.clearTimeout(pressClickTimer)
+      window.removeEventListener("click", finishPressSkip, true)
+      window.removeEventListener("pointercancel", finishPressSkip, true)
+      window.removeEventListener("pointerup", waitForPressClickAfterRelease, true)
+    }
+    /**
+     * 画面を押して飛ばした押しが終わった（click が届いた・スクロールになった・指を離して click が来なかった）ので、待たせていたカードを出す
+     */
+    const finishPressSkip = () => {
+      stopWaitingForPressClick()
+      releaseNextCard()
+    }
+    /**
+     * 指を離した後、PRESS_CLICK_WAIT_MS 経っても click が来なければ押しを終える
+     */
+    const waitForPressClickAfterRelease = () => {
+      pressClickTimer = window.setTimeout(finishPressSkip, PRESS_CLICK_WAIT_MS)
+    }
     /**
      * 飛ばしたことを skipped の Promise に知らせる。skipped を作るまでは何もしない
      */
@@ -146,12 +203,20 @@ export function useJumpCelebration({
       resolveSkip = resolve
     })
     /**
-     * 演出を飛ばす。飛ばした印を立てて途中の待ち（waitUnlessSkipped）をすぐに終わらせ、ボードの終わりのある動きを最後の状態にする
+     * 演出を飛ばす。飛ばした印を立てて途中の待ち（waitUnlessSkipped）をすぐに終わらせ、ボードの終わりのある動きを最後の状態にし、カードを出す。
+     * 画面を押して飛ばしたときは、カードをその押しの click が済んでから出す
      */
-    const skipCelebration = () => {
+    const skipCelebration = (event: Event) => {
       isSkipping = true
       resolveSkip()
       finishBoardAnimations(board)
+      if (event.type === "pointerdown" && !isWaitingForPressClick) {
+        isWaitingForPressClick = true
+        window.addEventListener("click", finishPressSkip, true)
+        window.addEventListener("pointercancel", finishPressSkip, true)
+        window.addEventListener("pointerup", waitForPressClickAfterRelease, true)
+      }
+      releaseNextCard()
     }
     /**
      * ms だけ待つ。飛ばしたら、待っている途中でもすぐに戻る
@@ -192,6 +257,8 @@ export function useJumpCelebration({
       setIsPreloadingPoses(true)
       // 動きの途中で初めて AudioContext を作ると、作る間はコマが止まるので、跳び始める前に作っておく
       soundRef.current.prepareAudioContext()
+      // 頁の切り替え（ホームの頁が寄ってくる動き）が終わってから数え始め、跳ぶ時刻を切り替えの後にそろえる
+      await Promise.race([waitForPageTransitionEnd(), skipped])
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return
       if (plan.instantTileKeys.length > 0) await paintInstantTiles(plan.instantTileKeys)
@@ -237,6 +304,7 @@ export function useJumpCelebration({
               if (!step.isInPlace) setLumiPose(isLumiCelebrating ? (isPathEnd && !isReduced ? resolveLookUpPose(board, step.fromTileKey) : "celebrate") : null)
               setCelebratingUnitKey(step.completesUnitKey)
               if (!isReduced) setOpeningUnitKey(step.completesUnitKey)
+              if (!step.isInPlace && (step.toTileKey ?? step.fromTileKey) === cardTileKey) releaseNextCard()
             })
             if (completesUnit && !isReduced) cageOpened = waitForCageOpen(board, step.fromTileKey) ?? waitUnlessSkipped(FIREFLY_CAGE_OPEN_MS)
           },
@@ -275,6 +343,7 @@ export function useJumpCelebration({
       const lastStep = plan.steps.at(-1)
       const isHoldingCelebrate = lastStep !== undefined && lastStep.completesUnitKey !== null && !lastStep.isInPlace && !isSkipping
       flushSync(() => {
+        releaseNextCard()
         setIsPlaying(false)
         setHasJumpPose(false)
         setLightingTileKey(null)
@@ -317,9 +386,11 @@ export function useJumpCelebration({
     void playCelebration().finally(removeSkipListeners)
     return () => {
       isCancelled = true
+      window.clearTimeout(nextCardHoldTimer)
       removeSkipListeners()
+      stopWaitingForPressClick()
     }
-  }, [acknowledgeAction, boardRef, hasCelebration, plan, unacknowledgedTileKeys, units])
+  }, [acknowledgeAction, boardRef, cardTileKey, hasCelebration, plan, unacknowledgedTileKeys, units])
 
   return {
     announcement,
@@ -332,6 +403,7 @@ export function useJumpCelebration({
     lightingTileKey,
     lumiPose,
     lumiTileKey: isPlaying ? playingLumiTileKey : currentTileKey,
+    nextCardArrival,
     openingUnitKey,
     preloadPoses: isPreloadingPoses && hasLumiCelebration(plan) ? [...UNIT_CELEBRATION_POSES, settledLumiPose] : NO_POSES,
   }
