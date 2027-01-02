@@ -33,13 +33,19 @@ const DOTTED_ABBREVIATION_PATTERN = /^(?:[a-z]\.){2,}$/
  * 品詞で読みが変わる見出し語（強く読む所や母音が品詞で変わる）
  */
 const PART_OF_SPEECH_DEPENDENT_LEMMAS: ReadonlySet<string> = new Set([
+  "address",
+  "affect",
   "aggregate",
+  "discard",
   "duplicate",
   "elaborate",
   "exploit",
+  "extract",
+  "intercept",
   "offset",
   "overflow",
   "rerun",
+  "resume",
 ])
 
 /**

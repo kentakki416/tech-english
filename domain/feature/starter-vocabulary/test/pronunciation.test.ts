@@ -27,11 +27,17 @@ describe("determineWordPronunciation", () => {
     })
 
     it.each([
+      ["address", "動詞"],
+      ["affect", "動詞"],
       ["aggregate", "動詞"],
+      ["discard", "動詞"],
       ["elaborate", "動詞"],
       ["exploit", "動詞"],
+      ["extract", "動詞"],
+      ["intercept", "動詞"],
       ["overflow", "動詞"],
       ["rerun", "動詞"],
+      ["resume", "動詞"],
       ["duplicate", "名詞"],
       ["offset", "名詞"],
       ["duplicate", "形容詞"],
@@ -50,28 +56,34 @@ describe("determineWordPronunciation", () => {
       })
     })
 
-    it("最初の束で見出し語のまま読まないのは、略語 8 語と読みが変わる 9 語だけ", () => {
+    it("最初の束で見出し語のまま読まないのは、略語 8 語と読みが変わる 15 語だけ", () => {
       const { catalog } = buildStarterVocabularyCatalog({ files: readContentFiles(path.join(__dirname, "../content")) })
       const notAsWrittenLemmas = (catalog?.entries ?? [])
         .filter((entry) => determineWordPronunciation({ lemma: entry.lemma, starterEntry: entry }).kind !== "asWritten")
         .map((entry) => entry.lemma)
 
       expect(notAsWrittenLemmas.sort()).toEqual([
+        "address",
+        "affect",
         "aggregate",
+        "discard",
         "duplicate",
         "e.g.",
         "elaborate",
         "eta",
         "exploit",
+        "extract",
         "fyi",
         "go live",
         "i.e.",
         "imo",
+        "intercept",
         "lgtm",
         "offset",
         "overflow",
         "ptal",
         "rerun",
+        "resume",
         "tear down",
         "wip",
       ])
