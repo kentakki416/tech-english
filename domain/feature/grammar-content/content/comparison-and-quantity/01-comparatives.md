@@ -1,7 +1,7 @@
 ---
 key: comparison-and-quantity.comparatives
 title: 比較級と as ... as ── 何と何を比べているか
-summary: 比較級（faster・larger・more stable）+ than は「〜より」で、than の後ろが比べる相手。than の後ろは、前と同じ語を省いて短く書くことが多い（than it did in v2・than the old one）。than usual（いつもより）のように、1 語で相手を言う形もある。as + 形容詞 + as は「同じくらい」。not as ... as と less ... than は、後ろの相手のほうが上、と読む。
+summary: 比較級（faster・larger・more stable）+ than は「〜より」で、than の後ろが比べる相手。than の後ろは、前と同じ語を省いたり、did・one で受けたりして、短く書くことが多い（than it did in v2・than the old one）。than usual（いつもより）のように、1 語で相手を言う形もある。as + 形容詞 + as は「同じくらい」。not as ... as と less ... than は、後ろの相手のほうが上、と読む。
 kind: read
 minutes: 10
 status: draft
@@ -118,7 +118,7 @@ less は more の逆で「〜より少ない」。新しいパーサーのほう
 
 ## than の後ろは、省かれた語を戻して読む
 
-than の後ろは、前と同じ語を省いて短く書くことが多い。省いた語を前の文から戻して読むと、何と比べているかが分かる。
+than の後ろは、前と同じ語を省いたり、did・one のような語で受けたりして、短く書くことが多い。省いた語や、受けた語が指すものを前の文から戻して読むと、何と比べているかが分かる。
 
 ::example{#build-longer-than-usual}
 
