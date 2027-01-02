@@ -16,7 +16,7 @@ export type ImportStarterVocabularyResult = StarterVocabularyReplaceResult & {
  */
 export const importStarterVocabulary = async (
   input: { entries: readonly StarterVocabularyCatalogEntry[]; includeDrafts: boolean; now: Date },
-  repo: { starterVocabularyRepository: StarterVocabularyRepository },
+  repo: { starterVocabularyRepository: Pick<StarterVocabularyRepository, "replaceAll"> },
 ): Promise<ImportStarterVocabularyResult> => {
   const visibleEntries = filterVisibleStarterVocabulary(input.entries, { includeDrafts: input.includeDrafts })
   const result = await repo.starterVocabularyRepository.replaceAll(

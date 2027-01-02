@@ -5,6 +5,8 @@ import { buildWordAudioKey, calculateWordTextHash } from "../../../src/lib/audio
 import type {
   AudioSynthesisUsageRepository,
   ClaimedWordAudio,
+  StarterVocabularyPronunciationSource,
+  StarterVocabularyRepository,
   WordAudioClaimOutcome,
   WordAudioClaimResult,
   WordAudioRepository,
@@ -38,9 +40,15 @@ const buildInput = (overrides: Partial<GenerateWordAudioInput> = {}): GenerateWo
 })
 
 /**
- * Repository の偽物を作る。claimTargets は options.claims（既定は buildClaim() の 1 件）、completeClaim は options.completeResult（既定は ready）、今月の課金文字数は options.usedCharacters（既定は 0）を返す
+ * Repository の偽物を作る。claimTargets は options.claims（既定は buildClaim() の 1 件）、completeClaim は options.completeResult（既定は ready）、
+ * 今月の課金文字数は options.usedCharacters（既定は 0）、最初の束の行は options.pronunciationSources（既定は無し）を返す
  */
-const createFakeRepo = (options: { claims?: ClaimedWordAudio[]; completeResult?: WordAudioClaimResult; usedCharacters?: number } = {}) => {
+const createFakeRepo = (options: {
+  claims?: ClaimedWordAudio[]
+  completeResult?: WordAudioClaimResult
+  pronunciationSources?: StarterVocabularyPronunciationSource[]
+  usedCharacters?: number
+} = {}) => {
   const wordAudioRepository = {
     claimTargets: vi.fn<WordAudioRepository["claimTargets"]>(async () => options.claims ?? [buildClaim()]),
     completeClaim: vi.fn<WordAudioRepository["completeClaim"]>(async () => options.completeResult ?? "ready"),
@@ -51,7 +59,10 @@ const createFakeRepo = (options: { claims?: ClaimedWordAudio[]; completeResult?:
     record: vi.fn<AudioSynthesisUsageRepository["record"]>(async () => undefined),
     sumCharactersSinceFromPrimary: vi.fn<AudioSynthesisUsageRepository["sumCharactersSinceFromPrimary"]>(async () => options.usedCharacters ?? 0),
   } satisfies AudioSynthesisUsageRepository
-  return { audioSynthesisUsageRepository, wordAudioRepository }
+  const starterVocabularyRepository = {
+    findPronunciationSources: vi.fn<StarterVocabularyRepository["findPronunciationSources"]>(async () => options.pronunciationSources ?? []),
+  } satisfies Pick<StarterVocabularyRepository, "findPronunciationSources">
+  return { audioSynthesisUsageRepository, starterVocabularyRepository, wordAudioRepository }
 }
 
 /**
@@ -108,7 +119,7 @@ const readOutcome = (repo: ReturnType<typeof createFakeRepo>, call = 0): WordAud
   return outcome
 }
 
-const KEY = buildWordAudioKey(calculateWordTextHash({ lemma: "escape hatch", voiceId: VOICE_ID }))
+const KEY = buildWordAudioKey(calculateWordTextHash({ speechText: "escape hatch", voiceId: VOICE_ID }))
 
 describe("generateWordAudio", () => {
   describe("正常系", () => {
@@ -123,22 +134,41 @@ describe("generateWordAudio", () => {
       expect(result).toEqual({ failedCount: 0, isMonthlyLimitReached: false, lostClaimCount: 0, readyCount: 0, retryLaterCount: 0 })
     })
 
-    it("見出し語のまま mp3 だけを作り、words/{text_hash}.mp3 に保存して ready の結果を書く", async () => {
+    it("見出し語のまま（プレーンテキスト）mp3 だけを作り、words/{text_hash}.mp3 に保存して ready の結果を書く", async () => {
       const repo = createFakeRepo()
       const deps = createDeps()
+      const synthesizeAudio = vi.spyOn(deps.ttsClient, "synthesizeAudio")
 
       const result = await generateWordAudio(buildInput(), repo, deps)
 
+      expect(repo.starterVocabularyRepository.findPronunciationSources).toHaveBeenCalledWith(["escape hatch"])
+      expect(synthesizeAudio).toHaveBeenCalledWith(expect.objectContaining({ text: "escape hatch", textType: "text", voiceId: VOICE_ID }))
       expect(deps.audioStorage.save).toHaveBeenCalledWith(KEY, expect.any(Buffer))
       expect(readOutcome(repo)).toEqual({
         audioKey: KEY,
         billedCharacters: 0,
         kind: "ready",
-        textHash: calculateWordTextHash({ lemma: "escape hatch", voiceId: VOICE_ID }),
+        textHash: calculateWordTextHash({ speechText: "escape hatch", voiceId: VOICE_ID }),
         voiceId: VOICE_ID,
       })
       expect(repo.wordAudioRepository.completeClaim).toHaveBeenCalledWith(buildClaim(), expect.anything(), NOW)
       expect(result.readyCount).toBe(1)
+    })
+
+    it("最初の束で大文字の略語は SSML（sub の alias）で音声合成に渡し、text_hash と保存キーもその文から作る", async () => {
+      const repo = createFakeRepo({
+        claims: [buildClaim({ lemma: "lgtm" })],
+        pronunciationSources: [{ lemma: "lgtm", partOfSpeech: "熟語", surface: "LGTM" }],
+      })
+      const deps = createDeps()
+      const synthesizeAudio = vi.spyOn(deps.ttsClient, "synthesizeAudio")
+
+      await generateWordAudio(buildInput(), repo, deps)
+
+      const ssml = "<speak><sub alias=\"L G T M\">lgtm</sub></speak>"
+      expect(synthesizeAudio).toHaveBeenCalledWith(expect.objectContaining({ text: ssml, textType: "ssml", voiceId: VOICE_ID }))
+      const textHash = calculateWordTextHash({ speechText: ssml, voiceId: VOICE_ID })
+      expect(readOutcome(repo)).toEqual(expect.objectContaining({ audioKey: buildWordAudioKey(textHash), kind: "ready", textHash }))
     })
 
     it("課金文字数を word_audio_id と時刻つきで記録する（fake は課金されないので記録しない）", async () => {
@@ -166,7 +196,7 @@ describe("generateWordAudio", () => {
       expect(deps.audioStorage.delete.mock.calls).toEqual([["words/old.mp3"]])
     })
 
-    it("月の上限ちょうど（今月の合計 + 見出し語の文字数 = 上限）なら作る（境界値）", async () => {
+    it("月の上限ちょうど（今月の合計 + 音声合成に渡す文の文字数 = 上限）なら作る（境界値）", async () => {
       const repo = createFakeRepo({ usedCharacters: 100 })
 
       const result = await generateWordAudio(buildInput({ monthlyCharacterLimit: 100 + "escape hatch".length }), repo, createDeps())
@@ -176,7 +206,7 @@ describe("generateWordAudio", () => {
   })
 
   describe("異常系", () => {
-    it("今月の合計 + 見出し語の文字数が月の上限を超えるなら、その語と残りの確保を外して止める（音声合成を呼ばない）", async () => {
+    it("今月の合計 + 音声合成に渡す文の文字数が月の上限を超えるなら、その語と残りの確保を外して止める（音声合成を呼ばない）", async () => {
       const claims = [buildClaim(), buildClaim({ id: 8, lemma: "cache" })]
       const repo = createFakeRepo({ claims, usedCharacters: 100 })
       const deps = createDeps(new BilledFakeTtsClient())

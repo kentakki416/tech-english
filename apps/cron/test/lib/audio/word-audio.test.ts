@@ -2,25 +2,26 @@ import { buildWordAudioKey, calculateWordTextHash } from "../../../src/lib/audio
 
 describe("calculateWordTextHash", () => {
   describe("正常系", () => {
-    it("同じ voice と見出し語なら同じ値（SHA-256 の 16 進）", () => {
-      const hash = calculateWordTextHash({ lemma: "escape hatch", voiceId: "Joanna" })
+    it("同じ voice と音声合成に渡す文なら同じ値（SHA-256 の 16 進）", () => {
+      const hash = calculateWordTextHash({ speechText: "escape hatch", voiceId: "Joanna" })
 
       expect(hash).toMatch(/^[0-9a-f]{64}$/)
-      expect(calculateWordTextHash({ lemma: "escape hatch", voiceId: "Joanna" })).toBe(hash)
+      expect(calculateWordTextHash({ speechText: "escape hatch", voiceId: "Joanna" })).toBe(hash)
     })
 
-    it("voice か見出し語が違えば違う値（voice を変えると保存キーも変わる）", () => {
-      const hash = calculateWordTextHash({ lemma: "cache", voiceId: "Joanna" })
+    it("voice か音声合成に渡す文が違えば違う値（voice・読ませ方を変えると保存キーも変わる）", () => {
+      const hash = calculateWordTextHash({ speechText: "cache", voiceId: "Joanna" })
 
-      expect(calculateWordTextHash({ lemma: "cache", voiceId: "Matthew" })).not.toBe(hash)
-      expect(calculateWordTextHash({ lemma: "cache", voiceId: "fake:Joanna" })).not.toBe(hash)
-      expect(calculateWordTextHash({ lemma: "queue", voiceId: "Joanna" })).not.toBe(hash)
+      expect(calculateWordTextHash({ speechText: "cache", voiceId: "Matthew" })).not.toBe(hash)
+      expect(calculateWordTextHash({ speechText: "cache", voiceId: "fake:Joanna" })).not.toBe(hash)
+      expect(calculateWordTextHash({ speechText: "queue", voiceId: "Joanna" })).not.toBe(hash)
+      expect(calculateWordTextHash({ speechText: "<speak><w role=\"amazon:NN\">cache</w></speak>", voiceId: "Joanna" })).not.toBe(hash)
     })
   })
 
   describe("異常系", () => {
-    it("voice と見出し語の区切りがずれても同じ値にならない（改行で区切る）", () => {
-      expect(calculateWordTextHash({ lemma: "b", voiceId: "a" })).not.toBe(calculateWordTextHash({ lemma: "", voiceId: "a\nb" }))
+    it("voice と音声合成に渡す文の区切りがずれても同じ値にならない（改行で区切る）", () => {
+      expect(calculateWordTextHash({ speechText: "b", voiceId: "a" })).not.toBe(calculateWordTextHash({ speechText: "", voiceId: "a\nb" }))
     })
   })
 })

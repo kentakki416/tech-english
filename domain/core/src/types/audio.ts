@@ -90,7 +90,7 @@ export type WordAudio = {
   lemma: string
   status: AudioStatus
   /**
-   * voice_id と見出し語のハッシュ（保存キーに使う）。audioKey と同じく最後に成功した生成のもの
+   * voice_id と音声合成に渡した文（見出し語か、読ませ方を決めた SSML）のハッシュ（保存キーに使う）。audioKey と同じく最後に成功した生成のもの
    */
   textHash: string | null
   voiceId: string

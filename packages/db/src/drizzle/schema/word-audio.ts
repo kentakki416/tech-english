@@ -35,7 +35,7 @@ export const wordAudios = pgTable(
     lemma: text("lemma").notNull(),
     status: text("status", { enum: AUDIO_STATUSES }).notNull().default("pending"),
     /**
-     * voice と見出し語のハッシュ。audio_key と同じく最後に成功した生成のもの
+     * voice と音声合成に渡した文（見出し語か、読ませ方を決めた SSML）のハッシュ。audio_key と同じく最後に成功した生成のもの
      */
     textHash: text("text_hash"),
     /**

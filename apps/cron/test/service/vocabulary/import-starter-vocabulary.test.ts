@@ -30,7 +30,7 @@ const ENTRIES = [buildEntry("ensure", "published"), buildEntry("omit", "draft"),
  */
 const createRepository = (result: StarterVocabularyReplaceResult) => {
   const replaceAll = vi.fn<(_entries: StarterVocabularySaveInput[], _now: Date) => Promise<StarterVocabularyReplaceResult>>(async () => result)
-  const starterVocabularyRepository: StarterVocabularyRepository = { replaceAll }
+  const starterVocabularyRepository: Pick<StarterVocabularyRepository, "replaceAll"> = { replaceAll }
   return { replaceAll, starterVocabularyRepository }
 }
 
