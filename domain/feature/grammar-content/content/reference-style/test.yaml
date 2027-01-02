@@ -82,7 +82,7 @@ exercises:
       - "引数を 2 つ渡すよう求められ、さらにもう 1 つ求められた。使い方は migrate --help で出る"
       - "引数は 2 つのはずが、3 つ渡された。使い方は、migrate --help を動かして確かめる"
     answer: 3
-    explanation_ja: "Expected 2 arguments, got 3. は、The command expected 2 arguments, (but it) got 3. の主語を省いた形で、コマンドが 2 つの引数を見込んでいた（エラーなので、省いた主語はコマンド。26-4 の物差しの表の Expected の行）。6-4 の Fixed a crash. と同じく、-ed の後ろに 2 arguments（何を）が続く能動の過去形で、補った文が通る。got 3 は、コマンドが 3 つ受け取った。Run ... は、-s の無い原形で始まる命令形で、migrate --help を動かすのは読む人（4-1）。「コマンドが引数をもう 1 つ足した」は、got を、コマンドが自分で取り足したことと読んだもの。got の後ろの 3 は、渡された引数の数。「引数が 2 つに直る」は、Run ... の to see the usage（使い方を見るために）を、直す結果と読んだもの。「さらにもう 1 つ求められた」は、Expected を、be を省いた受け身と読み、got も同じく求められたことと読んだもの。"
+    explanation_ja: "Expected 2 arguments, got 3. は、The command expected 2 arguments, (but it) got 3. の主語を省いた形で、コマンドが 2 つの引数を見込んでいた（引数を受け取るのはマイグレーションのコマンドなので、省いた主語はコマンド。26-4 の物差しの表の Expected の行）。6-4 の Fixed a crash. と同じく、-ed の後ろに 2 arguments（何を）が続く能動の過去形で、補った文が通る。got 3 は、コマンドが 3 つ受け取った。Run ... は、-s の無い原形で始まる命令形で、migrate --help を動かすのは読む人（4-1）。「コマンドが引数をもう 1 つ足した」は、got を、コマンドが自分で取り足したことと読んだもの。got の後ろの 3 は、渡された引数の数。「引数が 2 つに直る」は、Run ... の to see the usage（使い方を見るために）を、直す結果と読んだもの。「さらにもう 1 つ求められた」は、Expected を、be を省いた受け身と読み、got も同じく求められたことと読んだもの。"
     mistake_ja: "Expected を見て、受け身（〜が見込まれた・求められた）と読みやすい。-ed の後ろに 2 arguments（何を）が続き、The command expected ... と補って通るので、省いた主語（コマンド）が見込んでいた、という能動の文。"
   - key: output-created-files
     type: fill_blank
