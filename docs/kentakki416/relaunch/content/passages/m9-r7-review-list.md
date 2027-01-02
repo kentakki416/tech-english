@@ -101,6 +101,8 @@
 
 `import:passages --apply` は置き換えた本の `published_at` カラムを取り込みの時刻にする。新着順の並びを変えないよう、`--apply` の後にオーナーの DB で流す（値は写した時点のオーナーの DB のもの）。
 
+取り込みが `published_at` カラムを今の時刻にするのは、読み上げの音声のタスクに本文が変わった本を作り直させるため（音声は `passage_audios` テーブルの `updated_at` カラムが `published_at` より前の本を作り直し、それまでは ready として返さない）。音声の行がある本で戻すと、古い本文の音声が ready のまま残るので、音声の行が無い本だけを戻す（写した時点のオーナーの DB には、54 本とも音声の行が無い）。
+
 ```sql
 UPDATE passages AS p SET published_at = v.published_at::timestamp
 FROM (VALUES
@@ -159,7 +161,8 @@ FROM (VALUES
   (5463, '2027-01-01T19:12:30.152'),
   (5930, '2027-01-01T19:12:30.152')
 ) AS v(id, published_at)
-WHERE p.id = v.id AND p.status = 'published';
+WHERE p.id = v.id AND p.status = 'published'
+  AND NOT EXISTS (SELECT 1 FROM passage_audios AS a WHERE a.passage_id = p.id);
 ```
 
 ## 書き出し
