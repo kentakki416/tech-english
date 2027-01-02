@@ -78,7 +78,7 @@ exercises:
       - ["Splitting", "changes", "into", "small", "PRs", "makes", "reviews", "faster."]
     hint_ja: "この節の「-ing のかたまり・This が主語の文」の見出しと、「make + X + 形容詞・動詞の原形」の表を見直す。"
     explanation_ja: "和文の「〜を分けると」は、-ing のかたまり Splitting changes into small PRs（変更を小さな PR に分けること）を主語にして書く。動詞は makes で、make + reviews + faster で「レビューを速くする」。faster. は、make の後ろの名詞がどうなるかを言う形容詞で、文の終わり。small・changes・reviews の置き場所を入れ替えた並び（Splitting small changes into PRs ...、Splitting reviews into small PRs makes changes faster. など）も語からは組めるが、どれも「変更を小さな PR に分ける」と「レビューが速くなる」の文にならず、和文と合わない。"
-    mistake_ja: "和文の「レビューが」につられて、reviews を文の頭に置きたくなる。大文字で始まるのは Splitting だけなので、-ing のかたまりを主語にし、makes の後ろに reviews と faster. を続ける。"
+    mistake_ja: "和文の「レビューが」につられて、reviews を文の頭に置きたくなる。文の頭に置ける大文字の語は Splitting だけ（PRs は略語の大文字）なので、-ing のかたまりを主語にし、makes の後ろに reviews と faster. を続ける。"
   - key: sdk-refresh-this-lets
     type: choice
     source: api_reference
