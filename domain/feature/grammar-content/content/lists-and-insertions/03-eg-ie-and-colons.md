@@ -35,7 +35,7 @@ examples:
     source: docs
     context_ja: データを移すジョブの説明
     en: "The job has three steps: export, which reads the tables[[; transform,]] which removes duplicate rows[[; and load,]] which writes the rows to the warehouse."
-    ja: "ジョブの手順は 3 つ。表を読む export、重なった行を消す transform、行を倉庫に書く load。"
+    ja: "ジョブの手順は 3 つ。表を読む export、重なった行を消す transform、行をデータウェアハウスに書く load。"
 exercises:
   - key: confirm-commands-eg
     type: choice

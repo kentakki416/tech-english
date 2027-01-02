@@ -20,7 +20,7 @@ examples:
     source: code_review
     context_ja: 関数の作りへのレビューのコメント
     en: "Please keep this function pure, [[i.e.,]] free of network and file access, so that the tests can call it directly."
-    ja: "この関数は純粋に、つまりネットワークにもファイルにも触らないように保ってください。そうすれば、テストから直接呼べます。"
+    ja: "テストから直接呼べるように、この関数は純粋に、つまりネットワークにもファイルにも触らないように保ってください。"
   - id: tokens-unless-revoked
     source: api_reference
     context_ja: アクセストークンの説明
