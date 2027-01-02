@@ -120,8 +120,8 @@ export const resolveHomePathStatus = (path: GetLearningPathResponse | null): Hom
 }
 
 /**
- * ホームの状態を決める。まだ始めていなければ（hasStarted が false）今日学習していても first_time、
- * 今日ボードのマスを進めた（hasAdvancedTileToday）か、今日学習して今日の単語の復習を残していなければ finished_today、それ以外は studying
+ * ホームの状態を決める。まだ始めていなければ（hasStarted が false）今日学習していても first_time。今日ボードのマスを進めていれば（hasAdvancedTileToday）、
+ * 単語の復習が残っていても finished_today。進めていなくても、今日学習して今日の単語の復習を残していなければ finished_today、それ以外は studying
  */
 export const determineHomeState = ({
   hasAdvancedTileToday,
