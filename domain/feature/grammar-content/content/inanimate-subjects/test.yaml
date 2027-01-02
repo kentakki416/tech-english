@@ -80,8 +80,8 @@ exercises:
     prompt_ja: "「このトークンがあれば、CI のジョブはパッケージを公開できる。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "This token ____ CI jobs to publish packages."
     accepted: ["allows", "enables", "permits", "authorizes"]
-    explanation_ja: "空所の後ろは CI jobs + to publish で、X + to + 動詞 が続いている。この形で「X が〜できるようにする」を言うのは allow・enable（12-3・23-1）。主語の This token は 3 人称で 1 つなので、-s を付けて allows・enables。permits・authorizes（許す・権限を与える）も同じ形を取るので入る。lets は、後ろが to の無い原形（lets CI jobs publish）なので、to publish と合わない。makes も、後ろは to の無い原形で、意味も「公開させる」になる。helps は形は合うが、「公開するのを手伝う」で、できるようにするのとは違う。"
-    mistake_ja: "「〜できる」から、23-1 の lets を入れやすい。lets の後ろは to の無い原形。空所の後ろに to があり、「〜できる」を言うなら、allows・enables を選ぶ。"
+    explanation_ja: "空所の後ろは CI jobs + to publish で、X + to + 動詞 が続いている。この形で「X が〜できるようにする」を言うのは allow・enable など（12-3・23-1）。主語の This token は 3 人称で 1 つなので、-s を付けて allows・enables。permits・authorizes（許す・権限を与える）も同じ形を取るので入る。lets は、後ろが to の無い原形（lets CI jobs publish）なので、to publish と合わない。makes も、後ろは to の無い原形で、意味も「公開させる」になる。helps は形は合うが、「公開するのを手伝う」で、できるようにするのとは違う。"
+    mistake_ja: "「〜できる」から、23-1 の lets を入れやすい。lets の後ろは to の無い原形。空所の後ろに to があり、「〜できる」を言うなら、allows・enables（permits・authorizes も入る）を選ぶ。"
   - key: rename-column-means-updating
     type: choice
     source: code_review
