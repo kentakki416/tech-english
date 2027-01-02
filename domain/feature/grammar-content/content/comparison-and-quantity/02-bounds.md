@@ -15,7 +15,7 @@ examples:
     source: docs
     context_ja: ジョブのキューの説明
     en: "If a job fails [[more than three times]], it is moved to the dead-letter queue."
-    ja: "ジョブが 3 回より多く失敗すると、デッドレターキュー（処理できなかったジョブの置き場）に移される。"
+    ja: "ジョブが 3 回を超えて失敗すると、デッドレターキュー（処理できなかったジョブの置き場）に移される。"
   - id: no-more-than-100-items
     source: api_reference
     context_ja: 一括で登録する API の説明

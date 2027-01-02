@@ -25,7 +25,7 @@ examples:
     source: pull_request
     context_ja: キャッシュを足した PR の説明
     en: "The new cache cut database reads [[by more than half]]."
-    ja: "新しいキャッシュで、データベースの読み込みが半分より多く減った。"
+    ja: "新しいキャッシュで、データベースの読み込みが半分を超えて減った。"
 exercises:
   - key: sdk-python-or-later
     type: choice
