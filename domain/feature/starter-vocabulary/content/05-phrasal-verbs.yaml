@@ -204,11 +204,11 @@ entries:
   - lemma: run out of
     part_of_speech: 句動詞
     meaning_ja: "〜を使い果たす、〜が足りなくなる"
-    note_ja: "out of memory は「メモリ不足」。"
+    note_ja: "out of disk space は「ディスクの空き不足」、out of memory は「メモリ不足」。"
     difficulty: 2
     surface: run out of
-    sentence: "Delete old log files regularly so the server does not run out of disk space."
-    sentence_ja: "サーバーのディスクの空きが足りなくならないよう、古いログのファイルを定期的に消してください。"
+    sentence: "Delete unused container images regularly so the server does not run out of disk space."
+    sentence_ja: "サーバーのディスクの空きが足りなくならないよう、使っていないコンテナのイメージを定期的に消してください。"
     source: docs
     citation: 自作
 
