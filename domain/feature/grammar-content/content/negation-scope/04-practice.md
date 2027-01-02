@@ -104,7 +104,7 @@ exercises:
 | `cannot` ... `without X` / `not uncommon` | X が無いと〜できない・珍しくない（25-1） |
 | `not all` / `not every` / `not always` / `not both` | 全部・いつも・両方〜というわけではない。当てはまるものもあることが多い（25-1） |
 | `all` ... `not` | 1 つも〜ないか、全部は〜ないか。数や次の文で決める（25-1） |
-| `not A or B` / `not ... either A or B` | A も B も〜ないことが多い。or の後ろが、not の付いていない別の動詞のかたまり（is・has の形）や、主語のある別の文なら、そこには掛からない（25-1） |
+| `not A or B` / `not ... either A or B` | A も B も〜ないことが多い。or の後ろが、not の付いていない別の動詞のかたまり（主語に続く、時制を持つ形。has changed・fails など。Do not の後ろの原形とは違う）や、主語のある別の文なら、そこには掛からない（25-1） |
 | `not necessarily` / `not fully` / `not` ... `by default` | 必ずしも・全部は・既定では〜ない（25-2） |
 | `not` ... `because` | 〜なので、しないか、するのは〜だからではないか。次の文・but because で決める。どちらも無く、because の前にカンマがあれば、「〜なので、しない」のことが多い（25-2） |
 | `not only because` / `not just because` | 〜だから、というだけではない。その理由も当たっていて、ほかにもある、と読むことが多い。not が動詞に付いて離れているときは、本体のことが起きたかを先に確かめる（25-2） |
