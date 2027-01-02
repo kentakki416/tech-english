@@ -344,10 +344,8 @@ describe("PathBoard", () => {
   })
 
   describe("動きを減らす設定で、低い画面で演出待ちの最初の跳びを見せる", () => {
-    /**
-     * 要素のページの上からの縦の範囲。320×568 の画面に近い並びで、跳ぶ元のマスから次の 1 マスのカードの主要ボタンまでが、
-     * 上のバーと縮めた帯（scroll-margin-top 116px）と下のタブ（scroll-margin-bottom 61px）の間に入らない
-     */
+    // 要素のページの上からの縦の範囲。320×568 の画面に近い並びで、跳ぶ元のマスから次の 1 マスのカードの主要ボタンまでが、
+    // 上のバーと縮めた帯（scroll-margin-top 116px）と下のタブ（scroll-margin-bottom 61px）の間に入らない
     const PAGE_SPANS: [selector: string, span: { bottom: number, top: number }][] = [
       ["[data-unit-key] header", { bottom: 500, top: 300 }],
       ["[data-lumi-part='mover']", { bottom: 1038, top: 954 }],
