@@ -38,8 +38,8 @@ exercises:
       - "60 秒より長い値（0 秒も 60 秒も使えない）"
       - "0 秒か 60 秒のどちらか（0 秒も 60 秒も使える）"
     answer: 1
-    explanation_ja: "between 0 and 60, exclusive は「0 と 60 の間で、両端を含まない」。0 秒も 60 秒も使えず、その間の値（0.5 秒・59 秒など）が使える（24-2 の inclusive の逆）。「0 秒から 60 秒までの値」は、exclusive を inclusive（両端を含む）と読んだもの。「60 秒より長い値」は、exclusive を「その範囲を除く」と読み、0 から 60 の間を使えない値にしたもの。「0 秒か 60 秒のどちらか」は、exclusive を「排他的（どちらか一方）」と訳したもの。"
-    mistake_ja: "exclusive を「排他的」と訳して、0 か 60 のどちらか、と読みやすい。範囲の後ろの exclusive は「両端を含まない」で、inclusive（両端を含む）の逆。"
+    explanation_ja: "between 0 and 60, exclusive の exclusive は、範囲の後ろにまとめて付いているので、「0 と 60 の間で、両端を含まない」と読む。0 秒も 60 秒も使えず、その間の値（0.5 秒・59 秒など）が使える（24-2 の inclusive の逆）。「0 秒から 60 秒までの値」は、exclusive を inclusive（両端を含む）と読んだもの。「60 秒より長い値」は、exclusive を「その範囲を除く」と読み、0 から 60 の間を使えない値にしたもの。「0 秒か 60 秒のどちらか」は、exclusive を「排他的（どちらか一方）」と訳したもの。"
+    mistake_ja: "exclusive を「排他的」と訳して、0 か 60 のどちらか、と読みやすい。範囲の後ろにまとめて付いた exclusive は、ふつう「両端を含まない」で、inclusive（両端を含む）の逆。端ごとに付いていれば（`60 (exclusive)`）、その端だけを含まない。"
   - key: affected-up-to-and-including
     type: reorder
     source: docs
