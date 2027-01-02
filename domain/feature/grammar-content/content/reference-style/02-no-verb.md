@@ -69,7 +69,7 @@ exercises:
       - "届いた Webhook の署名を確かめるのに使う。漏れると、この値がひとりでに入れ替わる"
     answer: 0
     hint_ja: "この節の「項目の説明の頭の Used to」の見出しの段落と、26-1 の、原形で始まる文の段落を見直す。it が 1 つの物か、複数の物かも確かめる。"
-    explanation_ja: "Used to verify ... は、This value is used to verify ... の主語と be を省いた形で、「〜を確かめるのに使う」（26-2・6-3 の is used to + 動詞）。Rotate it if it leaks. は、環境変数の表の中の、-s の無い原形で始まる文で、入れ替えるのは読む人（4-1）。it は、1 つの物のこの値（WEBHOOK_SECRET）。「以前は、…使っていた」は、be の無い used to を、以前のことと読んだもの。This value is を補うと通り、昔の版と比べる話も無いので、今の使い道の説明。「届いた Webhook を入れ替える」は、it を webhooks と読んだもの。webhooks は複数で、ふつう it ではなく they・them で指す（19-1）。「ひとりでに入れ替わる」は、Rotate を、この値がすることと読んだもの。この値がすることなら、-s の付いた Rotates になる。"
+    explanation_ja: "Used to verify ... は、This value is used to verify ... の主語と be を省いた形で、「〜を確かめるのに使う」（26-2・6-3 の is used to + 動詞）。Rotate it if it leaks. は、環境変数の表の中の、-s の無い原形で始まる文で、入れ替えるのは読む人（4-1）。it は、1 つの物のこの値（WEBHOOK_SECRET）。「以前は、…使っていた」は、be の無い used to を、以前のことと読んだもの。This value is を補うと通り、昔の版と比べる話も無いので、今の使い道の説明。「届いた Webhook を入れ替える」は、it を webhooks と読んだもの。webhooks は複数で、ふつう it ではなく they・them で指す（19-1）。「ひとりでに入れ替わる」は、Rotate を、この値がすることと読んだもの。This value rotates it とすると、it（この値）をこの値が入れ替えることになり、通らない。入れ替えるのは読む人。"
     mistake_ja: "be 動詞が見えないので、used to を「以前は〜していた」と読みやすい。項目の説明の頭の Used to は、This value is を補って「〜するのに使う」と読めるかを先に試す。"
   - key: token-required-when
     type: fill_blank
