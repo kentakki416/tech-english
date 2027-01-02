@@ -158,5 +158,5 @@ no longer は「もう〜ない」で、前は対応していたことが前提�
 not ... until B は「B までは〜ない」。worker.yaml を書き換えただけでは反映されず、再起動した後に反映される、と読める。4-4 の `Do not close this window until ...` は、同じ形を命令に使い、それまでの間は閉じないでほしい、という禁止の期間を言っている。
 
 :::note{tone="pitfall"}
-no longer の直後に than が続くと、24-2 の no more than と同じ、比べる形になる。`Each session lasts no longer than 8 hours.` は「1 回のセッションは、8 時間より長くは続かない（8 時間以内）」で、「もう 8 時間ではない」ではない。no longer を見たら、直後に than が続くかを確かめる。
+no longer の直後に than が続くと、24-2 の no more than と同じ、比べる形になる。`Keep the subject line no longer than 50 characters.` は「件名の行は、50 文字より長くしない（50 文字以内にする）」で、「件名の行を、もう 50 文字にしない」ではない。no longer を見たら、直後に than が続くかを確かめる。
 :::
