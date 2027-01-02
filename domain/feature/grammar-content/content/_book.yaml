@@ -42,6 +42,7 @@ parts:
       - comparison-and-quantity
       - negation-scope
       - reference-style
+      - lists-and-insertions
     key: doc-style
     level: intermediate
     title: 実戦編：技術文書に特有の書き方

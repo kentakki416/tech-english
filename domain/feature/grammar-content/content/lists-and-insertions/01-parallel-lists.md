@@ -4,7 +4,7 @@ title: A, B, and C ── 何と何が並んでいるか
 summary: 3 つ以上を並べるときは、ふつう A, B, and C か A, B and C と書き、最後の and・or の前のカンマ（Oxford comma）は、付ける書き手も付けない書き手もいる。並ぶものは同じ形のことが多いので、and・or のすぐ後ろの語の形を見て、前から同じ形のものを探す。並びの前後の語は、並んだもの全部に掛かることが多いが、近い 1 つにだけ掛かることもあるので、意味と前後の文で確かめる。カンマの後ろが、前の名詞の言い直しのこともある。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: admins-create-update-delete
     source: api_reference

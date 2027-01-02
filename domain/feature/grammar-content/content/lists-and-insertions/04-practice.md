@@ -4,7 +4,7 @@ title: 練習：記号の多い長い文をほどく
 summary: 記号の多い長い文は、差し込み（カンマ・ダッシュ・かっこの組）をくくり、残った骨組みで and・or のすぐ後ろの形から並びを探し、コロン・セミコロン・e.g.・i.e. の後ろが前の何に当たるかを見分けてから、差し込みを戻して読む。どの記号も書き手や文書で使い方が揺れるので、数の語や前後の文でも確かめる。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: release-two-commands
     source: changelog

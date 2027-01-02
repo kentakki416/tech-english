@@ -1,7 +1,7 @@
 key: lists-and-insertions.test
 title: 章末テスト：並列と挿入
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: endpoints-dash-and-admin
     type: choice
