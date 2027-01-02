@@ -65,7 +65,7 @@ exercises:
     sentence: "You don't need to set ____ `--region` or `--zone`; the CLI reads them from your profile."
     accepted: ["either"]
     hint_ja: "「打ち消しの物差し」の表で、「どちらも〜ない」の行を見直す。"
-    explanation_ja: "not ... either A or B は「A も B も〜ない」で、ここでは「どちらも設定しなくてよい」（do not need to は「しなくてよい」。5-2）。空所の後ろは or で 2 つを並べているので、入るのは either。both は and と組む語で、この文の or とは組まない（don't need to set both --region and --zone なら「両方は設定しなくてよい」で、片方は要ることになる）。neither は、それ自体が打ち消しの語で nor と組むので、don't と or のこの文には入らない。"
+    explanation_ja: "not ... either A or B は「A も B も〜ない」で、ここでは「どちらも設定しなくてよい」（do not need to は「しなくてよい」。5-2）。空所の後ろは or で 2 つを並べているので、入るのは either。both は and と組む語で、この文の or とは組まない（don't need to set both --region and --zone なら「両方は設定しなくてよい」で、片方は要る、と読むことが多い）。neither は、それ自体が打ち消しの語で nor と組むので、don't と or のこの文には入らない。"
     mistake_ja: "和文の「〜も〜も」から both を入れやすい。この文は or で並べていて、not と組んで「どちらも〜ない」と言う 1 語は either。"
   - key: push-only-if-even-then
     type: choice
