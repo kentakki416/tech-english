@@ -17,15 +17,20 @@ exercises:
     answer: 2
     explanation_ja: "up to 25 MB は「最大 25 MB まで」の上限で、ふつうは 25 MB を含むと読む（24-2）。ただ、at most・no more than と違って、端を言い切る語ではない。この文には、ちょうど 25 MB が入るかを決める文言（up to and including・inclusive）も、実際の値も無いので、言い切れない。端が問題になるなら、実際に添付するか、ほかの説明で確かめる。「ふつうは添付できないと読む」は、up to を less than（未満）と読んだもの。「添付できると決まる」は、up to を at most と同じ、端を言い切る語と読んだもの。「25 MB より大きいものも」は、up を「上」と読み、上限を下限と取り違えたもの。"
     mistake_ja: "up to を at most と同じ語と覚えて、ちょうどの値も入ると言い切りやすい。up to はふつう含むと読むが、端が大事な所は、文言か実際の値で確かめる。"
-  - key: disk-twice-the-size
-    type: fill_blank
-    source: changelog
-    context_ja: サーバーの構成の変更のお知らせ
-    prompt_ja: "「新しいディスクは、古いものの 2 倍の大きさだ。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "The new disk is ____ the size of the old one."
-    accepted: ["twice", "double"]
-    explanation_ja: "twice the size of the old one は「古いものの 2 倍の大きさ」。倍数の twice を the + 名詞（the size）の前に置く形で、of の後ろの the old one が元の値（24-3）。double も the + 名詞の前に置いて、同じ意味になる。two times も同じ意味だが、2 語なのでこの空所には入らない。half を入れると「半分の大きさ」で、和文と逆になる。"
-    mistake_ja: "和文の「2 倍」から two を入れやすい。the + 名詞の前に置いて「〜の 2 倍の…」と言う 1 語は twice（または double）。"
+  - key: volume-three-times-the-size
+    type: choice
+    source: issue
+    context_ja: ストレージの使い方を見直す issue
+    prompt_ja: "今のデータのボリュームの大きさはどれですか。"
+    sentence: "We have resized the data volume three times since launch. It is now three times the size of the original 200 GB volume."
+    choices:
+      - "約 67 GB"
+      - "800 GB"
+      - "600 GB"
+      - "3 回広げたことしか書かれていないので、この文からは分からない"
+    answer: 2
+    explanation_ja: "1 つめの文の resized ... three times は、動詞の後ろに付いた回数で「3 回広げた」。2 つめの文の three times the size of ... は、倍数を the + 名詞（the size）の前に置く形で「〜の 3 倍の大きさ」（24-3）。元の値は of の後ろの the original 200 GB volume（最初の 200 GB のボリューム）で、今は 600 GB。「約 67 GB」は、元の値を逆にして、200 GB を 3 で割ったもの。「800 GB」は、three times を「3 倍ぶん足す」と読み、200 GB に 600 GB を足したもの。「この文からは分からない」は、2 つめの文の three times も回数と読み、倍を言う the size of の形を読み落としたもの。"
+    mistake_ja: "1 つめの文の three times（回数）につられて、2 つめの文の three times the size of も回数と読みやすい。the + 名詞 + of の前の three times は倍で、元の 200 GB の 3 倍。"
   - key: timeout-between-exclusive
     type: choice
     source: api_reference
