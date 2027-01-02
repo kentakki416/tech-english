@@ -1,7 +1,7 @@
 ---
 key: inanimate-subjects.formal-it
 title: It is ... to / that ── 形だけの it は、後ろの中身から訳す
-summary: It is recommended that ...・It is possible to ...・It takes ... to ... の It は、後ろの to・that のかたまりの代わりに先に置いた形だけの語（19-1）。日本語では It を訳さず、後ろのかたまりから「〜することは」「〜するのに」と読み、「〜するとよい」「〜できる」「〜かかる」と言い直す。It seems that ... は「〜らしい」、It turns out that ... は「〜と分かった」。make it easy to ... の it も、後ろの to のかたまりの代わり。
+summary: It is recommended that ...・It is possible to ...・It takes ... to ... の It は、後ろの to・that のかたまりの代わりに先に置いた形だけの語のことが多い。前を指す It とは、前の名詞とかたまりを入れて比べて見分ける（19-1）。形だけの It なら、日本語では It を訳さず、後ろのかたまりから「〜することは」「〜するのに」と読み、「〜するとよい」「〜できる」「〜かかる」と言い直す。It seems that ... は「〜らしい」、It turns out that ... は「〜と分かった」。make it easy to ... の it も、後ろの to のかたまりの代わり。
 kind: read
 minutes: 10
 status: published
@@ -146,11 +146,11 @@ possible の後ろの to の動作を、読む人がするなら「〜できる�
 
 ::example{#takes-to-build-image}
 
-It の中身は、to build the image for the first time（初めてイメージをビルドすること）。日本語では「〜するのに（するときは）、15 分かかる」。13-1 の `Running the full test suite takes about ten minutes.` と同じことを、It を先に置いて言う形。`It took the team an hour to roll back.` のように、takes（took）の後ろに人を入れると、「（チームが）ロールバックするのに、1 時間かかった」と、誰が〜するのにかかったかを言う。
+It の中身は、to build the image for the first time（初めてイメージをビルドすること）。日本語では「〜するのに（するときは）、15 分かかる」。13-1 の `Running the full test suite takes about ten minutes.` と同じことを、It を先に置いて言う形。ただ、`The first build downloads every dependency. It takes a while to finish.` のように、It が前の名詞（the first build）を指すこともあるので、手順 1 のとおり比べる。`It took the team an hour to roll back.` のように、takes（took）の後ろに人を入れると、「（チームが）ロールバックするのに、1 時間かかった」と、誰が〜するのにかかったかを言う。
 
 ## It seems that ... / It turns out that ...
 
-`It seems that` + 文・`It turns out that` + 文（that は省かれることもある）の It も、前の文の何かを指さない形だけの語。ただ、この形は、It の所にかたまりを入れて比べるのではなく、`It seems that` を 1 つの決まった形として覚え、後ろの文を「〜らしい」「〜と分かった」と読む。It の所に前の名詞とかたまりを入れて比べるのは、`It is` + 形容詞・過去分詞 + to・that の形のとき。
+`It seems that` + 文・`It turns out that` + 文（that は省かれることもある）の It も、前の文の何かを指さない形だけの語。ただ、この形は、It の所にかたまりを入れて比べるのではなく、`It seems that` を 1 つの決まった形として覚え、後ろの文を「〜らしい」「〜と分かった」と読む。It の所に前の名詞とかたまりを入れて比べるのは、`It is` + 形容詞・過去分詞 + to・that や `It takes ... to` のように、後ろのかたまりを It の所に入れられる形のとき。
 
 ::example{#seems-ran-out-of-memory}
 
@@ -173,5 +173,5 @@ it は、文の主語の位置だけでなく、make の後ろにも来る。
 `makes it easy to switch` の it は、後ろの to switch between accounts（アカウントを切り替えること）の代わり。23-1 の make + X + 形容詞 で、X が長い to のかたまりのときに it を先に置く形。「新しいオプションは、アカウントを切り替えることを簡単にする」より、オプションを「〜で」にして、「〜で、簡単に切り替えられる」と読む。
 
 :::note{tone="pitfall"}
-`It was the retry logic that caused the outage.` のように、It is / was と that を外しても `The retry logic caused the outage.` と、元の文と同じことを言う文が残るときは、間の語句（the retry logic）を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた語句を最後に言うと自然。強めるのは名詞のほか、`It was after the deploy that errors began.`（エラーが出始めたのは、デプロイの後だった）のように、時を言う語句のこともある。`It is important that clients check the logs.` は、外すと `Important clients check the logs.`（大事な客がログを確かめる）と文の形は残るが、important が clients を説明する別の意味になり、元の「客がログを確かめることが大事だ」と合わない。It is の後ろが important・possible のような形容詞なら、この節の初めの、形だけの It の形。
+`It was the retry logic that caused the outage.` のように、It is / was と that を外しても `The retry logic caused the outage.` と、元の文と同じことを言う文が残るときは、間の語句（the retry logic）を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた語句を最後に言うと自然。強めるのは名詞のほか、`It was after the deploy that errors began.`（エラーが出始めたのは、デプロイの後だった）のように、時を言う語句のこともある。`It is important that clients check the logs.` は、外すと `Important clients check the logs.`（大事な客がログを確かめる）と文の形は残るが、important が clients を説明する別の意味になり、元の「客がログを確かめることが大事だ」と合わない。It is の後ろが important・possible のような形容詞で、that・to のかたまりが続くなら、強める形ではなく、この節の初めの形。前を指すかは、手順 1 のとおり前の名詞とかたまりを入れて比べる（`It is likely to time out.` のように前の名詞で通れば、前を指す。19-1）。
 :::
