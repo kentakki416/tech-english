@@ -1,7 +1,7 @@
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { attachAdjacentPunctuationToCode, splitInlineCode } from "@/libs/inline-code"
 
 import { GrammarInlineCode } from "./GrammarInlineCode"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 教材の文（説明・和訳など）を描き、バッククォートで囲んだ英語をコードの見た目にする。isOnPaper なら紙の上の墨色のコードにする。

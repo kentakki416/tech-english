@@ -25,10 +25,11 @@ describe("GrammarRuns", () => {
       expect(code.classList).toContain("box-decoration-clone")
     })
 
-    it("1 語のコードは、行の途中で折り返さない", () => {
+    it("1 語のコードは、行に入るなら丸ごと次の行へ送り、行より長いときだけ行の幅の中で折る", () => {
       render(<p><GrammarRuns runs={[{ bold: false, code: true, text: "community-maintained" }, { bold: false, code: false, text: " のパッケージ" }]} /></p>)
 
-      expect(screen.getByText("community-maintained").closest(".whitespace-nowrap")).not.toBeNull()
+      // jsdom は幅を計算しないので、箱の幅と折り方を決めるクラスを見る
+      expect(screen.getByText("community-maintained").closest(".inline-block")?.className.split(" ")).toEqual(expect.arrayContaining(["inline-block", "max-w-full", "break-words"]))
     })
 
     it("コードの直前の開き括弧と直後の閉じ括弧・句読点は、コードと同じ箱に入れ、元の run の太さで描く", () => {

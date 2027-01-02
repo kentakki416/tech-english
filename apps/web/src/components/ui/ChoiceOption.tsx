@@ -102,7 +102,8 @@ export function ChoiceOption({
       </span>
       {/* flex の中の空白だけの文字は見た目に出ないが、読み上げの名前では記号と文の間を空ける */}
       {" "}
-      <span className="flex flex-1 flex-col pt-0.5">
+      {/* flex の子は中身のいちばん長い語より狭くならず（break-words でも縮まない）、長いコードが文の列を広げて右の札をカードの外へ押し出すので、min-w-0 で列の幅に収めてコードを箱の中で折らせる */}
+      <span className="flex min-w-0 flex-1 flex-col pt-0.5">
         <span className={`${TEXT_CLASS[lang]} ${state === "muted" ? "text-fg-muted" : "text-fg"}`} lang={lang}>{children}</span>
         {translation !== undefined && <span className="mt-1 font-ui text-[13px] leading-snug text-fg-muted" lang="ja">{translation}</span>}
       </span>

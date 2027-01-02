@@ -431,7 +431,7 @@ export function ResultScreen({
                   {isOpen && (
                     <div className="mt-4">
                       <div className="flex items-start gap-3">
-                        <p className="flex-1 font-reading text-[16px] leading-relaxed text-fg"><PassageInlineText text={question.prompt} /></p>
+                        <p className="flex-1 font-reading text-[16px] leading-relaxed text-fg"><PassageInlineText canHangAfter text={question.prompt} /></p>
                         {question.prompt_ja !== null && (
                           <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => toggleQuestionTranslation(question.id)} />
                         )}
@@ -452,7 +452,7 @@ export function ResultScreen({
                               })}
                               translation={isTranslated && question.choices_ja !== null ? <PassageInlineText text={question.choices_ja[choiceIndex]} /> : undefined}
                             >
-                              <PassageInlineText text={choice} />
+                              <PassageInlineText canHangAfter text={choice} />
                             </ChoiceOption>
                           </li>
                         ))}

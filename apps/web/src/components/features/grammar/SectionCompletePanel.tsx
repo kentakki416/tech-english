@@ -7,6 +7,7 @@ import { CompletionStatCard, CompletionStats } from "@/components/features/learn
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { ButtonLink } from "@/components/ui/Button"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { countFirstCorrect, type ExerciseRecord } from "@/features/grammar/exercise-flow"
 import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 import {
@@ -19,7 +20,6 @@ import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { markPageTransition } from "@/libs/page-transition"
 
-import { NowrapHyphenText } from "./NowrapHyphenText"
 import type { CompletedResult } from "./use-exercise-session"
 
 /**

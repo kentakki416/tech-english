@@ -20,10 +20,11 @@ describe("GrammarInlineText", () => {
     it.each([
       ["暗い地", false],
       ["紙の上", true],
-    ])("%s：1 語のコードは、行の途中で折り返さない", (_ground, isOnPaper) => {
+    ])("%s：1 語のコードは、行に入るなら丸ごと次の行へ送り、行より長いときだけ行の幅の中で折る", (_ground, isOnPaper) => {
       render(<p><GrammarInlineText isOnPaper={isOnPaper} text="`config.json` を開く" /></p>)
 
-      expect(screen.getByText("config.json").closest(".whitespace-nowrap")).not.toBeNull()
+      // jsdom は幅を計算しないので、箱の幅と折り方を決めるクラスを見る
+      expect(screen.getByText("config.json").parentElement?.className.split(" ")).toEqual(expect.arrayContaining(["inline-block", "max-w-full", "break-words"]))
     })
 
     it("コードの直前の開き括弧と直後の閉じ括弧・句読点・中黒は、コードと同じ箱に入れる", () => {

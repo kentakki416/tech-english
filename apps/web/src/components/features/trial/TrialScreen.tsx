@@ -83,7 +83,7 @@ function TrialQuestion({
           <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => setIsTranslated(current => !current)} />
         )}
       </div>
-      <h3 className="mt-2 font-reading text-[17px] leading-relaxed text-fg" id={headingId} lang="en"><PassageInlineText text={question.prompt} /></h3>
+      <h3 className="mt-2 font-reading text-[17px] leading-relaxed text-fg" id={headingId} lang="en"><PassageInlineText canHangAfter text={question.prompt} /></h3>
       {isTranslated && question.prompt_ja !== null && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted"><PassageInlineText text={question.prompt_ja} /></p>}
       <ul className="mt-4 space-y-2.5">
         {question.choices.map((choice, choiceIndex) => (
@@ -101,7 +101,7 @@ function TrialQuestion({
               translation={isTranslated && question.choices_ja !== null ? <PassageInlineText text={question.choices_ja[choiceIndex]} /> : undefined}
               onSelect={result ? undefined : () => onChoose(choiceIndex)}
             >
-              <PassageInlineText text={choice} />
+              <PassageInlineText canHangAfter text={choice} />
             </ChoiceOption>
           </li>
         ))}

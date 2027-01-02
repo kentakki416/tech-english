@@ -13,10 +13,12 @@ import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { listPassageCodeLabels } from "@/features/passage/passage-code-label"
+import { groupPassageSegmentParts, type PassageSegmentPart } from "@/features/passage/passage-segment-parts"
 import { defineClassNames } from "@/libs/class-names"
-import { attachAdjacentPunctuationToCode } from "@/libs/inline-code"
+import type { PunctuationAttachedPart } from "@/libs/inline-code"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
+import { EVIDENCE_MARK_CLASS } from "./evidence-mark-class-name"
 import { splitDictionarySenses } from "./passage-text"
 import { PassageInlineCode, PassageInlineText } from "./PassageInlineText"
 import type { LookupDictionary } from "./use-dictionary-lookup"
@@ -152,38 +154,55 @@ function HighlightedCode({ code }: { code: string }) {
 type ReadingRange = { end: number, start: number } | null
 
 /**
- * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せ（クリックは article で data-word を拾う）、用語集の語句には点線の下線を引く。
- * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。インラインコードの直前の開き括弧と直後の閉じ括弧・句読点は、コードと一緒に出す。
- * 読み上げの印と読み上げ中の語の属性（READING_WORD_ATTRIBUTE）は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
+ * 本文の段落の部品 1 つを、表示する要素にして返す。押せる単語（can_look_up が false でない単語）だけ押せ（クリックは article で data-word を拾う）、用語集の語句には点線の下線を引く。
+ * can_look_up が無い（古い api）ときは押せる単語にする。インラインコードの部品は、前後に移した約物と一緒に、コードが行の途中で分かれないように出す。
+ * isInEvidenceMark が false のときは、コードの部品の before・コード・after のうち根拠の範囲に入るものだけを根拠の印で囲む。
+ * 読み上げの印と読み上げ中の語の属性（READING_WORD_ATTRIBUTE）は、添字が reading の範囲にある単語とインラインコードに付ける
  */
-const renderSegments = (segments: PassageSegmentResponse[], offset: number, reading: ReadingRange): React.ReactNode[] =>
-  attachAdjacentPunctuationToCode(segments.map((segment, index) => ({ ...segment, isCode: segment.kind === "code", key: offset + index }))).map(part => {
-    const { key } = part
-    const isReading = reading !== null && key >= reading.start && key < reading.end
-    if (part.kind === "code") {
-      return <PassageInlineCode key={key} after={part.after?.text} before={part.before?.text} isReading={isReading}>{part.text}</PassageInlineCode>
-    }
-    if (part.kind !== "word") return <Fragment key={key}>{part.text}</Fragment>
-    if (part.can_look_up === false) {
-      return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} {...buildReadingWordAttributes(isReading)}>{part.text}</span>
-    }
+const renderSegmentPart = (part: PunctuationAttachedPart<PassageSegmentPart>, reading: ReadingRange, isInEvidenceMark: boolean): React.JSX.Element => {
+  const { key } = part
+  const isReading = reading !== null && key >= reading.start && key < reading.end
+  if (part.isCode) {
+    /**
+     * コードの前後に移した括弧・句読点を返す。根拠の範囲に入るものは、段落の根拠の印の中でなければ根拠の印で囲む
+     */
+    const markPunctuation = (punctuation: PassageSegmentPart | undefined) =>
+      punctuation && !isInEvidenceMark && punctuation.isEvidence ? <mark className={EVIDENCE_MARK_CLASS}>{punctuation.text}</mark> : punctuation?.text
+    // 段落の右には 0.6em 以上の余白（ページ・区画の内側の余白）があるので、英文のコードと直後の句点が行をわずかに超えるときは、句点をそこへはみ出させる
     return (
-      <span
+      <PassageInlineCode
         key={key}
-        className={`cursor-pointer rounded-[3px] transition-colors hover:bg-primary-wash hover:text-primary-bright data-[active=true]:bg-primary/25 data-[active=true]:text-primary-bright ${
-          part.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
-        } ${isReading ? READING_WORD_CLASS : ""}`}
-        data-glossary-entry-id={part.glossary_entry_id}
-        data-word={part.text}
-        {...buildReadingWordAttributes(isReading)}
+        canHangAfter
+        after={markPunctuation(part.after)}
+        before={markPunctuation(part.before)}
+        isEvidence={!isInEvidenceMark && part.isEvidence}
+        isReading={isReading}
       >
         {part.text}
-      </span>
+      </PassageInlineCode>
     )
-  })
+  }
+  if (part.kind !== "word") return <Fragment key={key}>{part.text}</Fragment>
+  if (part.can_look_up === false) {
+    return <span key={key} className={isReading ? READING_WORD_CLASS : undefined} {...buildReadingWordAttributes(isReading)}>{part.text}</span>
+  }
+  return (
+    <span
+      key={key}
+      className={`cursor-pointer rounded-[3px] transition-colors hover:bg-primary-wash hover:text-primary-bright data-[active=true]:bg-primary/25 data-[active=true]:text-primary-bright ${
+        part.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
+      } ${isReading ? READING_WORD_CLASS : ""}`}
+      data-glossary-entry-id={part.glossary_entry_id}
+      data-word={part.text}
+      {...buildReadingWordAttributes(isReading)}
+    >
+      {part.text}
+    </span>
+  )
+}
 
 /**
- * ブロック 1 つの英文のセグメントを表示し、根拠の範囲 [highlightStart, highlightEnd) があればその範囲を <mark> で包む。読み上げ中の範囲の単語には印を付ける
+ * ブロック 1 つの英文のセグメントを表示し、根拠の範囲 [highlightStart, highlightEnd) があればその範囲を根拠の印（<mark>）で包む。読み上げ中の範囲の単語には印を付ける
  */
 function SegmentList({
   highlightEnd,
@@ -199,17 +218,11 @@ function SegmentList({
   segments: PassageSegmentResponse[]
 }) {
   const reading: ReadingRange = readingStart !== null && readingEnd !== null ? { end: readingEnd, start: readingStart } : null
-  if (highlightStart === null || highlightEnd === null || highlightStart >= highlightEnd) {
-    return <>{renderSegments(segments, 0, reading)}</>
-  }
-  return (
-    <>
-      {renderSegments(segments.slice(0, highlightStart), 0, reading)}
-      <mark className="rounded-sm bg-primary/20 px-0.5 text-fg ring-1 ring-primary/50">
-        {renderSegments(segments.slice(highlightStart, highlightEnd), highlightStart, reading)}
-      </mark>
-      {renderSegments(segments.slice(highlightEnd), highlightEnd, reading)}
-    </>
+  const evidence = highlightStart !== null && highlightEnd !== null && highlightStart < highlightEnd ? { end: highlightEnd, start: highlightStart } : null
+  return groupPassageSegmentParts(segments, evidence).map(group =>
+    group.isEvidence
+      ? <mark key={`evidence-${group.parts[0].key}`} className={EVIDENCE_MARK_CLASS}>{group.parts.map(part => renderSegmentPart(part, reading, true))}</mark>
+      : <Fragment key={`text-${group.parts[0].key}`}>{group.parts.map(part => renderSegmentPart(part, reading, false))}</Fragment>,
   )
 }
 

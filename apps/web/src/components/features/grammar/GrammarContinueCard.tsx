@@ -1,10 +1,10 @@
 import { ButtonLink } from "@/components/ui/Button"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { Panel } from "@/components/ui/Panel"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import { formatGrammarMinutes, type GrammarContinueTarget, resolveGrammarContinueButtonLabel } from "@/features/grammar/grammar-toc"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 次に読む節（または章末テスト）の名前・種類・所要時間と、そこへ進むボタンを出すカード。まだ何も始めていない人には、最初の章を見出しにして節の名前をその下に出す

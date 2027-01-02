@@ -267,7 +267,7 @@ describe("PassageReader", () => {
       expect(Array.from(document.querySelectorAll(`[${READING_WORD_ATTRIBUTE}]`), element => element.textContent)).toEqual(["run", "npm"])
     })
 
-    it("空白を含むインラインコードは、直後の句読点ごと inline-block の箱に入れ、読み上げ中の印はコードにだけ付ける", () => {
+    it("空白を含むインラインコードは、直後の句読点ごと行の外へはみ出せる中身の幅の箱に入れ、読み上げ中の印はコードにだけ付ける", () => {
       render(
         <PassageReader
           blocks={[{
@@ -287,10 +287,39 @@ describe("PassageReader", () => {
         />,
       )
 
+      // jsdom は幅を計算しないので、箱の幅を決めるクラスを見る
       const codeBox = screen.getByText("DELETE ... RETURNING").parentElement
-      expect(codeBox?.className.split(" ")).toEqual(expect.arrayContaining(["inline-block", "max-w-full"]))
+      expect(codeBox?.className.split(" ")).toEqual(expect.arrayContaining(["inline-block", "w-max"]))
       expect(codeBox?.textContent).toBe("DELETE ... RETURNING.")
       expect(Array.from(document.querySelectorAll(`[${READING_WORD_ATTRIBUTE}]`), element => element.textContent)).toEqual(["DELETE ... RETURNING"])
+    })
+
+    it.each([
+      ["空白を含むコード", "DELETE ... RETURNING"],
+      ["空白の無いコード", "docker-compose.yaml"],
+    ])("根拠の範囲の境が%sと直後の句点の間にあっても、句点をコードと同じ箱に入れ、根拠の印はコードまでに付ける", (_kind, code) => {
+      render(
+        <PassageReader
+          blocks={[{
+            ...BLOCKS[0],
+            segments: [
+              { can_look_up: true, kind: "word", text: "Use" },
+              { kind: "space", text: " " },
+              { kind: "code", text: code },
+              { kind: "punct", text: "." },
+            ],
+            text: `Use \`${code}\`.`,
+          }]}
+          glossary={[]}
+          highlight={{ blockIndex: 0, segmentEnd: 3, segmentStart: 0 }}
+          translatedBlocks={new Set()}
+          onLookupDictionary={async () => null}
+        />,
+      )
+
+      const codeBox = screen.getByText(code).closest(".inline-block")
+      expect(codeBox?.textContent).toBe(`${code}.`)
+      expect(Array.from(document.querySelectorAll("mark"), mark => mark.textContent)).toEqual(["Use ", code])
     })
 
     it("同じ言語のコードが別の見出しの下と同じ見出しの下で並んではみ出しても、区画の名前が違う", () => {

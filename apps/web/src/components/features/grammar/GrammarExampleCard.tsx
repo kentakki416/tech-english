@@ -3,6 +3,7 @@ import { Fragment } from "react"
 import type { GrammarExample } from "@repo/api-schema"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextParts, isExampleTextInCode } from "@/features/grammar/grammar-example"
 import { GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/grammar-labels"
 import { defineClassNames } from "@/libs/class-names"
@@ -10,7 +11,6 @@ import { defineClassNames } from "@/libs/class-names"
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
 import { GrammarInlineCode } from "./GrammarInlineCode"
 import { GrammarInlineText } from "./GrammarInlineText"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 import { PAPER_MARK_CLASS } from "./paper-mark-class-name"
 
 /**
@@ -30,7 +30,7 @@ function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"
     return (
       <GrammarInlineCode
         key={index}
-        canBreakBeforeAfter
+        canHangAfter
         isOnPaper
         after={part.after && <PaperExampleWords isHighlighted={part.after.highlight} text={part.after.text} />}
         before={part.before && <PaperExampleWords isHighlighted={part.before.highlight} text={part.before.text} />}

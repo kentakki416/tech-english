@@ -79,7 +79,7 @@ export default async function PassageStartPage({ params }: Props) {
               */}
             <TechTagList className="max-w-[70%] shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tags={passage.tags} />
           </div>
-          <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg"><PassageInlineText text={passage.title} /></h1>
+          <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg"><PassageInlineText canHangAfter text={passage.title} /></h1>
         </div>
 
         <dl className="grid grid-cols-2 border-y border-line sm:grid-cols-4">

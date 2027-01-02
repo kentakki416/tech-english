@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { GRAMMAR_CHAPTER_STATE_LABELS, GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import {
   buildGrammarChapterHref,
@@ -15,7 +16,6 @@ import {
 import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 const ROW_CLASS = defineClassNames(
   `relative flex min-h-11 gap-2.5 rounded-control px-2.5 py-2 text-sm transition-[color,background-color] duration-[160ms] ${FOCUS_RING_CLASS}`,

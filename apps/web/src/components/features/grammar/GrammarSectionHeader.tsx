@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import type { GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
 
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import { buildGrammarChapterHref, formatGrammarChapterLabel, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
@@ -10,7 +11,6 @@ import { TILE_ENTER_MORPH_PROPS } from "@/libs/page-transition"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
 import { GrammarTranslationToggle } from "./GrammarTranslationToggle"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 紙の上では既定の輪の色（focus）が地に紛れるので、和訳の切り替えと同じ墨色の輪にする

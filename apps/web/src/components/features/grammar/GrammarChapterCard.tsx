@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { NowrapHyphenText } from "@/components/ui/NowrapHyphenText"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { GRAMMAR_LEVEL_DISPLAY, GRAMMAR_SOURCE_LABELS } from "@/features/grammar/grammar-labels"
@@ -10,7 +11,6 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarInlineText } from "./GrammarInlineText"
 import { GrammarStateBadge } from "./GrammarStateBadge"
-import { NowrapHyphenText } from "./NowrapHyphenText"
 
 /**
  * 名前のリンクを after でカード全体に広げるので、リンクの輪は広げた範囲に合わない。輪はカードの外側に出す（「受け直す」は自分に輪を出す）
