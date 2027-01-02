@@ -203,6 +203,21 @@ describe("generateWordAudio", () => {
 
       expect(result).toEqual(expect.objectContaining({ isMonthlyLimitReached: false, readyCount: 1 }))
     })
+
+    it("SSML で渡す語（lgtm）は、見出し語ではなく SSML の文字数で月の上限を見込む（ちょうどなら作り、1 少なければ止める）", async () => {
+      const ssmlLength = "<speak><sub alias=\"L G T M\">lgtm</sub></speak>".length
+      const buildLgtmRepo = () => createFakeRepo({
+        claims: [buildClaim({ lemma: "lgtm" })],
+        pronunciationSources: [{ lemma: "lgtm", partOfSpeech: "熟語", surface: "LGTM" }],
+        usedCharacters: 100,
+      })
+
+      const atLimit = await generateWordAudio(buildInput({ monthlyCharacterLimit: 100 + ssmlLength }), buildLgtmRepo(), createDeps())
+      const overLimit = await generateWordAudio(buildInput({ monthlyCharacterLimit: 100 + ssmlLength - 1 }), buildLgtmRepo(), createDeps())
+
+      expect(atLimit).toEqual(expect.objectContaining({ isMonthlyLimitReached: false, readyCount: 1 }))
+      expect(overLimit).toEqual(expect.objectContaining({ isMonthlyLimitReached: true, readyCount: 0 }))
+    })
   })
 
   describe("異常系", () => {
