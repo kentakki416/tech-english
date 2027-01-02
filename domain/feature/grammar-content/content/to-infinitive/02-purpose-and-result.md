@@ -70,6 +70,7 @@ exercises:
   - key: cache-to-speed-up
     type: reorder
     source: commit_message
+    context_ja: コミットメッセージの 1 行目
     prompt_ja: "「ビルドを速くするために、依存関係をキャッシュする」という意味になるように並べ替えてください。"
     tokens: ["up", "Cache", "to", "speed", "dependencies", "the", "build"]
     answers:
