@@ -79,9 +79,9 @@ exercises:
     context_ja: データベースの移行の進み具合のチャット
     prompt_ja: "「移行は、まだ終わりきっていません。40 の表のうち 3 つは、コピーしている途中です。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The migration is not ____ finished yet: 3 of the 40 tables are still being copied."
-    accepted: ["fully", "completely", "entirely", "totally", "quite"]
+    accepted: ["fully", "completely", "entirely", "totally", "altogether", "quite"]
     hint_ja: "この節の最初の表で、「全部は〜ていない」と読む行を見直す。"
-    explanation_ja: "not fully finished は「全部は終わっていない」で、一部は終わっていて、3 つが残っている、と読むのがふつう。打ち消しているのは fully（全部）の方で、終わっていない所がある、という意味になる。completely・entirely・totally も同じく「全部は〜ない」、quite を入れた not quite finished は「もう少しで終わるが、まだ」で、どれも和文に合う。not finished yet だけだと、どこまで終わっているかは言わない。"
+    explanation_ja: "not fully finished は「全部は終わっていない」で、一部は終わっていて、3 つが残っている、と読むのがふつう。打ち消しているのは fully（全部）の方で、終わっていない所がある、という意味になる。completely・entirely・totally・altogether も同じく「全部は〜ない」、quite を入れた not quite finished は「もう少しで終わるが、まだ」で、どれも和文に合う。not finished yet だけだと、どこまで終わっているかは言わない。"
     mistake_ja: "和文の「まだ」から still を入れやすいが、「まだ」は文の終わりの yet が言っている。空所には、「〜きっていない」と、全部ではないことを言う 1 語を入れる。"
 ---
 
