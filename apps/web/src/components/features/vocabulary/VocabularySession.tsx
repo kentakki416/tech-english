@@ -51,9 +51,7 @@ function SessionTopBar({
       </Link>
       {total > 0 && (
         <div className="mx-auto flex items-center gap-3">
-          {/**
-            * 次のカードに進んだことを読み上げで伝える（進み具合のマスは飾りなので aria-hidden）
-            */}
+          {/* 次のカードに進んだことを読み上げで伝える（進み具合のマスは飾りなので aria-hidden） */}
           <span aria-live="polite" className="text-sm text-fg tabular-nums">
             <span className="sr-only">{total} 枚中 </span>
             {Math.min(answers.length + 1, total)}
@@ -137,15 +135,11 @@ export function VocabularySession({
   todayRemainingCount: number
 }) {
   const [answers, setAnswers] = useState<CardAnswer[]>([])
-  /**
-   * 1 回分を答える間に Free の上限に当たったとき（別の端末で先に答えていたなど）の案内。最後に当たった上限のものを出す
-   */
+  // 1 回分を答える間に Free の上限に当たったとき（別の端末で先に答えていたなど）の案内。最後に当たった上限のものを出す
   const [reviewLimitNotice, setReviewLimitNotice] = useState<VocabularyLimitNoticeContent | null>(null)
   const [, startSaving] = useTransition()
   const sound = useSoundEffects()
-  /**
-   * カードの発音の再生はここで 1 つだけ持ち、カードに渡す
-   */
+  // カードの発音の再生はここで 1 つだけ持ち、カードに渡す
   const pronunciation = usePronunciation()
   const currentCard = cards[answers.length]
 
@@ -154,9 +148,7 @@ export function VocabularySession({
    */
   const saveAnswer = (cardAnswer: CardAnswer) => {
     startSaving(async () => {
-      /**
-       * Server Action の呼び出し自体が失敗した（通信が切れた・デプロイで action が変わった）ときも失敗として扱い、エラー画面にしない
-       */
+      // Server Action の呼び出し自体が失敗した（通信が切れた・デプロイで action が変わった）ときも失敗として扱い、エラー画面にしない
       const result = await reviewAction({
         active_seconds: cardAnswer.activeSeconds,
         client_review_id: cardAnswer.clientReviewId,
@@ -169,9 +161,7 @@ export function VocabularySession({
           ? {
             ...item,
             rewards: result.status === "saved" ? result.rewards : item.rewards,
-            /**
-             * 上限に当たった答えは送り直しても保存できないので、失敗と分けて「もう一度送る」に入れない
-             */
+            // 上限に当たった答えは送り直しても保存できないので、失敗と分けて「もう一度送る」に入れない
             saveStatus: result.status === "limit_reached" ? "limited" : result.status,
           }
           : item)))

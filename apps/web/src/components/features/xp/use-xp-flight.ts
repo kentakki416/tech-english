@@ -53,7 +53,7 @@ export function useXpFlight({
     const timer = window.setTimeout(() => {
       const source = sectionRef.current?.querySelector(`[${XP_FLIGHT_SOURCE_ATTRIBUTE}]`)
       const chip = target === "hud" ? xpHudHold.findShownChip() : chipRef.current
-      // 飛ばし始める時刻を過ぎてから飛ばすと区画の出る順の 1.5 秒のうちに着かないので、飛ばす元か先が無いときと同じく、飛ばさずに札を最後の値にする
+      // 飛ばし始める時刻を過ぎてから飛ばすと区画の出る順のうちに着かないので、飛ばす元か先が無いときと同じく、飛ばさずに札を最後の値にする
       if (delayMs === null || !source || !chip) {
         setIsLanded(true)
         return

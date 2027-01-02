@@ -137,9 +137,7 @@ const restoreProgress = (
       answers[question.id] = choiceIndex
     }
   }
-  /**
-   * 古い保存や壊れた値のせいで提出できなくならないよう、どの値も今の挑戦と提出の検証に合うものだけを残す
-   */
+  // 古い保存や壊れた値のせいで提出できなくならないよう、どの値も今の挑戦と提出の検証に合うものだけを残す
   return {
     answers,
     elapsedSeconds: Number.isFinite(saved.elapsedSeconds) ? Math.max(0, Math.floor(saved.elapsedSeconds)) : 0,
@@ -164,9 +162,7 @@ export function SolvingScreen({
   submitAction: SubmitAttemptAction
 }) {
   const isHydrated = useIsClient()
-  /**
-   * サーバーの HTML とのずれを防ぐため、途中経過は hydration が終わってから読む
-   */
+  // サーバーの HTML とのずれを防ぐため、途中経過は hydration が終わってから読む
   return (
     <SolvingSession
       key={isHydrated ? "hydrated" : "server"}
@@ -195,17 +191,13 @@ function SolvingSession({
 }) {
   const { questions } = attempt
 
-  /**
-   * 和訳のあるブロック（code 以外）。全文訳で「見た段落」に足す対象
-   */
+  // 和訳のあるブロック（code 以外）。全文訳で「見た段落」に足す対象
   const translatableBlockIndexes = useMemo(
     () => new Set(attempt.blocks.flatMap((block, index) => (block.type !== "code" && block.translation_ja !== null ? [index] : []))),
     [attempt.blocks],
   )
 
-  /**
-   * 読み上げるブロック（code 以外）。聞いた段落として戻してよい対象
-   */
+  // 読み上げるブロック（code 以外）。聞いた段落として戻してよい対象
   const readableBlockIndexes = useMemo(
     () => new Set(attempt.blocks.flatMap((block, index) => (block.type !== "code" ? [index] : []))),
     [attempt.blocks],
@@ -220,26 +212,16 @@ function SolvingSession({
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [showAllTranslations, setShowAllTranslations] = useState(false)
-  /**
-   * いま和訳を表示している段落
-   */
+  // いま和訳を表示している段落
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(() => new Set())
-  /**
-   * 和訳を一度でも見た段落（提出の translated_block_count）
-   */
+  // 和訳を一度でも見た段落（提出の translated_block_count）
   const [viewedTranslationBlocks, setViewedTranslationBlocks] = useState<Set<number>>(() => new Set(savedProgress?.translatedBlockIndexes))
-  /**
-   * いま和訳を出している設問
-   */
+  // いま和訳を出している設問
   const [translatedQuestions, setTranslatedQuestions] = useState<Set<number>>(() => new Set())
-  /**
-   * 和訳を一度でも出した設問（提出の translated_question_count）
-   */
+  // 和訳を一度でも出した設問（提出の translated_question_count）
   const [viewedTranslationQuestions, setViewedTranslationQuestions] = useState<Set<number>>(() => new Set(savedProgress?.translatedQuestionIds))
   const [wordLookups, setWordLookups] = useState<WordLookupRecord[]>(savedProgress?.wordLookups ?? [])
-  /**
-   * 読み上げを 1 秒以上聞いた段落（提出の listened_block_count）
-   */
+  // 読み上げを LISTENED_THRESHOLD_MS 以上聞いた段落（提出の listened_block_count）
   const [listenedBlocks, setListenedBlocks] = useState<Set<number>>(() => new Set(savedProgress?.listenedBlockIndexes))
   const [isExpired, setIsExpired] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -256,13 +238,11 @@ function SolvingSession({
     setListenedBlocks(current => (current.has(blockIndex) ? current : new Set(current).add(blockIndex)))
   }, [])
 
-  /**
-   * hydration の後に作り直す前の描画（key が server）では取得しない（取得を 1 回にする）
-   */
   const readAloud = useReadAloud({
     attemptId: attempt.id,
     blocks: attempt.blocks,
     canChangeRate: readAloudEntitlements.can_change_playback_rate,
+    // hydration の後に作り直す前の描画（key が server）では取得しない（取得を 1 回にする）
     isEnabled: isHydrated,
     onBlockListened: recordListenedBlock,
   })
@@ -289,11 +269,9 @@ function SolvingSession({
   const answeredCount = questions.filter(question => answers[question.id] !== undefined).length
   const isModalOpen = isConfirmOpen || isShortcutsOpen || isExpired
 
-  /**
-   * 途中経過を端末に保存する（経過秒数が変わる毎秒と、回答・アシストが変わるたび）。画面が非表示になったときにも書く。
-   * hydration 前（保存を読む前）に書くと保存を 0 で上書きしてしまうので書かない。
-   * 期限切れになったら（期限の確認・提出の 409）もう提出できないので、途中経過を消してそれ以降は書かない
-   */
+  // 途中経過を端末に保存する（経過秒数が変わる毎秒と、回答・アシストが変わるたび）。画面が非表示になったときにも書く。
+  // hydration 前（保存を読む前）に書くと保存を 0 で上書きしてしまうので書かない。
+  // 期限切れになったら（期限の確認・提出の 409）もう提出できないので、途中経過を消してそれ以降は書かない
   useEffect(() => {
     if (!isHydrated) return
     if (isExpired) {
@@ -319,9 +297,6 @@ function SolvingSession({
     return () => document.removeEventListener("visibilitychange", writeProgressOnHide)
   }, [answers, attempt.id, elapsedSeconds, isExpired, isHydrated, listenedBlocks, viewedTranslationBlocks, viewedTranslationQuestions, wordLookups])
 
-  /**
-   * 期限（開始から 24 時間）を 1 分ごとと画面に戻ったときに確かめる。端末の時計のずれは server_now で補正する
-   */
   useEffect(() => {
     if (!isHydrated) return
     const serverOffsetMs = Date.parse(attempt.server_now) - Date.now()
@@ -345,9 +320,7 @@ function SolvingSession({
   }, [attempt.expires_at, attempt.server_now, isHydrated, stopReadAloud])
 
   const { advanceAfterAnswer, advanceDirection, clearAdvanceDirection, currentIndex, isSubmitNudged, moveQuestion } = useQuestionNavigation({
-    /**
-     * 再開したときは最初の未回答の設問から
-     */
+    // 再開したときは最初の未回答の設問から
     initialIndex: Math.max(0, questions.findIndex(question => savedProgress?.answers[question.id] === undefined)),
     isRunning,
     questions,
@@ -362,9 +335,7 @@ function SolvingSession({
    */
   const chooseAnswer = useCallback((questionId: number, choiceIndex: number) => {
     if (isSubmitting) return
-    /**
-     * 読み上げの再生中は鳴らさない（読み上げと重なって聞き取りにくくなるため）
-     */
+    // 読み上げの再生中は鳴らさない（読み上げと重なって聞き取りにくくなるため）
     if (answers[questionId] !== choiceIndex && !isReadAloudPlaying) playChoice()
     setAnswers(current => ({ ...current, [questionId]: choiceIndex }))
     advanceAfterAnswer(questionId, choiceIndex, answers)
@@ -409,9 +380,7 @@ function SolvingSession({
    */
   const recordWordLookup = useCallback((lookup: WordLookupRecord) => {
     if (!isValidWordLookup(lookup)) return
-    /**
-     * 同じ単語でも毎回足す（結果画面の一覧はサーバーが重複を除く）
-     */
+    // 同じ単語でも毎回足す（結果画面の一覧はサーバーが重複を除く）
     setWordLookups(current => (current.length >= SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS ? current : [...current, lookup]))
   }, [])
 
@@ -485,9 +454,7 @@ function SolvingSession({
       try {
         result = await submitAction(input)
       } catch (error) {
-        /**
-         * 成功すると Server Action の redirect が例外として届く。結果画面への遷移は Next.js に任せる
-         */
+        // 成功すると Server Action の redirect が例外として届く。結果画面への遷移は Next.js に任せる
         unstable_rethrow(error)
         setSubmitError(SUBMIT_FAILED_MESSAGE)
         setIsConfirmOpen(true)
@@ -700,9 +667,7 @@ function SolvingSession({
             submitButton={<SubmitButton isBlock isNudged={isSubmitNudged} isSubmitting={isSubmitting} onSubmit={requestSubmit} />}
             tabs={<QuestionTabs answers={answers} currentIndex={currentIndex} questions={questions} onMove={moveQuestion} />}
             onToggle={() => {
-              /**
-               * 開き直したシートで、送った先の中身の動きとフォーカスの移動をもう一度起こさない
-               */
+              // 開き直したシートで、送った先の中身の動きとフォーカスの移動をもう一度起こさない
               clearAdvanceDirection()
               setIsSheetOpen(value => !value)
             }}

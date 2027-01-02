@@ -123,9 +123,7 @@ export function ExerciseView({
   const resendButtonRef = useRef<HTMLButtonElement>(null)
   const missingAnswerReasonRef = useRef<HTMLParagraphElement>(null)
   const feedbackShownAtRef = useRef<number | null>(null)
-  /**
-   * 並べ替えで最後の語を置いた後に「答える」へフォーカスを移す。ボタンが押せるようになる描き直しの後で移すので ref に残す
-   */
+  // 並べ替えで最後の語を置いた後に「答える」へフォーカスを移す。ボタンが押せるようになる描き直しの後で移すので ref に残す
   const shouldFocusSubmitRef = useRef(false)
   const missingAnswerReasonId = useId()
   const answer = buildGrammarAnswer(exercise, draft)
@@ -165,9 +163,7 @@ export function ExerciseView({
     nextAreaRef.current?.scrollIntoView({ block: "nearest" })
   }, [isAnswered])
 
-  /**
-   * 送信中に「答える」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
-   */
+  // 送信中に「答える」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
   useEffect(() => {
     if (sendStatus === "failed") resendButtonRef.current?.focus()
   }, [sendStatus])
@@ -184,10 +180,8 @@ export function ExerciseView({
   const submit = () => {
     if (isLocked) return
     if (answer === null) {
-      /**
-       * 穴埋めは入力欄の中で Enter を押すので、答えられない理由が画面の外（375px では下のタブの裏）にあると何も起きないように見える。
-       * 4 択・並べ替えは選ぶ前の Enter で問いの見出しを画面の外へ送らないよう、スクロールしない
-       */
+      // 穴埋めは入力欄の中で Enter を押すので、答えられない理由が画面の外（375px では下のタブの裏）にあると何も起きないように見える。
+      // 4 択・並べ替えは選ぶ前の Enter で問いの見出しを画面の外へ送らないよう、スクロールしない
       if (exercise.type === "fill_blank") missingAnswerReasonRef.current?.scrollIntoView({ block: "nearest" })
       return
     }
@@ -208,9 +202,7 @@ export function ExerciseView({
    * 4 択の選択肢（元の番号）を選んだ値にして、選ぶ音を鳴らす。送信中・採点の後は何もしない
    */
   const selectChoice = (choiceIndex: number) => {
-    /**
-     * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で答えた選択肢からフォーカスが外れる）、選び直しだけを止める
-     */
+    // 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で答えた選択肢からフォーカスが外れる）、選び直しだけを止める
     if (isLocked) return
     setDraft(previous => ({ ...previous, choiceIndex }))
     sound.playChoice()
@@ -244,9 +236,7 @@ export function ExerciseView({
       if (choiceIndex === undefined || isLocked) return
       event.preventDefault()
       selectChoice(choiceIndex)
-      /**
-       * 選んだ選択肢へフォーカスを移し、続けて Enter で答えられるようにする（ほかの選択肢の上の Enter はそれを選び直すため）
-       */
+      // 選んだ選択肢へフォーカスを移し、続けて Enter で答えられるようにする（ほかの選択肢の上の Enter はそれを選び直すため）
       event.currentTarget.querySelectorAll<HTMLButtonElement>("li > button[aria-pressed]")[position]?.focus()
       return
     }
@@ -256,9 +246,7 @@ export function ExerciseView({
       return
     }
     if (event.key !== "Enter") return
-    /**
-     * 選んだ選択肢の上の Enter は、選び直しではなく答えにする（選ぶ → もう一度 Enter で答える）
-     */
+    // 選んだ選択肢の上の Enter は、選び直しではなく答えにする（選ぶ → もう一度 Enter で答える）
     const isSelectedChoice = !feedback && target.getAttribute("aria-pressed") === "true"
     if (target.closest(SELF_ACTIVATING_SELECTOR) && !isSelectedChoice) return
     event.preventDefault()
@@ -267,9 +255,7 @@ export function ExerciseView({
   }
 
   return (
-    /**
-     * ショートカットはカードの中だけで受け、本文を読んでいるときのキーを奪わない
-     */
+    // ショートカットはカードの中だけで受け、本文を読んでいるときのキーを奪わない
     <div onKeyDown={handleKeyDown}>
       <ExercisePrompt
         exercise={exercise}

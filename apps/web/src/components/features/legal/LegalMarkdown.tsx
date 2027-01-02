@@ -42,13 +42,11 @@ const COMPONENTS: Components = {
 }
 
 /**
- * 法務の文書の Markdown を、頁の本文の HTML にして描く。【】の印は目立つ色で囲み、表のセルの改行のほかの HTML は描かない
+ * 法務の文書の Markdown を、画面の本文の HTML にして描く。【】の印は目立つ色で囲み、表のセルの改行のほかの HTML は描かない
  */
 export function LegalMarkdown({ markdown }: { markdown: string }) {
-  /**
-   * 行間は文法の節の本文と同じ 1.9 にする。
-   * Server Component のまま描き、Markdown の処理（react-markdown・remark）をブラウザに送らない
-   */
+  // 行間は文法の節の本文と同じにする。
+  // Server Component のまま描き、Markdown の処理（react-markdown・remark）をブラウザに送らない
   return (
     <div className="text-[15px] leading-[1.9] text-fg">
       <Markdown skipHtml components={COMPONENTS} rehypePlugins={[rehypeLegalText, rehypeLegalTableHeading]} remarkPlugins={[remarkGfm]}>

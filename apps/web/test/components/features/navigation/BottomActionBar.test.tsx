@@ -32,9 +32,7 @@ describe("BottomActionBar", () => {
         </>,
       )
 
-      /**
-       * jsdom はスタイルを計算しないので、止まる位置を決めるクラスで確かめる（色のクラスは見ない）
-       */
+      // jsdom はスタイルを計算しないので、止まる位置を決めるクラスで確かめる（色のクラスは見ない）
       const pageBottomBar = screen.getByRole("button", { name: "もう 1 回" }).parentElement
       const cardBar = screen.getByRole("button", { name: "開始する" }).parentElement
       expect(pageBottomBar?.className).toContain("max-sm:bottom-0")
@@ -49,9 +47,7 @@ describe("BottomActionBar", () => {
         </BottomActionBar>,
       )
 
-      /**
-       * jsdom はスタイルを計算しないので、張り付く幅と止まる位置を決めるクラスで確かめる
-       */
+      // jsdom はスタイルを計算しないので、張り付く幅と止まる位置を決めるクラスで確かめる
       const bar = screen.getByRole("button", { name: "次の問題を解く" }).parentElement
       expect(bar?.className).toContain("max-lg:sticky")
       expect(bar?.className).toContain("max-lg:bottom-0")

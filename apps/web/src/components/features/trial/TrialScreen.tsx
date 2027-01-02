@@ -179,9 +179,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   const { highlight, highlightQuestionId, showEvidence } = useEvidenceHighlight(grading?.questions ?? [])
   const unansweredCount = countUnansweredTrialQuestions(questions, answers)
 
-  /**
-   * 採点のボタンは設問の下にあり、結果は設問の解説が開いて伸びた後の末尾に出るので、結果まで送る
-   */
+  // 採点のボタンは設問の下にあり、結果は設問の解説が開いて伸びた後の末尾に出るので、結果まで送る
   useEffect(() => {
     if (grading) resultRef.current?.scrollIntoView({ block: "start" })
   }, [grading])
@@ -204,9 +202,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   return (
     <>
       <p className="text-xs font-bold text-primary">ログインせずに 1 問試す</p>
-      {/**
-        * 見出し（h1）は本文の最初のブロックが持つので、題名は解答の画面の上の帯と同じく見出しにしない
-        */}
+      {/* 見出し（h1）は本文の最初のブロックが持つので、題名は解答の画面の上の帯と同じく見出しにしない */}
       <p className="mt-2 truncate font-reading text-[15px] text-fg" lang="en"><PassageInlineText text={passage.title} /></p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-muted">
         <DifficultyBadge label={DIFFICULTY_LABELS[passage.difficulty]} level={passage.difficulty} />
@@ -225,9 +221,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
           glossary={trial.glossary}
           highlight={highlight}
           translatedBlocks={translatedBlocks}
-          /**
-           * 試せる問題は用語集の語句だけが押せる（英和辞書の API はログインが要る）ので、辞書は引かない
-           */
+          // 試せる問題は用語集の語句だけが押せる（英和辞書の API はログインが要る）ので、辞書は引かない
           onLookupDictionary={lookUpNothing}
           onToggleTranslation={blockIndex => setTranslatedBlocks(current => toggleSetValue(current, blockIndex))}
         />
@@ -255,9 +249,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
           <TrialResult grading={grading} />
         </div>
       ) : (
-        /**
-         * 640px 未満は設問の下のボタンが画面の外に出るので、画面の下端に張り付かせる。頁の左右の余白（px-4）の分だけ広げて端まで地を敷く
-         */
+        // 640px 未満は設問の下のボタンが画面の外に出るので、画面の下端に張り付かせる。画面の左右の余白（px-4）の分だけ広げて端まで地を敷く
         <BottomActionBar className="-mx-4 mt-10 px-4 sm:mx-0 sm:px-0" placement="page-bottom">
           <div className="flex items-center justify-between gap-3">
             {error ? (

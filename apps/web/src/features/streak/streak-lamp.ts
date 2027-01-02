@@ -11,7 +11,7 @@ export const STREAK_LAMP_START_MS = XP_FLIGHT_END_MS
 export const STREAK_LAMP_MS = 560
 
 /**
- * 明かりを灯す回（その日はじめての学習）の、区画の出る順の全部が終わる時刻（C8 の 2 秒以内）。明かりが灯り終えた後にする
+ * 明かりを灯す回（その日はじめての学習）の、区画の出る順の全部が終わる時刻。明かりが灯り終えた後にする
  */
 export const STREAK_LAMP_COMPLETION_MS = 2000
 

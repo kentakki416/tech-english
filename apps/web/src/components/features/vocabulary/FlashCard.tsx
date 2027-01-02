@@ -29,13 +29,13 @@ const FLIP_HALF_MS = 220
 const LEAVE_DURATION_MS = 300
 
 /**
- * 出てすぐはめくらない時間。視差効果を減らす設定ではすぐ次のカードになるので、「覚えた」のダブルクリックの 2 回目が
+ * 出てすぐはめくらない時間。動きを減らす設定ではすぐ次のカードになるので、「覚えた」のダブルクリックの 2 回目が
  * 同じ位置の「めくる」に当たって、思い出す前に裏が出ないようにする
  */
 const INPUT_GUARD_MS = 250
 
 /**
- * 利用者が視差効果を減らす設定（prefers-reduced-motion: reduce）にしているかを返す
+ * 利用者が動きを減らす設定（prefers-reduced-motion: reduce）にしているかを返す
  */
 const isReducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -89,9 +89,7 @@ export function FlashCard({
      * target（単語か 1 文）の発音を、鳴っていなければ鳴らし、鳴っていれば止める
      */
     onToggle: (target: PronunciationTarget) => {
-      /**
-       * 答えて飛んでいく間は鳴らさない（次のカードに前のカードの再生中の表示が残らないように）
-       */
+      // 答えて飛んでいく間は鳴らさない（次のカードに前のカードの再生中の表示が残らないように）
       if (leaving) return
       const { sentence } = card.pronunciation
       if (target === "word" && wordUrl) pronunciation.toggle("word", { url: wordUrl })
@@ -115,16 +113,14 @@ export function FlashCard({
       setFlipCount(count => count + 1)
       window.setTimeout(() => setIsBackShown(nextIsFlipped), FLIP_HALF_MS)
     }
-    /**
-     * 「めくる」ボタンはめくると消えるので、フォーカスをカードに移す（Tab で次に答えのボタンへ進めるように）
-     */
+    // 「めくる」ボタンはめくると消えるので、フォーカスをカードに移す（Tab で次に答えのボタンへ進めるように）
     cardRef.current?.focus({ preventScroll: true })
     onFlip()
   }
 
   /**
    * めくった後のカードに grade（覚えた・まだ）で答える。発音を止め、覚えたなら右・まだなら左の画面の外へカードを飛ばしてから、
-   * 見ていた秒数と合わせて onAnswer に渡す。視差効果を減らす設定ではすぐ渡す
+   * 見ていた秒数と合わせて onAnswer に渡す。動きを減らす設定ではすぐ渡す
    */
   const answer = (grade: Grade) => {
     if (!isFlipped || leaving) return
@@ -158,9 +154,7 @@ export function FlashCard({
               leaving === "right" ? "translate-x-[max(115%,100vw)] rotate-12 opacity-0" : leaving === "left" ? "translate-x-[min(-115%,-100vw)] -rotate-12 opacity-0" : ""
             }`}
           >
-            {/**
-              * カードの中身はボタンに入れず、そのまま読み上げられるようにする（クリックでもめくれる。キーボードは「めくる」ボタンと Space）
-              */}
+            {/* カードの中身はボタンに入れず、そのまま読み上げられるようにする（クリックでもめくれる。キーボードは「めくる」ボタンと Space） */}
             <div
               ref={cardRef}
               aria-roledescription="単語カード"
@@ -171,9 +165,7 @@ export function FlashCard({
               role="group"
               tabIndex={-1}
             >
-              {/**
-                * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
-                */}
+              {/* めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため） */}
               <div key={flipCount} className={flipCount > 0 ? "motion-safe:animate-card-flip" : ""}>
                 {/* 高さ 500px 以下は、カードを中身の高さに詰め、表の語句と例文・裏の意味を、画面の下に張り付く答えの段より上に出す（表の語句と例文が合わせて 4 行以上になるカードでは、「この文を聞く」が段の下に入る） */}
                 <PaperSheet className="relative h-[440px] sm:h-[380px] short-window:h-auto" tone={isBackShown ? "back" : "front"}>
@@ -183,7 +175,7 @@ export function FlashCard({
                 </PaperSheet>
               </div>
             </div>
-            {/**
+            {/*
               * はじいている向きの札。動かす向きと反対の上の角に出す（動かす向きの角は狭い画面で画面の外に出るため）。
               * 読み上げでは下の「まだ」「覚えた」のボタンで答えるので隠す
               */}

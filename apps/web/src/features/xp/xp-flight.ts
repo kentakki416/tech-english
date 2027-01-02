@@ -2,7 +2,7 @@ import { EASE_OUT_SOFT } from "@/features/path/lumi-jump-keyframes"
 
 /**
  * 完了の区画を出してから粒を飛ばし始めるまで。得た XP の札（左から 2 番目か 3 番目）の数え上げが 9 割を過ぎ、
- * 札がふくらみ終わるまでが区画の出る順の 1.5 秒に収まる時刻
+ * 札がふくらみ終わるまでが、完了の区画の出る順の長さに収まる時刻
  */
 export const XP_FLIGHT_START_MS = 820
 

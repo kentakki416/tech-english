@@ -29,22 +29,16 @@ export function QuestionSheet({
   tabs: React.ReactNode
   onToggle: () => void
 }) {
-  /**
-   * 開いたら解答の上部バー（h-14）のすぐ下まで広げ、375×667 でも設問と 4 つの選択肢をシートの中でスクロールせずに見せる
-   */
+  // 開いたら解答の上部バー（h-14）のすぐ下まで広げ、375×667 でも設問と 4 つの選択肢をシートの中でスクロールせずに見せる
   const sheetHeightClass = isOpen ? "h-[calc(100dvh-3.5rem)]" : "h-16"
   return (
     <div
       className={`fixed inset-x-0 bottom-0 z-30 flex flex-col rounded-t-2xl border-t border-line-strong bg-surface shadow-[0_-12px_40px_rgb(0_0_0/0.4)] transition-[height] duration-300 lg:hidden ${sheetHeightClass}`}
       inert={isInert}
     >
-      {/**
-        * 開いている間は取っ手を出さない。上の行の設問の番号のフォーカスの輪と重なるため
-        */}
+      {/* 開いている間は取っ手を出さない。上の行の設問の番号のフォーカスの輪と重なるため */}
       {!isOpen && <span aria-hidden className="absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line-strong" />}
-      {/**
-        * 開閉で同じボタンを残し、押した後もフォーカスがボタンに残るようにする
-        */}
+      {/* 開閉で同じボタンを残し、押した後もフォーカスがボタンに残るようにする */}
       <div className={`flex shrink-0 items-center ${isOpen ? "h-14" : "h-16"}`}>
         {isOpen && <div className="flex items-center gap-1 pl-4">{tabs}</div>}
         <button

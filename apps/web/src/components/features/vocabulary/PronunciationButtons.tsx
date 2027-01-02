@@ -20,7 +20,7 @@ export type PronunciationControls = {
 const preventMouseFocus = (event: React.MouseEvent) => event.preventDefault()
 
 /**
- * スピーカーと音の波。再生中は波を内側から順に明滅させる（視差効果を減らす設定では色だけ）
+ * スピーカーと音の波。再生中は波を内側から順に明滅させる（動きを減らす設定では色だけ）
  */
 function SpeakerIcon({ className, isPlaying }: { className: string, isPlaying: boolean }) {
   return (
@@ -63,9 +63,7 @@ export function WordSoundButton({
       }`}
       disabled={!isReady}
       onClick={(event) => {
-        /**
-         * カードのクリック（めくる）と重ならないよう、クリックの伝播を止める
-         */
+        // カードのクリック（めくる）と重ならないよう、クリックの伝播を止める
         event.stopPropagation()
         controls.onToggle("word")
       }}
@@ -105,9 +103,7 @@ export function SentenceSoundButton({ align, controls }: { align: "center" | "st
             <path d="M3 1.8v8.4L10 6 3 1.8Z" />
           </svg>
         )}
-        {/**
-          * 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
-          */}
+        {/* 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる） */}
         この文を聞く
       </button>
     </div>

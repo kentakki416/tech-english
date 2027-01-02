@@ -56,21 +56,17 @@ const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正さ�
  * 出典の文字を、別のタブで開くリンクとして表示する。入れ物より長い文字は末尾を「…」で省く
  */
 function ExternalLink({ children, href }: { children: React.ReactNode, href: string }) {
-  /**
-   * 結果画面を離れないよう別のタブで開く
-   */
+  // 結果画面を離れないよう別のタブで開く
   return (
     <a className={`inline-flex max-w-full ${LINK_CLASS} ${TAP_TARGET_CLASS}`} href={href} rel="noopener noreferrer" target="_blank">
-      {/**
-        * 「…」で省くための切り取りをリンクに付けると、リンクの外へ広げた押せる範囲も切れるので、中の文字に付ける
-        */}
+      {/* 「…」で省くための切り取りをリンクに付けると、リンクの外へ広げた押せる範囲も切れるので、中の文字に付ける */}
       <span className="truncate">{children}</span>
     </a>
   )
 }
 
 /**
- * 結果画面の出典の区画。取得元の名前・頁の URL・取得時点（コミットの SHA が分かればそのコミット、無ければ取得した日）・ライセンスを、リンク付きで表示する
+ * 結果画面の出典の区画。取得元の名前・ページの URL・取得時点（コミットの SHA が分かればそのコミット、無ければ取得した日）・ライセンスを、リンク付きで表示する
  */
 function AttributionSection({ attribution }: { attribution: PassageAttributionResponse }) {
   const { commit_sha: commitSha, permalink_url: permalinkUrl } = attribution
@@ -80,9 +76,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
       <div className="mt-2">
         <SourceMeta name={attribution.source_name} />
       </div>
-      {/**
-        * 行の高さをリンクの押せる範囲（44px）にそろえ、上下の行のリンクの範囲と重ならないようにする。行の中の上下に間ができるので、区画の前後の間は詰める
-        */}
+      {/* 行の高さをリンクの押せる範囲（TAP_TARGET_CLASS）にそろえ、上下の行のリンクの範囲と重ならないようにする。行の中の上下に間ができるので、区画の前後の間は詰める */}
       <dl className="mt-1">
         <div className="flex min-h-11 items-center gap-3">
           <dt className="w-20 shrink-0 text-fg-faint">ページ</dt>
@@ -98,9 +92,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
                 コミット <span className="font-code">{commitSha.slice(0, SHORT_SHA_LENGTH)}</span>
               </ExternalLink>
             ) : (
-              /**
-               * サーバー描画とずれないよう、日付は ISO 文字列の先頭をそのまま出す
-               */
+              // サーバー描画とずれないよう、日付は ISO 文字列の先頭をそのまま出す
               `${attribution.retrieved_at.slice(0, 10)} 時点の内容`
             )}
           </dd>
@@ -145,9 +137,7 @@ export function ResultScreen({
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
   useScrollToHashQuestion()
-  /**
-   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
-   */
+  // 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
   const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards]) : null
 
   const { highlight, highlightQuestionId, showEvidence } = useEvidenceHighlight(questions)
@@ -155,18 +145,12 @@ export function ResultScreen({
     () => new Set(questions.filter(question => !question.is_correct).map(question => question.id)),
   )
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(() => new Set())
-  /**
-   * 和訳を出している設問（結果画面では記録しない）
-   */
+  // 和訳を出している設問（結果画面では記録しない）
   const [translatedQuestionIds, setTranslatedQuestionIds] = useState<Set<number>>(() => new Set())
-  /**
-   * 文字サイズは解答画面で選んだもの（端末に保存したもの）を使う。結果画面では変えない
-   */
+  // 文字サイズは解答画面で選んだもの（端末に保存したもの）を使う。結果画面では変えない
   const [fontSize] = useReaderFontSize()
   const lookupDictionary = useDictionaryLookup()
-  /**
-   * 結果画面で聞いた段落は数えない（onBlockListened を渡さない）。開いただけでは再生しない
-   */
+  // 結果画面で聞いた段落は数えない（onBlockListened を渡さない）。開いただけでは再生しない
   const readAloud = useReadAloud({ attemptId: result.id, blocks: result.blocks, canChangeRate: readAloudEntitlements.can_change_playback_rate })
   const { playBlock: playReadAloudBlock } = readAloud
   const followedReading = readAloudEntitlements.can_follow_highlight ? readAloud.reading : null
@@ -195,9 +179,7 @@ export function ResultScreen({
     if (!firstWrongQuestion) return
     window.requestAnimationFrame(() => {
       const target = document.getElementById(`question-${firstWrongQuestion.id}`)
-      /**
-       * フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
-       */
+      // フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
       target?.querySelector("button")?.focus({ preventScroll: true })
       target?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", block: "start" })
     })
@@ -280,9 +262,7 @@ export function ResultScreen({
           読解の一覧
         </Link>
         <span className="hidden truncate font-reading text-[15px] text-fg md:block"><PassageInlineText text={result.passage.title} /></span>
-        {/**
-          * 控えめのボタンには厚みが無いので、上端でそろえてボタンの面の高さを合わせる
-          */}
+        {/* 控えめのボタンには厚みが無いので、上端でそろえてボタンの面の高さを合わせる */}
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
           {retryHref !== null && <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>}
@@ -349,9 +329,7 @@ export function ResultScreen({
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
               xpFlight={isFirstViewAfterSubmit && xpTotal !== null ? { earned: result.rewards.xp.earned, target: "chip", totalAfter: xpTotal } : null}
             >
-              {/**
-                * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので、提出の直後だけ累計を足す
-                */}
+              {/* 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので、提出の直後だけ累計を足す */}
               <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isFirstViewAfterSubmit ? xpTotal : null })}>
                 <CompletionStatCard
                   format="count"
@@ -388,7 +366,7 @@ export function ResultScreen({
               </div>
               <div>
                 <dt className="text-fg-muted">アシストの使用</dt>
-                {/**
+                {/*
                   * 名前・数・単位の間は改行しない空白にし、「問、」「段落」だけが次の行に残らないようにする。
                   * 項目ごとに折り返さない形にすると、行の余りを使えず、数の桁で行数が変わって骨組みとずれる
                   */}
@@ -410,7 +388,7 @@ export function ResultScreen({
               const isTranslated = question.prompt_ja !== null && translatedQuestionIds.has(question.id)
               return (
                 <article key={question.id} className="scroll-mt-14 px-5 py-4 sm:px-6 lg:scroll-mt-0" id={`question-${question.id}`}>
-                  {/**
+                  {/*
                     * 行は高さ 24px なので、上の余白（16px）と下の透明な広がりで押せる範囲を 44px 以上にする。開いているときは下を 4px に抑え、
                     * 開いた中身の設問の「訳」の広がりと重ならないようにする。閉じているときは下の余白（16px）まで広げ、次の設問の行との間に押せない所を残さない
                     */}
@@ -457,9 +435,7 @@ export function ResultScreen({
                           </li>
                         ))}
                       </ul>
-                      {/**
-                        * 正解はいまの値、正誤は提出時の値なので、提出後に正解が直されると「あなたの回答 B・正解 B・不正解」のように食い違う
-                        */}
+                      {/* 正解はいまの値、正誤は提出時の値なので、提出後に正解が直されると「あなたの回答 B・正解 B・不正解」のように食い違う */}
                       {question.is_answer_key_changed && (
                         <p className="mt-2 text-xs leading-relaxed text-fg-muted">{ANSWER_KEY_CHANGED_NOTE}</p>
                       )}
@@ -497,9 +473,7 @@ export function ResultScreen({
         </aside>
       </div>
 
-      {/**
-        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にし、左右の端は結果の区画の余白にそろえる
-        */}
+      {/* 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にし、左右の端は結果の区画の余白にそろえる */}
       <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-5 sm:px-6 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
         <ButtonLink isBlock href={passageListPath}>次の記事を選ぶ</ButtonLink>

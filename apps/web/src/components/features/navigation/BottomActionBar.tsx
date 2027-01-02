@@ -99,10 +99,8 @@ export function BottomActionBar({
 )) {
   const barRef = useRef<HTMLDivElement>(null)
 
-  /**
-   * 張り付いているかを、区画と、親の要素の下端から出した区画の本来の位置とで比べ、張り付いていなければ `data-resting` を付ける。
-   * CSS だけでは sticky の要素が今張り付いているかを見分けられない。スクロールのたびに描き直さないよう、React の状態にしない
-   */
+  // 張り付いているかを、区画と、親の要素の下端から出した区画の本来の位置とで比べ、張り付いていなければ `data-resting` を付ける。
+  // CSS だけでは sticky の要素が今張り付いているかを見分けられない。スクロールのたびに描き直さないよう、React の状態にしない
   useEffect(() => {
     const bar = barRef.current
     const parent = bar?.parentElement
@@ -139,17 +137,13 @@ export function BottomActionBar({
       scheduleRestingUpdate()
     }
     updateRestingAttribute()
-    /**
-     * 最初の判定の見た目を、動きを付ける前に確定させる（レイアウトを読むと確定する）。確定させずに `data-ready` を付けると、
-     * 同じスタイルの計算の中で動きが付き、張り付いた見た目から本来の位置の見た目へ動いてしまう
-     */
+    // 最初の判定の見た目を、動きを付ける前に確定させる（レイアウトを読むと確定する）。確定させずに `data-ready` を付けると、
+    // 同じスタイルの計算の中で動きが付き、張り付いた見た目から本来の位置の見た目へ動いてしまう
     bar.getBoundingClientRect()
     bar.toggleAttribute("data-ready", true)
     window.addEventListener("scroll", scheduleRestingUpdate, { passive: true })
     window.addEventListener("resize", scheduleRestingUpdate)
-    /**
-     * ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
-     */
+    // ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(remeasureAfterResize)
     observer?.observe(bar)
     observer?.observe(parent)
@@ -162,10 +156,8 @@ export function BottomActionBar({
     }
   }, [])
 
-  /**
-   * フォーカスした要素が区画や下のタブの裏にあれば、区画の上まで送る。
-   * 要素が画面の中にあると、ブラウザは Tab で移ってもスクロールしないので、scroll-margin が効かない
-   */
+  // フォーカスした要素が区画や下のタブの裏にあれば、区画の上まで送る。
+  // 要素が画面の中にあると、ブラウザは Tab で移ってもスクロールしないので、scroll-margin が効かない
   useEffect(() => {
     const bar = barRef.current
     if (!bar) return
@@ -175,16 +167,12 @@ export function BottomActionBar({
      */
     const scrollFocusedElementAboveBar = (event: FocusEvent) => {
       const target = event.target
-      /**
-       * 下のタブなど固定の層の中の要素は、ページを送っても動かないので送らない
-       */
+      // 下のタブなど固定の層の中の要素は、ページを送っても動かないので送らない
       if (!(target instanceof Element) || bar.contains(target) || isInsideFixedLayer(target) || target.hasAttribute("data-focus-without-scroll")) return
       const barStyle = getComputedStyle(bar)
       if (barStyle.position !== "sticky") return
       const barRect = bar.getBoundingClientRect()
-      /**
-       * `data-resting` は読まない。ブラウザが要素を画面に入れたスクロールの後、まだ測り直していないことがあるため
-       */
+      // `data-resting` は読まない。ブラウザが要素を画面に入れたスクロールの後、まだ測り直していないことがあるため
       const coverTop = resolveCoverTop({
         barBottom: barRect.bottom,
         barHeight: barRect.height,

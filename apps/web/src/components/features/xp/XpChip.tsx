@@ -17,9 +17,7 @@ export const LEVEL_RING_FILL_ATTRIBUTE = "data-level-ring-fill"
 function LevelRing({ level }: { level: XpLevel }) {
   return (
     <span aria-hidden className="inline-flex items-center gap-0.5">
-      {/**
-        * 幅 360px 未満では「Lv」を出さず、輪と数だけにして札を詰める
-        */}
+      {/* 幅 360px 未満では「Lv」を出さず、輪と数だけにして札を詰める */}
       <span className="text-[11px] font-bold text-fg-muted max-[360px]:hidden">Lv</span>
       <span className="relative grid">
         <ProgressRing ratio={calculateLevelProgress(level)} size="sm" tone="select">

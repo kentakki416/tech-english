@@ -89,9 +89,7 @@ export function CompletionStatCard({
       >
         {isPending ? "…" : (
           <>
-            {/**
-              * 数は 0 から増えるが、読み上げには数える途中の値を渡さず、最後の値だけを読ませる
-              */}
+            {/* 数は 0 から増えるが、読み上げには数える途中の値を渡さず、最後の値だけを読ませる */}
             <span aria-hidden>{formatCompletionStatValue(format, shownValue)}{suffix}</span>
             <span className="sr-only">{formatCompletionStatValue(format, value)}{suffix}</span>
           </>

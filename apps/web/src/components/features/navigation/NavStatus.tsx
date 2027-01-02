@@ -55,9 +55,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
         {stats && (
           <div className="flex flex-col items-stretch gap-3 nav-wide:hidden">
             {streakProps && <StreakIndicatorButton {...streakProps} layout="side" />}
-            {/**
-              * 幅 72px のアイコンだけのサイドバーで、5 桁（「10,808 XP」）を横に並べるとはみ出すので、XP の札の中を縦に積む
-              */}
+            {/* 幅 72px のアイコンだけのサイドバーで、5 桁（「10,808 XP」）を横に並べるとはみ出すので、XP の札の中を縦に積む */}
             <HudXpChip isStacked level={stats.xp.level} total={stats.xp.total} />
           </div>
         )}
@@ -65,9 +63,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
       </div>
     )
   case "side-header":
-    /**
-     * 3 桁の日数と 5 桁の XP のように 1 行に収まらないときは、XP の札を次の行に回す
-     */
+    // 3 桁の日数と 5 桁の XP のように 1 行に収まらないときは、XP の札を次の行に回す
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         {streakProps && <StreakIndicatorButton {...streakProps} layout="side-header" />}
@@ -75,9 +71,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
       </div>
     )
   case "top":
-    /**
-     * 320px でもロゴの押せる範囲に掛からず 2 つの札とアバターが 1 行に並ぶよう、XP の札は幅 360px 未満で「Lv」を外して詰まる
-     */
+    // 320px でもロゴの押せる範囲に掛からず 2 つの札とアバターが 1 行に並ぶよう、XP の札は幅 360px 未満で「Lv」を外して詰まる
     return (
       <div className="flex items-center gap-1.5">
         {streakProps && <StreakIndicatorButton {...streakProps} layout="top" />}

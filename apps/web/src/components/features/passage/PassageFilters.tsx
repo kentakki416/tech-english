@@ -36,14 +36,10 @@ export function PassageFilters({
 }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  /**
-   * URL の反映を待たずに札の状態を変える（続けて押しても前の選択を失わない）
-   */
+  // URL の反映を待たずに札の状態を変える（続けて押しても前の選択を失わない）
   const [optimisticCondition, setOptimisticCondition] = useOptimistic(condition)
 
-  /**
-   * URL で指定されたが一覧に無いタグも、外せるように札に出す
-   */
+  // URL で指定されたが一覧に無いタグも、外せるように札に出す
   const tagOptions = Array.from(new Set([...tags, ...optimisticCondition.tag])).sort()
 
   /**
@@ -52,9 +48,7 @@ export function PassageFilters({
   const applyCondition = (next: PassageListCondition) => {
     startTransition(() => {
       setOptimisticCondition(next)
-      /**
-       * 戻るボタンで前の条件に戻れるよう、replace でなく履歴に積む
-       */
+      // 戻るボタンで前の条件に戻れるよう、replace でなく履歴に積む
       router.push(buildPassageListPath(next), { scroll: false })
     })
   }
@@ -79,9 +73,7 @@ export function PassageFilters({
 
   return (
     <>
-      {/**
-        * 札の押せる範囲は上下に 7px ずつはみ出すので、行の間を 16px 空けて重ねない
-        */}
+      {/* 札の押せる範囲は上下に 7px ずつはみ出すので、行の間を 16px 空けて重ねない */}
       <div className="mt-6 space-y-4 border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
           <div aria-label="難易度" className="flex gap-2" role="group">
@@ -102,9 +94,7 @@ export function PassageFilters({
           </div>
         </div>
         {tagOptions.length > 0 && (
-          /**
-           * 横にスクロールする枠は縦にはみ出した分も切るので、札の押せる範囲の分だけ内側に余白を取り、同じだけ外へ戻す
-           */
+          // 横にスクロールする枠は縦にはみ出した分も切るので、札の押せる範囲の分だけ内側に余白を取り、同じだけ外へ戻す
           <HorizontalScrollArea className="-mx-1 -my-2" ground="backdrop" label="技術タグ">
             <div aria-label="技術タグ" className={`flex gap-2 px-1 py-2 ${HORIZONTAL_SCROLL_CONTENT_CLASS}`} role="group">
               {tagOptions.map(tag => (
