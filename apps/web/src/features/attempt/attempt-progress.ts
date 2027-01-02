@@ -20,7 +20,7 @@ export type AttemptProgress = {
   answers: Record<number, number>
   elapsedSeconds: number
   /**
-   * 読み上げを LISTENED_THRESHOLD_MS 以上聞いたブロックの添字。読み上げより前の版で保存したものには無い
+   * 読み上げで聞いた段落に数えたブロックの添字。読み上げより前の版で保存したものには無い
    * （版は上げない。上げると解答中の挑戦の途中経過〈回答・経過秒数〉が読めなくなるため）
    */
   listenedBlockIndexes?: number[]
