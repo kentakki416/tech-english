@@ -76,7 +76,7 @@ exercises:
       - "公開のエンドポイントを呼ぶには、API キーが要る。社内のツールでも、サービスアカウントの代わりに API キーを使うとよい"
     answer: 0
     hint_ja: "物差しの表の require の行と、It is recommended の行を見直す。"
-    explanation_ja: "S requires X は「S を使う（呼ぶ）には、X が要る」（23-2）。公開のエンドポイントを呼ぶには、API キーが要る。2 つめの文の it は、後ろの that のかたまりの代わりの形だけの語で、It is recommended that ... は「〜するとよい（勧める）」（23-3）。instead は「API キーの代わりに」で、社内のツールでは、サービスアカウントを勧めている。「使わなければならない」は、recommended を must（5-2）の強さで読んだもの。「API キーを使うには、公開のエンドポイントが要る」は、require の向きを逆にしたもの。要るのは、require の後ろの API キー。「社内のツールでも、…API キーを使うとよい」は、instead の向きを逆にしたもの。"
+    explanation_ja: "S requires X は「S には（S を使う・呼ぶには）、X が要る」（23-2）。公開のエンドポイントを呼ぶには、API キーが要る。2 つめの文の it は、後ろの that のかたまりの代わりの形だけの語で、It is recommended that ... は「〜するとよい（勧める）」（23-3）。instead は「API キーの代わりに」で、社内のツールでは、サービスアカウントを勧めている。「使わなければならない」は、recommended を must（5-2）の強さで読んだもの。「API キーを使うには、公開のエンドポイントが要る」は、require の向きを逆にしたもの。要るのは、require の後ろの API キー。「社内のツールでも、…API キーを使うとよい」は、instead の向きを逆にしたもの。"
     mistake_ja: "recommended を「推奨」と覚えていても、日本語にするときに「〜しなければならない」と強くしやすい。It is recommended that ... は「〜するとよい」で、守らなくても誤りにはならない。"
   - key: firewall-seems-keeping
     type: choice
@@ -105,7 +105,7 @@ exercises:
 | `S prevents / stops / keeps X from` + -ing | S があるので、X は〜しない・〜できない（23-2） |
 | `S keeps X` + -ing・形容詞（from が無い） | S で、X は〜し続ける・〜のままになる（23-2） |
 | `S prevents X`（X が名詞だけで、後ろに from も -ing も無い） | S で、X が防げる（23-2） |
-| `S requires X` | S を使う（呼ぶ）には、X が要る（23-2） |
+| `S requires X` | S には（S を使う・呼ぶには）、X が要る（23-2） |
 | `S shows` / `S tells you` + which などのかたまり | S を見ると〜が分かる（23-2） |
 | `S shows` + 名詞（S が画面・表・出力） | S には〜が表示される・出る（23-2） |
 | `S means (that)` + 文、`S means` + -ing | S は〜ということだ、S すると〜することになる（23-2） |

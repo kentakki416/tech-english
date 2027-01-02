@@ -147,7 +147,7 @@ keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing 
 
 | 書かれている形 | 日本語にするとき |
 | --- | --- |
-| `S requires X`（名詞） | S を使う（呼ぶ）には、X が要る |
+| `S requires X`（名詞） | S には（S を使う・呼ぶには）、X が要る |
 | `S requires X to` + 動詞 | X は〜しなければならない（12-3） |
 
 ## 分かる・説明する：show・tell・mean・walk you through
