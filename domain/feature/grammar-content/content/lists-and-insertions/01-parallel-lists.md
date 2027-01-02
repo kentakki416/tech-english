@@ -77,7 +77,7 @@ exercises:
     answer: 0
     hint_ja: "「カンマの後ろが、前の名詞の中身のこともある」の見出しを見直し、数の語の two と、後ろに並ぶものの数を比べる。"
     explanation_ja: "staging と production は、クラスターの名前。two clusters の後ろのカンマからの staging and production は、2 つのクラスターの中身を言い直したもの、と読むのがふつう。数の two と、並んだ 2 つが合い、後ろのカンマで言い直しが閉じている。その後ろの and the shared cache は、名詞のかたまりで、前の two clusters と並ぶ upgrade の「何を」。更新するのは、2 つのクラスター（staging と production）と、共有のキャッシュ。「2 つのクラスターのほかに、staging と production」は、言い直しを、別のものの並びと読んだもの。「3 つのクラスター」は、two を読み落とし、共有のキャッシュもクラスターの並びに入れたもの。「2 つのクラスターだけ」は、and the shared cache までを言い直しと読んだもの。そう読むと、クラスターの中身が 3 つになり、two と合わない。"
-    mistake_ja: "カンマで区切られたものを数えて、staging と production を、two clusters と別のものと読みやすい。前に数の語があり、その数だけ並んでいれば、前の名詞の言い直しと読むのがふつう。"
+    mistake_ja: "カンマで区切られたものを数えて、staging と production を、two clusters と別のものと読みやすい。前に数の語があり、その数だけ並び、後ろの語が前の名詞の種類に入る（staging・production はクラスターの名前）なら、前の名詞の言い直しと読むのがふつう。"
   - key: min-max-respectively
     type: choice
     source: cli
