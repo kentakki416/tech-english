@@ -174,8 +174,8 @@ entries:
     note_ja: "一般の英語では「犯人」。障害や不具合を起こしたもの（コミット・設定・ライブラリ）に使う。"
     difficulty: 3
     surface: culprit
-    sentence: "The culprit turned out to be a missing index."
-    sentence_ja: "原因は、インデックスが無いことでした。"
+    sentence: "The culprit was a library update that changed the default date format."
+    sentence_ja: "原因は、ライブラリの更新で日付の既定の形式が変わったことでした。"
     source: chat
     citation: 自作
 
