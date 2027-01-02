@@ -1,0 +1,15 @@
+key: inanimate-subjects
+title: 無生物主語と it 構文
+description: "`This allows you to ...` / `prevents ... from` / `It is recommended that ...` / `It takes ... to`。物・ことが主語の文と、形だけの it の文を、主語を読み替えて自然な日本語にする"
+required_plan: pro
+goals_ja:
+  - allow・let・enable・make の主語が物・こと（オプション・変更・-ing のかたまり・前の文を受ける This）の文を、主語を「〜を使うと」「〜で」「〜すると」と読み替え、動詞の後ろの人・物を日本語の主語にして読める
+  - prevent・stop・keep + X + from -ing を「X は〜しない（できない）」と、require + 名詞 を「〜には…が要る」と読み、from の無い keep + X + -ing（〜し続ける）と取り違えない
+  - show・tell を、後ろが which などのかたまりなら「〜を見ると…と分かる」、画面・表が主語で後ろが名詞なら「〜には…が表示される」と、mean を「〜は…ということだ」「〜すると…することになる」と、walk you through・take you to・take + 時間・save を「〜では…を説明する」「〜すると…に移る」「かかる」「省ける」と言い換えて読める
+  - It is ... to・that ...・It takes ... to ...・make it + 形容詞 + to の形だけの it を、後ろのかたまりから訳し、It seems / turns out that ... を「〜らしい」「〜と分かった」と読める。前を指す it とは 19-1 のとおり入れて比べて見分ける
+  - 言い換えた日本語が、英文と同じこと（誰が何をするか・何が起きないか・どれだけ強く勧めるか・どれだけ確かか）を言っているかを確かめられる
+sections:
+  - inanimate-subjects.allow-and-make
+  - inanimate-subjects.prevent-show-take
+  - inanimate-subjects.formal-it
+  - inanimate-subjects.practice
