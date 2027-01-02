@@ -76,26 +76,34 @@ const buildPath = (overrides: Partial<GetLearningPathResponse> = {}): GetLearnin
 describe("determineHomeState", () => {
   describe("正常系", () => {
     it("ボードのマスが埋まっていなければ、読解を解いて今日学んでいても初めての人", () => {
-      expect(determineHomeState({ hasStarted: false, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("first_time")
-      expect(determineHomeState({ hasStarted: false, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("first_time")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: false, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("first_time")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: false, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("first_time")
     })
 
     it("今日学習し、今日の復習が 0 枚なら今日の分を終えた人", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("finished_today")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("finished_today")
     })
 
     it("今日学習していても、復習が残っていれば学習中", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("studying")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("studying")
     })
 
     it("今日まだ学習していなければ、復習が 0 枚でも学習中", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("studying")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("studying")
+    })
+
+    it("今日ボードのマスを進めていれば、単語の復習が残っていても今日の分を終えた人", () => {
+      expect(determineHomeState({ hasAdvancedTileToday: true, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("finished_today")
     })
   })
 
   describe("異常系", () => {
     it("復習の枚数が取れなかったときは、終えたと言わず学習中にする", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })).toBe("studying")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })).toBe("studying")
+    })
+
+    it("復習の枚数が取れなくても、今日ボードのマスを進めていれば今日の分を終えた人", () => {
+      expect(determineHomeState({ hasAdvancedTileToday: true, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })).toBe("finished_today")
     })
   })
 })
@@ -136,6 +144,22 @@ describe("resolveHomePrimaryAction", () => {
         href: "/grammar/passive-voice/basics",
         label,
       }))
+    })
+
+    it.each([
+      [true, 2, "今日の分は終わりました", "もう 1 マス進める"],
+      [true, 0, "今日の分は終わりました", "もう 1 マス進める"],
+      [false, 2, "今日の 1 マスを進めましょう", "続きから"],
+      [false, 0, "今日の 1 マスを進めましょう", "続きから"],
+    ] as const)("今日マスを進めた（%s）・単語の復習が %i 枚なら、カードの見出しは「%s」・ボタンは「%s」で、説明と行き先は現在地のマスのまま", (hasAdvancedTileToday, vocabularyDueCount, heading, label) => {
+      // マスを進めた日は学習した日でもあり、進めていない日はほかの学習もしていない日にする
+      const state = determineHomeState({ hasAdvancedTileToday, hasStarted: true, hasStudiedToday: hasAdvancedTileToday, vocabularyDueCount })
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state })).toEqual({
+        caption: "受動態の基本（約\u00a09\u00a0分）",
+        heading,
+        href: "/grammar/passive-voice/basics",
+        label,
+      })
     })
 
     it("全部の章を終えたとき・見える章が無いときは読解の一覧へ", () => {
