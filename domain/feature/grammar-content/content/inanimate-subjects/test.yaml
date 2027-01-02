@@ -57,8 +57,8 @@ exercises:
       - "ログインが壊れた原因は、DNS の変更ではなく、期限の切れた証明書だった"
       - "ログインが壊れたせいで、DNS の変更ではなく、証明書の期限が切れた"
     answer: 2
-    explanation_ja: "It was と that を外すと The expired certificate, not the DNS change, broke the login. と文が残るので、It was ... that は、その間の語句（the expired certificate, not the DNS change）を強める形（23-3 の「気をつけること」）。ログインを壊したのは、期限の切れた証明書で、DNS の変更ではない。日本語では「原因は、〜だった」と、強めた語句を最後に言う。「証明書ではなく、DNS の変更だった」は、not の付いている側を取り違えたもの。not が付いているのは the DNS change。「両方で」は、not を読み落としたもの。「ログインが壊れたせいで、…期限が切れた」は、broke の向きを逆にし、ログインが壊れたことを原因と読んだもの。"
-    mistake_ja: "It was を見て、It を前に出てきた何かと読み、後ろの that を the DNS change の説明と読みやすい。It is / was と that を外して文が残れば、間の語句を強める形のことが多い。"
+    explanation_ja: "It was と that を外すと The expired certificate, not the DNS change, broke the login. と、元の文と同じことを言う文が残るので、It was ... that は、その間の語句（the expired certificate, not the DNS change）を強める形（23-3 の「気をつけること」）。ログインを壊したのは、期限の切れた証明書で、DNS の変更ではない。日本語では「原因は、〜だった」と、強めた語句を最後に言う。「証明書ではなく、DNS の変更だった」は、not の付いている側を取り違えたもの。not が付いているのは the DNS change。「両方で」は、not を読み落としたもの。「ログインが壊れたせいで、…期限が切れた」は、broke の向きを逆にし、ログインが壊れたことを原因と読んだもの。"
+    mistake_ja: "It was を見て、It を前に出てきた何かと読み、後ろの that を the DNS change の説明と読みやすい。It is / was と that を外しても同じことを言う文が残れば、間の語句を強める形のことが多い。"
   - key: cache-saves-first-run-takes
     type: choice
     source: pull_request
@@ -80,7 +80,7 @@ exercises:
     prompt_ja: "「このトークンがあれば、CI のジョブはパッケージを公開できる。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "This token ____ CI jobs to publish packages."
     accepted: ["allows", "enables", "permits", "authorizes"]
-    explanation_ja: "空所の後ろは CI jobs + to publish で、X + to + 動詞 が続いている。この形で「X が〜できるようにする」を言うのは allow・enable（12-3・23-1）。主語の This token は 1 つなので、-s を付けて allows・enables。permits・authorizes（許す・権限を与える）も同じ形を取るので入る。lets は、後ろが to の無い原形（lets CI jobs publish）なので、to publish と合わない。makes も、後ろは to の無い原形で、意味も「公開させる」になる。helps は形は合うが、「公開するのを手伝う」で、できるようにするのとは違う。"
+    explanation_ja: "空所の後ろは CI jobs + to publish で、X + to + 動詞 が続いている。この形で「X が〜できるようにする」を言うのは allow・enable（12-3・23-1）。主語の This token は 3 人称で 1 つなので、-s を付けて allows・enables。permits・authorizes（許す・権限を与える）も同じ形を取るので入る。lets は、後ろが to の無い原形（lets CI jobs publish）なので、to publish と合わない。makes も、後ろは to の無い原形で、意味も「公開させる」になる。helps は形は合うが、「公開するのを手伝う」で、できるようにするのとは違う。"
     mistake_ja: "「〜できる」から、23-1 の lets を入れやすい。lets の後ろは to の無い原形。空所の後ろに to があり、「〜できる」を言うなら、allows・enables を選ぶ。"
   - key: rename-column-means-updating
     type: choice

@@ -66,8 +66,8 @@ exercises:
     sentence: "This option ____ (let) you skip the confirmation prompt."
     accepted: ["lets"]
     hint_ja: "この節の「できるようにする：allow・let・enable」の表を見直す。"
-    explanation_ja: "「このオプションを使うと、〜できる」は、オプションを主語にした S lets you + 動詞の原形 で書く。主語の This option は 1 つなので、現在形の let に -s を付けて lets。let の後ろの you skip は、to の無い原形の skip なので、lets you skip の形になる。原形の let は、主語が 1 つのときは現在形にならない。過去形も let で、今できることを言う和文と合わない。"
-    mistake_ja: "let は過去形も同じ形なので、-s を付け忘れやすい。主語が物 1 つ（This option）の現在形なら lets。"
+    explanation_ja: "「このオプションを使うと、〜できる」は、オプションを主語にした S lets you + 動詞の原形 で書く。主語の This option は 3 人称で 1 つなので、現在形の let に -s を付けて lets。let の後ろの you skip は、to の無い原形の skip なので、lets you skip の形になる。原形と同じ let のままの現在形は、主語が I・you・複数のときで、This option のような 3 人称の 1 つには使わない。過去形も let で、今できることを言う和文と合わない。"
+    mistake_ja: "let は過去形も同じ形なので、-s を付け忘れやすい。主語が 3 人称の 1 つ（This option）の現在形なら lets。"
   - key: small-prs-makes-faster
     type: reorder
     source: code_review

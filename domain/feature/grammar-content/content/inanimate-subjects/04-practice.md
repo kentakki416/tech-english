@@ -104,7 +104,7 @@ exercises:
 | -ing のかたまり・`This` が主語 | 〜すると・こうしておくと（23-1） |
 | `S prevents / stops / keeps X from` + -ing | S があるので、X は〜しない・〜できない（23-2） |
 | `S keeps X` + -ing・形容詞（from が無い） | S で、X は〜し続ける・〜のままになる（23-2） |
-| `S prevents X`（X が名詞で、from が無い） | S で、X が防げる（23-2） |
+| `S prevents X`（X が名詞だけで、後ろに from も -ing も無い） | S で、X が防げる（23-2） |
 | `S requires X` | S を使う（呼ぶ）には、X が要る（23-2） |
 | `S shows` / `S tells you` + which などのかたまり | S を見ると〜が分かる（23-2） |
 | `S shows` + 名詞（S が画面・表・出力） | S には〜が表示される・出る（23-2） |
@@ -114,7 +114,7 @@ exercises:
 | `It is` + 形容詞・過去分詞 + `to` / `that` | 形容詞に合わせる。recommended は勧める、possible はできる、not necessary はしなくてよい、important は大事だ（23-3） |
 | `It takes (人)` + 時間 + `to` | 〜するのに、…かかる（23-3） |
 | `It seems that`、`It turns out that` | 〜らしい、〜と分かった・実は〜だった（23-3） |
-| `make it` + 形容詞 + `to` | 〜しやすくなる・〜できるようになる（23-3） |
+| `make it` + 形容詞 + `to` | 形容詞に合わせる。easy は〜しやすくなる、possible は〜できるようになる、difficult は〜しにくくなる（23-3） |
 
 ## 手順：主語を読み替えて、言い換える
 

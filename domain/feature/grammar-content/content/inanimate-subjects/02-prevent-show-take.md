@@ -133,10 +133,10 @@ prevent + X + from -ing は「X が〜しないようにする」。from の後�
 | `S prevents X from` + -ing | S があるので（S で）、X は〜しない・〜できない |
 | `S stops X from` + -ing | 同じく、X は〜しない・〜できない |
 | `S keeps X from` + -ing | 同じく、X は〜しない・〜できない |
-| `S prevents X`（X が名詞で、from が無い） | S で、X が防げる（X が起きない） |
+| `S prevents X`（X が名詞だけで、後ろに from も -ing も無い） | S で、X が防げる（X が起きない） |
 
 :::note{tone="pitfall"}
-keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing は「X が〜しないようにする」、from の無い `keeps X` + -ing・形容詞 は「X に〜させ続ける・X を〜のままにする」（`The client keeps the connection open.`：クライアントは接続を開けたままにする）。keep を見たら、後ろに from が有るかを先に確かめる。prevent・stop は、from が無いときは後ろの名詞を防ぐ・止める形で（`Locking prevents duplicate writes.`：ロックで、重複した書き込みが防げる）、keep のように意味が逆にはならない。
+keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing は「X が〜しないようにする」、from の無い `keeps X` + -ing・形容詞 は「X に〜させ続ける・X を〜のままにする」（`The client keeps the connection open.`：クライアントは接続を開けたままにする）。keep を見たら、後ろに from が有るかを先に確かめる。prevent・stop は、後ろが名詞だけなら、その名詞（起きること）を防ぐ・止める形（`Locking prevents duplicate writes.`：ロックで、重複した書き込みが防げる）。`This stops users editing the file.` のように、from を省いて X + -ing を続けることもあり、そのときも「X が〜しないようにする」で、keep のように意味が逆にはならない。
 :::
 
 ## 要る：require + 名詞
