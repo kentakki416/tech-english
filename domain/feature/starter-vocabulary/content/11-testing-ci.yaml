@@ -439,6 +439,6 @@ entries:
     difficulty: 1
     surface: catch
     sentence: "A simple unit test would catch this kind of bug before release."
-    sentence_ja: "簡単な単体テストがあれば、この種の不具合にリリースの前に気づけます。"
+    sentence_ja: "簡単な単体テストがあれば、この種の不具合をリリースの前に見つけられます。"
     source: code_review
     citation: 自作
