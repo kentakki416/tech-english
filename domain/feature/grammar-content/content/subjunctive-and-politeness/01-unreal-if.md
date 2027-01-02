@@ -106,7 +106,7 @@ exercises:
 
 ## if の中の過去形と、本体の would
 
-3-4 で、if の中は、これからのことでも現在形で書くと読んだ（`if the file is missing`）。そうなりうる条件で、本体は現在形か will になる。
+3-4 で、if の中は、これからのことでもふつうは現在形で書くと読んだ（`if the file is missing`）。そうなりうる条件で、本体は現在形か will になる。
 
 ::example{#cache-empty-takes}
 

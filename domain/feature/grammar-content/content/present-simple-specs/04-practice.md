@@ -1,7 +1,7 @@
 ---
 key: present-simple-specs.practice
 title: 練習：when / if の中は、これからのことでも現在形
-summary: 仕様の文は「〜したら、〜する」の形が多い。when / if / until / before / after / once で始まるかたまりの中は、これから起きることでも will を使わず現在形で書く。
+summary: 仕様の文は「〜したら、〜する」の形が多い。when / if / until / before / after / once で始まるかたまりの中は、これから起きることでも、ふつうは will を使わず現在形で書く。
 kind: practice
 minutes: 10
 status: published
@@ -37,9 +37,9 @@ exercises:
     sentence: "When the upload ____, the progress bar disappears."
     choices: ["will finish", "finishes", "finished", "finish"]
     answer: 1
-    hint_ja: "空所は `When` で始まるかたまりの中にある。「時・条件のかたまりの中では will を使わない」と本体の `disappears` の時制を合わせて考え、主語の `the upload` に合う形を選ぶ。"
-    explanation_ja: "When で始まる「〜したとき」のかたまりの中は、これから起きることでも現在形で書く。主語 the upload は 1 つなので finishes。will finish は when のかたまりの中では使わない。finished は過去のことで、本体の disappears（現在形）と合わない。finish は -s が足りない。"
-    mistake_ja: "アップロードが終わるのは「これから」なので will finish を選びやすい。時や条件を表すかたまりの中では will を使わない。"
+    hint_ja: "空所は `When` で始まるかたまりの中にある。「時・条件のかたまりの中では、ふつうは will を使わない」と本体の `disappears` の時制を合わせて考え、主語の `the upload` に合う形を選ぶ。"
+    explanation_ja: "When で始まる「〜したとき」のかたまりの中は、これから起きることでも現在形で書く。主語 the upload は 1 つなので finishes。will finish は、この when のかたまりの中では使わない。finished は過去のことで、本体の disappears（現在形）と合わない。finish は -s が足りない。"
+    mistake_ja: "アップロードが終わるのは「これから」なので will finish を選びやすい。時や条件を表すかたまりの中では、ふつうは will を使わない。"
   - key: if-token-invalid
     type: choice
     source: api_reference
@@ -47,8 +47,8 @@ exercises:
     sentence: "If the token ____ invalid, the server returns 401."
     choices: ["will be", "was", "be", "is"]
     answer: 3
-    hint_ja: "`If` で始まるかたまりの中の時制を、「時・条件のかたまりの中では will を使わない」で確かめる。本体の `returns` が「いつもそうなる」仕様の形であることも手がかりになる。"
-    explanation_ja: "If（もし〜なら）のかたまりの中は現在形。本体の returns も現在形で、「トークンが無効なら、いつも 401 を返す」という仕様の文になる。will be は if のかたまりの中では使わない。was は過去で、本体の現在形と合わない。be は時制を持たない形。"
+    hint_ja: "`If` で始まるかたまりの中の時制を、「時・条件のかたまりの中では、ふつうは will を使わない」で確かめる。本体の `returns` が「いつもそうなる」仕様の形であることも手がかりになる。"
+    explanation_ja: "If（もし〜なら）のかたまりの中は現在形。本体の returns も現在形で、「トークンが無効なら、いつも 401 を返す」という仕様の文になる。will be だと「このあと無効になる見込みなら」という別の意味になり、「無効なら 401 を返す」という仕様の文にならない。was は過去で、本体の現在形と合わない。be は時制を持たない形。"
     mistake_ja: "「無効になるだろう」と考えて will be にしやすい。仕様の「もし〜なら、〜する」は、両側とも現在形で書くのが基本。"
   - key: until-installation-completes
     type: fill_blank
@@ -57,9 +57,9 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "Do not close the window until the installation ____ (complete)."
     accepted: ["completes"]
-    hint_ja: "空所が `until` で始まるかたまりの中にあることに目を付け、「時・条件のかたまりの中では will を使わない」を見直す。「1 語」の指定と、主語の `the installation` が 1 つか複数かも確かめる。"
+    hint_ja: "空所が `until` で始まるかたまりの中にあることに目を付け、「時・条件のかたまりの中では、ふつうは will を使わない」を見直す。「1 語」の指定と、主語の `the installation` が 1 つか複数かも確かめる。"
     explanation_ja: "until（〜するまで）のかたまりの中なので、インストールが終わるのはこれからでも現在形。主語 the installation は 1 つなので completes。"
-    mistake_ja: "「終わるまで」を未来と考えて will complete にしやすいが、until のかたまりの中では will を使わない。1 語という指定にも合わない。"
+    mistake_ja: "「終わるまで」を未来と考えて will complete にしやすいが、until のかたまりの中では、ふつうは will を使わない。1 語という指定にも合わない。"
   - key: when-server-responds
     type: reorder
     source: api_reference
@@ -94,7 +94,7 @@ exercises:
 
 ::example{#throws-if-missing}
 
-## 時・条件のかたまりの中では will を使わない
+## 時・条件のかたまりの中では、ふつうは will を使わない
 
 次の語で始まるかたまりの中は、未来のことでも現在形で書く。
 
@@ -118,4 +118,6 @@ exercises:
 
 :::note{tone="pitfall"}
 `I don't know when the build will finish.`（ビルドがいつ終わるか分からない）のように、when が「いつ〜するか」という意味で文の目的語になっているときは、will を使う。if が「〜かどうか」という意味で目的語になっているときも同じで、`I'm not sure if this change will break the build.`（この変更でビルドが壊れるかどうか分からない）のように will を使う。この節の決まりが当てはまるのは、「〜したとき」「もし〜なら」「〜するまで」のように時や条件を表すかたまり。
+
+条件の if の中でも、本体の動作の結果として後で起きることを言うときは、will を使うことがある（現在形でも書ける）。`We can add the index now if it will make the nightly report faster.`（夜間のレポートが速くなるのなら、今インデックスを足してよい）の will make the nightly report faster（夜間のレポートを速くする）は、インデックスを足した結果として、後で起きること。
 :::

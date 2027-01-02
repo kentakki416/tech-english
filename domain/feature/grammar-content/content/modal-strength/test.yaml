@@ -95,7 +95,7 @@ exercises:
     answers:
       - ["This", "method", "can", "return", "an", "empty", "array"]
     explanation_ja: "「〜することがある」の can を、主語 This method と動詞の原形 return の間に置く。何を an empty array（空の配列）。"
-    mistake_ja: "can を文の最後や return の後ろに置こうとしてしまうことがある。助動詞は、いつも動詞のすぐ前。"
+    mistake_ja: "can を文の最後や return の後ろに置こうとしてしまうことがある。疑問文でなければ、助動詞の後ろは動詞の原形（間に not・also・never などが入ることはある）。"
   - key: could-not-resolve
     type: fill_blank
     source: error_message

@@ -51,6 +51,7 @@ exercises:
   - key: backup-is-running
     type: choice
     source: log
+    context_ja: ジョブのログ
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "The backup job is running."
     choices:
