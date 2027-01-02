@@ -108,8 +108,8 @@ entries:
     note_ja: "一般の英語では名詞で「引き金」。あることをきっかけに、別の処理を始めさせること。"
     difficulty: 1
     surface: triggers
-    sentence: "Pushing a tag triggers the release workflow."
-    sentence_ja: "タグを push すると、リリースのワークフローが動きます。"
+    sentence: "In watch mode, saving a file triggers a rebuild."
+    sentence_ja: "ウォッチモードでは、ファイルを保存すると再ビルドが動きます。"
     source: docs
     citation: 自作
 
