@@ -1,7 +1,7 @@
 ---
 key: negation-scope.necessarily-and-because
 title: not necessarily と not ... because ── not がどこまでを打ち消すか
-summary: not は、すぐ後ろの動詞だけでなく、その後ろの語まで打ち消すことがある。not necessarily は「必ずしも〜ではない」、not fully は「全部は〜ていない」、not ... by default は「既定では〜ない」。not ... because は、「〜なので、しなかった」と「したのは、〜だからではない」の 2 つに読めることがあり、次の文・but because・カンマで決める。
+summary: not は、すぐ後ろの動詞だけでなく、その後ろの語まで打ち消すことがある。not necessarily は「必ずしも〜ではない」、not fully は「全部は〜ていない」、not ... by default は「既定では〜ない」。not ... because は、「〜なので、しなかった」と「したのは、〜だからではない」の 2 つに読めることがあり、次の文・but because で決める。どちらも無く、because の前にカンマがあれば、「〜なので、しない」のことが多い。
 kind: read
 minutes: 10
 status: draft
@@ -133,7 +133,7 @@ not fully は「全部は〜ていない」。v3 の API に対応している�
 
 ::example{#upload-not-retried-comma}
 
-because の前にカンマがあるので、not は was retried までで止まっていて、because の後ろは「やり直さなかった理由」と読む。400 は、送ったリクエストの中身に問題があるという返事なので、同じものを送り直しても通らない、と読める。
+because の前にカンマがある。それに、400 は、送ったリクエストの中身に問題があるという返事で、同じものを送り直しても通らないので、やり直さなかった理由として合う。この 2 つから、not は was retried までで止まっていて、because の後ろは「やり直さなかった理由」と読む。
 
 `This is not because the cache is slow.`（これは、キャッシュが遅いからではない）のように、because のかたまりが is の後ろにある形は、理由を打ち消している。後ろに `but because it is too small` と、本当の理由を続けることが多い。
 

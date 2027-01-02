@@ -106,7 +106,7 @@ exercises:
 | `all` ... `not` | 1 つも〜ないか、全部は〜ないか。数や次の文で決める（25-1） |
 | `not A or B` / `not ... either A or B` | A も B も〜ないことが多い。or の後ろが、not の付いていない別の動詞のかたまり（is・has の形）や、主語のある別の文なら、そこには掛からない（25-1） |
 | `not necessarily` / `not fully` / `not` ... `by default` | 必ずしも・全部は・既定では〜ない（25-2） |
-| `not` ... `because` | 〜なので、しないか、するのは〜だからではないか。次の文・but because・カンマで決める（25-2） |
+| `not` ... `because` | 〜なので、しないか、するのは〜だからではないか。次の文・but because で決める。どちらも無く、because の前にカンマがあれば、「〜なので、しない」のことが多い（25-2） |
 | `not only because` / `not just because` | 〜だから、というだけではない。その理由も当たっていて、ほかにもある、と読むことが多い。not が動詞に付いて離れているときは、本体のことが起きたかを先に確かめる（25-2） |
 | `A only if B` / `not A unless B` | B でなければ A しない。B のときに必ず A するかは、ほかの条件も見る（25-3・15-1） |
 | 動詞の前の `only` | 動詞を限るか、後ろの語を限るか。前後の文で決める（25-3） |
@@ -119,7 +119,7 @@ exercises:
 
 1. 打ち消す語（not・no・none・never・neither・only・no longer・until の前の not）を見つける。must not・may not・no more than のように、ほかの章で決まった読み方がある形は、その章の表で読む
 2. 全部を打ち消すか（no・none・never・neither）、一部か（not all・not every・not always・not both）を決める。all ... not は、数や次の文で決める
-3. not の後ろに necessarily・fully・by default・because があれば、not がその語まで掛かるかを決める。because なら、本体のこと（失敗したか・承認したか）が起きたかを、先に次の文で確かめる
+3. not の後ろに necessarily・fully・by default・because があれば、not がその語まで掛かるかを決める。because なら、but because か次の文で、本体のこと（失敗したか・承認したか）が起きたかを先に確かめる。どちらも無いときは、カンマと、because の後ろが本体のことの理由として合うかを見る
 4. only は、限っている語と、限られていない残り（できないこと・当てはまらないもの）を書き出す。only if は、条件が無いときにどうなるかを言う。条件があるときは、ほかの文の条件も合わせる
 5. 時の語（no longer・not yet・still・until）があれば、前と今とこれからを分けて書き出す
 
