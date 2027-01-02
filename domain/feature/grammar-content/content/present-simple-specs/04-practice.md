@@ -119,5 +119,5 @@ exercises:
 :::note{tone="pitfall"}
 `I don't know when the build will finish.`（ビルドがいつ終わるか分からない）のように、when が「いつ〜するか」という意味で文の目的語になっているときは、will を使う。if が「〜かどうか」という意味で目的語になっているときも同じで、`I'm not sure if this change will break the build.`（この変更でビルドが壊れるかどうか分からない）のように will を使う。この節の決まりが当てはまるのは、「〜したとき」「もし〜なら」「〜するまで」のように時や条件を表すかたまり。
 
-条件の if の中でも、本体より後に起きる見込みを言うときは will を使う。`We can add the index now if it will make the nightly report faster.`（夜間のレポートが速くなるのなら、今インデックスを足してよい）の will make（速くなる）は、インデックスを足した後に起きること。
+条件の if の中でも、本体の動作の結果として後で起きることを言うときは、will を使うことがある（現在形でも書ける）。`We can add the index now if it will make the nightly report faster.`（夜間のレポートが速くなるのなら、今インデックスを足してよい）の will make the nightly report faster（夜間のレポートを速くする）は、インデックスを足した結果として、後で起きること。
 :::
