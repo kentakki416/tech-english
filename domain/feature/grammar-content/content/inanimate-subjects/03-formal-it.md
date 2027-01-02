@@ -107,7 +107,7 @@ exercises:
     answer: 3
     hint_ja: "この節の最後の「気をつけること」を見直す。"
     explanation_ja: "It was と that を外すと The nightly backup job filled up the disk. と、元の文と同じことを言う文が残るので、It was ... that は、間の the nightly backup job（夜のバックアップのジョブ）を強める形。前の文で、初めはログを疑った（blamed the logs）と言っているので、「ディスクをいっぱいにしたのは、ログではなく、夜のバックアップのジョブだった」と読む。「ログも…ジョブも」は、強める形を読み落とし、前の文の疑いもそのまま残したもの。強めているのは、疑いが外れて、本当の原因がバックアップのジョブだったこと。「ジョブが動いた後だった」は、It was ... that を、時を強める形と読んだもの。間にあるのは時を言う語句ではなく、ジョブの名前。「ディスクがいっぱいになったせいで、…止まった」は、filled up の向きを逆にしたもの。ディスクをいっぱいにしたのがジョブ。"
-    mistake_ja: "It was を見て、It を前の文の the logs と読み、that を後ろの説明と読みやすい。It was と that を外しても同じことを言う文が残れば、間の語句を強める形で、「〜したのは、…だった」と読む。"
+    mistake_ja: "It was を見て、It を前の文の the logs と読み、that を後ろの説明と読みやすい。It was と that を外しても同じことを言う文が残れば、間の語句を強める形のことが多く、「〜したのは、…だった」と読む。"
 ---
 
 ## It の中身は後ろにある
@@ -173,5 +173,5 @@ it は、文の主語の位置だけでなく、make の後ろにも来る。
 `makes it easy to switch` の it は、後ろの to switch between accounts（アカウントを切り替えること）の代わり。23-1 の make + X + 形容詞 で、X が to のかたまりのときに、長さに関わらず it を先に置く形（`make to switch easy` とは言わない）。「新しいオプションは、アカウントを切り替えることを簡単にする」より、オプションを「〜で」にして、「〜で、簡単に切り替えられる」と読む。
 
 :::note{tone="pitfall"}
-`It was the retry logic that caused the outage.` のように、It is / was と that を外しても `The retry logic caused the outage.` と、元の文と同じことを言う文が残るときは、間の語句（the retry logic）を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた語句を最後に言うと自然。強めるのは名詞のほか、`It was after the deploy that errors began.`（エラーが出始めたのは、デプロイの後だった）のように、時を言う語句のこともある。`It is important that clients check the logs.` は、外すと `Important clients check the logs.`（大事な客がログを確かめる）と文の形は残るが、important が clients を説明する別の意味になり、元の「客がログを確かめることが大事だ」と合わない。It is の後ろが important・possible のような形容詞で、that・to のかたまりが続くなら、強める形ではなく、この節の初めの形。前を指すかは、手順 1 のとおり前の名詞とかたまりを入れて比べる（`It is likely to time out.` のように前の名詞で通れば、前を指す。19-1）。
+`It was the retry logic that caused the outage.` のように、It is / was と that を外しても `The retry logic caused the outage.` と、元の文と同じことを言う文が残るときは、間の語句（the retry logic）を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた語句を最後に言うと自然。強めるのは名詞のほか、`It was after the deploy that errors began.`（エラーが出始めたのは、デプロイの後だった）のように、時を言う語句のこともある。`It is this value that you need to change.`（変える必要があるのは、この値だ）のように、強める語句が動詞の「何を」に当たるときは、外しただけでは文が残らず、語句を動詞の後ろに戻すと元の文になる（`You need to change this value.`）。`It is important that clients check the logs.` は、外すと `Important clients check the logs.`（大事な客がログを確かめる）と文の形は残るが、important が clients を説明する別の意味になり、元の「客がログを確かめることが大事だ」と合わない。It is の後ろが important・possible のような形容詞で、that・to のかたまりが続くなら、強める形ではなく、この節の初めの形。前を指すかは、手順 1 のとおり前の名詞とかたまりを入れて比べる（`It is likely to time out.` のように前の名詞で通れば、前を指す。19-1）。
 :::
