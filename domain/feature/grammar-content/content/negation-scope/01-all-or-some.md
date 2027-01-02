@@ -4,7 +4,7 @@ title: no と not all ── 1 つも無いか、全部ではないか
 summary: no・none・never・neither は、当てはまるものが 1 つも無いこと（1 つも・どんなときも・どちらも〜ない）を言う。not all・not every・not always・not both は「全部（いつも・両方）〜というわけではない」で、当てはまるものもある、と読むことが多い。all ... not は両方に読めることがあるので、数や次の文で決める。not の後ろで or が 2 つを並べると、ふつう「どちらも〜ない」。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: not-all-endpoints-paginate
     source: api_reference

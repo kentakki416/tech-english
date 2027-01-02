@@ -4,7 +4,7 @@ title: not necessarily と not ... because ── not がどこまでを打ち�
 summary: not は、すぐ後ろの動詞だけでなく、その後ろの語まで打ち消すことがある。not necessarily は「必ずしも〜ではない」、not fully は「全部は〜ていない」、not ... by default は「既定では〜ない」。not ... because は、「〜なので、しなかった」と「したのは、〜だからではない」の 2 つに読めることがあり、次の文・but because で決める。どちらも無く、because の前にカンマがあれば、「〜なので、しない」のことが多い。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: status-200-not-necessarily
     source: api_reference

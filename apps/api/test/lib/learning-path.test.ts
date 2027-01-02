@@ -33,6 +33,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "subjunctive-and-politeness", tileKeys: ["subjunctive-and-politeness.unreal-if", "subjunctive-and-politeness.would-have", "subjunctive-and-politeness.soft-reviews", "subjunctive-and-politeness.practice", "subjunctive-and-politeness.test"] },
   { chapterKey: "inanimate-subjects", tileKeys: ["inanimate-subjects.allow-and-make", "inanimate-subjects.prevent-show-take", "inanimate-subjects.formal-it", "inanimate-subjects.practice", "inanimate-subjects.test"] },
   { chapterKey: "comparison-and-quantity", tileKeys: ["comparison-and-quantity.comparatives", "comparison-and-quantity.bounds", "comparison-and-quantity.multiples", "comparison-and-quantity.practice", "comparison-and-quantity.test"] },
+  { chapterKey: "negation-scope", tileKeys: ["negation-scope.all-or-some", "negation-scope.necessarily-and-because", "negation-scope.only-and-no-longer", "negation-scope.practice", "negation-scope.test"] },
 ]
 
 /**

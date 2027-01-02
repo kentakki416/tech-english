@@ -4,7 +4,7 @@ title: only if と no longer ── 条件と時の打ち消し
 summary: A only if B は「B でなければ A しない」で、B が要ることを言う。B がそろえば必ず A する、とまでは言わないことがあるので、ほかの条件も合わせて読む。only は、後ろのどの語を限っているかを、前後の文で確かめる。no longer は「前はそうだったが、今はもう〜ない」、not ... until B は「B までは〜ない」。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: delete-only-if-owner
     source: docs

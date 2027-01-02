@@ -4,7 +4,7 @@ title: 練習：打ち消しと「だけ」の範囲を読む
 summary: 打ち消しのある文は、打ち消す語（not・no・never・only・no longer）を見つけ、それがどこまで掛かるか（全部か一部か・動詞か理由か・どの語を限るか・いつからか）を決めてから、当てはまるものと当てはまらないものを書き出す。all ... not・not ... because・動詞の前の only のように、形だけでは決まらない文は、数や次の文で決める。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: sso-not-every-plan
     source: docs

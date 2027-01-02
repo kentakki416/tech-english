@@ -1,7 +1,7 @@
 key: negation-scope.test
 title: 章末テスト：否定の範囲
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: retry-not-200-or-empty
     type: choice
