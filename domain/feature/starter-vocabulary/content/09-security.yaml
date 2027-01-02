@@ -307,7 +307,7 @@ entries:
     difficulty: 2
     surface: elevated
     sentence: "This command needs elevated privileges, so run it with `sudo`."
-    sentence_ja: "このコマンドには管理者の権限が要るので、`sudo` を付けて実行してください。"
+    sentence_ja: "このコマンドには昇格した権限が要るので、`sudo` を付けて実行してください。"
     source: docs
     citation: 自作
 
