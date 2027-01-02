@@ -72,7 +72,7 @@ exercises:
     accepted: ["from"]
     hint_ja: "この節の「できなくする：prevent・stop・keep + X + from -ing」の表を見直す。"
     explanation_ja: "prevent + X + from + -ing で「X が〜しないようにする（X は〜できない）」。X は the server で、起動できないのはサーバー。from の後ろは -ing の starting（13-2 の前置詞 + -ing）。to を入れると、後ろが原形でない starting なので形が合わない（to start にしても、prevent の後ろの形としては from -ing がふつう）。主語の A missing config file（無い設定ファイル）は、「設定ファイルが無いので」と読む。"
-    mistake_ja: "「〜できない」から、to を入れて prevents the server to start の形にしやすい。「X が〜できない」を言う prevent・stop・keep は、X + from + -ing の形を取る。"
+    mistake_ja: "「〜できない」から、to を入れて prevents the server to start の形にしやすい。「X が〜できない」を言う prevent・stop・keep は、ふつう X + from + -ing の形を取り、to + 原形は取らない。"
   - key: guide-walks-region
     type: reorder
     source: docs
@@ -136,7 +136,7 @@ prevent + X + from -ing は「X が〜しないようにする」。from の後�
 | `S prevents X`（X が名詞だけで、後ろに from も -ing も無い） | S で、X が防げる（X が起きない） |
 
 :::note{tone="pitfall"}
-keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing は「X が〜しないようにする」、from の無い `keeps X` + -ing・形容詞 は「X に〜させ続ける・X を〜のままにする」（`The client keeps the connection open.`：クライアントは接続を開けたままにする）。keep を見たら、後ろに from が有るかを先に確かめる。prevent・stop は、後ろが名詞だけなら、その名詞（起きること）を防ぐ・止める形（`Locking prevents duplicate writes.`：ロックで、重複した書き込みが防げる）。`This stops users editing the file.` のように、from を省いて X + -ing を続けることもあり、そのときも「X が〜しないようにする」で、keep のように意味が逆にはならない。
+keep は、from の有る無しで意味が逆になる。`keeps X from` + -ing は「X が〜しないようにする」、from の無い `keeps X` + -ing・形容詞 は「X に〜させ続ける・X を〜のままにする」（`The client keeps the connection open.`：クライアントは接続を開けたままにする）。keep を見たら、後ろに from が有るかを先に確かめる。prevent・stop は、後ろが名詞だけなら、その名詞（起きること・動いている物）を防ぐ・止める形（`Locking prevents duplicate writes.`：ロックで、重複した書き込みが防げる）。`This stops users editing the file.` のように、from を省いて X + -ing を続けることもある（「X が〜しないようにする」で、keep のように意味は逆にならない）。ただ、`The cleanup job stops containers using more than 2 GB of memory.`（2 GB より多くメモリを使っているコンテナを止める）のように、-ing が X を後ろから説明すること（9-2）もあるので、from が無いときは、「X を止める」で文が閉じるかも確かめる。
 :::
 
 ## 要る：require + 名詞
