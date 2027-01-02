@@ -112,7 +112,7 @@ exercises:
 | 動詞の前の `only` | 動詞を限るか、後ろの語を限るか。前後の文で決める（25-3） |
 | `no longer` / `not yet` / `still` | 前はそうだったが今は違う・まだ〜ない・今もそう（25-3・20-1・21-1） |
 | `not` ... `until B` | B までは〜ない（25-3） |
-| `no more than` / `no longer than` / `not as` ... `as` | 数・長さの上限と、比べる相手（24-1・24-2・25-3） |
+| `no more than` / `no longer than` / `not as` ... `as` | その数・長さ以下（その数を含む）。not as ... as X は X のほうが上（24-1・24-2・25-3） |
 | `must not` / `do not have to` / `may not` | 禁止・不要・禁止か「〜ないことがある」（5-2・5-3） |
 
 ## 手順：打ち消しの範囲を決めて読む
