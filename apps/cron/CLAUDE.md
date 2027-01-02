@@ -124,7 +124,7 @@ Repository の interface は api / worker と共有しない（理由はルー�
 | ファイル | 役割 |
 | --- | --- |
 | `client/polly/*-tts-client.ts` の `synthesizeAudio` | mp3 だけを作る（単語の時刻は要らないので Polly のリクエストは 1 回。`textType: "ssml"` なら `TextType: ssml` で渡す）。`FakeTtsClient` は無音の mp3 |
-| `lib/audio/word-speech-text.ts` | `buildWordSpeechText`：見出し語の読み方（`@repo/starter-vocabulary` の `determineWordPronunciation`）を、音声合成に渡す文にする。1 文字ずつ読む語は `<sub alias="L G T M">`（`<say-as interpret-as="characters">` は neural の声で使えず、その文だけ standard の声になる）、品詞で読む語は `<w role>`、語ごとの IPA で読む句は `<phoneme>` の SSML。見出し語のまま読む語はプレーンテキスト |
+| `lib/audio/word-speech-text.ts` | `buildWordSpeechText`：見出し語の読み方（`@repo/starter-vocabulary` の `determineWordPronunciation`）を、音声合成に渡す文にする。1 文字ずつ読む語は `<sub alias="L G T M">`、品詞で読む語は `<w role>`、語ごとの IPA で読む句は `<phoneme>` の SSML。見出し語のまま読む語はプレーンテキスト |
 | `lib/audio/word-audio.ts` | `calculateWordTextHash`（voice と音声合成に渡す文の SHA-256。プレーンテキストの語は見出し語そのもの）、`buildWordAudioKey`（`words/{text_hash}.mp3`。見出し語に空白や記号があっても URL に使えるようハッシュにする） |
 | `runtime/audio-clients.ts` | `createTtsClient`・`createAudioStorage`・`assertAudioStorageAllowed`（`generate:audio` と共有） |
 | `service/audio/generate-word-audio.ts` | 本体。30 分以上 generating の行の回収 → `claimTargets` → 確保した語の最初の束の品詞と表記（`StarterVocabularyRepository.findPronunciationSources`）をまとめて読む → 1 語ずつ（`determineWordPronunciation` → `buildWordSpeechText` → 月の上限の判定 → トランザクションの外で音声合成と保存）→ `completeClaim` → voice の変更なら前の mp3 の削除 |
