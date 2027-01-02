@@ -92,7 +92,7 @@ exercises:
     sentence: "____ (create) 3 files in `dist/`."
     accepted: ["Created"]
     explanation_ja: "コマンドの出力で終わったことを知らせる行は、主語のツールを省いた過去形で書くことが多い（26-3）。-ed の後ろに、何を作ったかの 3 files が続く。-ing の Creating は、まだ作っている途中の知らせ（26-3）で、-s の付いた Creates は、ヘルプの説明のような、いつもすることの説明（26-1）。"
-    mistake_ja: "出力の行は -ing、と覚えていると、Creating にしやすい。-ing は途中の知らせで、終わったことは、-ed の過去形で知らせることが多い。"
+    mistake_ja: "出力の行は -ing、と覚えていると、Creating にしやすい。出力の行の -ing は、ふつう途中の知らせで、終わったことは、-ed の過去形で知らせることが多い。"
   - key: deprecated-since-use-instead
     type: choice
     source: cli
