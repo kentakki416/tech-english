@@ -148,12 +148,12 @@ entries:
 
   - lemma: escalate
     part_of_speech: 動詞
-    meaning_ja: "（上の担当・別のチームに）上げる"
+    meaning_ja: "エスカレーションする（上の担当・別のチームに上げる）"
     note_ja: "一般の英語では「（争いが）激しくなる」。自分で片付かない問題を、権限や知識のある人に上げて巻き込むこと（担当を渡し切るのではない）。"
     difficulty: 2
     surface: escalate
     sentence: "If the database does not recover within 15 minutes, escalate to the platform team."
-    sentence_ja: "15 分以内にデータベースが戻らなければ、基盤のチームに上げてください。"
+    sentence_ja: "15 分以内にデータベースが戻らなければ、基盤のチームにエスカレーションしてください。"
     source: docs
     citation: 自作
 
