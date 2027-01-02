@@ -1,7 +1,7 @@
 key: reference-style.test
 title: 章末テスト：主語を省いた文
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: archived-at-set-when
     type: choice

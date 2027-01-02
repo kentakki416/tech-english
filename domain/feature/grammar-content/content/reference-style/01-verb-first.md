@@ -4,7 +4,7 @@ title: 動詞で始まる説明 ── Returns the value. / Defaults to false.
 summary: API リファレンスやコマンドのヘルプの説明は、主語を省いて動詞から書くことが多い。省いた主語は、ふつう説明している項目（メソッド・オプション）で、補うと This method returns ... になる。Defaults to X は「指定しなければ X になる」。引数の説明の動詞は、その引数を付けたときにメソッドがすることのこともある。文の頭の -s で終わる語が、複数形の名詞の主語のこともある。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: read-throws
     source: api_reference

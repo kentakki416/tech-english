@@ -4,7 +4,7 @@ title: 練習：省いた語を補って読む
 summary: 主語を省いた文は、どこに書いてあるか（項目の説明・表・見出し・出力の行・変更履歴・PR・エラー）と、頭の語の形（-s の動詞・原形・過去分詞・-ing・名詞・形容詞）で、補う語が変わる。補った文が通るかと、誰が何をするか・いつのことかが元の文と同じかを確かめる。
 kind: practice
 minutes: 9
-status: draft
+status: published
 examples:
   - id: download-entry
     source: api_reference

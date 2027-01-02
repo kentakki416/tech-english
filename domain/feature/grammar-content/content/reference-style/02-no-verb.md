@@ -4,7 +4,7 @@ title: 動詞の無い説明 ── The ID of the user. / Optional. / Whether to
 summary: 引数や項目の表の説明は、動詞を書かずに、名詞のかたまり（The ID of the user.）や形容詞・過去分詞（Optional.・Required when ...）だけで書くことが多い。This field is を補い、値が何か・どんな値かの説明として読む。Whether to ... は「〜するかどうか」を決める値。項目の説明の頭の Used to ... は、主語と be を省いた「〜するのに使う」のことが多い。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: created-by-id
     source: api_reference

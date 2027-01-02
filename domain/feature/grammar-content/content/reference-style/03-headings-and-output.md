@@ -4,7 +4,7 @@ title: 見出しと出力の行 ── Installing the CLI / Installing dependenc
 summary: 見出しは、ふつう文ではなく、節の中身の題を短く書いたもの。-ing の見出し（Installing the CLI）は、原形（Install the CLI）や名詞（Installation）の見出しと同じく「〜する・〜のしかた」と読むことが多い。-ing + 名詞の見出し（Breaking changes）は、「〜している（名詞）」のこともある。コマンドの出力の行の -ing（Installing dependencies...）は、主語と be を省いた進行形で「〜している（途中）」のことが多い。in 5 seconds のような時の語が付くと、これからすることを言う。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: heading-migrating
     source: docs
