@@ -111,17 +111,17 @@ exercises:
       - ["A", "fast", "query", "is", "not", "necessarily", "a", "cheap", "one."]
     explanation_ja: "「〜とは限らない」は not necessarily（25-2）。A fast query（速いクエリ）が主語で、is not necessarily a cheap one（必ずしもコストの低いものではない）。one は query の言い換え。necessarily を not の前に置いた is necessarily not a cheap one は「必ずコストが低くない」と言い切る形になり、和文と違う。fast と cheap を入れ替えた A cheap query is not necessarily a fast one. も語は並ぶが、「コストの低いクエリが速いとは限らない」で、和文と逆になる。fast と cheap を両方 one の前に置いた A query is not necessarily a fast cheap one. も語からは組めるが、「クエリが速くて安いとは限らない」になり、和文と合わない。"
     mistake_ja: "和文の「〜とは限りません」が文の終わりにあるので、not を文の終わり近くに回しやすい。この文では、not necessarily を、この 2 語の順で is の後ろに置く。"
-  - key: videos-no-longer-than
+  - key: recordings-no-longer-than
     type: choice
     source: docs
-    context_ja: 動画のアップロードの説明
+    context_ja: 画面の録画の機能の説明
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Uploaded videos can be no longer than 10 minutes."
+    sentence: "Each screen recording can be no longer than 30 minutes."
     choices:
-      - "載せられる動画は、前と違って、もう 10 分の長さではない"
-      - "載せられる動画は、10 分より長いものに限られる"
-      - "載せられる動画は、10 分までの長さのものに限られる"
-      - "載せられる動画は、10 分より短いものにはできない"
+      - "1 回の録画は、前と違って、もう 30 分の長さではない"
+      - "1 回の録画は、30 分より長いものに限られる"
+      - "1 回の録画は、30 分までの長さのものに限られる"
+      - "1 回の録画は、30 分より短いものにはできない"
     answer: 2
-    explanation_ja: "no longer の後ろに than があるので、ここの no longer は「もう〜ない」ではなく、24-2 の no more than と同じ比べる形（25-3）。no longer than 10 minutes は「10 分より長くない」、つまり 10 分以内で、10 分ちょうども入る。「もう 10 分の長さではない」は、no longer を「もう〜ない」と読み、than を読み落としたもの。「10 分より長いものに限られる」は、no を読み落とし、longer than と読んだもの。「10 分より短いものにはできない」は、no longer than を下限と読み、向きを逆にしたもの。"
+    explanation_ja: "no longer の後ろに than があるので、ここの no longer は「もう〜ない」ではなく、24-2 の no more than と同じ比べる形（25-3）。no longer than 30 minutes は「30 分より長くない」、つまり 30 分以内で、30 分ちょうども入る。「もう 30 分の長さではない」は、no longer を「もう〜ない」と読み、than を読み落としたもの。「30 分より長いものに限られる」は、no を読み落とし、longer than と読んだもの。「30 分より短いものにはできない」は、no longer than を下限と読み、向きを逆にしたもの。"
     mistake_ja: "no longer を見て「もう〜ない」と読みやすい。この文では後ろに than があり、no longer than は「〜より長くない（〜以内）」。"
