@@ -12,7 +12,7 @@ type SegmentedOption<T extends string> = {
 /**
  * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 未満では左右の余白を詰める。
  * 高さ 32px の面も、余白を詰めた短い項目名の幅も 44px に届かないので、押せる範囲を広げる。
- * 項目の間は 4px なので、幅が 36px に届かない項目（1 字の項目名）は広がりが左の項目の箱にかかり、左の項目の右端を押すとその項目が選ばれる。項目名は 2 字以上にする
+ * 項目の間は 4px なので、幅が 36px に届かない項目（360px 未満で全角 1 字・半角 2 字までの項目名）は広がりが左の項目の箱にかかり、左の項目の右端を押すとその項目が選ばれる。項目名はそれより長くする
  */
 const OPTION_BASE_CLASS = defineClassNames(`h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`)
 
