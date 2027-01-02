@@ -139,7 +139,7 @@ recommended（勧められる）は「そうするとよい」で、must（し�
 possible の後ろの to の動作が、読む人のしたいこと（できるとうれしいこと）なら「〜できる」。起きてほしくないことなら、for の後ろが物でも（`It is possible for a request to time out.`）、for が無くても（`It is possible to lose data if you stop the migration halfway.`：途中で止めると、データを失うことがある）、「〜することがある（起きうる）」と読むことが多い。
 
 :::note{tone="tip"}
-`It is recommended that the key be rotated ...` のように、recommended・required・important の後ろの that のかたまりの動詞が、原形（be・use）のことがある。should を付けた形（`that the key should be rotated`）や、ふつうの現在形（`that users rotate the key`）で書くこともあり、意味は変わらない。どの形でも、recommended なら「〜するとよい」、required なら「〜しなければならない」、important なら「〜することが大事だ」と、形容詞の意味で読む。
+`It is recommended that the key be rotated ...` のように、recommended・required・important の後ろの that のかたまりの動詞が、原形（be・use）のことがある。should を付けた形（`that the key should be rotated`）や、ふつうの現在形（`that the key is rotated`・`that each user rotates the key`。原形の be・rotate と見比べると、is・rotates が現在形）で書くこともあり、意味は変わらない。どの形でも、recommended なら「〜するとよい」、required なら「〜しなければならない」、important なら「〜することが大事だ」と、形容詞の意味で読む。
 :::
 
 ## It takes + 時間 + to ...
