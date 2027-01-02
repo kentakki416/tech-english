@@ -38,7 +38,7 @@ exercises:
     choices: ["will finish", "finishes", "finished", "finish"]
     answer: 1
     hint_ja: "空所は `When` で始まるかたまりの中にある。「時・条件のかたまりの中では、ふつうは will を使わない」と本体の `disappears` の時制を合わせて考え、主語の `the upload` に合う形を選ぶ。"
-    explanation_ja: "When で始まる「〜したとき」のかたまりの中は、これから起きることでも現在形で書く。主語 the upload は 1 つなので finishes。will finish は when のかたまりの中では使わない。finished は過去のことで、本体の disappears（現在形）と合わない。finish は -s が足りない。"
+    explanation_ja: "When で始まる「〜したとき」のかたまりの中は、これから起きることでも現在形で書く。主語 the upload は 1 つなので finishes。will finish は、この when のかたまりの中では使わない。finished は過去のことで、本体の disappears（現在形）と合わない。finish は -s が足りない。"
     mistake_ja: "アップロードが終わるのは「これから」なので will finish を選びやすい。時や条件を表すかたまりの中では、ふつうは will を使わない。"
   - key: if-token-invalid
     type: choice
@@ -59,7 +59,7 @@ exercises:
     accepted: ["completes"]
     hint_ja: "空所が `until` で始まるかたまりの中にあることに目を付け、「時・条件のかたまりの中では、ふつうは will を使わない」を見直す。「1 語」の指定と、主語の `the installation` が 1 つか複数かも確かめる。"
     explanation_ja: "until（〜するまで）のかたまりの中なので、インストールが終わるのはこれからでも現在形。主語 the installation は 1 つなので completes。"
-    mistake_ja: "「終わるまで」を未来と考えて will complete にしやすいが、until のかたまりの中では will を使わない。1 語という指定にも合わない。"
+    mistake_ja: "「終わるまで」を未来と考えて will complete にしやすいが、until のかたまりの中では、ふつうは will を使わない。1 語という指定にも合わない。"
   - key: when-server-responds
     type: reorder
     source: api_reference
