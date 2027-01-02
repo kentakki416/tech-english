@@ -105,6 +105,7 @@ export default async function HomePage() {
     recommendedPassageId: recommendedPassage?.id ?? null,
     retakeTest,
     state,
+    vocabularyDueCount,
   })
   const resumableAttempt = inProgressAttempts ? findResumableAttempt(inProgressAttempts) : null
   const resumeNotice = resumableAttempt ? describeResumableAttempt(resumableAttempt) : null

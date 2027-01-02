@@ -147,15 +147,15 @@ describe("resolveHomePrimaryAction", () => {
     })
 
     it.each([
-      ["進めた", 2, "今日の分は終わりました", "もう 1 マス進める", true],
-      ["進めた", 0, "今日の分は終わりました", "もう 1 マス進める", true],
-      ["進めていない", 2, "今日の 1 マスを進めましょう", "続きから", false],
-      ["進めていない", 0, "今日の 1 マスを進めましょう", "続きから", false],
-    ] as const)("今日マスを%s・単語の復習が %i 枚なら、カードの見出しは「%s」・ボタンは「%s」で、説明と行き先は現在地のマスのまま", (_advancedLabel, vocabularyDueCount, heading, label, hasAdvancedTileToday) => {
+      ["進めた", 2, "今日のマスは終わりました", "単語の復習が 2\u00a0枚残っています", "もう 1 マス進める", true],
+      ["進めた", 0, "今日の分は終わりました", "受動態の基本（約\u00a09\u00a0分）", "もう 1 マス進める", true],
+      ["進めていない", 2, "今日の 1 マスを進めましょう", "受動態の基本（約\u00a09\u00a0分）", "続きから", false],
+      ["進めていない", 0, "今日の 1 マスを進めましょう", "受動態の基本（約\u00a09\u00a0分）", "続きから", false],
+    ] as const)("今日マスを%s・単語の復習が %i 枚なら、カードの見出しは「%s」・説明は「%s」・ボタンは「%s」で、行き先は現在地のマスのまま", (_advancedLabel, vocabularyDueCount, heading, caption, label, hasAdvancedTileToday) => {
       // マスを進めた日は学習した日でもあり、進めていない日はほかの学習もしていない日にする
       const state = determineHomeState({ hasAdvancedTileToday, hasStarted: true, hasStudiedToday: hasAdvancedTileToday, vocabularyDueCount })
-      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state })).toEqual({
-        caption: "受動態の基本（約\u00a09\u00a0分）",
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state, vocabularyDueCount })).toEqual({
+        caption,
         heading,
         href: "/grammar/passive-voice/basics",
         label,
@@ -226,6 +226,16 @@ describe("resolveHomePrimaryAction", () => {
     ] as const)("パスを読み込めなかったときは、%s の文言でおすすめの 1 問にする", (state, heading, label) => {
       expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "unavailable", recommendedPassageId: 42, state }))
         .toEqual(expect.objectContaining({ heading, href: "/passages/42", label }))
+    })
+
+    it("単語の復習の枚数が取れなければ、マスを進めた日も見出しは「今日の分は終わりました」で、説明は現在地のマスのまま", () => {
+      const state = determineHomeState({ hasAdvancedTileToday: true, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state, vocabularyDueCount: null })).toEqual({
+        caption: "受動態の基本（約\u00a09\u00a0分）",
+        heading: "今日の分は終わりました",
+        href: "/grammar/passive-voice/basics",
+        label: "もう 1 マス進める",
+      })
     })
 
     it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら読解の一覧へ向ける", () => {

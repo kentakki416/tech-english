@@ -151,8 +151,9 @@ export const shouldRecommendPassage = ({ currentTile, pathStatus }: { currentTil
   pathStatus === "unavailable" || (pathStatus === "available" && !currentTile)
 
 /**
- * ホームの主要ボタン（見出し・説明・ボタンの文・行き先）を決める。いつもボードの次の文法のマス（現在地）へ向け、全部の章を終えたら、
- * 合格の印がまだの章末テストの受け直しを、無ければ hasLockedTile（ボードに鍵のマスが残る）なら残りの章の問題は Pro で解けることを、
+ * ホームの主要ボタン（見出し・説明・ボタンの文・行き先）を決める。いつもボードの次の文法のマス（現在地）へ向け、説明はそのマスの題と時間にする。
+ * 今日の分を終えても単語の復習が残る（vocabularyDueCount が 1 枚以上）ときは、見出しを今日のマスを終えたことにし、説明を残りの復習の枚数にする。
+ * 全部の章を終えたら、合格の印がまだの章末テストの受け直しを、無ければ hasLockedTile（ボードに鍵のマスが残る）なら残りの章の問題は Pro で解けることを、
  * それも無ければ読解の記事を選ぶ案内を出す（見える章が無いときも同じ案内）。パスを読み込めなかった・現在地が無いときは、おすすめの 1 問
  * （recommendedPassageId。選べなかったら読解の一覧）へ向ける
  */
@@ -163,6 +164,7 @@ export const resolveHomePrimaryAction = ({
   recommendedPassageId = null,
   retakeTest = null,
   state,
+  vocabularyDueCount = null,
 }: {
   currentTile: LearningPathTile | null
   hasLockedTile?: boolean
@@ -170,6 +172,7 @@ export const resolveHomePrimaryAction = ({
   recommendedPassageId?: number | null
   retakeTest?: GrammarRetakeTest | null
   state: HomeState
+  vocabularyDueCount?: number | null
 }): HomePrimaryAction => {
   if (pathStatus === "completed" && retakeTest) {
     return {
@@ -186,11 +189,18 @@ export const resolveHomePrimaryAction = ({
     return { ...HOME_PRIMARY_ACTIONS[state], href: recommendedPassageId === null ? PASSAGE_LIST_PATH : `/passages/${recommendedPassageId}` }
   }
   // 挑戦中の読解があっても挑戦に替えない（文法のマスに付いたカードから読解へ行くと、マスと行き先が食い違うため。挑戦中は知らせの副のボタンで戻す）
-  return {
-    ...TILE_ACTION_TEXTS[state],
-    caption: formatTileCaption(currentTile),
-    href: resolveTileHref(currentTile) ?? PASSAGE_LIST_PATH,
+  const href = resolveTileHref(currentTile) ?? PASSAGE_LIST_PATH
+  // 今日の分を終えても単語の復習が残るのはマスを進めた日。「今日の分は終わりました」だと復習も済んだと読めるので、済んだのはマスだと言い分け、
+  // 次のマスの題の代わりに残りの枚数を出す
+  if (state === "finished_today" && vocabularyDueCount !== null && vocabularyDueCount > 0) {
+    return {
+      caption: `単語の復習が ${vocabularyDueCount}\u00a0枚残っています`,
+      heading: "今日のマスは終わりました",
+      href,
+      label: TILE_ACTION_TEXTS.finished_today.label,
+    }
   }
+  return { ...TILE_ACTION_TEXTS[state], caption: formatTileCaption(currentTile), href }
 }
 
 /**
