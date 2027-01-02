@@ -127,10 +127,10 @@ only（〜だけ）は、文の中のどの語を限っているかで、意味�
 
 | 書かれている形 | 限っている語 |
 | --- | --- |
-| `Only admins can delete projects.` | 主語の admins（消せるのは管理者だけ） |
-| `Admins can delete only archived projects.` | 後ろの archived projects（消せるのはアーカイブ済みのものだけ） |
-| `... only apply to accounts created after June 1` | 動詞の前にあるが、後ろの accounts created after June 1 |
-| `... can only read repositories` | 動詞の read（読むことしかできない） |
+| `Only project owners can invite members.` | 主語の project owners（招待できるのはプロジェクトの持ち主だけ） |
+| `Project owners can invite only verified users.` | 後ろの verified users（招待できるのは、確認済みのユーザーだけ） |
+| `... only apply to accounts created after June 1` | 動詞の前にあるが、後ろの accounts created after June 1（次の文から決まる。下の例文） |
+| `... can only read repositories` | 動詞の read（読むことしかできない。次の文から決まる。下の例文） |
 
 ::example{#limits-only-apply-new}
 
