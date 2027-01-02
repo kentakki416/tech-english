@@ -35,6 +35,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "comparison-and-quantity", tileKeys: ["comparison-and-quantity.comparatives", "comparison-and-quantity.bounds", "comparison-and-quantity.multiples", "comparison-and-quantity.practice", "comparison-and-quantity.test"] },
   { chapterKey: "negation-scope", tileKeys: ["negation-scope.all-or-some", "negation-scope.necessarily-and-because", "negation-scope.only-and-no-longer", "negation-scope.practice", "negation-scope.test"] },
   { chapterKey: "reference-style", tileKeys: ["reference-style.verb-first", "reference-style.no-verb", "reference-style.headings-and-output", "reference-style.practice", "reference-style.test"] },
+  { chapterKey: "lists-and-insertions", tileKeys: ["lists-and-insertions.parallel-lists", "lists-and-insertions.insertions", "lists-and-insertions.eg-ie-and-colons", "lists-and-insertions.practice", "lists-and-insertions.test"] },
 ]
 
 /**

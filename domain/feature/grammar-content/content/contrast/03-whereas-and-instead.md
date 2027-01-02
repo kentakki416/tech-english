@@ -141,4 +141,4 @@ whereas を although と同じく「前は認めること、後ろが本題」�
 
 ::example{#leak-not-but}
 
-not と but が 1 つの文に並んだら、not の後ろ（パーサー）は打ち消されたほうで、but の後ろ（キャッシュの層）が正しいほう（本題）。17-1 の「〜だが」の but と違い、A は成り立たない。`not only A but also B`（A だけでなく B も）は only があり、A も B も成り立つので、取り違えない。
+not A but B の順に並んだら、not の後ろ（パーサー）は打ち消されたほうで、but の後ろ（キャッシュの層）が正しいほう（本題）。17-1 の「〜だが」の but と違い、A は成り立たない。`not only A but also B`（A だけでなく B も）は only があり、A も B も成り立つので、取り違えない。順が逆の `A but not B`（A だが、B はそうではない）は、but のすぐ後ろの not B が打ち消されたほう（27-2）。
