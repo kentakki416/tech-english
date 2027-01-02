@@ -123,7 +123,7 @@ exercises:
 | --- | --- | --- |
 | `is used to + 動詞の原形` | 〜するのに使われる（受動態） | `This key is used to sign tokens.` |
 | `be used to + -ing（または名詞）` | 〜に慣れている | `I'm used to writing tests first.` |
-| `used to + 動詞の原形`（be が無い） | 以前は〜していた | `This flag used to be required.` |
+| 主語 + `used to + 動詞の原形`（be が無い） | 以前は〜していた | `This flag used to be required.` |
 
 ::figure{#used-to-structure}
 

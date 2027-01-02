@@ -1,0 +1,134 @@
+key: reference-style.test
+title: 章末テスト：主語を省いた文
+minutes: 10
+status: published
+exercises:
+  - key: archived-at-set-when
+    type: choice
+    source: api_reference
+    context_ja: プロジェクトの API のレスポンスの項目 `archived_at` の説明
+    prompt_ja: "この項目の説明の意味として正しいものはどれですか。"
+    sentence: "Set when the project is archived. `null` otherwise."
+    choices:
+      - "プロジェクトをアーカイブするときに、読む人がこの項目に日時を書き込む。ほかのときは null を書く"
+      - "プロジェクトがアーカイブされたときに、この項目に値が入る。アーカイブされていなければ null"
+      - "この項目に日時を書き込むと、その日時にプロジェクトがアーカイブされる。書かなければ null のまま"
+      - "プロジェクトがアーカイブされると、この項目は null になる。アーカイブされていなければ値が入る"
+    answer: 1
+    explanation_ja: "Set は、原形（設定する）と過去分詞（設定される）が同じ形。この項目は API が返すレスポンスの項目で、後ろの `null` otherwise. と並ぶので、This field is を補い、This field is set when the project is archived.（アーカイブされたときに、値が入る）と読む（26-2 の be を省いた過去分詞）。`null` otherwise. も、This field is null otherwise. の主語と be を省いた形で、アーカイブされていなければ null（15-3 の otherwise）。「読む人がこの項目に日時を書き込む」は、Set を、読む人への指示の原形（26-4）と読んだもの。レスポンスの項目は、API が返す値で、読む人が書き込む所ではない。「書き込むと…アーカイブされる」は、Set を、26-1 の引数の説明（付けると、〜する）のように読み、値が入るのとアーカイブの順を入れ替えたもの。when のかたまりは、値が入るときの条件で、アーカイブが先。「アーカイブされると、null になる」は、otherwise（そうでなければ）を、when の条件のときと読み、2 つの読みを入れ替えたもの。"
+    mistake_ja: "Set は原形と過去分詞が同じ形なので、読む人への指示（設定する）と読みやすい。レスポンスの項目の説明なら、This field is を補って「〜のときに、値が入る」と読めるかを先に試す。"
+  - key: proxy-leave-empty-must-not
+    type: choice
+    source: docs
+    context_ja: 設定のファイルの `proxy` の行の上のコメント
+    prompt_ja: "このコメントの意味として正しいものはどれですか。"
+    sentence: "Leave empty to use the system proxy. Must not contain spaces."
+    choices:
+      - "この項目は空のまま残り、システムのプロキシを使う。空白を入れてはいけない"
+      - "空のままにすると、システムのプロキシを使う。空白は入れなくてもよい"
+      - "空のままにすると、システムのプロキシを使う。システムのプロキシには、空白を入れてはいけない"
+      - "空のままにすると、システムのプロキシを使う。空白を入れてはいけない"
+    answer: 3
+    explanation_ja: "Leave empty to use the system proxy. は、設定のファイルのコメントの、-s の無い原形で始まる文。空のままにするのは、この設定を書く読む人（4-1）で、to use は、そうすると何になるか（システムのプロキシを使う）。Must not contain spaces. は、主語の This value を省いた形で、この項目の値に空白を入れてはいけない（5-2 の must not）。「この項目は空のまま残り」は、Leave を、項目がすることと読んだもの。Leave empty（空のままにする）は、値をどうするかの話で、値を書くのは設定を書く人。「空白は入れなくてもよい」は、must not（してはいけない）を do not have to（しなくてよい）と取り違えたもの。「システムのプロキシには、空白を入れてはいけない」は、Must の省いた主語を、前の文の the system proxy と読んだもの。省いた主語は、このコメントが説明している proxy の値。"
+    mistake_ja: "Must の前に主語が無いので、すぐ前にある the system proxy を主語と読みやすい。主語を省いた説明の文は、ふつう説明している項目（ここでは proxy の値）を主語に補う。"
+  - key: card-token-ignored-otherwise
+    type: choice
+    source: api_reference
+    context_ja: 支払いの API の引数 `card_token` の説明
+    prompt_ja: "method が bank_transfer のときに、card_token も付けてリクエストを送ると、card_token はどう扱われますか。"
+    sentence: "Required when `method` is `card`. Ignored otherwise."
+    choices:
+      - "card_token は無視され、支払いには使われない"
+      - "card のときしか付けられないので、エラーになる"
+      - "card_token があるので、method が card として扱われる"
+      - "card_token は、bank_transfer の支払いでも必ず付ける"
+    answer: 0
+    explanation_ja: "Required when method is card. は、This parameter is required when ... の主語と be を省いた形で、method が card のときは必ず付ける（26-2）。Ignored otherwise. は、It is ignored otherwise. の主語と be を省いた形で、method が card でなければ、付けても使われない（26-2・15-3 の otherwise）。bank_transfer は card ではないので、card_token は無視される。「エラーになる」は、Required when ... を「card のときしか付けられない」と読んだもの。条件の外のことは 2 つめの文の Ignored otherwise が言っていて、誤りにするとは書いていない。「method が card として扱われる」は、card_token があることで method が変わると読んだもの。この説明は、card_token が使われるかどうかだけを言っている。「bank_transfer の支払いでも必ず付ける」は、Required を、when のかたまりの条件の外にも掛けたもの。"
+    mistake_ja: "Required を見て、条件の外で付けると誤りになる、と読みやすい。条件の外でどうなるかは、続く文（ここでは Ignored otherwise.）で確かめる。"
+  - key: headings-adding-remaining
+    type: choice
+    source: docs
+    context_ja: チームの設定の手引きの目次の、並んだ 2 つの見出し
+    prompt_ja: "2 つの見出しの読み方として正しいものはどれですか。"
+    sentence: "Adding teammates / Remaining invitations"
+    choices:
+      - "加えているチームの人／招待を残す"
+      - "チームの人を加えている途中／残っている招待"
+      - "チームの人を加える／残っている招待"
+      - "チームの人を加える／招待を残す"
+    answer: 2
+    explanation_ja: "Adding teammates は、teammates が add（加える）の「何を」になる -ing のかたまりで、「チームの人を加える」。add は「何を」を取る動詞で、後ろに何を加えるかが無いので、teammates を、加える側（加えているチームの人）とは読みにくい。Remaining invitations は、remain（残る）が「何を」を取らない動詞なので、invitations が残る側で、名詞の前の 1 語の -ing の「残っている招待」（26-3・13-3）。「加えているチームの人／招待を残す」は、2 つの読み方を入れ替えたもの。「加えている途中」は、見出しの -ing を、出力の行の進行形と読んだもの。「招待を残す」は、remain を「何を」を取る動詞と読んだもの。残すと言うなら、keep のような「何を」を取る動詞を使う（Keeping invitations）。"
+    mistake_ja: "見出しの頭の -ing は、いつも「〜する」の読みだと思うと、Remaining invitations を「招待を残す」と読みやすい。-ing の後ろの名詞が、その動詞の「何を」になれず、その動作をする側になれるなら、「〜している（名詞）」と読むことが多い。"
+  - key: returns-users-sorted
+    type: reorder
+    source: api_reference
+    context_ja: ユーザーの一覧を返すメソッドの説明
+    prompt_ja: "「名前の順に並べた、ユーザーの一覧を返す。」という意味になるように並べ替えてください。"
+    tokens: ["by", "users", "Returns", "sorted", "a", "of", "list", "name."]
+    answers:
+      - ["Returns", "a", "list", "of", "users", "sorted", "by", "name."]
+      - ["Returns", "a", "sorted", "list", "of", "users", "by", "name."]
+    explanation_ja: "主語の This method を省いた、-s の動詞で始まる説明（26-1）。Returns の後ろに、何を返すかの a list of users（ユーザーの一覧）。sorted by name.（名前で並べた）は、前の名詞の説明の過去分詞のかたまり（9-1）で、文の終わり。sorted を 1 語で名詞の前に置いた Returns a sorted list of users by name. も、同じ意味で正解にしている。"
+    mistake_ja: "和文の順に「名前の順に並べた」を先に置き、sorted by name を a list の前に入れやすい。ほかの語を連れた過去分詞のかたまりは、ふつう名詞の後ろに置く（9-1）。"
+  - key: expected-got-run-help
+    type: choice
+    source: error_message
+    context_ja: マイグレーションのコマンドのエラー
+    prompt_ja: "このエラーの意味として正しいものはどれですか。"
+    sentence: "Expected 2 arguments, got 3. Run `migrate --help` to see the usage."
+    choices:
+      - "2 つの引数が見込まれていたので、コマンドが引数をもう 1 つ足した。使い方は migrate --help で出る"
+      - "引数は 2 つのはずが、3 つ渡された。migrate --help を付けると、引数が 2 つに直る"
+      - "引数を 2 つ渡すよう求められ、さらにもう 1 つ求められた。使い方は migrate --help で出る"
+      - "引数は 2 つのはずが、3 つ渡された。使い方は、migrate --help を動かして確かめる"
+    answer: 3
+    explanation_ja: "Expected 2 arguments, got 3. は、The command expected 2 arguments, (but it) got 3. の主語を省いた形で、コマンドが 2 つの引数を見込んでいた（引数を受け取るのはマイグレーションのコマンドなので、省いた主語はコマンド。26-4 の物差しの表の Expected の行）。6-4 の Fixed a crash. と同じく、-ed の後ろに 2 arguments（何を）が続く能動の過去形で、補った文が通る。got 3 は、コマンドが 3 つ受け取った。Run ... は、-s の無い原形で始まる命令形で、migrate --help を動かすのは読む人（4-1）。「コマンドが引数をもう 1 つ足した」は、got を、コマンドが自分で取り足したことと読んだもの。got の後ろの 3 は、渡された引数の数。「引数が 2 つに直る」は、Run ... の to see the usage（使い方を見るために）を、直す結果と読んだもの。「さらにもう 1 つ求められた」は、Expected を、be を省いた受け身と読み、got も同じく求められたことと読んだもの。"
+    mistake_ja: "Expected を見て、受け身（〜が見込まれた・求められた）と読みやすい。-ed の後ろに 2 arguments（何を）が続き、The command expected ... と補って通るので、省いた主語（コマンド）が見込んでいた、という能動の文。"
+  - key: output-created-files
+    type: fill_blank
+    source: cli
+    context_ja: ビルドのコマンドの出力の、最後の行
+    prompt_ja: "「（ツールは）dist/ に 3 つのファイルを作った。」という、終わったことを知らせる行になるように、（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "____ (create) 3 files in `dist/`."
+    accepted: ["Created"]
+    explanation_ja: "コマンドの出力で終わったことを知らせる行は、主語のツールを省いた過去形で書くことが多い（26-3）。-ed の後ろに、何を作ったかの 3 files が続く。-ing の Creating は、まだ作っている途中の知らせ（26-3）で、-s の付いた Creates は、ヘルプの説明のような、いつもすることの説明（26-1）。"
+    mistake_ja: "出力の行は -ing、と覚えていると、Creating にしやすい。出力の行の -ing は、ふつう途中の知らせで、終わったことは、-ed の過去形で知らせることが多い。"
+  - key: deprecated-since-use-instead
+    type: choice
+    source: cli
+    context_ja: コマンドのオプションの表の `--output-format` の行
+    prompt_ja: "この説明の意味として正しいものはどれですか。"
+    sentence: "Deprecated since v2. Use `--format` instead."
+    choices:
+      - "v2 で消えた。代わりに --format を使う"
+      - "v2 から非推奨。代わりに --format を使う"
+      - "v2 までは非推奨だった。代わりに --format を使う"
+      - "v2 から非推奨。このオプションが、代わりに --format を使う"
+    answer: 1
+    explanation_ja: "Deprecated since v2. は、This option has been deprecated since v2. の主語と has been を省いた形で、「v2 から非推奨」（26-2・20-2）。非推奨は、今は使えるが、この先なくなることがある、ということ。Use --format instead. は、読む人への指示の原形で、このオプションの代わりに --format を使う（4-1）。「v2 で消えた」は、deprecated を、removed（消えた）と読んだもの。消えたことは、Removed in v2.（6-4）のように書く。「v2 までは非推奨だった」は、since（〜から）を until（〜まで）と読んだもの。「このオプションが、代わりに --format を使う」は、Use を、このオプションがすることと読んだもの。instead（代わりに）は、このオプションの代わりに、ということで、代わりのものを使うのは読む人。26-1 のヘルプの原形（Suppress progress messages.）は、フラグを付けたときの動作だが、Use --format instead. をそう読むと、このオプションが自分の代わりに別のオプションを使うことになり、通らない。"
+    mistake_ja: "非推奨を、もう使えないと読みやすい。Deprecated は、今は使えるが、この先なくなることがある、ということ。消えたことは、Removed で書くことが多い。"
+  - key: output-skipping-network-tests
+    type: reorder
+    source: cli
+    context_ja: テストのコマンドの出力
+    prompt_ja: "「ネットワークの接続が要るテストを、飛ばしている…」という出力の行になるように並べ替えてください。"
+    tokens: ["a", "Skipping", "need", "tests", "network", "connection...", "that"]
+    answers:
+      - ["Skipping", "tests", "that", "need", "a", "network", "connection..."]
+      - ["Skipping", "network", "tests", "that", "need", "a", "connection..."]
+    explanation_ja: "出力の行の、主語と be を省いた -ing（26-3）。Skipping の後ろに、何を飛ばすかの tests を置き、that need a network connection...（ネットワークの接続が要る）が、tests の説明（第 10 章の that）。need に -s が無いのは、that が指す tests が複数だから。connection... の ... は、まだ終わっていない知らせの印で、行の終わり。network を tests の前に置いた Skipping network tests that need a connection... も、ほぼ同じ意味で正解にしている。"
+    mistake_ja: "和文の順に「ネットワークの接続が要る」を先に組みたくなる。that のかたまりは、説明する名詞（tests）の後ろに置く。"
+  - key: heading-and-output-restoring
+    type: choice
+    source: docs
+    context_ja: 運用の手引きの見出しと、その下に載せたコマンドの出力の例
+    prompt_ja: "見出しと出力の行の Restoring の読み方として、正しいものはどれですか。"
+    sentence: "Restoring a backup — After you run `restore`, you will see a line like this: Restoring backup-0412..."
+    choices:
+      - "見出しも出力の行も「バックアップを戻す（戻し方）」"
+      - "見出しも出力の行も「バックアップを戻している（途中）」"
+      - "見出しは「バックアップを戻す（戻し方）」、出力の行は「戻している（途中）」"
+      - "見出しは「バックアップを戻している（途中）」、出力の行は「戻す（戻し方）」"
+    answer: 2
+    explanation_ja: "見出しの Restoring a backup は、節の中身の題の -ing のかたまりで、「バックアップを戻す（戻し方）」（26-3・13-4）。出力の行の Restoring backup-0412... は、(The tool is) restoring ... の主語と be を省いた進行形で、「戻している（途中）」（26-3）。後ろの ... も、まだ終わっていない知らせの印。「見出しも出力の行も『戻す』」は、出力の行も見出しと同じ題と読んだもの。「見出しも出力の行も『戻している』」は、見出しの -ing も進行形と読んだもの。見出しには、be を補って知らせと読む理由が無い。「見出しは『戻している』、出力の行は『戻す』」は、2 つの読み方を入れ替えたもの。"
+    mistake_ja: "同じ Restoring なので、同じ読み方をしやすい。手引きの見出しの -ing のかたまり（Restoring a backup）は題（〜する・〜のしかた）、コマンドの出力の行は、ふつう途中の知らせ（〜している）と、書かれている場所で読み分ける。"

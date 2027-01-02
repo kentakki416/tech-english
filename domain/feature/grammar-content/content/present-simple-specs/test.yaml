@@ -24,7 +24,7 @@ exercises:
       - "今のユーザーを返している途中で、サインインが無ければ null になる"
     answer: 1
     explanation_ja: "Returns は主語（This method など）を省いた現在形で、「いつも〜を返す」という仕様の説明。命令なら -s の無い Return になる。過去のことなら returned、途中の動きなら is returning になる。"
-    mistake_ja: "動詞で始まる文をすべて命令だと思うと、「今のユーザーに戻れ」のように読んでしまう。-s が付いていれば、主語が省かれた説明の文。"
+    mistake_ja: "動詞で始まる文をすべて命令だと思うと、「今のユーザーに戻れ」のように読んでしまう。-s の付いた動詞なら、主語が省かれた説明の文のことが多い。"
   - key: server-is-restarting
     type: choice
     source: chat
