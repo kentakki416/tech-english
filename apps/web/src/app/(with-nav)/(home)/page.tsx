@@ -67,7 +67,7 @@ const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
  */
 export default async function HomePage() {
   // 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
-  // ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢・今日マスを進めたか・全員 Pro の期間の終わりの日時）にだけ使うので、
+  // ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢・今日マスを進めたか・全員 Pro の期間と無料体験の終わりの日時）にだけ使うので、
   // 取れなければルミを `idle` にし、今日マスを進めていないとして扱い、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
   const [userStats, vocabularySummary, inProgressAttempts, path, user, userPlan] = await Promise.all([
     getUserStats(),
