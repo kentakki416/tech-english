@@ -139,6 +139,8 @@ because の前にカンマがあるので、not は was retried までで止ま�
 
 `not just because` / `not only because` / `not simply because` は、これとは違う。`The page is slow not only because the cache is small.` は「ページが遅いのは、キャッシュが小さいから、というだけではない」で、打ち消しているのは only（だけ）の方と読むことが多い。キャッシュが小さいことは理由の 1 つとして当たっていて、ほかにも理由がある（17-3 の not only A but also B と同じ向き）。
 
+not が動詞に付いて、only because と離れている形も、ふつうはこの読み。`We are not moving to Postgres only because it is faster. It also has better JSON support.` は「Postgres に移るのは、速いから、というだけではない。JSON の扱いもよい」で、移ることは起きている。ただ、`We did not lose any data only because the backup had run an hour earlier.`（データを失わずに済んだのは、1 時間前にバックアップが動いていたからにすぎない）のように、本体のこと（データを失う）が起きていない文では、「〜だけのおかげで、しなかった」と読む。not ... because と同じく、本体のことが起きたかを先に確かめる。
+
 :::note{tone="pitfall"}
 「キャッシュのせいで、失敗しなかった」と訳すと、どちらの読みなのかが決まらないまま進みやすい。先に、本体のこと（失敗したか）が起きたかを決めてから、because を読む。
 
