@@ -40,6 +40,7 @@ parts:
   - chapters:
       - inanimate-subjects
       - comparison-and-quantity
+      - negation-scope
     key: doc-style
     level: intermediate
     title: 実戦編：技術文書に特有の書き方

@@ -1,0 +1,16 @@
+key: negation-scope
+title: 否定の範囲
+description: "`not all` / `not necessarily` / `only if` / `no longer` / `never`。not・no・only がどこまでを打ち消し、どこまでを限っているかを決めて、全部か一部か・何が理由か・どの条件か・いつからかを読み違えない"
+required_plan: pro
+goals_ja:
+  - no・none・never・neither（1 つも・どんなときも〜ない）と、not all・not every・not always・not both（全部〜というわけではない）を読み分け、all ... not のように両方に読める文を、数や次の文で決められる
+  - cannot ... without X（X が無いと〜できない）と not uncommon（珍しくない）を、打ち消しが 2 つある形として読める
+  - not A or B（A も B もしない）と、A and B cannot be used together（両方そろえるのがいけない）を読み分け、or の後ろが、主語に続く時制を持つ別の動詞（is not found or has changed）や、主語のある別の文なら、not が掛からないことに気づける
+  - not necessarily・not fully・not ... by default を「必ずしも・全部は・既定では〜ない」と読み、not ... because が「〜なので、しない」か「するのは〜だからではない」かを、次の文・but because で決め、カンマを手がかりにできる。not only because を、理由の取り下げではなく「ほかにも理由がある」と読める
+  - A only if B から「B でなければ A しない」を取り出し、B がそろったときのことは、ほかの条件も合わせて読める。only が文のどの語を限っているかを、前後の文で確かめられる
+  - no longer（前はそうだったが、今はもう〜ない）と not ... until（〜までは〜ない）を、not yet・still（20-1・21-1）と並べて、前と今とこれからを分けて読める
+sections:
+  - negation-scope.all-or-some
+  - negation-scope.necessarily-and-because
+  - negation-scope.only-and-no-longer
+  - negation-scope.practice
