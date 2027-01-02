@@ -76,11 +76,11 @@ export class PollyTtsClient implements TtsClient {
   }
 
   /**
-   * 音声と単語の時刻のリクエストに共通の SynthesizeSpeech の入力（Neural の engine・プレーンテキスト・voice）を作る
+   * 音声と単語の時刻のリクエストに共通の SynthesizeSpeech の入力（Neural の engine・テキストとその形式〈既定はプレーンテキスト〉・voice）を作る
    */
   private _buildBaseInput(input: SynthesizeInput) {
     // voice は確かめずに VoiceId として渡す（不正な値は Polly が ValidationException で返す）。
     // SampleRate は指定しない（Neural の mp3 の既定は 24000 Hz）
-    return { Engine: "neural", Text: input.text, TextType: "text", VoiceId: input.voiceId as VoiceId } as const
+    return { Engine: "neural", Text: input.text, TextType: input.textType ?? "text", VoiceId: input.voiceId as VoiceId } as const
   }
 }

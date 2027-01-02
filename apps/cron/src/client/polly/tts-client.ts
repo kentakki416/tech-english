@@ -1,4 +1,4 @@
-import type { SpeechMark } from "../../lib/audio"
+import type { SpeechMark, SpeechTextType } from "../../lib/audio"
 
 export type SynthesizeInput = {
   /**
@@ -10,6 +10,10 @@ export type SynthesizeInput = {
    * 読み上げ用テキスト（POLLY_MAX_BILLED_CHARACTERS 以下）
    */
   text: string
+  /**
+   * text の形式。省略すると text（プレーンテキスト）
+   */
+  textType?: SpeechTextType
   voiceId: string
 }
 

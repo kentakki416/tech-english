@@ -68,7 +68,7 @@ const createFakeDb = (results: unknown[]) => {
     return createRecordingQuery(result, calls)
   }
   const transaction = vi.fn(async (callback: (_tx: unknown) => Promise<unknown>) => callback({ delete: startQuery("delete"), insert: startQuery("insert") }))
-  return { db: { transaction } as unknown as DrizzleClient, queries, transaction }
+  return { db: { select: startQuery("select"), transaction } as unknown as DrizzleClient, queries, transaction }
 }
 
 /**
@@ -88,6 +88,31 @@ const renderQuery = (calls: RecordedCall[] | undefined) => {
 describe("DrizzleStarterVocabularyRepository", () => {
   afterAll(async () => {
     await renderClient.$disconnect()
+  })
+
+  describe("findPronunciationSources", () => {
+    describe("正常系", () => {
+      it("見出し語が渡した語のどれかに当たる行の、見出し語・品詞・表記を読む", async () => {
+        const rows = [{ lemma: "lgtm", partOfSpeech: "熟語", surface: "LGTM" }]
+        const fake = createFakeDb([rows])
+
+        const result = await new DrizzleStarterVocabularyRepository(fake.db).findPronunciationSources(["lgtm", "cache"])
+
+        expect(result).toEqual(rows)
+        const query = renderQuery(fake.queries[0])
+        expect(query.sql).toMatch(/^select .*"lemma", .*"part_of_speech", .*"surface" from "starter_vocabulary_entries" where .*"lemma" in \(\$\?, \$\?\)$/)
+        expect(query.params).toEqual(["lgtm", "cache"])
+      })
+    })
+
+    describe("異常系", () => {
+      it("見出し語が無ければ、クエリを流さずに空を返す", async () => {
+        const fake = createFakeDb([])
+
+        expect(await new DrizzleStarterVocabularyRepository(fake.db).findPronunciationSources([])).toEqual([])
+        expect(fake.queries).toHaveLength(0)
+      })
+    })
   })
 
   describe("replaceAll", () => {

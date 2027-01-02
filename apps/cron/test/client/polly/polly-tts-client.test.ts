@@ -163,6 +163,15 @@ describe("PollyTtsClient.synthesizeAudio", () => {
       expect(recordBilledCharacters.mock.calls).toEqual([[6]])
       expect(result).toEqual({ audio: Buffer.from(MP3_BYTES), billedCharacters: 6 })
     })
+
+    it("textType が ssml なら、SSML のまま TextType: ssml で渡す", async () => {
+      const send = createFakeSend()
+      const ssml = "<speak><sub alias=\"L G T M\">lgtm</sub></speak>"
+
+      await createClient(send).synthesizeAudio({ recordBilledCharacters, text: ssml, textType: "ssml", voiceId: "Joanna" })
+
+      expect(send.mock.calls[0]?.[0].input).toEqual({ Engine: "neural", OutputFormat: "mp3", Text: ssml, TextType: "ssml", VoiceId: "Joanna" })
+    })
   })
 
   describe("異常系", () => {

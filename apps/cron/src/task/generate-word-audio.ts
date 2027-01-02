@@ -2,7 +2,7 @@ import { logger } from "@repo/logger"
 
 import { env } from "../env"
 import { buildAudioVoiceId } from "../lib/audio"
-import { DrizzleAudioSynthesisUsageRepository, DrizzleWordAudioRepository } from "../repository/drizzle"
+import { DrizzleAudioSynthesisUsageRepository, DrizzleStarterVocabularyRepository, DrizzleWordAudioRepository } from "../repository/drizzle"
 import { runTask } from "../run-task"
 import { assertAudioStorageAllowed, createAudioStorage, createTtsClient } from "../runtime/audio-clients"
 import * as service from "../service"
@@ -31,6 +31,7 @@ runTask("generate-word-audio", async ({ db }) => {
     },
     {
       audioSynthesisUsageRepository: new DrizzleAudioSynthesisUsageRepository(db),
+      starterVocabularyRepository: new DrizzleStarterVocabularyRepository(db),
       wordAudioRepository: new DrizzleWordAudioRepository(db),
     },
     { audioStorage: createAudioStorage(), now: () => new Date(), ttsClient },

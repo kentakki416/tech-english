@@ -1,6 +1,11 @@
-import { DrizzleClient, notInArray, type SQL, sql, starterVocabularyEntries } from "@repo/db"
+import { DrizzleClient, inArray, notInArray, type SQL, sql, starterVocabularyEntries } from "@repo/db"
 
-import type { StarterVocabularyReplaceResult, StarterVocabularyRepository, StarterVocabularySaveInput } from "../starter-vocabulary-repository"
+import type {
+  StarterVocabularyPronunciationSource,
+  StarterVocabularyReplaceResult,
+  StarterVocabularyRepository,
+  StarterVocabularySaveInput,
+} from "../starter-vocabulary-repository"
 
 /**
  * 教材から写す列（見出し語と時刻を除く全部）のキー
@@ -38,6 +43,18 @@ export class DrizzleStarterVocabularyRepository implements StarterVocabularyRepo
 
   constructor(db: DrizzleClient) {
     this._db = db
+  }
+
+  public async findPronunciationSources(lemmas: string[]): Promise<StarterVocabularyPronunciationSource[]> {
+    if (lemmas.length === 0) return []
+    return this._db
+      .select({
+        lemma: starterVocabularyEntries.lemma,
+        partOfSpeech: starterVocabularyEntries.partOfSpeech,
+        surface: starterVocabularyEntries.surface,
+      })
+      .from(starterVocabularyEntries)
+      .where(inArray(starterVocabularyEntries.lemma, lemmas))
   }
 
   public async replaceAll(entries: StarterVocabularySaveInput[], now: Date): Promise<StarterVocabularyReplaceResult> {

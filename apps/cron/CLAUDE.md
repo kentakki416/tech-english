@@ -123,15 +123,17 @@ Repository の interface は api / worker と共有しない（理由はルー�
 
 | ファイル | 役割 |
 | --- | --- |
-| `client/polly/*-tts-client.ts` の `synthesizeAudio` | mp3 だけを作る（単語の時刻は要らないので Polly のリクエストは 1 回）。`FakeTtsClient` は無音の mp3 |
-| `lib/audio/word-audio.ts` | `calculateWordTextHash`（voice と見出し語の SHA-256）、`buildWordAudioKey`（`words/{text_hash}.mp3`。見出し語に空白や記号があっても URL に使えるようハッシュにする） |
+| `client/polly/*-tts-client.ts` の `synthesizeAudio` | mp3 だけを作る（単語の時刻は要らないので Polly のリクエストは 1 回。`textType: "ssml"` なら `TextType: ssml` で渡す）。`FakeTtsClient` は無音の mp3 |
+| `lib/audio/word-speech-text.ts` | `buildWordSpeechText`：見出し語の読み方（`@repo/starter-vocabulary` の `determineWordPronunciation`）を、音声合成に渡す文にする。1 文字ずつ読む語は `<sub alias="L G T M">`、品詞で読む語は `<w role>`、語ごとの IPA で読む句は `<phoneme>` の SSML。見出し語のまま読む語はプレーンテキスト |
+| `lib/audio/word-audio.ts` | `calculateWordTextHash`（voice と音声合成に渡す文の SHA-256。プレーンテキストの語は見出し語そのもの）、`buildWordAudioKey`（`words/{text_hash}.mp3`。見出し語に空白や記号があっても URL に使えるようハッシュにする） |
 | `runtime/audio-clients.ts` | `createTtsClient`・`createAudioStorage`・`assertAudioStorageAllowed`（`generate:audio` と共有） |
-| `service/audio/generate-word-audio.ts` | 本体。30 分以上 generating の行の回収 → `claimTargets` → 1 語ずつ（月の上限の判定 → トランザクションの外で音声合成と保存）→ `completeClaim` → voice の変更なら前の mp3 の削除 |
+| `service/audio/generate-word-audio.ts` | 本体。30 分以上 generating の行の回収 → `claimTargets` → 確保した語の最初の束の品詞と表記（`StarterVocabularyRepository.findPronunciationSources`）をまとめて読む → 1 語ずつ（`determineWordPronunciation` → `buildWordSpeechText` → 月の上限の判定 → トランザクションの外で音声合成と保存）→ `completeClaim` → voice の変更なら前の mp3 の削除 |
 | `repository/word-audio-repository.ts` | `claimTargets`（短いトランザクションで ① pending を `FOR UPDATE SKIP LOCKED` で選んで generating に ② まだ行が無い見出し語を調べた単語〈英和辞書と一致〉→ 公開中の問題の用語集（それぞれ新しい順）→ 最初の束（出す順）の順に選び、`ON CONFLICT (lemma) DO NOTHING` で generating の行を insert して候補の順に返す ③ voice が違う ready を `FOR UPDATE SKIP LOCKED` で選び、ready のまま `generation_started_at` だけを入れる。voice の変更は前の音声を出せるので最後）/ `completeClaim` / `releaseClaim` / `releaseStaleGenerating` |
 
 - **候補**：api の単語帳の出題の候補（`VocabularyRepository` の encounters）のうち、意味が用意できる語句と同じ正規化（`lower(btrim(lemma))`）・英和辞書の一致（`headword = 見出し語`）。ユーザーは区別せず、自分が提出していない問題の用語集の語句と、最初の束（`starter_vocabulary_entries`）の語も作る（単語帳に出る前に作っておくため）。順は調べた単語 → 用語集 → 最初の束
-- **月の上限**：1 語ごとに、作る前に「今月の合計（読み上げと合算）+ 見出し語の文字数」が `AUDIO_MONTHLY_CHARACTER_LIMIT` を超えるなら、その語と残りの確保を外して exit 1。課金文字数は `audio_synthesis_usages` に `word_audio_id` つきで記録する（fake は記録しない）
+- **月の上限**：1 語ごとに、作る前に「今月の合計（読み上げと合算）+ 音声合成に渡す文の文字数（SSML のタグも数えるので、SSML の語は多めに見込む）」が `AUDIO_MONTHLY_CHARACTER_LIMIT` を超えるなら、その語と残りの確保を外して exit 1。課金文字数は `audio_synthesis_usages` に `word_audio_id` つきで記録する（fake は記録しない）
 - **voice の変更**：`voice_id` が違う `ready` の行を `ready` のまま確保して作り直し（api は前の音声の URL を返し続ける）、成功したら前の mp3 を消す
+- **読ませ方の変更**：読み方（`determineWordPronunciation`）や SSML（`buildWordSpeechText`）を変えても、既にある `ready` の行は作り直さない（確保するのは pending・まだ行の無い見出し語・voice が違う ready だけ）。作り直すには、その語の `word_audios` の行を `status = 'pending'`・`attempt_count = 0`・`last_error = NULL` にする（`attempt_count` を残すと、失敗が上限に近い行は 1 回の一時的な失敗で `failed` になる。作り直すと `text_hash` と保存キーが変わり、前の mp3 は消える）
 - **消さない**：問題の却下・アカウント削除では `word_audios` を消さない（単語の発音は本文でも個人のデータでもないため）
 - SQL の確かめ方：`claimTargets` の候補の SQL と確保は SQL の文字列までしかテストしないので、変えたらローカル DB で確かめる（2 回目の実行で何も確保しないこと、2 つを同時に流しても同じ見出し語を二重に作らないこと、`AUDIO_MONTHLY_CHARACTER_LIMIT=1` で確保を外して exit 1 になること、`TTS_VOICE_ID` を変えると全語を ready のまま作り直して前の mp3 が消えること）
 - **終了コード**：月の上限で止めたとき（上の「月の上限」）と、1 語でも失敗があったときは exit 1
