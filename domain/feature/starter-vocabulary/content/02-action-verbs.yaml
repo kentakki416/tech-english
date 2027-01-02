@@ -179,28 +179,6 @@ entries:
     source: docs
     citation: 自作
 
-  - lemma: refer
-    part_of_speech: 動詞
-    meaning_ja: "（to と組んで）〜を指す、〜を参照する"
-    note_ja: "refer to 〜 の形で使う。"
-    difficulty: 1
-    surface: refers
-    sentence: "In this guide, the word workspace refers to the folder that holds your projects."
-    sentence_ja: "このガイドで workspace という語は、プロジェクトを入れておくフォルダを指します。"
-    source: docs
-    citation: 自作
-
-  - lemma: correspond
-    part_of_speech: 動詞
-    meaning_ja: "（to と組んで）〜に対応する"
-    note_ja: "correspond to 〜 の形で使う。一般の英語では「手紙をやりとりする」の意味もある。"
-    difficulty: 2
-    surface: corresponds
-    sentence: "Each key in the object corresponds to a column in the table."
-    sentence_ja: "オブジェクトの各キーは、テーブルの列に対応します。"
-    source: api_reference
-    citation: 自作
-
   - lemma: exclude
     part_of_speech: 動詞
     meaning_ja: "除外する"

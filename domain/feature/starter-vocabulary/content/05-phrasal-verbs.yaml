@@ -366,6 +366,28 @@ entries:
     source: code_review
     citation: 自作
 
+  - lemma: refer to
+    part_of_speech: 句動詞
+    meaning_ja: "〜を指す、〜を参照する"
+    note_ja: "refer to A as B は「A を B と呼ぶ」。名詞は reference（参照）。"
+    difficulty: 1
+    surface: refers to
+    sentence: "In this guide, the word workspace refers to the folder that holds your projects."
+    sentence_ja: "このガイドで workspace という語は、プロジェクトを入れておくフォルダを指します。"
+    source: docs
+    citation: 自作
+
+  - lemma: correspond to
+    part_of_speech: 句動詞
+    meaning_ja: "〜に対応する"
+    note_ja: "一般の英語では correspond with 〜 で「〜と手紙をやりとりする」の意味もある。"
+    difficulty: 2
+    surface: corresponds to
+    sentence: "Each key in the object corresponds to a column in the table."
+    sentence_ja: "オブジェクトの各キーは、テーブルの列に対応します。"
+    source: api_reference
+    citation: 自作
+
   - lemma: turn out
     part_of_speech: 句動詞
     meaning_ja: "（結果として）〜だと分かる"
