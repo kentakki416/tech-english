@@ -257,7 +257,7 @@ export const describeAnswerResultAnnouncement = ({
   exercise: GrammarPublicExercise
   result: GrammarAnswerResultResponse
 }): string => {
-  // 画面ではバッククォートの中をコードの見た目にするが、読み上げの文に残ると記号の名前として読まれうるので外す
+  // バッククォートはインラインコードの印で、読み上げの文に残ると記号の名前として読まれうるので外す
   const correctAnswerText = removeInlineCodeMarks(describeGrammarAnswer({ answer: result.correct_answer, choiceOrder, exercise }))
   const resultSentence = `${result.is_correct ? "正解" : "不正解"}。正しい答えは ${correctAnswerText} です`
   const otherAnswerTexts = listOtherGrammarAnswerTexts({ choiceOrder, exercise, otherAnswers: result.other_answers }).map(removeInlineCodeMarks)
