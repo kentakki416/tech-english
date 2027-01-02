@@ -135,7 +135,7 @@ not fully は「全部は〜ていない」。v3 の API に対応している�
 
 because の前にカンマがある。それに、400 は、送ったリクエストの中身に問題があるという返事で、同じものを送り直しても通らないので、やり直さなかった理由として合う。この 2 つから、not は was retried までで止まっていて、because の後ろは「やり直さなかった理由」と読む。
 
-`This is not because the cache is slow.`（これは、キャッシュが遅いからではない）のように、because のかたまりが is の後ろにある形は、理由を打ち消している。後ろに `but because it is too small` と、本当の理由を続けることが多い。
+`This is not because the cache is slow.`（これは、キャッシュが遅いからではない）のように、because のかたまりが is の後ろにある形は、理由を打ち消していると読むことが多い。後ろに `but because it is too small` と、本当の理由を続けることが多い。
 
 `not just because` / `not only because` / `not simply because` は、これとは違う。`The page is slow not only because the cache is small.` は「ページが遅いのは、キャッシュが小さいから、というだけではない」で、打ち消しているのは only（だけ）の方と読むことが多い。キャッシュが小さいことは理由の 1 つとして当たっていて、ほかにも理由がある（17-3 の not only A but also B と同じ向き）。
 
