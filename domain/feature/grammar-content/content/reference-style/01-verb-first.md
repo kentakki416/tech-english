@@ -90,7 +90,7 @@ exercises:
     answer: 0
     hint_ja: "この節の「文の頭の -s の語が、主語の名詞のこともある」の表を見直し、-s の語の後ろに、文の動詞があるかを確かめる。"
     explanation_ja: "問いの文は、Logs の後ろの older than 30 days が飾りで、文の動詞は are deleted。Logs は主語の名詞（30 日より古いログは消される）。「Updates to the cache are written ...」も、Updates の後ろの to the cache が、どこへの変更かを言う飾りで、文の動詞は are written。Updates は主語の名詞（変更）で、「キャッシュへの変更は、毎分ディスクに書かれる」（26-1）。「Updates the cache whenever ...」は、Updates の後ろに the cache（何を）があり、主語の This method を省いた動詞。文の終わりの changes は、whenever のかたまりの中の動詞。「Logs every request that takes ...」も、Logs の後ろが every request（何を）で、省いた主語のメソッドが、リクエストをログに残す。takes は that のかたまりの中の動詞。「Returns the number of jobs that are still waiting.」の are は、that のかたまりの中の動詞（待っているジョブ）で、文の動詞ではない。Returns は、主語を省いた動詞。"
-    mistake_ja: "後ろに are・takes のような動詞が見えると、-s の語を主語と読みやすい。その動詞が、if・when・that・whenever などのかたまりの中の動詞なら、文の動詞ではない。-s の語のすぐ後ろが the・every + 名詞（何を）なら、-s の語は主語を省いた動詞のことが多い。"
+    mistake_ja: "後ろに are・takes のような動詞が見えると、-s の語を主語と読みやすい。その動詞が、if・when・that・whenever などのかたまりの中の動詞か、and で並べた動詞なら、文の動詞ではない。-s の語のすぐ後ろが the・every + 名詞（何を）なら、-s の語は主語を省いた動詞のことが多い。"
   - key: if-omitted-defaults-to
     type: reorder
     source: cli
@@ -161,7 +161,7 @@ to の後ろは、値のほかに、別の項目（環境変数・ほかの引�
 | `Updates to the cache are logged.` | 後ろに飾りの to the cache と、文の動詞 are があり、主語の名詞（変更） |
 | `Logs rotate every day.` | 後ろに文の動詞 rotate があり、主語の名詞（ログ） |
 
-後ろに見える動詞が、if・when・because・unless・that・which・whenever のかたまりの中の動詞なら、文の動詞ではない。この節の最初の例文の `Throws an error if the path points to a directory.` の `points` は、if のかたまりの中の動詞で、`Throws` は主語を省いた動詞。`Returns the jobs that are waiting.` の `are` も、that のかたまり（待っているジョブ）の中の動詞。逆に、-s の語のすぐ後ろに the + 名詞 があっても、主語の名詞のことがある。`Logs the server writes are kept for 7 days.` は、10-2 の that を省いた形（the server writes が Logs の説明）で、文の動詞は are kept（サーバーが書くログは、7 日残る）。これは読み直しが要る、まれな形で、ドキュメントでは `Logs written by the server ...`（9-1）と書くことが多い。-s の語を動詞と読んで、後ろに動詞（are kept）が余るなら、-s の語を主語に戻して読み直す。
+後ろに見える動詞が、if・when・because・unless・that・which・whenever のかたまりの中の動詞なら、文の動詞ではない。この節の最初の例文の `Throws an error if the path points to a directory.` の `points` は、if のかたまりの中の動詞で、`Throws` は主語を省いた動詞。`Returns the jobs that are waiting.` の `are` も、that のかたまり（待っているジョブ）の中の動詞。`Reads the file and returns its contents.` の `returns` のように、and で並べた動詞も、-s の語と同じ省いた主語の動詞で、-s の語を主語の名詞と読む手がかりにはならない。逆に、-s の語のすぐ後ろに the + 名詞 があっても、主語の名詞のことがある。`Logs the server writes are kept for 7 days.` は、10-2 の that を省いた形（the server writes が Logs の説明）で、文の動詞は are kept（サーバーが書くログは、7 日残る）。これは読み直しが要る、まれな形で、ドキュメントでは `Logs written by the server ...`（9-1）と書くことが多い。-s の語を動詞と読んで、後ろに動詞（are kept）が余るなら、-s の語を主語に戻して読み直す。
 
 :::note{tone="pitfall"}
 後ろの語が名詞にも動詞にもなるときは、形だけでは決まらない。`Lists group members.` の `group` は、名詞（グループ）にも動詞（まとめる）にもなる。メソッドの説明の頭なら、`Lists` を主語を省いた動詞にして「グループのメンバーを一覧にする」と読む。`Lists` を主語にすると「一覧は、メンバーをまとめる」になり、説明として通らない。補った文が、何の説明として通るかで見分ける。
