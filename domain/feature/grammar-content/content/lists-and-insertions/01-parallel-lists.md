@@ -1,7 +1,7 @@
 ---
 key: lists-and-insertions.parallel-lists
 title: A, B, and C ── 何と何が並んでいるか
-summary: 3 つ以上を並べるときは A, B, and C か A, B and C と書き、最後の and・or の前のカンマ（Oxford comma）は、付ける書き手も付けない書き手もいる。並ぶものは同じ形のことが多いので、and・or のすぐ後ろの語の形を見て、前から同じ形のものを探す。並びの前後の語は、並んだもの全部に掛かることが多いが、近い 1 つにだけ掛かることもあるので、意味と前後の文で確かめる。カンマの後ろが、前の名詞の言い直しのこともある。
+summary: 3 つ以上を並べるときは、ふつう A, B, and C か A, B and C と書き、最後の and・or の前のカンマ（Oxford comma）は、付ける書き手も付けない書き手もいる。並ぶものは同じ形のことが多いので、and・or のすぐ後ろの語の形を見て、前から同じ形のものを探す。並びの前後の語は、並んだもの全部に掛かることが多いが、近い 1 つにだけ掛かることもあるので、意味と前後の文で確かめる。カンマの後ろが、前の名詞の言い直しのこともある。
 kind: read
 minutes: 10
 status: draft
@@ -102,12 +102,12 @@ exercises:
     answers:
       - ["The", "bot", "can", "label", "issues,", "close", "pull", "requests,", "and", "post", "reports."]
       - ["The", "bot", "can", "close", "pull", "requests,", "label", "issues,", "and", "post", "reports."]
-    hint_ja: "「3 つ以上は、A, B, and C の形で並べる」の見出しを見直し、カンマの付いた語とピリオドの付いた語から、並びの区切りと終わりを探す。"
+    hint_ja: "「3 つ以上は、ふつう A, B, and C の形で並べる」の見出しを見直し、カンマの付いた語とピリオドの付いた語から、並びの区切りと終わりを探す。"
     explanation_ja: "主語の The bot と助動詞の can の後ろに、3 つの動詞のかたまり（label issues・close pull requests・post reports）を並べる。3 つ以上の並びは、ふつう最後の 1 つの前にだけ and を置き、ほかはカンマで区切る。カンマの付いた issues, と requests, が、並びの区切り。ピリオドの付いた reports. が文の終わりなので、and の後ろは post reports。can は 3 つの動詞のどれにも掛かる。1 つめと 2 つめを入れ替えた The bot can close pull requests, label issues, and post reports. も、同じ意味なので正解。"
     mistake_ja: "and を、1 つめと 2 つめの動詞のかたまりの間に置きやすい。3 つの並びでは、and は最後の 1 つ（ピリオドの付いた reports. の post）の前に置くことが多い。"
 ---
 
-## 3 つ以上は、A, B, and C の形で並べる
+## 3 つ以上は、ふつう A, B, and C の形で並べる
 
 2 つを並べるときは `A and B`（A と B）・`A or B`（A か B）。3 つ以上を並べるときは、ふつうは最後の 1 つの前にだけ and・or を置き、ほかはカンマで区切る。箇条書きに近い所では、`Supported: JSON, YAML, TOML` のように and・or を置かずにカンマだけで並べることも、`A and B and C` と and を重ねることもある。
 
