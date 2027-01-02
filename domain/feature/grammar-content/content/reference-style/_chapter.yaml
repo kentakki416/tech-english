@@ -1,0 +1,15 @@
+key: reference-style
+title: 主語を省いた文
+description: "API リファレンスの `Returns the value.` / `Defaults to false.`、見出しの `Installing the CLI`。主語や be 動詞を省いた短い文を、省いた語を補って読む"
+required_plan: pro
+goals_ja:
+  - API リファレンスの動詞で始まる説明（Returns・Throws・Defaults to）に、説明している項目（メソッド・オプション）を主語として補って読め、引数の説明の動詞は、その引数を付けたときにメソッドがすることのこともあると分かる
+  - 文の頭の -s で終わる語が、主語を省いた動詞か、複数形の名詞の主語（Updates to this file are ...）かを、後ろに文の動詞があるかと、何の説明かで見分けられる
+  - 動詞の無い説明（The ID of the user.・Optional.・Required when ...・Whether to ...）に This field is などを補い、値が何か・どんな値かの説明として読め、項目の説明の頭の Used to ... を「〜するのに使う」と読める
+  - 見出しの -ing（Installing the CLI）を「〜する・〜のしかた」と、コマンドの出力の行の -ing（Installing dependencies...）を「〜している（途中）」と、書かれている場所で読み分け、-ing + 名詞の見出し（Breaking changes・Running containers）の 2 つの読みを、-ing と名詞の関係と節の中身で決められる
+  - 補った文で、誰が何をするか（メソッドか・読む人か・書いた側か）と、いつのことか（今の決まりか・途中か・以前か）が、元の文と同じかを確かめられる
+sections:
+  - reference-style.verb-first
+  - reference-style.no-verb
+  - reference-style.headings-and-output
+  - reference-style.practice
