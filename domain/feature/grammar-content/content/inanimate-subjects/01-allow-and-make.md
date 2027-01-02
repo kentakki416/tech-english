@@ -143,7 +143,7 @@ make + the page + load で「ページを読み込ませる」。主語の画像
 
 ::example{#compression-reduces}
 
-19-2 で、後ろに名詞の無い This が、前の文で言ったこと全体を指すのを読んだ。This が allow・let・make の主語で、前の文で言ったこと全体を指しているなら、「こうしておくと」「これで」と読むと自然。
+19-2 で、後ろに名詞の無い This が、前の文で言ったこと全体を指すのを読んだ。This が allow・let・make の主語で、前の文で言ったこと全体を指しているなら、「こうしておくと」「これで」と読むと自然。望まない結果を言う文なら、「このせいで」と読むと自然（`The retry has no delay. This makes the worker flood the API.`：やり直しに間が無く、このせいで、ワーカーが API にリクエストを送りすぎる）。前の文の名詞 1 つを指すこともあるので、19-2 のとおり入れて読んで決める。
 
 ::example{#drain-this-allows}
 
