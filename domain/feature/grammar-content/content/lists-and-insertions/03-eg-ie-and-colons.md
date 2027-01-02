@@ -100,9 +100,9 @@ exercises:
     tokens: ["to", "Do", "(e.g.,", "level", "a", "in", "set", "verbose", "value", "not", "the", "debug)", "log", "production."]
     answers:
       - ["Do", "not", "set", "the", "log", "level", "to", "a", "verbose", "value", "(e.g.,", "debug)", "in", "production."]
-    hint_ja: "「e.g. は例、i.e. は言い換え」の見出しの後ろの、最初の例文を見直す。かっこの e.g. は、何の例かを言う語のすぐ後ろに置く。"
-    explanation_ja: "命令の Do not set（設定しない）の後ろに、何を の the log level と、どの値に の to a verbose value（細かい値に）を続ける。かっこの (e.g., debug) は、a verbose value の例なので、そのすぐ後ろに置く。どこで の in production で終わる。ピリオドの付いた production. が文の終わり。"
-    mistake_ja: "かっこの (e.g., debug) を、the log level のすぐ後ろに置きやすい。和文の「細かい値（たとえば debug）」のとおり、debug は細かい値の例なので、a verbose value のすぐ後ろに置く。"
+    hint_ja: "「e.g. は例、i.e. は言い換え」の表を見直し、debug が何の例かを考える。かっこの e.g. は、ふつう何の例かを言う語のすぐ後ろに置く。"
+    explanation_ja: "命令の Do not set（設定しない）の後ろに、何を の the log level と、どの値に の to a verbose value（細かい値に）を続け、どこで の in production で終える。ピリオドの付いた production. が文の終わり。かっこの (e.g., debug) は a verbose value の例なので、そのすぐ後ろに置く。最初の例文の (e.g., eu-west for users in Europe) のように、かっこの例を文の終わりに置く書き方もあるが、この文の終わりの production. にはピリオドが付いているので、かっこは a verbose value と in production の間に入る。"
+    mistake_ja: "かっこの (e.g., debug) を、the log level のすぐ後ろに置きやすい。和文の「細かい値（たとえば debug）」のとおり、debug は細かい値の例。文の終わりの production. にはピリオドが付いていて、かっこを文の終わりには回せないので、a verbose value のすぐ後ろに置く。"
 ---
 
 ## e.g. は例、i.e. は言い換え
