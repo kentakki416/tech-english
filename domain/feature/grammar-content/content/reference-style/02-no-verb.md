@@ -30,7 +30,7 @@ examples:
     source: docs
     context_ja: 環境変数の表の `SESSION_SECRET` の行
     en: "[[Used to sign]] session cookies. Must be at least 32 characters long."
-    ja: "セッションの cookie の署名に使う。32 文字以上にする。"
+    ja: "セッションの cookie の署名に使う。32 文字以上でなければならない。"
 figures:
   - id: id-structure
     kind: sentence_diagram
