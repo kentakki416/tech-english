@@ -108,12 +108,12 @@ exercises:
 | 項目の説明の頭の `Used to` + 動詞（`Used to sign ...`） | This value is：〜するのに使う。後ろに be が続き、昔と比べるなら、以前は〜だった（26-2・6-3） |
 | 見出しの -ing・原形・名詞（`Installing the CLI`） | 補わない（題）：〜する・〜のしかた。-ing + 名詞なら、〜している（名詞）のこともある（26-3） |
 | 出力の行の -ing（`Building the app...`） | The tool is：〜している（途中）。時の語（`Retrying in 5 seconds...`）が付くと、これから〜する（26-3・21-3） |
-| 出力の行の -ed + 何を（`Created 3 files.`） | The tool：〜した（終わった知らせ）（26-3） |
+| 出力の行の -ed + 何を（`Removed 4 old builds.`） | The tool：〜した（終わった知らせ）（26-3） |
 | 変更履歴・PR の、-s の動詞で、変更そのもの（`Adds a --json flag.`、`Fixes #482.`） | This release・This PR：この版で〜する・この PR は〜する（26-4） |
 | 変更履歴・PR の、-s の動詞で、変更を入れた後の動き（`Retries the upload once ...`） | 変更を入れた後のアプリ：入れると、アプリが〜する（26-4） |
 | 変更履歴の、-ed + 何を（`Fixed a crash.`） | We：〜した（6-4） |
 | エラーの `Failed to`、`Could not`（`Could not connect ...`） | The app：〜できなかった（5-1・12-3） |
-| エラーの `Expected` + 何を、`got` + 何を（`Expected 2 arguments, got 3.`） | The command：〜のはずが、…だった。The command expected ... と補って通り、受け身ではない（26-4） |
+| エラーの `Expected` + 何を、`got` + 何を（`Expected a number, got "ten".`） | The command：〜のはずが、…だった。The command expected ... と補って通り、受け身ではない（26-4） |
 | `Note:`、`Warning:` | 補わない（後ろの文の題）：注意・気をつけること（26-4） |
 | 原形で、手順・エラーの次の一手（`Check the file owner.`、`Run ...`） | 補わない（読む人への指示）：〜する・してください（4-1） |
 | 原形で、コマンドのヘルプのフラグ・コミットメッセージ・PR の題（`Suppress progress messages.`、`Fix crash on startup`） | そのフラグ・そのコミット：付けると・当てると、〜する、のことが多い。フラグを補って通らない原形（`Use with care.`）は、読む人への指示（4-1・26-1） |

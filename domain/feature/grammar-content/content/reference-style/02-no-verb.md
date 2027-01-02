@@ -124,7 +124,7 @@ exercises:
 | `Required.` | 必ず指定する |
 | `Read-only.` | 読めるが、書き換えられない |
 | `Deprecated.` | 非推奨（今は使えるが、この先なくなることがある） |
-| `Deprecated since v2.` | v2 から非推奨。補うと This field has been deprecated since v2.（20-2 の since） |
+| `Deprecated since 1.8.` | 1.8 から非推奨。補うと This field has been deprecated since 1.8.（20-2 の since） |
 
 ::example{#region-required-when}
 

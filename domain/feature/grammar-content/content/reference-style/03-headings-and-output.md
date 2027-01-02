@@ -134,7 +134,7 @@ exercises:
 
 1 つめの行は、後ろに `done`（終わった）が続いたので、入れ終わった。2 つめの行は、まだビルドしている途中。
 
-終わったことは、`Installed 3 packages in 2s.`・`Created 3 files.` のように、過去形で知らせることが多い。主語はツールで、-ed の後ろに何を（3 packages）が続く。6-4 の変更履歴の `Fixed a crash.`（We を省いた過去形）と形は同じだが、補う主語が違う。
+終わったことは、`Installed 3 packages in 2s.`・`Removed 4 old builds.` のように、過去形で知らせることが多い。主語はツールで、-ed の後ろに何を（3 packages）が続く。6-4 の変更履歴の `Fixed a crash.`（We を省いた過去形）と形は同じだが、補う主語が違う。
 
 7-1 のログの `Retrying in 5 seconds...` も、主語と be を省いた -ing。in 5 seconds（5 秒後に）が付くので、今の途中ではなく、「5 秒後にやり直す」と、これからすることを言う（21-3 の、時の語と組んだ進行形）。
 

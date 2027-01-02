@@ -3,20 +3,20 @@ title: 章末テスト：主語を省いた文
 minutes: 10
 status: draft
 exercises:
-  - key: whether-send-usage-data
+  - key: archived-at-set-when
     type: choice
-    source: docs
-    context_ja: コマンドの設定のファイルの `telemetry` の行のコメント
-    prompt_ja: "設定のファイルにこの項目を書かずに使うと、どうなりますか。"
-    sentence: "Whether to send anonymous usage data. Defaults to `true`."
+    source: api_reference
+    context_ja: プロジェクトの API のレスポンスの項目 `archived_at` の説明
+    prompt_ja: "この項目の説明の意味として正しいものはどれですか。"
+    sentence: "Set when the project is archived. `null` otherwise."
     choices:
-      - "利用のデータは送らない。true を指定したときに送る"
-      - "送るかどうかを、使うたびに問いかける"
-      - "名前を伏せた利用のデータを送る"
-      - "true が返り、利用のデータは送らない"
-    answer: 2
-    explanation_ja: "Whether to send ... は、This option sets を補うと「名前を伏せた利用のデータを送るかどうか（を決める）」（26-2）。ふつう、true なら送り、false なら送らない。Defaults to true は「指定しなければ true」（26-1）なので、書かなければ送る。「送らない。true を指定したときに送る」は、Defaults to true を、指定できる値と読んだもの。Defaults to は、何も指定しないときの値。「使うたびに問いかける」は、Whether to ... を、読む人への問いと読んだもの。Whether to ... は、この項目の値が何を決めるかの説明。「true が返り」は、Defaults to を、Returns のように、返す値と読んだもの。"
-    mistake_ja: "書かなければ何もしない、と考えて、送らないと読みやすい。Defaults to true は、書かなければ true で、送る。送りたくなければ、false を書く。"
+      - "プロジェクトをアーカイブするときに、読む人がこの項目に日時を書き込む。ほかのときは null を書く"
+      - "プロジェクトがアーカイブされたときに、この項目に値が入る。アーカイブされていなければ null"
+      - "この項目に日時を書き込むと、その日時にプロジェクトがアーカイブされる。書かなければ null のまま"
+      - "プロジェクトがアーカイブされると、この項目は null になる。アーカイブされていなければ値が入る"
+    answer: 1
+    explanation_ja: "Set は、原形（設定する）と過去分詞（設定される）が同じ形。この項目は API が返すレスポンスの項目で、後ろの `null` otherwise. と並ぶので、This field is を補い、This field is set when the project is archived.（アーカイブされたときに、値が入る）と読む（26-2 の be を省いた過去分詞）。`null` otherwise. も、This field is null otherwise. の主語と be を省いた形で、アーカイブされていなければ null（15-3 の otherwise）。「読む人がこの項目に日時を書き込む」は、Set を、読む人への指示の原形（26-4）と読んだもの。レスポンスの項目は、API が返す値で、読む人が書き込む所ではない。「書き込むと…アーカイブされる」は、Set を、26-1 の引数の説明（付けると、〜する）のように読み、値が入るのとアーカイブの順を入れ替えたもの。when のかたまりは、値が入るときの条件で、アーカイブが先。「アーカイブされると、null になる」は、otherwise（そうでなければ）を、when の条件のときと読み、2 つの読みを入れ替えたもの。"
+    mistake_ja: "Set は原形と過去分詞が同じ形なので、読む人への指示（設定する）と読みやすい。レスポンスの項目の説明なら、This field is を補って「〜のときに、値が入る」と読めるかを先に試す。"
   - key: proxy-leave-empty-must-not
     type: choice
     source: docs
