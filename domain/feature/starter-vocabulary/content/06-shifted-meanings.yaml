@@ -346,12 +346,12 @@ entries:
 
   - lemma: signature
     part_of_speech: 名詞
-    meaning_ja: "（関数の）名前と引数の型などの形"
+    meaning_ja: "シグネチャ（関数の名前・引数・戻り値の型の組）"
     note_ja: "一般の英語では「署名」。戻り値の型を含めるかは言語による。暗号の「電子署名」の意味でも使うので、文脈で見分ける。"
     difficulty: 2
     surface: signature
     sentence: "Changing the signature of a public function can break existing callers."
-    sentence_ja: "公開している関数の引数や型の形を変えると、今ある呼び出し元が壊れることがあります。"
+    sentence_ja: "公開している関数のシグネチャを変えると、今ある呼び出し元が壊れることがあります。"
     source: code_review
     citation: 自作
 
