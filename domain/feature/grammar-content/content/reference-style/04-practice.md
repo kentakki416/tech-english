@@ -107,7 +107,7 @@ exercises:
 | `Whether to` + 動詞（`Whether to skip ...`） | This option sets：〜するかどうか。ふつう、true なら〜する（26-2） |
 | 項目の説明の頭の `Used to` + 動詞（`Used to sign ...`） | This value is：〜するのに使う。後ろに be が続き、昔と比べるなら、以前は〜だった（26-2・6-3） |
 | 見出しの -ing・原形・名詞（`Installing the CLI`） | 補わない（題）：〜する・〜のしかた。-ing + 名詞なら、〜している（名詞）のこともある（26-3） |
-| 出力の行の -ing（`Building the app...`） | The tool is：〜している（途中）（26-3） |
+| 出力の行の -ing（`Building the app...`） | The tool is：〜している（途中）。時の語（`Retrying in 5 seconds...`）が付くと、これから〜する（26-3・21-3） |
 | 出力の行の -ed + 何を（`Created 3 files.`） | The tool：〜した（終わった知らせ）（26-3） |
 | 変更履歴・PR の、-s の動詞で、変更そのもの（`Adds a --json flag.`、`Fixes #482.`） | This release・This PR：この版で〜する・この PR は〜する（26-4） |
 | 変更履歴・PR の、-s の動詞で、変更を入れた後の動き（`Retries the upload once ...`） | 変更を入れた後のアプリ：入れると、アプリが〜する（26-4） |

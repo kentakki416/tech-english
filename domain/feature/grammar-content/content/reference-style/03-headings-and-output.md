@@ -1,7 +1,7 @@
 ---
 key: reference-style.headings-and-output
 title: 見出しと出力の行 ── Installing the CLI / Installing dependencies...
-summary: 見出しは、ふつう文ではなく、節の中身の題を短く書いたもの。-ing の見出し（Installing the CLI）は、原形（Install the CLI）や名詞（Installation）の見出しと同じく「〜する・〜のしかた」と読むことが多い。-ing + 名詞の見出し（Breaking changes）は、「〜している（名詞）」のこともある。コマンドの出力の行の -ing（Installing dependencies...）は、主語と be を省いた進行形で「〜している（途中）」。
+summary: 見出しは、ふつう文ではなく、節の中身の題を短く書いたもの。-ing の見出し（Installing the CLI）は、原形（Install the CLI）や名詞（Installation）の見出しと同じく「〜する・〜のしかた」と読むことが多い。-ing + 名詞の見出し（Breaking changes）は、「〜している（名詞）」のこともある。コマンドの出力の行の -ing（Installing dependencies...）は、主語と be を省いた進行形で「〜している（途中）」のことが多い。in 5 seconds のような時の語が付くと、これからすることを言う。
 kind: read
 minutes: 9
 status: draft
@@ -45,8 +45,8 @@ exercises:
       - "v4.2 を落とし終え、今はチェックサムを確かめている途中"
     answer: 3
     hint_ja: "この節の「コマンドの出力の行の -ing」の見出しの段落と、例文の done の読み方を見直す。"
-    explanation_ja: "コマンドの出力の行の -ing は、主語と be を省いた進行形で、「〜している（途中）」（26-3）。Downloading v4.2... の後ろに done（終わった）が続いたので、v4.2 は落とし終えた。Verifying the checksum... には done が無いので、今まさに確かめている途中。「落とし方と、…確かめ方が、この後に出る」は、出力の行の -ing を、見出しの -ing（〜のしかた）と読んだもの。「チェックサムも確かめ終えた」は、-ing の行を、終わったことと読んだもの。「落としている途中で、チェックサムはもう確かめ終えた」は、done を、後ろの行のことと読んだもの。done は、前の Downloading v4.2... の行の続き。"
-    mistake_ja: "-ing で始まる行を、見出しと同じく「〜のしかた」と読みやすい。コマンドの出力の行は、ツールが今していることの知らせで、主語と be を補って「〜している」と読む。"
+    explanation_ja: "コマンドの出力の行の -ing は、主語と be を省いた進行形で、ふつう「〜している（途中）」（26-3）。Downloading v4.2... の後ろに done（終わった）が続いたので、v4.2 は落とし終えた。Verifying the checksum... には done が無いので、今まさに確かめている途中。「落とし方と、…確かめ方が、この後に出る」は、出力の行の -ing を、見出しの -ing（〜のしかた）と読んだもの。「チェックサムも確かめ終えた」は、-ing の行を、終わったことと読んだもの。「落としている途中で、チェックサムはもう確かめ終えた」は、done を、後ろの行のことと読んだもの。done は、前の Downloading v4.2... の行の続き。"
+    mistake_ja: "-ing で始まる行を、見出しと同じく「〜のしかた」と読みやすい。コマンドの出力の行は、ツールが今していることの知らせのことが多く、主語と be を補って「〜している」と読むことが多い。"
   - key: heading-running-jobs
     type: choice
     source: docs
@@ -126,7 +126,7 @@ exercises:
 
 下の文が、今動いているコンテナの一覧を説明しているので、「動いているコンテナ」。下の文がコンテナを起動する手順なら、「コンテナを動かす（動かし方）」と読む。
 
-## コマンドの出力の行の -ing は「〜している（途中）」
+## コマンドの出力の行の -ing は、ふつう「〜している（途中）」
 
 コマンドが動いている間に出す行は、`Installing dependencies...` のように -ing で始まることが多い。これは見出しではなく、`(The installer is) installing dependencies.` の主語と be を省いた進行形（21-1）で、「依存関係を入れている（途中）」。13-3 の表では、文の頭の -ing を名詞（〜すること）と読んだが、出力の行は主語と be を省いた文なので、頭の -ing は、省いた be の後ろの進行形。後ろの `...` は、まだ終わっていないことを表すことが多い。
 
