@@ -4,7 +4,7 @@ title: twice as と three times ── 何が何倍か
 summary: 倍は、倍数の語（twice・three times・half）を as ... as・比較級・the + 名詞の前に置いて言う（twice as fast as・3x faster・twice the size of）。倍数の後ろの語（fast・long・many・size）で何が何倍かを、as・than・of の後ろで元の値を決めてから読む。30% less ... than は、元の値から 30% を引いた量。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: encoder-twice-as-fast
     source: changelog

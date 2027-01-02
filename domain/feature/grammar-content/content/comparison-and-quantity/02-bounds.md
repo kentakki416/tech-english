@@ -4,7 +4,7 @@ title: at least と more than ── その数を含むか
 summary: 数の上限と下限は、その数そのものが入るかで読み分ける。at least 3・3 or more（3 以上）、at most 100・no more than 100（100 以下）、Node.js 20 or later（20 以降）は、その数を含む。more than 3（3 より多い）・less than 10 と fewer than 10（10 未満）は、その数を含まない。no・not が付くと向きが逆になり、no fewer than 8 は 8 以上。up to 100 は、ふつう 100 を含むと読むが、端を言い切る語ではない。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: at-least-two-approvals
     source: docs

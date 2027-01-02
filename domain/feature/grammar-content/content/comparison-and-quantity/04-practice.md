@@ -4,7 +4,7 @@ title: 練習：数の境と、比べる相手を読む
 summary: 数の文は、上限か下限か、その数を含むか、何と比べて何が何倍か、の順に読む。at least・at most・no more than・or later はその数を含み、more than・less than・fewer than は含まない。up to も、ふつうはその数を含むと読むが、端が大事な所は文書で確かめる。比べる文は than・as の後ろの相手を、倍の文は元の値を先に決める。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: rate-limit-per-minute
     source: api_reference

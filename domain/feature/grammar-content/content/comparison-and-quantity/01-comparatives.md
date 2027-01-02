@@ -4,7 +4,7 @@ title: 比較級と as ... as ── 何と何を比べているか
 summary: 比較級（faster・larger・more stable）+ than は「〜より」で、than の後ろが比べる相手。than の後ろは、前と同じ語を省いたり、did・one で受けたりして、短く書くことが多い（than it did in v2・than the old one）。than usual（いつもより）のように、1 語で相手を言う形もある。as + 形容詞 + as は「同じくらい」。not as ... as と less ... than は、後ろの相手のほうが上、と読む。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: cache-faster-than-db
     source: docs

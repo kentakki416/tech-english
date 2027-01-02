@@ -1,7 +1,7 @@
 key: comparison-and-quantity.test
 title: 章末テスト：比較と数量
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: attachment-up-to-edge
     type: choice
