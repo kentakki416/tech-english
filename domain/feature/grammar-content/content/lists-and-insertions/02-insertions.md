@@ -1,7 +1,7 @@
 ---
 key: lists-and-insertions.insertions
 title: カンマ・ダッシュ・かっこの挿入 ── 外して骨組み、戻して意味
-summary: 2 つのカンマ・2 つのダッシュ（— や --）・かっこで挟んだ部分は、文の途中に差し込んだ説明のことが多い。外すと骨組みが残るので、主語と動詞を探すときはくくって外し、意味を読むときは戻す。差し込みの中の except・not・単位・書き手の断りは、意味を大きく変える。ダッシュが 1 つだけなら、その後ろから文の終わりまでが、前への説明や言い足しのことが多い。数と数をつなぐ –（範囲）や、語の頭に付いた --（コマンドのオプション）は、ふつう差し込みの印ではない。
+summary: 2 つのカンマ・2 つのダッシュ（— や --）・かっこで挟んだ部分は、文の途中に差し込んだ説明のことが多い。外すと骨組みが残るので、主語と動詞を探すときはくくって外し、意味を読むときは戻す。差し込みの中の except・not・単位・書き手の断りは、意味を大きく変える。ダッシュが 1 つだけのときは、その後ろから文の終わりまでが、前への説明や言い足しのことが多い。数と数をつなぐ –（範囲）や、語の頭に付いた --（コマンドのオプション）は、ふつう差し込みの印ではない。
 kind: read
 minutes: 10
 status: draft
@@ -30,7 +30,7 @@ examples:
     source: docs
     context_ja: デプロイの手順
     en: "Run the migration before you deploy [[— the new code reads the new column]]."
-    ja: "デプロイの前にマイグレーションを流す。新しいコードは、新しい列を読む。"
+    ja: "デプロイの前にマイグレーションを流す。新しいコードが、新しい列を読むからだ。"
   - id: open-ports-range
     source: docs
     context_ja: ファイアウォールの設定の手順
@@ -75,18 +75,18 @@ exercises:
       - "無料のプランで残るのは 14 日なので、もう戻せない"
     answer: 3
     hint_ja: "「外すのは、骨組みを探すときだけ」の見出しを見直し、かっこの中が、かっこの外のどの数を言い直しているかを見る。"
-    explanation_ja: "かっこの中の 14 days on the free plan は、かっこの前の 30 days を、無料のプランのときに言い直したもの。無料のプランでは、消したプロジェクトが残るのは 14 日で、その間だけ戻せる。20 日前に消したものは 14 日を過ぎているので、もう戻せない。「30 日なので、まだ戻せる」は、かっこの中を外したまま読んだもの。「44 日」は、かっこの中の日数を 30 日に足したもの。「戻す機能が無い」は、かっこの中を、無料のプランでは戻せないことと読んだもの。かっこの中が言っているのは残る日数で、14 日のうちなら戻せる。"
+    explanation_ja: "かっこの中の 14 days on the free plan は、かっこの前の 30 days の代わりに、無料のプランのときの日数を言っている。無料のプランでは、消したプロジェクトが残るのは 14 日で、その間だけ戻せる。20 日前に消したものは 14 日を過ぎているので、もう戻せない。「30 日なので、まだ戻せる」は、かっこの中を外したまま読んだもの。「44 日」は、かっこの中の日数を 30 日に足したもの。「戻す機能が無い」は、かっこの中を、無料のプランでは戻せないことと読んだもの。かっこの中が言っているのは残る日数で、14 日のうちなら戻せる。"
     mistake_ja: "かっこの中を外したまま読んで、どのプランでも 30 日残ると読みやすい。かっこの中の 14 days on the free plan は、無料のプランのときの日数で、外の 30 days に代わる。"
   - key: jobs-paused-except
     type: fill_blank
     source: changelog
     context_ja: メンテナンスのお知らせ
-    prompt_ja: "「すべてのジョブ（夜間のバックアップを除く）は、メンテナンスの間止まる。」という意味になるように、空所に入る 1 語を入れてください。"
+    prompt_ja: "「メンテナンスの間、ジョブは止まるが、夜間のバックアップは止まらない。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "All jobs (____ the nightly backup) are paused during the maintenance."
     accepted: ["except", "excluding"]
-    hint_ja: "「外すのは、骨組みを探すときだけ」の見出しの後ろの、かっこの中で除くものを言う例文を見直す。"
+    hint_ja: "「外すのは、骨組みを探すときだけ」の見出しを見直し、かっこの中の 1 語で、All jobs の範囲がどう変わるかを考える。"
     explanation_ja: "except（〜を除いて）を入れると、(except the nightly backup) が All jobs から夜間のバックアップを除き、バックアップはメンテナンスの間も動く、と読める。excluding も同じ意味で使える。including を入れると「夜間のバックアップも含めて」で、和文と逆になる。かっこの中の 1 語で止まるジョブの範囲が変わるので、かっこの中も読む。"
-    mistake_ja: "「除く」から、動詞の exclude を入れやすい。名詞の the nightly backup の前に置いて「〜を除いて」と言うのは、except か、-ing の形の excluding。"
+    mistake_ja: "かっこの中を、止まるジョブの例と読んで、including を入れやすい。夜間のバックアップは止まらないので、All jobs から外す語を入れる。名詞の the nightly backup の前に置いて「〜を除いて」と言うのは、except か、-ing の形の excluding。"
   - key: importer-as-far-as
     type: reorder
     source: code_review
@@ -95,7 +95,7 @@ exercises:
     tokens: ["far", "does", "The", "as", "failed", "importer,", "I", "see,", "not", "can", "retry", "as", "rows."]
     answers:
       - ["The", "importer,", "as", "far", "as", "I", "can", "see,", "does", "not", "retry", "failed", "rows."]
-    hint_ja: "「外すのは、骨組みを探すときだけ」の見出しの後ろの、最初の例文を見直す。カンマの付いた語から、差し込みの始まりと終わりを決める。"
+    hint_ja: "「外すのは、骨組みを探すときだけ」の見出しの後ろの、最初の例文を見直す。カンマの付いた語から、差し込みの始まりと終わりを探す。"
     explanation_ja: "主語の The importer の後ろのカンマから、差し込みの as far as I can see（私が見た限りでは）を入れ、カンマの付いた see, で閉じる。その後ろに文の動詞の does not retry（やり直さない）と、何を の failed rows（失敗した行）を続ける。差し込みを外すと The importer does not retry failed rows. が残る。as far as I can see は、書き手が全部を確かめたわけではない、という断りなので、意味を読むときは戻す。"
     mistake_ja: "差し込みを文の頭に置いて、as far as I can see から始めやすい。語の中で大文字で始まるのは The だけ。カンマの付いた importer, と see, が、差し込みの前後の印になる。"
 ---
@@ -138,7 +138,7 @@ exercises:
 1-3 の「飾りは後回しにするもので、読み飛ばすものではない」と同じ。差し込みの中の except・not・only・単位・断り（as far as I know・I think）は、骨組みをつかんだら戻して読む。
 :::
 
-## ダッシュが 1 つなら、後ろから文の終わりまで
+## ダッシュが 1 つだけのとき
 
 ::example{#migrate-single-dash}
 
@@ -160,5 +160,5 @@ exercises:
 8000–8010 は、8000 番から 8010 番までのポート。ダッシュの前後に空白が無く、数と数をつないでいる。
 
 :::note{tone="pitfall"}
-カンマが 2 つあっても、差し込みとは限らない。`Create, update, or delete a user.` のカンマの間の update は、前の Create と同じ形（動詞）で、並びのカンマ。`The cache, which is shared across workers, and the queue are cleared.` のカンマの間の which is shared across workers は、前の The cache と形の違う付け足しで、差し込み（後ろの and the queue は The cache と並ぶ）。カンマの間が前と同じ形なら並び、形の違う説明なら差し込み、と読むことが多い。前の名詞の言い直し（27-1）は、数の語や意味で見分ける。
+カンマが 2 つあっても、差し込みとは限らない。`Create, update, or delete a user.` のカンマの間の update は、前の Create と同じ形（動詞）で、並びのカンマ。`The cache, which is shared across workers, and the queue are cleared.` のカンマの間の which is shared across workers は、前の The cache と形の違う付け足しで、差し込み（後ろの and the queue は The cache と並ぶ）。カンマの間が前と同じ形なら、並びか、前の名詞の言い直し（27-1。数の語や意味で見分ける）。形の違う説明なら差し込み、と読むことが多い。
 :::

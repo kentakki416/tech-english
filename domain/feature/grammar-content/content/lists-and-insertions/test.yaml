@@ -7,15 +7,15 @@ exercises:
     type: choice
     source: pull_request
     context_ja: API を変える PR の説明
-    prompt_ja: "この変更の影響を受けるものとして、正しいものはどれですか。"
+    prompt_ja: "この文の読み方として、正しいものはどれですか。"
     sentence: "This change affects three endpoints — `/users`, `/orders`, and `/invoices` — and the admin page."
     choices:
-      - "3 つのエンドポイントだけで、管理画面は、その 3 つの 1 つ"
-      - "3 つのエンドポイントと、`/users`・`/orders`・`/invoices` と、管理画面の、合わせて 7 つ"
-      - "`/users`・`/orders`・`/invoices` の 3 つのエンドポイントと、管理画面"
-      - "3 つのエンドポイントだけで、管理画面は、ダッシュの後ろの言い足し"
-    answer: 2
-    explanation_ja: "ダッシュの間の `/users`, `/orders`, and `/invoices` は、three endpoints の中身で、数の three と合う。閉じるダッシュで差し込みが終わり、くくると This change affects three endpoints and the admin page が残る。and の後ろの the admin page は名詞で、前の three endpoints と並ぶ affects の「何を」。影響を受けるのは、3 つのエンドポイントと管理画面。「管理画面は、その 3 つの 1 つ」は、閉じるダッシュを読み落とし、管理画面も差し込みの並びに入れたもの。「合わせて 7 つ」は、差し込みの中を、three endpoints と別のものとして数えたもの。「ダッシュの後ろの言い足し」は、閉じるダッシュを、1 つだけのダッシュと読んだもの。ダッシュは 2 つあり、間を挟んでいる。"
+      - "ダッシュの間は three endpoints の中身で、後ろの管理画面も、そのエンドポイントの 1 つ"
+      - "ダッシュの間は three endpoints の中身で、影響を受けるのは、その 3 つだけ"
+      - "ダッシュの間の 3 つは three endpoints とは別のもので、影響を受けるのは、合わせて 7 つ"
+      - "ダッシュの間は three endpoints の中身で、影響を受けるのは、その 3 つと管理画面"
+    answer: 3
+    explanation_ja: "ダッシュの間の `/users`, `/orders`, and `/invoices` は、three endpoints の中身で、数の three と合う。閉じるダッシュで差し込みが終わり、くくると This change affects three endpoints and the admin page が残る。and の後ろの the admin page は名詞で、前の three endpoints と並ぶ affects の「何を」。影響を受けるのは、3 つのエンドポイントと管理画面。「管理画面も、そのエンドポイントの 1 つ」は、閉じるダッシュを読み落とし、管理画面も差し込みの並びに入れたもの。そう読むと中身が 4 つになり、three と合わない。「その 3 つだけ」は、差し込みをくくった後の This change affects three endpoints で文が終わると読み、閉じるダッシュの後ろの and the admin page を読み落としたもの。「合わせて 7 つ」は、差し込みの中を、three endpoints と別のものとして数えたもの。"
     mistake_ja: "閉じるダッシュを読み落として、管理画面も差し込みの並びの 1 つと読みやすい。ダッシュの間は three endpoints の中身で、閉じるダッシュで終わる。その後ろの and the admin page は、three endpoints と並ぶ。"
   - key: fix-tested-three-machines
     type: choice
@@ -40,30 +40,30 @@ exercises:
     accepted: ["is", "gets"]
     explanation_ja: "カンマの間の which includes `localhost` and two staging domains は、The list of allowed origins への付け足し（10-3）で、外すと The list of allowed origins ____ loaded when the server starts. が残る。主語の中心は list（1 つ）なので、be 動詞は is。受け身の is loaded で「読み込まれる」。gets loaded も同じ意味で使える。差し込みの中の localhost and two staging domains や、of の後ろの origins は、主語の中心ではない。"
     mistake_ja: "すぐ前の two staging domains や、of の後ろの origins につられて、are を入れやすい。差し込みを外すと、主語の中心は The list で、1 つなので is。"
-  - key: upload-formats-ie-etc
+  - key: paid-plans-ie-etc
     type: choice
     source: docs
-    context_ja: 画像のアップロードの説明
-    prompt_ja: "GIF の画像について、この文から言えるものはどれですか。"
-    sentence: "Only the supported image formats (i.e., PNG, JPEG, WebP, etc.) can be uploaded."
+    context_ja: リマインダーの機能の説明
+    prompt_ja: "かっこの中の Team と Business について、この文からの読みとして、正しいものはどれですか。"
+    sentence: "Reminders are available on all paid plans (i.e., Team, Business, etc.)."
     choices:
-      - "i.e. があるので、かっこの中は対応する形式の全部と読み、そこに無い GIF は上げられない"
-      - "かっこの中は対応しない形式の例と読み、GIF を上げられるかは、この文からは決まらない"
-      - "etc. が、GIF のような書いていない形式を指すと読み、GIF も上げられる"
-      - "etc. があるので、かっこの中は対応する形式の例と読み、GIF を上げられるかは、この文からは決まらない"
-    answer: 3
-    explanation_ja: "i.e. は「つまり」で、後ろは前の言い換えのはず。ただ、並びの終わりに etc.（など）があるので、書き手は例のつもりで書いた、と読むことが多い（27-3）。PNG・JPEG・WebP は、対応する形式の例で、ほかにもある。GIF がその中に入るかは、この文からは決まらないので、対応する形式の一覧で確かめる。「対応する形式の全部と読み」は、etc. を読み落とし、i.e. の字のとおりに全部と読んだもの。「対応しない形式の例」は、かっこの中を、前の supported image formats の逆と読んだもの。「etc. が、GIF のような書いていない形式を指す」は、etc. を、書いていないどの形式も入る、と読んだもの。etc. は、ほかにもあることを言うだけで、どれが入るかは言わない。"
-    mistake_ja: "i.e. の字だけを見て、PNG・JPEG・WebP が全部と読みやすい。並びの終わりの etc. は、ほかにもあることを言う。i.e. と e.g. は取り違えて書かれることもあるので、etc. や数の語で確かめる。"
-  - key: command-needs-two-things
+      - "i.e. があるので、有料のプランは Team と Business の 2 つだけと読む"
+      - "etc. があるので、Team と Business は有料のプランの例で、ほかにも有料のプランがあると読む"
+      - "etc. があるので、Team と Business のほかに、無料のプランも含めて、リマインダーが使えると読む"
+      - "i.e. があるので、Team と Business は、all paid plans とは別に、リマインダーが使えるプランと読む"
+    answer: 1
+    explanation_ja: "i.e. は「つまり」で、後ろは前の言い換えのはず。ただ、並びの終わりに etc.（など）があるので、書き手は例のつもりで書いた、と読むことが多い（27-3）。Team と Business は有料のプランの例で、ほかにも有料のプランがある。どれが有料かは、料金の一覧で確かめる。「2 つだけ」は、etc. を読み落とし、i.e. の字のとおりに全部と読んだもの。「無料のプランも含めて」は、etc. を、書いていないどのプランも入る、と広げたもの。かっこの中は all paid plans の中身なので、etc. が指すのも有料のプランの残り。「all paid plans とは別に」は、かっこの中を、前の有料のプランに足す別のものと読んだもの。"
+    mistake_ja: "i.e. の字だけを見て、Team と Business が有料のプランの全部と読みやすい。並びの終わりの etc. は、ほかにもあることを言う。i.e. と e.g. は取り違えて書かれることもあるので、etc. や数の語で確かめる。"
+  - key: settings-region-semicolon
     type: reorder
-    source: cli
-    context_ja: コマンドのエラーの説明
-    prompt_ja: "「このコマンドには、2 つのものが要る。API のキーと、プロジェクトの ID だ。」という意味になるように並べ替えてください。"
-    tokens: ["needs", "an", "things:", "ID.", "The", "key", "two", "a", "command", "and", "API", "project"]
+    source: docs
+    context_ja: プロジェクトの設定の説明
+    prompt_ja: "「ほとんどの設定は、後から変えられる。リージョンは変えられない。」という意味になるように並べ替えてください。"
+    tokens: ["region", "can", "the", "later;", "Most", "cannot.", "be", "settings", "changed"]
     answers:
-      - ["The", "command", "needs", "two", "things:", "an", "API", "key", "and", "a", "project", "ID."]
-    explanation_ja: "主語の The command と動詞の needs（要る）の後ろに、何を の two things を置き、コロンの付いた things: で、後ろに中身が来ることを予告する。コロンの後ろに、an API key と a project ID を and で並べる。数の two と、並んだ 2 つが合う。API の前は母音の音なので an、project の前は a。ピリオドの付いた ID. が文の終わり。"
-    mistake_ja: "コロンの付いた things: を、並びの後ろに置きやすい。コロンは、前の two things が予告した中身の前に置き、後ろに 2 つを並べる。"
+      - ["Most", "settings", "can", "be", "changed", "later;", "the", "region", "cannot."]
+    explanation_ja: "大文字の Most から、Most settings can be changed later（ほとんどの設定は、後から変えられる）を組み、セミコロンの付いた later; で前の文を閉じる。セミコロンの後ろに、もう 1 つの文の the region cannot（リージョンは変えられない）を置く。cannot の後ろの be changed later は、前の文と同じなので省いている。the region cannot だけでも、主語と助動詞がそろい、単独で言い切れる文。前の文と対比のつながりが強いので、ピリオドで分けずに、セミコロンで 1 つにしている（27-3）。"
+    mistake_ja: "the region を、前の文の主語の並びに入れやすい。セミコロンの付いた later; で 1 つめの文が閉じ、後ろは小文字の the から始まる、もう 1 つの文。"
   - key: old-bucket-single-dash
     type: choice
     source: chat
@@ -76,7 +76,7 @@ exercises:
       - "3 月のバックアップを古いバケットから写し終えたので、古いバケットは消してよい"
       - "古いバケットはまだ消さず、3 月のバックアップを、ほかの所から古いバケットへ写している"
     answer: 0
-    explanation_ja: "1 つだけのダッシュの後ろは、文の終わりまでが、前への説明（27-2）。ここでは、古いバケットをまだ消さない理由を言っている。are still being copied from it は「今もそこから写している途中」で、it は the old bucket。写している途中に消すと、写しが止まる。「その後に…写す」は、ダッシュの後ろを、次にする手順と読んだもの。are still being copied は、今している途中のこと。「写し終えたので」は、still を読み落とし、yet を「もう」と読んだもの。「古いバケットへ写している」は、from it（そこから）を、そこへ、と読んだもの。"
+    explanation_ja: "ここでは、ダッシュの後ろは、古いバケットをまだ消さない理由を言っている。1 つだけのダッシュの後ろは、文の終わりまでが、前への説明・理由・言い足しのことが多い（27-2）。are still being copied from it は「今もそこから写している途中」で、it は the old bucket。写している途中に消すと、写しが止まる。「その後に…写す」は、ダッシュの後ろを、次にする手順と読んだもの。are still being copied は、今している途中のこと。「写し終えたので」は、still を読み落とし、yet を「もう」と読んだもの。「古いバケットへ写している」は、from it（そこから）を、そこへ、と読んだもの。"
     mistake_ja: "ダッシュの後ろを、次にする手順と読みやすい。1 つだけのダッシュの後ろは、ここでは前の文の説明で、消さない理由。are still being copied は、今写している途中。"
   - key: request-body-but-not
     type: choice
@@ -106,31 +106,31 @@ exercises:
     answer: 1
     explanation_ja: "and でつないだ Admins and project owners は主語の並びで、どちらも can の後ろの動詞を共にする。or の後ろの cancel は動詞で、前の pause・resume と並び、3 つの動詞が、後ろの any job that has not finished yet（まだ終わっていないどのジョブも）を共にする（27-1）。持ち主も、まだ終わっていないジョブなら、3 つのどれもできる。「止めるのと再開するのは管理者だけ」は、Admins を pause・resume に、project owners を cancel に分けて組にしたもの。「取り消せるのは、まだ終わっていないジョブだけ」は、that has not finished yet を、すぐ前の cancel の相手にだけ掛けたもの。「どれか 1 つだけ」は、or を、1 つしか選べないと読んだもの。can の後ろで or が並べた動詞は、ふつう、どれを選んでもできること。"
     mistake_ja: "that has not finished yet を、すぐ前の cancel にだけ掛けて読みやすい。any job that has not finished yet は、pause・resume・cancel の 3 つに共通の「何を」。"
-  - key: backups-two-regions-ie
+  - key: machines-semicolon-items
     type: choice
     source: docs
-    context_ja: バックアップの説明
-    prompt_ja: "この文から言えるものはどれですか。"
-    sentence: "Backups are copied to two regions, i.e., `eu-west` and `eu-north`."
+    context_ja: CI のジョブの説明
+    prompt_ja: "`build-2` について、この文から言えるものはどれですか。"
+    sentence: "The job runs on three machines: `build-1`, the main builder; `build-2`; and `test-1`, which has a GPU."
     choices:
-      - "eu-west と eu-north は写る先の例で、ほかのリージョンにも写ることがある"
-      - "写る先は、2 つのリージョンと、eu-west・eu-north の、合わせて 4 つ"
-      - "写る先は eu-west と eu-north の 2 つで、ほかのリージョンには写らない"
-      - "写る先は、eu-west か eu-north のどちらか 1 つ"
+      - "ジョブが動く機械の 1 つで、メインのビルド機"
+      - "ジョブが動く機械の 1 つで、GPU がある"
+      - "ジョブが動く機械の 1 つで、この文には、build-2 の説明は無い"
+      - "ジョブが動く機械ではなく、build-1 の項目の中の、もう 1 つの説明"
     answer: 2
-    explanation_ja: "i.e. は「つまり」で、後ろの eu-west and eu-north は、前の two regions の言い直し。数の two と、並んだ 2 つが合い、etc. も無いので、写る先はこの 2 つの全部と読む。ほかのリージョンには写らない。「写る先の例」は、i.e. を e.g. と読んだもの。「4 つ」は、i.e. の後ろを、two regions と別のリージョンとして数えたもの。「どちらか 1 つ」は、and を or と読んだもの。"
-    mistake_ja: "i.e. を e.g. と取り違えて、eu-west と eu-north を例と読みやすい。i.e. は言い直しで、前の two regions と数も合うので、写る先はこの 2 つ。"
-  - key: archive-includes-three-files
+    explanation_ja: "コロンの後ろの並びは、セミコロンで 3 つの項目に区切られている（build-1, the main builder ／ build-2 ／ test-1, which has a GPU）。項目の中にカンマがあるので、区切りをセミコロンにしている（27-3）。the main builder は、build-1 の後ろのカンマからの言い直しで、build-1 の項目の中にある。which has a GPU は、test-1 の項目の中の付け足し（10-3）。build-2 の項目は名前だけで、説明は付いていない。数の three と、項目の 3 つも合う。「メインのビルド機」は、the main builder を、セミコロンを越えて後ろの build-2 に付けたもの。「GPU がある」は、which has a GPU を、並んだ全部に掛けたもの。「build-1 の項目の中の、もう 1 つの説明」は、セミコロンを項目の区切りと読まず、build-2 を build-1 の説明の続きと読んだもの。そう読むと機械が 2 つになり、three と合わない。"
+    mistake_ja: "カンマとセミコロンを同じ区切りと読んで、the main builder や build-2 の働きを取り違えやすい。カンマを含む項目の並びでは、セミコロンが項目の区切りのことが多い。項目の中の説明は、その項目の名前に付く。"
+  - key: archive-consists-of-three-files
     type: choice
     source: docs
     context_ja: ダウンロードするファイルの説明
     prompt_ja: "`LICENSE.txt` について、この文から言えるものはどれですか。"
-    sentence: "The download archive includes three files: `agent`, `agent.conf`, and `README.txt`."
+    sentence: "The download archive consists of three files: `agent`, `agent.conf`, and `README.txt`."
     choices:
-      - "3 つと数を言い、コロンの後ろにちょうど 3 つが並ぶので、LICENSE.txt は入っていない"
-      - "includes は「含む」なので、挙げた 3 つのほかに、LICENSE.txt も入っていることがある"
-      - "コロンの後ろは入っていないファイルの一覧なので、そこに無い LICENSE.txt は入っている"
-      - "コロンの後ろは、入っているファイルの例なので、LICENSE.txt も入っていることがある"
-    answer: 0
-    explanation_ja: "コロンの前の three files が、入っているファイルは 3 つと予告していて、コロンの後ろにちょうど 3 つ（agent・agent.conf・README.txt）が並ぶ。中身の全部を並べたもので、LICENSE.txt は入っていない。including（〜を含めて）の後ろは例のことが多いが（27-3）、この文は数を言い、その数だけ並べているので、全部と読む。「ほかに、LICENSE.txt も入っていることがある」は、includes を、一部を挙げる including と同じに読んだもの。「入っていないファイルの一覧」は、コロンの後ろを前の逆と読んだもの。「入っているファイルの例」は、コロンの後ろを e.g. の後ろのように例と読んだもの。"
-    mistake_ja: "includes や including を見ると、挙げたもののほかにもある、と読みやすい。前に数の語があり、コロンの後ろにその数だけ並べていれば、全部を言っていると読むのがふつう。"
+      - "コロンの後ろは入っているファイルの例と読み、LICENSE.txt も入っていることがある"
+      - "コロンの後ろは入っていないファイルの一覧と読み、そこに無い LICENSE.txt は入っている"
+      - "3 つのファイルと、コロンの後ろの 3 つは別のものと読み、LICENSE.txt が入っているかは決まらない"
+      - "3 つから成ると言い、コロンの後ろにその 3 つが並ぶので、LICENSE.txt は入っていない"
+    answer: 3
+    explanation_ja: "consists of は「〜から成る」で、アーカイブの中身が 3 つのファイルだと言っている。コロンの前の three files が予告した 3 つが、後ろに並ぶ（agent・agent.conf・README.txt）。前で数を言い、その数だけ並べているので、後ろは中身の全部と読む（27-3）。LICENSE.txt は入っていない。「入っているファイルの例」は、コロンの後ろを e.g. の後ろのように例と読んだもの。「入っていないファイルの一覧」は、コロンの後ろを前の逆と読んだもの。「別のもの」は、コロンの後ろを、three files と別のファイルとして数えたもの。そう読むと 6 つになり、consists of three files と合わない。"
+    mistake_ja: "コロンの後ろの並びを、例の一部と読みやすい。前で three と数を言い、後ろにその数だけ並べていれば、全部を言っていることが多い。consists of（〜から成る）も、中身の全部を言う。"
