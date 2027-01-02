@@ -29,8 +29,8 @@ exercises:
       - "600 GB"
       - "3 回広げたことしか書かれていないので、この文からは分からない"
     answer: 2
-    explanation_ja: "1 つめの文の resized ... three times は、動詞の後ろに付いた回数で「3 回広げた」。2 つめの文の three times the size of ... は、倍数を the + 名詞（the size）の前に置く形で「〜の 3 倍の大きさ」（24-3）。元の値は of の後ろの the original 200 GB volume（最初の 200 GB のボリューム）で、今は 600 GB。「1,800 GB」は、1 つめの文の回数の three times も倍と読み、2 つの three times を両方かけた（200 GB × 3 × 3）もの。「800 GB」は、three times を「3 倍ぶん足す」と読み、200 GB に 600 GB を足したもの。「この文からは分からない」は、2 つめの文の three times も回数と読み、倍を言う the size of の形を読み落としたもの。"
-    mistake_ja: "2 つの three times を、どちらも倍と読んで 3 倍を 2 度かけたり、どちらも回数と読んだりしやすい。1 つめの文の resized ... three times は、動詞の後ろの回数（3 回広げた）。倍を言っているのは、2 つめの文の the size of の前の three times で、今の大きさは元の 200 GB の 3 倍。"
+    explanation_ja: "1 つめの文の have resized ... three times since launch は、立ち上げてから大きさを変えた（resize した）回数で「3 回広げた」（20-2 の have + 過去分詞 + three times）。何倍になったかは、この文ではなく、2 つめの文が the size of で言っている。2 つめの文の three times the size of ... は、倍数を the + 名詞（the size）の前に置く形で「〜の 3 倍の大きさ」（24-3）。元の値は of の後ろの the original 200 GB volume（最初の 200 GB のボリューム）で、今は 600 GB。「1,800 GB」は、1 つめの文の回数の three times も倍と読み、2 つの three times を両方かけた（200 GB × 3 × 3）もの。「800 GB」は、three times を「3 倍ぶん足す」と読み、200 GB に 600 GB を足したもの。「この文からは分からない」は、2 つめの文の three times も回数と読み、倍を言う the size of の形を読み落としたもの。"
+    mistake_ja: "2 つの three times を、どちらも倍と読んで 3 倍を 2 度かけたり、どちらも回数と読んだりしやすい。1 つめの文の have resized ... three times since launch は、立ち上げてから大きさを変えた回数（3 回広げた）。大きさが何倍になったかは、2 つめの文の the size of の前の three times が言っていて、今の大きさは元の 200 GB の 3 倍。"
   - key: timeout-between-exclusive
     type: choice
     source: api_reference

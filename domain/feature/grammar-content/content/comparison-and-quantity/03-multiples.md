@@ -147,4 +147,4 @@ three times as long と three times faster は、同じ three times でも向き
 | `50% smaller than X` | X より 50% 小さい（X の半分） |
 | `retried twice` / `failed three times` | 2 回やり直した・3 回失敗した（回数。20-2） |
 
-twice・three times には、回数を言う使い方（`retried twice` は 2 回やり直した）と、as ... as・比較級・the + 名詞の前に置いて倍を言う使い方（`twice as fast` は 2 倍速い、`twice the size of the old disk` は古いディスクの 2 倍の大きさ）がある。`Traffic has grown three times since January.` のように、3 回増えたとも 3 倍に増えたとも読める文は、前後の文や実際の値で決める。
+twice・three times には、回数を言う使い方（`retried twice` は 2 回やり直した）と、as ... as・比較級・the + 名詞の前に置いて倍を言う使い方（`twice as fast` は 2 倍速い、`twice the size of the old disk` は古いディスクの 2 倍の大きさ）がある。20-2 の have + 過去分詞 + three times（今までに 3 回）の形でも、grow・increase（増える）のような動詞では、`Traffic has grown three times since January.` のように、3 回増えたとも 3 倍に増えたとも読めることがある。こうした文は、前後の文や実際の値で決める。
