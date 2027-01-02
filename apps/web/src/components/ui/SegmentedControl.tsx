@@ -2,6 +2,7 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
 import { TAB_KEYCAP_CLASS } from "./pressable-class-name"
+import { TAP_TARGET_CLASS } from "./tap-target-class-name"
 
 type SegmentedOption<T extends string> = {
   label: string
@@ -9,10 +10,10 @@ type SegmentedOption<T extends string> = {
 }
 
 /**
- * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする。
- * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 未満では左右の余白を詰める
+ * 項目名は折り返すと 32px の面からはみ出すので折り返さず、320px の幅でも 3 つが 1 行に収まるよう、360px 未満では左右の余白を詰める。
+ * 高さ 32px の面も、余白を詰めた短い項目名の幅も 44px に届かないので、押せる範囲を広げる
  */
-const OPTION_BASE_CLASS = defineClassNames(`relative h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] before:absolute before:inset-x-0 before:-inset-y-1.5 ${FOCUS_RING_CLASS}`)
+const OPTION_BASE_CLASS = defineClassNames(`h-8 rounded-[9px] px-3.5 text-[13px] whitespace-nowrap max-[360px]:px-2.5 [--depth:4px] ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`)
 
 /**
  * 分割ボタンはタブの仲間なので、選んだ項目は値を選ぶカードのように沈めず、今の項目のキーキャップで立てる。
