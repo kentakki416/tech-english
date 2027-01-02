@@ -142,5 +142,5 @@ because の前にカンマがあるので、not は was retried までで止ま�
 :::note{tone="pitfall"}
 「キャッシュのせいで、失敗しなかった」と訳すと、どちらの読みなのかが決まらないまま進みやすい。先に、本体のこと（失敗したか）が起きたかを決めてから、because を読む。
 
-また、not only because を not because と同じに読んで、「その理由は当たっていない」と取り下げない。not only because は、その理由も当たっていて、ほかにもある、と言う。
+また、not only because を not because と同じに読んで、「その理由は当たっていない」と取り下げない。not only because は、その理由も当たっていて、ほかにもある、と読むことが多い。
 :::

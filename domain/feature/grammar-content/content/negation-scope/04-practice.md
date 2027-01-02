@@ -107,7 +107,7 @@ exercises:
 | `not A or B` / `not ... either A or B` | A も B も〜ないことが多い。or の後ろが、not の付いていない別の動詞のかたまり（is・has の形）や、主語のある別の文なら、そこには掛からない（25-1） |
 | `not necessarily` / `not fully` / `not` ... `by default` | 必ずしも・全部は・既定では〜ない（25-2） |
 | `not` ... `because` | 〜なので、しないか、するのは〜だからではないか。次の文・but because・カンマで決める（25-2） |
-| `not only because` / `not just because` | 〜だから、というだけではない。その理由も当たっていて、ほかにもある（25-2） |
+| `not only because` / `not just because` | 〜だから、というだけではない。その理由も当たっていて、ほかにもある、と読むことが多い（25-2） |
 | `A only if B` / `not A unless B` | B でなければ A しない。B のときに必ず A するかは、ほかの条件も見る（25-3・15-1） |
 | 動詞の前の `only` | 動詞を限るか、後ろの語を限るか。前後の文で決める（25-3） |
 | `no longer` / `not yet` / `still` | 前はそうだったが今は違う・まだ〜ない・今もそう（25-3・20-1・21-1） |
