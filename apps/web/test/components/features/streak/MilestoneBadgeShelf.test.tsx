@@ -19,6 +19,12 @@ describe("MilestoneBadgeShelf", () => {
       expect(within(items[0]).queryByText("連続 7 日のバッジ、達成")).not.toBeNull()
       expect(within(items[1]).queryByText("連続 30 日のバッジ、あと 28 日")).not.toBeNull()
     })
+
+    it("360px 未満では、節目の下の「あと N 日」の字を 11px にする", () => {
+      render(<MilestoneBadgeShelf milestones={[{ days: 365, is_achieved: false, remaining_days: 365 }]} />)
+
+      expect(screen.getByText("あと 365 日").className).toContain("max-[360px]:text-[11px]")
+    })
   })
 
   describe("異常系", () => {

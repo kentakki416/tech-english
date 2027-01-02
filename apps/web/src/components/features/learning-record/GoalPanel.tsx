@@ -2,6 +2,8 @@ import Link from "next/link"
 
 import type { GetUserStatsResponse } from "@repo/api-schema"
 
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+
 type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
 
 /**
@@ -70,7 +72,7 @@ export function GoalPanel({ goal }: { goal: GetUserStatsResponse["goal"] }) {
     <section className="p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm text-fg-muted">目標</h2>
-        <Link className="text-xs text-fg-muted hover:text-fg" href="/settings">編集</Link>
+        <Link className={`text-xs text-fg-muted hover:text-fg ${TAP_TARGET_CLASS}`} href="/settings">編集</Link>
       </div>
       {goal.goal_text !== null && <p className="mt-2 text-[15px] leading-relaxed text-fg">{goal.goal_text}</p>}
       {goal.target_date !== null && (

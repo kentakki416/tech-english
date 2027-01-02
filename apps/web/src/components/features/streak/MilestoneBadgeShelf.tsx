@@ -30,7 +30,8 @@ export function MilestoneBadgeShelf({ milestones }: { milestones: GetUserStatsRe
                   <MilestoneBadge className="relative size-15" isAchieved={milestone.is_achieved} milestone={milestone.days} />
                 </span>
                 <span className="sr-only">{label}</span>
-                <span aria-hidden className={`mt-5 text-xs whitespace-nowrap tabular-nums ${milestone.is_achieved ? "font-semibold text-primary" : "text-fg-muted"}`}>{caption}</span>
+                {/* 360px 未満は 1 列がコイン（60px）の幅ほどになり、12px の「あと 100 日」（65px）が隣の字と重なるので、11px にしてコインの幅に収める */}
+                <span aria-hidden className={`mt-5 text-xs whitespace-nowrap tabular-nums max-[360px]:text-[11px] ${milestone.is_achieved ? "font-semibold text-primary" : "text-fg-muted"}`}>{caption}</span>
               </li>
             )
           })}
