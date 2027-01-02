@@ -106,7 +106,7 @@ exercises:
 
 ## 説明の文は、省いた主語を補って読む
 
-3-1 で、`Returns the number of items.` を、`This method returns the number of items.` の主語を省いた形と読んだ。API リファレンスやコマンドのヘルプの説明は、このように **主語を省いて動詞から** 書くことが多い。読むときは、説明している項目（メソッド・関数・コマンド・オプション）を主語に補う。
+3-1 で、`Returns the number of items.` を、`This method returns the number of items.` の主語を省いた形と読んだ。API リファレンスやコマンドのヘルプの説明は、このように **主語を省いて動詞から** 書くことが多い。読むときは、ふつう、説明している項目（メソッド・関数・コマンド・オプション）を主語に補う。
 
 ::figure{#throws-structure}
 

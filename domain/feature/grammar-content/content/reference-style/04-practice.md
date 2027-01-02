@@ -99,7 +99,7 @@ exercises:
 | 書かれている場所と、頭の形 | 補う語と読み方 |
 | --- | --- |
 | 項目の説明の、-s の動詞（`Returns the new user.`） | This method：このメソッドは〜する（3-1・26-1） |
-| 引数の説明の、-s の動詞（`If true, overwrites ...`） | その引数を付けたメソッド：付けると、〜する（26-1） |
+| 引数の説明の、-s の動詞（`If true, overwrites ...`） | その引数を付けたメソッド：付けると、〜する、のことがある。`Accepts ...` のように引数そのものを補うこともある（26-1） |
 | `Defaults to` + 値（`Defaults to 30.`） | This option：指定しなければ〜になる（26-1） |
 | -s の語の後ろに、文の動詞（`Logs rotate every day.`） | 補わない（-s の語が主語の名詞）：〜は…する。if・when・that などのかたまりの中の動詞と、and・or で -s の語と並べた動詞（`Downloads ... and returns ...`）は、文の動詞に数えない（26-1） |
 | 項目の説明の、名詞のかたまり（`The ID of the user.`） | This field is：この項目は〜（26-2） |
