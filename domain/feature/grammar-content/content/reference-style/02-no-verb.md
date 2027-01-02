@@ -79,7 +79,7 @@ exercises:
     sentence: "____ (require) when `method` is `card`."
     accepted: ["Required"]
     hint_ja: "この節の「形容詞・過去分詞だけの説明」の見出しの段落と表で、補う語と、過去分詞になる理由を見直す。"
-    explanation_ja: "和文の「必ず指定する」は、この引数が求められる側のことなので、This parameter is required の主語と be を省いた過去分詞の Required（26-2）。-s の付いた Requires は「この引数が、〜を求める」で、後ろに何を求めるかの名詞が要る。原形の Require は、読む人への命令になる。"
+    explanation_ja: "和文の「必ず指定する」は、この引数が求められる側のことなので、This parameter is required の主語と be を省いた過去分詞の Required（26-2）。-s の付いた Requires は「この引数が、〜を求める」で、後ろに何を求めるかの名詞が要る。原形の Require は、引数の説明では、読む人への命令と読まれやすい。"
     mistake_ja: "26-1 の、-s の付いた動詞で始まる説明につられて、Requires にしやすい。この引数が求められる側なら、be を省いた受け身の Required。"
   - key: max-retries-noun
     type: reorder

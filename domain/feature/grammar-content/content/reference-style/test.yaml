@@ -69,7 +69,7 @@ exercises:
       - ["Returns", "a", "list", "of", "users", "sorted", "by", "name."]
       - ["Returns", "a", "sorted", "list", "of", "users", "by", "name."]
     explanation_ja: "主語の This method を省いた、-s の動詞で始まる説明（26-1）。Returns の後ろに、何を返すかの a list of users（ユーザーの一覧）。sorted by name.（名前で並べた）は、前の名詞の説明の過去分詞のかたまり（9-1）で、文の終わり。sorted を 1 語で名詞の前に置いた Returns a sorted list of users by name. も、同じ意味で正解にしている。"
-    mistake_ja: "和文の順に「名前の順に並べた」を先に置き、sorted by name を a list の前に入れやすい。ほかの語を連れた過去分詞のかたまりは、名詞の後ろに置く（9-1）。"
+    mistake_ja: "和文の順に「名前の順に並べた」を先に置き、sorted by name を a list の前に入れやすい。ほかの語を連れた過去分詞のかたまりは、ふつう名詞の後ろに置く（9-1）。"
   - key: expected-got-run-help
     type: choice
     source: error_message
@@ -92,7 +92,7 @@ exercises:
     sentence: "____ (create) 3 files in `dist/`."
     accepted: ["Created"]
     explanation_ja: "コマンドの出力で終わったことを知らせる行は、主語のツールを省いた過去形で書くことが多い（26-3）。-ed の後ろに、何を作ったかの 3 files が続く。-ing の Creating は、まだ作っている途中の知らせ（26-3）で、-s の付いた Creates は、ヘルプの説明のような、いつもすることの説明（26-1）。"
-    mistake_ja: "出力の行は -ing、と覚えていると、Creating にしやすい。-ing は途中の知らせで、終わったことは、-ed の過去形で知らせる。"
+    mistake_ja: "出力の行は -ing、と覚えていると、Creating にしやすい。-ing は途中の知らせで、終わったことは、-ed の過去形で知らせることが多い。"
   - key: deprecated-since-use-instead
     type: choice
     source: cli
@@ -105,8 +105,8 @@ exercises:
       - "v2 までは非推奨だった。代わりに --format を使う"
       - "v2 から非推奨。このオプションが、代わりに --format を使う"
     answer: 1
-    explanation_ja: "Deprecated since v2. は、This option has been deprecated since v2. の主語と has been を省いた形で、「v2 から非推奨」（26-2・20-2）。非推奨は、今は使えるが、この先なくなることがある、ということ。Use --format instead. は、読む人への指示の原形で、このオプションの代わりに --format を使う（4-1）。「v2 で消えた」は、deprecated を、removed（消えた）と読んだもの。消えたことは、Removed in v2.（6-4）のように書く。「v2 までは非推奨だった」は、since（〜から）を until（〜まで）と読んだもの。「このオプションが、代わりに --format を使う」は、Use を、このオプションがすることと読んだもの。instead（代わりに）は、このオプションの代わりに、ということで、代わりのものを使うのは読む人。"
-    mistake_ja: "非推奨を、もう使えないと読みやすい。Deprecated は、今は使えるが、この先なくなることがある、ということ。消えたことは、Removed で書く。"
+    explanation_ja: "Deprecated since v2. は、This option has been deprecated since v2. の主語と has been を省いた形で、「v2 から非推奨」（26-2・20-2）。非推奨は、今は使えるが、この先なくなることがある、ということ。Use --format instead. は、読む人への指示の原形で、このオプションの代わりに --format を使う（4-1）。「v2 で消えた」は、deprecated を、removed（消えた）と読んだもの。消えたことは、Removed in v2.（6-4）のように書く。「v2 までは非推奨だった」は、since（〜から）を until（〜まで）と読んだもの。「このオプションが、代わりに --format を使う」は、Use を、このオプションがすることと読んだもの。instead（代わりに）は、このオプションの代わりに、ということで、代わりのものを使うのは読む人。26-1 のヘルプの原形（Suppress progress messages.）は、フラグを付けたときの動作だが、Use --format instead. をそう読むと、このオプションが自分の代わりに別のオプションを使うことになり、通らない。"
+    mistake_ja: "非推奨を、もう使えないと読みやすい。Deprecated は、今は使えるが、この先なくなることがある、ということ。消えたことは、Removed で書くことが多い。"
   - key: output-skipping-network-tests
     type: reorder
     source: cli
