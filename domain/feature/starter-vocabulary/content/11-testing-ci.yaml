@@ -108,8 +108,8 @@ entries:
     note_ja: "一般の英語では名詞で「引き金」。あることをきっかけに、別の処理を始めさせること。"
     difficulty: 1
     surface: triggers
-    sentence: "Pushing a tag triggers the release workflow."
-    sentence_ja: "タグを push すると、リリースのワークフローが動きます。"
+    sentence: "In watch mode, saving a file triggers a rebuild."
+    sentence_ja: "ウォッチモードでは、ファイルを保存すると再ビルドが動きます。"
     source: docs
     citation: 自作
 
@@ -174,8 +174,8 @@ entries:
     note_ja: "一般の英語では「犯人」。障害や不具合を起こしたもの（コミット・設定・ライブラリ）に使う。"
     difficulty: 3
     surface: culprit
-    sentence: "The culprit turned out to be a missing index."
-    sentence_ja: "原因は、インデックスが無いことでした。"
+    sentence: "The culprit was a library update that changed the default date format."
+    sentence_ja: "原因は、ライブラリの更新で日付の既定の形式が変わったことでした。"
     source: chat
     citation: 自作
 
@@ -393,10 +393,10 @@ entries:
     meaning_ja: "（ビルド・機能を）壊す"
     note_ja: "break the build は「ビルドを通らない状態にする」。breaking change は、互換を壊す変更。"
     difficulty: 1
-    surface: broke
-    sentence: "The last commit broke the build on the release branch."
-    sentence_ja: "最後のコミットで、リリースのブランチのビルドが通らなくなりました。"
-    source: chat
+    surface: break
+    sentence: "Removing this export will break the build for every package that imports it."
+    sentence_ja: "この export を消すと、これを import しているすべてのパッケージでビルドが通らなくなります。"
+    source: code_review
     citation: 自作
 
   - lemma: deflake
@@ -437,8 +437,8 @@ entries:
     meaning_ja: "（不具合を）見つける、捕まえる"
     note_ja: "テストやレビューが不具合を見つけること。例外の catch も同じ語。Good catch! は「よく気づいたね」。"
     difficulty: 1
-    surface: caught
-    sentence: "This test would have caught the bug we shipped last week."
-    sentence_ja: "このテストがあれば、先週出してしまった不具合に気づけていました。"
+    surface: catch
+    sentence: "A simple unit test would catch this kind of bug before release."
+    sentence_ja: "簡単な単体テストがあれば、この種の不具合をリリースの前に見つけられます。"
     source: code_review
     citation: 自作

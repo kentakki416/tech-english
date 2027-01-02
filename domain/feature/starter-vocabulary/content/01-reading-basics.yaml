@@ -438,8 +438,8 @@ entries:
     note_ja: null
     difficulty: 2
     surface: abstraction
-    sentence: "The storage layer is a thin abstraction over the local disk and S3."
-    sentence_ja: "ストレージの層は、ローカルのディスクと S3 の違いを隠す薄い抽象化です。"
+    sentence: "The storage layer is a thin abstraction over the local disk and object storage."
+    sentence_ja: "ストレージの層は、ローカルのディスクとオブジェクトストレージの違いを隠す薄い抽象化です。"
     source: docs
     citation: 自作
 

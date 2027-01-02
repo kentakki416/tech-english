@@ -204,12 +204,12 @@ entries:
   - lemma: run out of
     part_of_speech: 句動詞
     meaning_ja: "〜を使い果たす、〜が足りなくなる"
-    note_ja: "out of memory は「メモリ不足」。"
+    note_ja: "out of disk space は「ディスクの空き不足」、out of memory は「メモリ不足」。"
     difficulty: 2
-    surface: ran out of
-    sentence: "The worker crashed because it ran out of memory."
-    sentence_ja: "メモリが足りなくなったので、ワーカーが落ちました。"
-    source: issue
+    surface: run out of
+    sentence: "Delete unused container images regularly so the server does not run out of disk space."
+    sentence_ja: "サーバーのディスクの空きが足りなくならないよう、使っていないコンテナのイメージを定期的に消してください。"
+    source: docs
     citation: 自作
 
   - lemma: go through
@@ -217,10 +217,10 @@ entries:
     meaning_ja: "（一つずつ）目を通す、調べる"
     note_ja: "「（手続き・審査を）経る」の意味もある。"
     difficulty: 2
-    surface: went through
-    sentence: "I went through the logs but found nothing unusual."
-    sentence_ja: "ログに一通り目を通しましたが、変わったところはありませんでした。"
-    source: chat
+    surface: go through
+    sentence: "Before merging, please go through the checklist below."
+    sentence_ja: "マージの前に、下のチェックリストに一つずつ目を通してください。"
+    source: pull_request
     citation: 自作
 
   - lemma: walk through
@@ -364,6 +364,28 @@ entries:
     sentence: "Let's stick to the existing naming style for now."
     sentence_ja: "今のところは、今ある名前の付け方に合わせましょう。"
     source: code_review
+    citation: 自作
+
+  - lemma: refer to
+    part_of_speech: 句動詞
+    meaning_ja: "〜を指す、〜を参照する"
+    note_ja: "refer to A as B は「A を B と呼ぶ」。名詞は reference（参照）。"
+    difficulty: 1
+    surface: refers to
+    sentence: "In this guide, the word workspace refers to the folder that holds your projects."
+    sentence_ja: "このガイドで workspace という語は、プロジェクトを入れておくフォルダを指します。"
+    source: docs
+    citation: 自作
+
+  - lemma: correspond to
+    part_of_speech: 句動詞
+    meaning_ja: "〜に対応する"
+    note_ja: "一般の英語では correspond with 〜 で「〜と手紙をやりとりする」の意味もある。"
+    difficulty: 2
+    surface: corresponds to
+    sentence: "Each key in the object corresponds to a column in the table."
+    sentence_ja: "オブジェクトの各キーは、テーブルの列に対応します。"
+    source: api_reference
     citation: 自作
 
   - lemma: turn out

@@ -236,8 +236,8 @@ entries:
 
   - lemma: lazy
     part_of_speech: 形容詞
-    meaning_ja: "（必要になるまで）後回しにする、遅延の"
-    note_ja: "一般の英語では「怠けた」。lazy loading は「使うときに初めて読み込むこと」。反対は eager（先に読み込む）。"
+    meaning_ja: "遅延〜（必要になるまで後回しにする）"
+    note_ja: "一般の英語では「怠けた」。lazy loading は「遅延読み込み」（使うときに初めて読み込むこと）。反対は eager（先に読み込む）。"
     difficulty: 2
     surface: lazy
     sentence: "Images further down the page use lazy loading, so they are not fetched until the user scrolls to them."
@@ -346,12 +346,12 @@ entries:
 
   - lemma: signature
     part_of_speech: 名詞
-    meaning_ja: "（関数の）名前と引数の型などの形"
+    meaning_ja: "シグネチャ（関数の名前・引数の型などの組）"
     note_ja: "一般の英語では「署名」。戻り値の型を含めるかは言語による。暗号の「電子署名」の意味でも使うので、文脈で見分ける。"
     difficulty: 2
     surface: signature
     sentence: "Changing the signature of a public function can break existing callers."
-    sentence_ja: "公開している関数の引数や型の形を変えると、今ある呼び出し元が壊れることがあります。"
+    sentence_ja: "公開している関数のシグネチャを変えると、今ある呼び出し元が壊れることがあります。"
     source: code_review
     citation: 自作
 

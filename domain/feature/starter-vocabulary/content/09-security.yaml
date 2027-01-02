@@ -302,12 +302,12 @@ entries:
 
   - lemma: elevated
     part_of_speech: 形容詞
-    meaning_ja: "（ふだんより）高い"
+    meaning_ja: "（権限が）昇格した、（ふだんより）高い"
     note_ja: "一般の英語では「高い所にある」。elevated privileges は管理者の権限、障害の報告の elevated error rates は「エラー率がふだんより高い」。"
     difficulty: 2
     surface: elevated
     sentence: "This command needs elevated privileges, so run it with `sudo`."
-    sentence_ja: "このコマンドには高い権限が要るので、`sudo` を付けて実行してください。"
+    sentence_ja: "このコマンドには昇格した権限が要るので、`sudo` を付けて実行してください。"
     source: docs
     citation: 自作
 

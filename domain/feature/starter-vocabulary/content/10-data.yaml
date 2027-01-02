@@ -417,7 +417,7 @@ entries:
     difficulty: 2
     surface: upserts
     sentence: "The sync job upserts each record by its external ID."
-    sentence_ja: "同期のジョブは、外部の ID をもとに、記録をあれば更新し、無ければ足します。"
+    sentence_ja: "同期のジョブは、外部の ID で探して、レコードがあれば更新し、無ければ挿入します。"
     source: code_comment
     citation: 自作
 
