@@ -85,7 +85,7 @@ const generateOneWordAudio = async (
 }
 
 /**
- * voice の変更で作り直して ready にしたら、前の mp3 を消す（キーが同じなら消さない）。保存先の設定の誤りは throw して止め、
+ * 作り直して（voice の変更、pending に戻した行）ready にしたら、前の mp3 を消す（キーが同じなら消さない）。保存先の設定の誤りは throw して止め、
  * それ以外の失敗は warn を出すだけにする
  */
 const deletePreviousWordAudio = async (
