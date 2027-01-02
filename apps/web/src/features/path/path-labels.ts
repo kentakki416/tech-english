@@ -1,6 +1,7 @@
 import type { GetLearningPathResponse } from "@repo/api-schema"
 
 import { buildGrammarChapterHref, buildGrammarSectionHref, buildGrammarTestHref, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
+import { formatIsoDateInTimeZone } from "@/libs/format"
 
 export type LearningPathUnit = GetLearningPathResponse["units"][number]
 
@@ -132,3 +133,9 @@ export const hasLockedTile = (units: LearningPathUnit[]): boolean => units.some(
  */
 export const countCompletedTiles = (units: LearningPathUnit[]): number =>
   units.reduce((sum, unit) => sum + unit.completed_tile_count, 0)
+
+/**
+ * 学習パスに、date（利用者のタイムゾーン timeZone での `YYYY-MM-DD`）に埋まったマスがあるかを返す
+ */
+export const hasCompletedTileOnDate = ({ date, timeZone, units }: { date: string, timeZone: string, units: LearningPathUnit[] }): boolean =>
+  units.some(unit => unit.tiles.some(tile => tile.completed_at !== null && formatIsoDateInTimeZone(tile.completed_at, timeZone) === date))

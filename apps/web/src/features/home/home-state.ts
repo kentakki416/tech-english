@@ -121,19 +121,24 @@ export const resolveHomePathStatus = (path: GetLearningPathResponse | null): Hom
 
 /**
  * ホームの状態を決める。まだ始めていなければ（hasStarted が false）今日学習していても first_time、
- * 今日学習して今日の単語の復習を残していなければ finished_today、それ以外は studying
+ * 今日ボードのマスを進めた（hasAdvancedTileToday）か、今日学習して今日の単語の復習を残していなければ finished_today、それ以外は studying
  */
 export const determineHomeState = ({
+  hasAdvancedTileToday,
   hasStarted,
   hasStudiedToday,
   vocabularyDueCount,
 }: {
+  hasAdvancedTileToday: boolean
   hasStarted: boolean
   hasStudiedToday: boolean
   vocabularyDueCount: number | null
 }): HomeState => {
   if (!hasStarted) return "first_time"
-  // 1 日の予定（分数）がまだ無いので、「今日の分を終えた」は「今日学習した かつ 今日の単語の復習を残していない」で表す。
+  // 学習中のカードは「今日の 1 マスを進めましょう」と 1 日に 1 マスを勧めるので、マスを進めた日は単語の復習が残っていても学習中にしない
+  // （進めたのに数えられていないように読めるため）
+  if (hasAdvancedTileToday) return "finished_today"
+  // 1 日の予定（分数）がまだ無いので、マスを進めていない日の「今日の分を終えた」は「今日学習した かつ 今日の単語の復習を残していない」で表す。
   // 復習の枚数が取れなかった（null）ときは終えたと言えないので、学習中にする
   if (hasStudiedToday && vocabularyDueCount === 0) return "finished_today"
   return "studying"

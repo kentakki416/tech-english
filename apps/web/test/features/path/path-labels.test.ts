@@ -6,6 +6,7 @@ import {
   findCurrentTile,
   findLastUnlockedTileKey,
   formatTileCaption,
+  hasCompletedTileOnDate,
   hasLockedTile,
   isTileSectionEntry,
   type LearningPathTile,
@@ -193,6 +194,34 @@ describe("findCurrentTile / findLastUnlockedTileKey / hasLockedTile / countCompl
       expect(findLastUnlockedTileKey([])).toBeNull()
       expect(findLastUnlockedTileKey([buildUnit([buildTile({ state: "locked" })])])).toBeNull()
       expect(countCompletedTiles([])).toBe(0)
+    })
+  })
+})
+
+describe("hasCompletedTileOnDate", () => {
+  describe("正常系", () => {
+    it("どれかのユニットに、その日に埋まったマスがあれば true、前の日に埋まったマスだけなら false", () => {
+      const units = [
+        buildUnit([buildTile({ completed_at: "2027-01-01T03:00:00.000Z", state: "completed" })]),
+        buildUnit([buildTile({ completed_at: "2027-01-02T03:00:00.000Z", key: "relative.basics", state: "completed" }), TEST_TILE]),
+      ]
+      expect(hasCompletedTileOnDate({ date: "2027-01-02", timeZone: "Asia/Tokyo", units })).toBe(true)
+      expect(hasCompletedTileOnDate({ date: "2027-01-02", timeZone: "Asia/Tokyo", units: units.slice(0, 1) })).toBe(false)
+    })
+  })
+
+  describe("境界値", () => {
+    it("日付は利用者のタイムゾーンで決める（UTC では前の日の 15 時でも、東京では次の日の 0 時）", () => {
+      const units = [buildUnit([buildTile({ completed_at: "2027-01-01T15:00:00.000Z", state: "completed" })])]
+      expect(hasCompletedTileOnDate({ date: "2027-01-02", timeZone: "Asia/Tokyo", units })).toBe(true)
+      expect(hasCompletedTileOnDate({ date: "2027-01-02", timeZone: "UTC", units })).toBe(false)
+    })
+  })
+
+  describe("異常系", () => {
+    it("埋まったマスが無い・ユニットが無ければ false", () => {
+      expect(hasCompletedTileOnDate({ date: "2027-01-02", timeZone: "Asia/Tokyo", units: [buildUnit([buildTile(), TEST_TILE])] })).toBe(false)
+      expect(hasCompletedTileOnDate({ date: "2027-01-02", timeZone: "Asia/Tokyo", units: [] })).toBe(false)
     })
   })
 })

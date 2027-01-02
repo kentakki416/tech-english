@@ -132,6 +132,18 @@ export const formatDateTimeInTimeZone = (dateTime: string, timeZone: string): st
 }
 
 /**
+ * 時刻（ISO 8601）を、利用者のタイムゾーンの日付の `2027-01-31` にする
+ */
+export const formatIsoDateInTimeZone = (dateTime: string, timeZone: string): string => {
+  const dateParts = new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit", timeZone, year: "numeric" }).formatToParts(new Date(dateTime))
+  /**
+   * 整形した日付から、その種類の数字を取り出す。無ければ空文字
+   */
+  const findPart = (type: "day" | "month" | "year") => dateParts.find(part => part.type === type)?.value ?? ""
+  return `${findPart("year")}-${findPart("month")}-${findPart("day")}`
+}
+
+/**
  * 時刻（ISO 8601）を、利用者のタイムゾーンの日付の `2027年1月31日` にする
  */
 export const formatDateInTimeZone = (dateTime: string, timeZone: string): string => {
