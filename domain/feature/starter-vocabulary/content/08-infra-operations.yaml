@@ -252,7 +252,7 @@ entries:
     difficulty: 2
     surface: misconfigured
     sentence: "The outage was caused by a misconfigured firewall rule."
-    sentence_ja: "障害の原因は、設定を誤ったファイアウォールのルールでした。"
+    sentence_ja: "障害の原因は、誤って設定されたファイアウォールのルールでした。"
     source: issue
     citation: 自作
 
