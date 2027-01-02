@@ -124,7 +124,7 @@ Repository の interface は api / worker と共有しない（理由はルー�
 | ファイル | 役割 |
 | --- | --- |
 | `client/polly/*-tts-client.ts` の `synthesizeAudio` | mp3 だけを作る（単語の時刻は要らないので Polly のリクエストは 1 回。`textType: "ssml"` なら `TextType: ssml` で渡す）。`FakeTtsClient` は無音の mp3 |
-| `lib/audio/word-speech-text.ts` | `buildWordSpeechText`：音声合成に渡す文。最初の束で例文の表記が大文字だけの略語（LGTM など）と e.g.・i.e. は `<sub alias="L G T M">`（`<say-as interpret-as="characters">` は neural の声で使えず、その文だけ standard の声になる）、品詞で読みが変わる語（`PART_OF_SPEECH_DEPENDENT_LEMMAS`）は最初の束の品詞の `<w role>`、品詞で読みが決まらない句（go live・tear down）は `<phoneme>` の SSML。ほかの語は見出し語のままプレーンテキスト |
+| `lib/audio/word-speech-text.ts` | `buildWordSpeechText`：音声合成に渡す文。最初の束で例文の表記が大文字だけの略語（LGTM など）と、1 文字ごとにピリオドを打つ見出し語（e.g.・i.e.。最初の束に無い語も）は `<sub alias="L G T M">`（`<say-as interpret-as="characters">` は neural の声で使えず、その文だけ standard の声になる）、品詞で読みが変わる語（`PART_OF_SPEECH_DEPENDENT_LEMMAS`）は最初の束の品詞の `<w role>`、品詞で読みが決まらない句（go live・tear down）は `<phoneme>` の SSML。ほかの語は見出し語のままプレーンテキスト |
 | `lib/audio/word-audio.ts` | `calculateWordTextHash`（voice と音声合成に渡す文の SHA-256。プレーンテキストの語は見出し語そのもの）、`buildWordAudioKey`（`words/{text_hash}.mp3`。見出し語に空白や記号があっても URL に使えるようハッシュにする） |
 | `runtime/audio-clients.ts` | `createTtsClient`・`createAudioStorage`・`assertAudioStorageAllowed`（`generate:audio` と共有） |
 | `service/audio/generate-word-audio.ts` | 本体。30 分以上 generating の行の回収 → `claimTargets` → 確保した語の最初の束の品詞と表記（`StarterVocabularyRepository.findPronunciationSources`）をまとめて読む → 1 語ずつ（`buildWordSpeechText` → 月の上限の判定 → トランザクションの外で音声合成と保存）→ `completeClaim` → voice の変更なら前の mp3 の削除 |
