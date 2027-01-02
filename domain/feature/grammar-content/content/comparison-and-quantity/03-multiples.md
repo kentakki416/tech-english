@@ -89,7 +89,7 @@ exercises:
     answers:
       - ["Caching", "makes", "this", "page", "load", "up", "to", "5x", "faster."]
     hint_ja: "「何が何倍かを決める」の例文を見直す。大文字で始まる語とピリオドの付いた語から、文の頭と終わりを決める。"
-    explanation_ja: "主語の Caching の後ろに makes を置き、makes + 何を + 動詞の原形（〜を…させる）の形で this page load と続ける。どれだけ速くかの up to 5x faster（最大 5 倍速く）を最後に置く。up to は上限（24-2）で、5x のすぐ前に付け、5 倍が上限であることを言う。5x faster は、速さが 5 倍（時間が 5 分の 1）。ピリオドの付いた faster. が文の終わり。"
+    explanation_ja: "主語の Caching の後ろに makes を置き、makes + 何を + 動詞の原形（〜を…させる）の形で this page load と続ける。どれだけ速くかの up to 5x faster（最大 5 倍速く）を最後に置く。up to は上限（24-2）で、5x のすぐ前に付け、5 倍が上限であることを言う。5x faster は、ふつう速さが 5 倍（時間が 5 分の 1）と読む。ピリオドの付いた faster. が文の終わり。"
     mistake_ja: "和文の「最大」を、文の頭や makes の前に置きやすい。up to は、上限の数（5x）のすぐ前に置く。"
 ---
 
@@ -119,7 +119,8 @@ half as many nodes as は「半分の数のノード」。数えられる名詞�
 | `twice as much storage as X` | X の 2 倍の容量 |
 | `three times faster than X` | X の 3 倍速い、と読むことが多い（比較級の前に倍数を置く形。下の「気をつけること」） |
 | `twice the size of X` | X の 2 倍の大きさ（倍数 + the + 名詞 + of） |
-| `3x faster` / `a 3x speedup` | 3 倍速い・3 倍速くなること |
+| `3x faster` | 3 倍速い、と読むことが多い（three times faster と同じ形） |
+| `a 3x speedup` | 3 倍速くなること |
 
 ## 何が何倍かを決める
 
