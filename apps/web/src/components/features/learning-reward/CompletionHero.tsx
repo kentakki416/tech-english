@@ -38,7 +38,7 @@ const CHIME_DELAY_MS = 420
 export const AFTER_STATS_DELAY_MS = 1000
 
 /**
- * 連続日数の明かりを灯した回に、出る順が終わってからレベルが上がった演出を始めるまでの間。ナビの連続学習日数の札の点が灯り終える（約 2.34 秒）のを待つ
+ * 連続日数の明かりを灯した回に、出る順が終わってからレベルが上がった演出を始めるまでの間。ナビの連続学習日数の札の点が灯り終える（STREAK_LAMP_START_MS + STREAK_LAMP_MS の後に札の値が替わってから、streak-lamp-light の動きが終わる）のを待つ
  */
 const STREAK_LAMP_TO_LEVEL_UP_GAP_MS = 400
 

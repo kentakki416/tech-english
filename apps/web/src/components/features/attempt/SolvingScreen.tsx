@@ -297,7 +297,6 @@ function SolvingSession({
     return () => document.removeEventListener("visibilitychange", writeProgressOnHide)
   }, [answers, attempt.id, elapsedSeconds, isExpired, isHydrated, listenedBlocks, viewedTranslationBlocks, viewedTranslationQuestions, wordLookups])
 
-  // 期限を EXPIRY_CHECK_INTERVAL_MS ごとと画面に戻ったときに確かめる
   useEffect(() => {
     if (!isHydrated) return
     const serverOffsetMs = Date.parse(attempt.server_now) - Date.now()

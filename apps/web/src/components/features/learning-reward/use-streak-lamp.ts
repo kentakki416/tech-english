@@ -32,13 +32,13 @@ export function useStreakLamp(shouldLight: boolean, shownAtRef: RefObject<number
   useEffect(() => {
     if (!isHolding) return
     const delayMs = resolveStreakLampDelay(measureMsSinceCompletionShown(shownAtRef.current))
-    // 灯し始める時刻を過ぎてから灯すと区画の出る順の 2 秒のうちに灯り終えないので、灯した形にする
+    // 灯し始める時刻を過ぎてから灯すと区画の出る順（STREAK_LAMP_COMPLETION_MS）のうちに灯り終えないので、灯した形にする
     if (delayMs === null) {
       const skipTimer = window.setTimeout(() => setStage("skipped"), 0)
       return () => window.clearTimeout(skipTimer)
     }
     const startTimer = window.setTimeout(() => setStage("lighting"), delayMs)
-    // 灯し始めのタイマーの中で予約すると、長いタスクで灯し始めが遅れた分だけ灯り終えるのも遅れ、出る順の 2 秒の終わりで消えて札の明かりが灯らないので、
+    // 灯し始めのタイマーの中で予約すると、長いタスクで灯し始めが遅れた分だけ灯り終えるのも遅れ、出る順（STREAK_LAMP_COMPLETION_MS）の終わりで消えて札の明かりが灯らないので、
     // 灯り終える時刻も区画を出した時刻から数えて別に予約する
     const endTimer = window.setTimeout(() => {
       // ナビの札の新しい値は完了の後の再描画で届き、灯り終えるより遅れることがあるので、灯り終えたときではなく値が替わったときに灯す
