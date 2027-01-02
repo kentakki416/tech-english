@@ -346,7 +346,7 @@ entries:
 
   - lemma: signature
     part_of_speech: 名詞
-    meaning_ja: "シグネチャ（関数の名前・引数・戻り値の型の組）"
+    meaning_ja: "シグネチャ（関数の名前・引数の型などの組）"
     note_ja: "一般の英語では「署名」。戻り値の型を含めるかは言語による。暗号の「電子署名」の意味でも使うので、文脈で見分ける。"
     difficulty: 2
     surface: signature
