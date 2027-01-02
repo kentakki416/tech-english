@@ -57,7 +57,7 @@ exercises:
       - "チームの人を加える／残っている招待"
       - "チームの人を加える／招待を残す"
     answer: 2
-    explanation_ja: "Adding teammates は、teammates が add（加える）の「何を」になる -ing のかたまりで、「チームの人を加える」。add は「何を」を取る動詞で、後ろに何を加えるかが無いので、teammates を、加える側（加えているチームの人）とは読みにくい。Remaining invitations は、remain（残る）が「何を」を取らない動詞なので、invitations が残る側で、名詞の前の 1 語の -ing の「残っている招待」（26-3・13-3）。「加えているチームの人／招待を残す」は、2 つの読み方を入れ替えたもの。「加えている途中」は、見出しの -ing を、出力の行の進行形と読んだもの。「招待を残す」は、remain を「何を」を取る動詞と読んだもの。残すと言うなら leave（Leaving invitations）になる。"
+    explanation_ja: "Adding teammates は、teammates が add（加える）の「何を」になる -ing のかたまりで、「チームの人を加える」。add は「何を」を取る動詞で、後ろに何を加えるかが無いので、teammates を、加える側（加えているチームの人）とは読みにくい。Remaining invitations は、remain（残る）が「何を」を取らない動詞なので、invitations が残る側で、名詞の前の 1 語の -ing の「残っている招待」（26-3・13-3）。「加えているチームの人／招待を残す」は、2 つの読み方を入れ替えたもの。「加えている途中」は、見出しの -ing を、出力の行の進行形と読んだもの。「招待を残す」は、remain を「何を」を取る動詞と読んだもの。残すと言うなら、keep のような「何を」を取る動詞を使う（Keeping invitations）。"
     mistake_ja: "見出しの頭の -ing は、いつも「〜する」の読みだと思うと、Remaining invitations を「招待を残す」と読みやすい。-ing の後ろの名詞が、その動詞の「何を」になれず、その動作をする側になれるなら、「〜している（名詞）」と読むことが多い。"
   - key: returns-users-sorted
     type: reorder

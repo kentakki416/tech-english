@@ -72,7 +72,7 @@ exercises:
       - ["Removing", "unused", "images", "without", "stopping", "running", "services"]
     hint_ja: "この節の「-ing + 名詞の見出し」の表を見直し、見出しの頭の -ing と、名詞の前の -ing を分けて組む。without の後ろの形は 13-2 で確かめる。"
     explanation_ja: "見出しの頭の Removing は、-ing のかたまり（〜を消す）で、その後ろに、何を消すかの unused images（使っていないイメージ）。without + -ing は「〜せずに」（13-2）で、stopping の後ろに、何を止めないかの running services（動いているサービス）。running は services の前の 1 語の -ing で、サービスが動く側（26-3・13-3）。Removing running images without stopping unused services や Removing unused running images without stopping services も語からは組めるが、どれも「動いているサービスを止めずに、使っていないイメージを消す」にならず、和文と合わない。"
-    mistake_ja: "2 つの -ing（stopping・running）のどちらを services の前に置くか迷いやすい。without の後ろは「何をせずに」の -ing（stopping）で、名詞の前の 1 語の -ing（running）は、その名詞が動く側。"
+    mistake_ja: "2 つの -ing（stopping・running）のどちらを services の前に置くか迷いやすい。without の後ろは「何をせずに」の -ing（stopping）で、名詞の前の 1 語の -ing（running）は、ここでは、その名詞（services）が動く側。"
   - key: notes-for-existing-users
     type: fill_blank
     source: docs
