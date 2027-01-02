@@ -38,8 +38,8 @@ exercises:
       - "マイグレーションに 1 時間より長くかかったかどうか、教えてください"
       - "マイグレーションに 1 時間より長くかかることを、教えてください"
     answer: 1
-    explanation_ja: "let me know（知らせて）は「分かる・知らせる」の語で、後ろの if が知らせる中身なら「〜かどうか」、知らせるときの条件なら「〜なら」になる。ここでは if の中に will take があるのが決め手。条件の if の中は、これからのことでも will を使わない（3-4 の「気をつけること」）ので、if the migration will take more than an hour は「1 時間より長くかかるかどうか」で、始める前に見込みを知らせてほしいと言っている。「かかったら、教えてください」は、if の中の will を読み落とし、条件と読んだもの。will の無い if the migration takes more than an hour なら、この読み方もできる。「かかったかどうか」は、will take（これからかかる）を済んだことと読んだもの。「かかることを、教えてください」は、if を that（〜ということ）と読み、長くかかると決めたもの。かかるかどうかは、まだ決まっていない。"
-    mistake_ja: "if を見ると「もし〜なら」と読みやすい。let me know・not sure・check のような「知らせる・分かる・確かめる」の語の後ろで、if の中に will があれば、これからのことの「〜かどうか」。"
+    explanation_ja: "let me know（知らせて）は「分かる・知らせる」の語で、後ろの if が知らせる中身なら「〜かどうか」、知らせるときの条件なら「〜なら」になる。ここでは if の中の will take が手がかり。条件の if の中は、これからのことでもふつうは will を使わない（3-4）ので、if the migration will take more than an hour は「1 時間より長くかかるかどうか」と読むことが多く、始める前に見込みを知らせてほしいと言っている（頼む文の if you'll … は条件のこともある。「長くかかるなら、前もって教えて」と読んでも、始める前に知らせることは同じ）。「かかったら、教えてください」は、if の中の will を読み落とし、かかった後に知らせる条件と読んだもの。will の無い if the migration takes more than an hour なら、この読み方もできる。「かかったかどうか」は、will take（これからかかる）を済んだことと読んだもの。「かかることを、教えてください」は、if を that（〜ということ）と読み、長くかかると決めたもの。かかるかどうかは、まだ決まっていない。"
+    mistake_ja: "if を見ると「もし〜なら」と読みやすい。let me know・not sure・check のような「知らせる・分かる・確かめる」の語の後ろで、if の中に will があれば、これからのことの「〜かどうか」のことが多い。"
   - key: price-depends-whether
     type: fill_blank
     source: docs
