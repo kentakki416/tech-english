@@ -84,9 +84,7 @@ function SessionReviewActions({
   return (
     <>
       <ButtonLink isBlock href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
-      {/**
-        * 保存の途中で離れると、最後の答えの保存の失敗を見ないまま終わるので、残りが 0 枚でも保存の後まで押せなくする
-        */}
+      {/* 保存の途中で離れると、最後の答えの保存の失敗を見ないまま終わるので、残りが 0 枚でも保存の後まで押せなくする */}
       {todayRemainingCount === 0 && !isSaving && !isCheckingRemaining ? (
         <ButtonLink isBlock href="/">ホームへ</ButtonLink>
       ) : (
@@ -133,19 +131,15 @@ export function SessionReview({
   // 保存中は得た XP がまだ決まらないので 0 として扱い、粒を飛ばさない
   const savedSessionXpEarned = isSaving ? 0 : sessionXp.earned
   const reaction = resolveSessionReaction({ answerCount: answers.length, rememberedCount })
-  /**
-   * 保存中はその日の最初かがまだ分からないので、連続日数は保存の後に出す
-   */
+  // 保存中はその日の最初かがまだ分からないので、連続日数は保存の後に出す
   const sessionStreak = isSaving ? null : summarizeSessionStreak(answers)
   const saveStatusKey = answers.map(item => item.saveStatus).join(",")
   const [checkedTodayRemaining, setCheckedTodayRemaining] = useState<CheckedTodayRemaining | null>(null)
 
   useEffect(() => {
     if (isSaving) return
-    /**
-     * 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
-     * 保存が終わるたびに（送り直しの後も）api の summary で数え直す
-     */
+    // 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
+    // 保存が終わるたびに（送り直しの後も）api の summary で数え直す
     const controller = new AbortController()
     fetch("/api/vocabulary/summary", { signal: controller.signal })
       .then(async (res) => {
@@ -176,9 +170,7 @@ export function SessionReview({
     <div className="mx-auto w-full max-w-[560px]">
       <h1 className="text-center text-sm text-fg-muted">ふりかえり</h1>
       <div className="mt-4">
-        {/**
-          * ふりかえりは答え終えた直後にしか出ないので、いつも動かす
-          */}
+        {/* ふりかえりは答え終えた直後にしか出ないので、いつも動かす */}
         <CompletionHero
           isAnimated
           hasChime={reaction.motion === "celebrate"}
@@ -201,11 +193,9 @@ export function SessionReview({
         </CompletionHero>
       </div>
       <div className="mt-3 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
-      {/**
-        * 数え直す前の数で「これで終わりです」と出してから残りの枚数に変わらないよう、保存と数え直しが終わるまで見せない（高さは残す）
-        */}
+      {/* 数え直す前の数で「これで終わりです」と出してから残りの枚数に変わらないよう、保存と数え直しが終わるまで見せない（高さは残す） */}
       <p className={`mt-2 text-center text-xs text-fg-muted ${isSaving || isCheckingRemaining ? "invisible" : ""}`}>{describeRemainingCards(latestTodayRemainingCount)}</p>
-      {/**
+      {/*
         * 640px 以上はボタンを区画のすぐ下に置く。「まだ」が多いと一覧が長くなり、一覧の下では 1280×800 でもファーストビューから外れるため。
         * 640px 未満は一覧の下の張り付く区画（下の BottomActionBar）に置く
         */}
@@ -242,7 +232,7 @@ export function SessionReview({
         </section>
       )}
 
-      {/**
+      {/*
         * 張り付いた区画の地を画面の左右の端まで広げ、ボタンはふりかえりの幅の中に置く（% はふりかえりの幅、vw は画面の幅）。
         * ふりかえりの幅のままだと、左右に後ろの光が残り、暗い箱の縁が見えるため
         */}

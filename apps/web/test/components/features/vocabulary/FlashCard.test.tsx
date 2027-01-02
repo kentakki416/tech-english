@@ -59,13 +59,9 @@ const dragCard = (offsetX: number, { release = true, stepMs = 200 }: { release?:
 describe("FlashCard", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date", "performance", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] })
-    /**
-     * 動きを減らす設定にして、答えたらすぐ onAnswer に渡るようにする
-     */
+    // 動きを減らす設定にして、答えたらすぐ onAnswer に渡るようにする
     vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: () => undefined, matches: true, media: query, removeEventListener: () => undefined }))
-    /**
-     * jsdom は pointer の捕まえを持たない
-     */
+    // jsdom は pointer の捕まえを持たない
     Object.defineProperty(Element.prototype, "setPointerCapture", { configurable: true, value: () => undefined })
   })
 

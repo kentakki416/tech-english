@@ -59,9 +59,7 @@ export function SectionCompletePanel({
   const primaryPageTransition = actions.primary.pageTransition
   const markPrimaryPageTransition = primaryPageTransition ? () => markPageTransition(primaryPageTransition) : undefined
 
-  /**
-   * 確認問題のカードの場所（ページの下の方）に出るので、区画の上端までスクロールする
-   */
+  // 確認問題のカードの場所（ページの下の方）に出るので、区画の上端までスクロールする
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: "start" })
   }, [])
@@ -110,9 +108,7 @@ export function SectionCompletePanel({
           <ButtonLink key={link.href} href={link.href} size="md" variant="secondary">{link.label}</ButtonLink>
         ))}
       </div>
-      {/**
-        * マスを埋めた完了は、640px 未満では PathProgressNote の枠の分だけ区画が縦に長く、区画の中のボタンが最初の画面に入らないので、下のタブの上に張り付かせる
-        */}
+      {/* マスを埋めた完了は、640px 未満では PathProgressNote の枠の分だけ区画が縦に長く、区画の中のボタンが最初の画面に入らないので、下のタブの上に張り付かせる */}
       {hasCompletedTile && (
         <BottomActionBar className="-mx-5 mt-3 grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-5 sm:hidden">
           {actions.secondary.map(link => (

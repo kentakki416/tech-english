@@ -14,9 +14,7 @@ const SHORT_SHA_LENGTH = 7
  * 出典の文字を、別のタブで開くリンクとして表示する
  */
 function ExternalLink({ children, href }: { children: React.ReactNode, href: string }) {
-  /**
-   * 解答中の画面を離れないよう別のタブで開く（タブを離れている間はタイマーが止まる）
-   */
+  // 解答中の画面を離れないよう別のタブで開く（タブを離れている間はタイマーが止まる）
   return (
     <a className={LINK_CLASS} href={href} rel="noopener noreferrer" target="_blank">
       {children}
@@ -25,7 +23,7 @@ function ExternalLink({ children, href }: { children: React.ReactNode, href: str
 }
 
 /**
- * 読解の本文の出典を、取得元の頁・ライセンス・時点（コミットの SHA が分かればそのコミット、無ければ取得した日）へのリンク付きの注記で表示する
+ * 読解の本文の出典を、取得元のページ・ライセンス・時点（コミットの SHA が分かればそのコミット、無ければ取得した日）へのリンク付きの注記で表示する
  */
 export function AttributionNote({ attribution }: { attribution: PassageAttributionResponse }) {
   const { commit_sha: commitSha, permalink_url: permalinkUrl } = attribution
@@ -36,9 +34,7 @@ export function AttributionNote({ attribution }: { attribution: PassageAttributi
       {commitSha !== null && permalinkUrl !== null ? (
         <>コミット <ExternalLink href={permalinkUrl}><span className="font-code">{commitSha.slice(0, SHORT_SHA_LENGTH)}</span></ExternalLink> 時点</>
       ) : (
-        /**
-         * サーバー描画とずれないよう、日付は ISO 文字列の先頭をそのまま出す
-         */
+        // サーバー描画とずれないよう、日付は ISO 文字列の先頭をそのまま出す
         `${attribution.retrieved_at.slice(0, 10)} 時点`
       )}
       ）。一部を抜粋・改変しています。

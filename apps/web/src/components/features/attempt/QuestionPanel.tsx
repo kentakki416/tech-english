@@ -58,9 +58,7 @@ export function QuestionPanel({
   const questionId = question?.id
   const promptRef = useRef<HTMLHeadingElement>(null)
 
-  /**
-   * 送ると押した選択肢が消えてフォーカスが失われるので、送った先の問いへ移す
-   */
+  // 送ると押した選択肢が消えてフォーカスが失われるので、送った先の問いへ移す
   useEffect(() => {
     if (enterDirection !== null) promptRef.current?.focus()
   }, [enterDirection, questionId])
@@ -83,9 +81,7 @@ export function QuestionPanel({
         */}
       <div key={question.id} className={`flex-1 overflow-y-auto px-5 pt-4 lg:pt-6 ${FADE_ABOVE_BAR_CLEARANCE_CLASS} ${enterDirection === null ? "" : ENTER_CLASS[enterDirection]}`}>
         <div className="flex items-start gap-3">
-          {/**
-            * 送った先でフォーカスを受けたときに、何問目に移ったかも読み上げる
-            */}
+          {/* 送った先でフォーカスを受けたときに、何問目に移ったかも読み上げる */}
           <h2 ref={promptRef} className={`flex-1 rounded-control font-reading text-[17px] leading-relaxed text-fg ${FOCUS_RING_CLASS}`} tabIndex={-1}>
             <span className="sr-only">{`Q${currentIndex + 1}（${questions.length} 問中）`}</span>
             <PassageInlineText canHangAfter text={question.prompt} />

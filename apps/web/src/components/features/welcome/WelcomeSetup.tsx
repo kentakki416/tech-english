@@ -58,10 +58,8 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
    * nextStep の画面に切り替え、その問いかけへフォーカスを移す
    */
   const moveToStep = (nextStep: WelcomeStep) => {
-    /**
-     * 押したボタンは切り替えで消え、フォーカスが行き場を失うので、新しい画面の問いかけを読み上げさせる。
-     * 隠している画面の見出しにはフォーカスできないので、画面を出してから移す
-     */
+    // 押したボタンは切り替えで消え、フォーカスが行き場を失うので、新しい画面の問いかけを読み上げさせる。
+    // 隠している画面の見出しにはフォーカスできないので、画面を出してから移す
     flushSync(() => setStep(nextStep))
     const headingRef = nextStep === "weekdays" ? weekdaysHeadingRef : minutesHeadingRef
     headingRef.current?.focus()
@@ -84,13 +82,9 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
           <SubmitButton pendingLabel="保存しています…" size="sm" variant="ghost">スキップ</SubmitButton>
         </form>
       </header>
-      {/**
-        * 640px 未満は幅を絞らず、張り付く区画が頁の左右の余白（px-4）の分だけ広がって画面の端まで届くようにする
-        */}
+      {/* 640px 未満は幅を絞らず、張り付く区画が画面の左右の余白（px-4）の分だけ広がって画面の端まで届くようにする */}
       <form action={saveFormAction} className="mx-auto flex w-full flex-1 flex-col px-4 pt-4 sm:max-w-xl sm:pt-10">
-        {/**
-          * 画面に出ていない方の選択も送るので、描かずに外すのではなく hidden で隠す
-          */}
+        {/* 画面に出ていない方の選択も送るので、描かずに外すのではなく hidden で隠す */}
         <div className="flex-1 pb-8">
           <section hidden={isWeekdayStep}>
             <LumiQuestion headingId="welcome-minutes-heading" headingRef={minutesHeadingRef} pose="cheer">
@@ -112,9 +106,7 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
         </div>
         <BottomActionBar className="max-sm:-mx-4 max-sm:px-4 sm:flex sm:flex-col sm:items-end sm:pb-10" placement="page-bottom">
           {errorMessage !== null && <p className="mb-3 text-sm text-wrong" role="alert">{errorMessage}</p>}
-          {/**
-            * key を分ける。同じ button を type だけ変えて使い回すと、「続ける」を押した同じクリックで送信まで進むため
-            */}
+          {/* key を分ける。同じ button を type だけ変えて使い回すと、「続ける」を押した同じクリックで送信まで進むため */}
           {isWeekdayStep ? (
             <SubmitButton key="start" className="w-full sm:w-56" disabled={!canStart} pendingLabel="保存しています…" size="lg">
               はじめる

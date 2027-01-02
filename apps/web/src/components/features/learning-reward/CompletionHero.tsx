@@ -23,7 +23,7 @@ import { StreakNote } from "./StreakNote"
 import { useStreakLamp } from "./use-streak-lamp"
 
 /**
- * 出る順の全部が終わる時刻（C8 の 1.5 秒）。ここで飛ばす待ちをやめる。連続日数の明かりを灯す回は STREAK_LAMP_COMPLETION_MS にする
+ * 出る順の全部が終わる時刻。ここで飛ばす待ちをやめる。連続日数の明かりを灯す回は STREAK_LAMP_COMPLETION_MS にする
  */
 const COMPLETION_DURATION_MS = 1500
 
@@ -84,8 +84,8 @@ export type XpFlight = { earned: number, target: "hud" } | { earned: number, tar
  * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、
  * 出たときに見出しへ focus を移す。xpFlight の target が chip のときは、区画に XP の札を出す。
  * 狭い窓・低い窓では、ルミを小さくして見出しと一言の左に並べ、640px 以上の低い窓で区画の幅が 448px 以上なら、得たものと後の行を 2 列に並べる。
- * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、得た XP の数え上げの後に光の粒を XP の札へ飛ばして、着いたら札の数を増やす。
- * その日はじめての学習の回は、札がふくらみ終わった後に連続日数の明かりを灯し、ナビの HUD の連続学習日数の札は灯り終えるまで前の値のまま出して、出る順を 2 秒以内にする。
+ * isAnimated のときは COMPLETION_DURATION_MS までの出る順で出して効果音（hasChime のとき）を鳴らし、得た XP の数え上げの後に光の粒を XP の札へ飛ばして、着いたら札の数を増やす。
+ * その日はじめての学習の回は、札がふくらみ終わった後に連続日数の明かりを灯し、ナビの HUD の連続学習日数の札は灯り終えるまで前の値のまま出して、出る順を STREAK_LAMP_COMPLETION_MS までにする。
  * 画面のどこかを押すかキーを押すとその時点で最後の状態にする。
  * 連続日数の節目の日は、得たものを見せ終えてから（出る順の後か、押して飛ばした後に）お祝いを重ねる。
  * レベルが上がった回（levelUp）は、得たものを見せ終えて節目のお祝いも閉じた後に、レベルが上がった演出（LevelUpNote）を出す。
@@ -136,13 +136,9 @@ export function CompletionHero({
   const [isLevelUpGapOver, setIsLevelUpGapOver] = useState(false)
   const { playChime } = useSoundEffects()
   const isReducedMotion = usePrefersReducedMotion()
-  /**
-   * 保存のし直しの間は streak が null になってお祝いが外れるので、閉じたことは区画の側で覚え、戻ったときにもう一度出さない
-   */
+  // 保存のし直しの間は streak が null になってお祝いが外れるので、閉じたことは区画の側で覚え、戻ったときにもう一度出さない
   const [isCelebrated, setIsCelebrated] = useState(false)
-  /**
-   * 保存のし直しの間は levelUp が null になって行が外れ、戻ったときに演出と効果音を繰り返すので、一度受け取ったレベルは区画の側で覚えて出し続ける
-   */
+  // 保存のし直しの間は levelUp が null になって行が外れ、戻ったときに演出と効果音を繰り返すので、一度受け取ったレベルは区画の側で覚えて出し続ける
   const [shownLevelUp, setShownLevelUp] = useState(levelUp)
   if (levelUp !== null && levelUp !== shownLevelUp) setShownLevelUp(levelUp)
   const isMoving = isAnimated && finishReason === null
@@ -162,7 +158,7 @@ export function CompletionHero({
   const delayStreakRowFromShown = useCallback((streakRow: HTMLDivElement | null) => {
     if (!streakRow) return
     const elapsedMs = measureMsSinceCompletionShown(shownAtRef.current)
-    // 行が加わってから AFTER_STATS_DELAY_MS 待つと、連続日数が 400ms より後に分かったときに、明かりが灯る間（1400ms から）に行がまだ出ていない
+    // 行が加わってから AFTER_STATS_DELAY_MS 待つと、連続日数が STREAK_LAMP_START_MS - AFTER_STATS_DELAY_MS より後に分かったときに、明かりが灯る間（STREAK_LAMP_START_MS から）に行がまだ出ていない
     streakRow.style.animationDelay = `${Math.max(0, AFTER_STATS_DELAY_MS - elapsedMs)}ms`
   }, [])
 
@@ -182,16 +178,12 @@ export function CompletionHero({
     target: xpFlight?.target ?? null,
   })
 
-  /**
-   * 読み上げを区画の見出しから始め、Tab で区画の下へ進めるようにする。区画は画面の一番上にあるのでスクロールはしない
-   */
+  // 読み上げを区画の見出しから始め、Tab で区画の下へ進めるようにする。区画は画面の一番上にあるのでスクロールはしない
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
   }, [])
 
-  /**
-   * 救済が効いた 1 行を見た後に、ホームで同じ救済の日を知らせ直さない
-   */
+  // 救済が効いた 1 行を見た後に、ホームで同じ救済の日を知らせ直さない
   useEffect(() => {
     if (lastRescuedDate !== null) rescueNoticeStore.recordSeen(lastRescuedDate)
   }, [lastRescuedDate])
@@ -202,9 +194,7 @@ export function CompletionHero({
     return () => window.clearTimeout(timer)
   }, [hasChime, isAnimated, playChime])
 
-  /**
-   * 主要ボタンを押したときも、ここで飛ばしたうえでそのまま進む（2 回押させない）
-   */
+  // 主要ボタンを押したときも、ここで飛ばしたうえでそのまま進む（2 回押させない）
   useEffect(() => {
     if (!isMoving) return
     /**

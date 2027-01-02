@@ -20,9 +20,7 @@ const FACE_CLASS: Record<ChoiceOptionState, string> = defineClassNames({
   correct: "border-correct bg-correct-wash [--wall:var(--color-correct-deep)]",
   default: "border-line-strong bg-raised [--wall:var(--color-line-strong)]",
   muted: "border-line bg-raised [--wall:var(--color-line)]",
-  /**
-   * 沈めて厚みが見えないので、厚みの色を既定と同じにする。選び直して戻るときに厚みの色まで移すと、戻りの ease-spring で色も行き過ぎるため
-   */
+  // 沈めて厚みが見えないので、厚みの色を既定と同じにする。選び直して戻るときに厚みの色まで移すと、戻りの ease-spring で色も行き過ぎるため
   selected: "border-select bg-select-wash [--wall:var(--color-line-strong)]",
   wrong: "border-wrong bg-wrong-wash [--wall:var(--color-wrong-deep)]",
 })

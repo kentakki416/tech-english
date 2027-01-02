@@ -27,9 +27,7 @@ vi.mock("@/components/features/xp/fly-xp-particles", async importOriginal => ({
 const levelUpMotion = vi.hoisted(() => ({ playLevelUpMotion: vi.fn(), stopMotion: vi.fn() }))
 vi.mock("@/components/features/xp/play-level-up-motion", () => ({ playLevelUpMotion: levelUpMotion.playLevelUpMotion }))
 
-/**
- * 光の粒は jsdom に無い Element.animate を使い、お祝いの開閉とは関わらない
- */
+// 光の粒は jsdom に無い Element.animate を使い、お祝いの開閉とは関わらない
 vi.mock("@/components/features/path/LightBurst", async importOriginal => ({
   ...await importOriginal<typeof import("@/components/features/path/LightBurst")>(),
   LightBurst: () => null,

@@ -46,7 +46,7 @@ function LegalDocumentLink({ className = "", slug }: { className?: string, slug:
  * 最終確認画面の、申し込みの内容の表・規約への同意・「Stripe の支払い画面へ進む」と「戻る」。同意を入れるまで進めない。
  * 表の内容（年額の体験の終わり・更新の日）は、開いた時刻（openedAt）から分が変わるたびに今の時刻で作り直す。
  * 押すと api で申し込みを始めて Stripe の支払い画面へ移り、作った申し込みの内容が表と違えば、表をその内容に直し、同意を外して知らせる。
- * 同意を入れ直して押すと、その申し込みの Stripe の支払い画面へ移る。移るまでの間は押せず、戻るで bfcache から戻されたら頁を読み込み直す
+ * 同意を入れ直して押すと、その申し込みの Stripe の支払い画面へ移る。移るまでの間は押せず、戻るで bfcache から戻されたら画面を読み込み直す
  */
 export function CheckoutConfirmationForm({
   interval,
@@ -60,14 +60,10 @@ export function CheckoutConfirmationForm({
   timeZone: string
 }) {
   const [state, formAction] = useActionState(startCheckoutAction, INITIAL_STATE)
-  /**
-   * 同意を入れた時点の state（外していれば null）。作った申し込みの内容が変わった（quote_changed）後は、その後に入れ直した同意だけを数える
-   */
+  // 同意を入れた時点の state（外していれば null）。作った申し込みの内容が変わった（quote_changed）後は、その後に入れ直した同意だけを数える
   const [agreedState, setAgreedState] = useState<StartCheckoutState | null>(null)
   const isAgreed = agreedState !== null && (state.status !== "quote_changed" || agreedState === state)
-  /**
-   * 送信した時点の state。同じ state のままなら結果を待っているか、Stripe へ移っている途中（redirect は state を変えない）
-   */
+  // 送信した時点の state。同じ state のままなら結果を待っているか、Stripe へ移っている途中（redirect は state を変えない）
   const [submittedState, setSubmittedState] = useState<StartCheckoutState | null>(null)
   const [isOpeningCreatedCheckout, setIsOpeningCreatedCheckout] = useState(false)
   const isLeaving = submittedState === state || isOpeningCreatedCheckout
@@ -84,15 +80,11 @@ export function CheckoutConfirmationForm({
    */
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    /**
-     * 2 回目で作った申し込みが、移る途中の 1 回目の申し込みを閉じるので送らない
-     */
+    // 2 回目で作った申し込みが、移る途中の 1 回目の申し込みを閉じるので送らない
     if (isLeaving) return
     const formData = new FormData(event.currentTarget)
     setSubmittedState(state)
-    /**
-     * form の action に渡すと、action の後に React が form を初期の値に戻し、同意の印が画面の上だけ外れるので、ここで呼ぶ
-     */
+    // form の action に渡すと、action の後に React が form を初期の値に戻し、同意の印が画面の上だけ外れるので、ここで呼ぶ
     startTransition(() => formAction(formData))
   }
 
@@ -123,9 +115,7 @@ export function CheckoutConfirmationForm({
         </p>
 
         {state.status === "failed" && <p className="mt-4 text-sm text-pretty text-wrong" role="alert">{FAILURE_MESSAGES[state.failure]}</p>}
-        {/**
-          * 375px では表の上はボタンの位置から見えないので、知らせはボタンのすぐ上に出す
-          */}
+        {/* 375px では表の上はボタンの位置から見えないので、知らせはボタンのすぐ上に出す */}
         {state.status === "quote_changed" && (
           <p className="mt-4 rounded-control border border-line-strong bg-raised px-4 py-3 text-sm text-pretty text-fg" role="alert">
             お申し込みの内容を、手続きを始めた時刻に合わせて直しました。上の内容を確かめ、同意を入れ直してから「Stripe の支払い画面へ進む」を押してください。

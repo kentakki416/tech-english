@@ -31,16 +31,12 @@ describe("CheckoutConfirmationForm", () => {
     assignLocation.mockReset()
     reloadLocation.mockReset()
     startCheckoutAction.mockReset()
-    /**
-     * 表の時計は端末の時刻で進むので、日時だけを開いた時刻に止める（タイマーは止めない）
-     */
+    // 表の時計は端末の時刻で進むので、日時だけを開いた時刻に止める（タイマーは止めない）
     vi.useFakeTimers({ now: new Date(OPENED_AT), toFake: ["Date"] })
   })
 
   afterEach(() => {
-    /**
-     * 終わらない action を残すと、React が後のテストの transition を画面に出さないので、テストが途中で落ちても終わらせる
-     */
+    // 終わらない action を残すと、React が後のテストの transition を画面に出さないので、テストが途中で落ちても終わらせる
     const resolveAction = resolvePendingAction
     resolvePendingAction = null
     if (resolveAction !== null) act(() => resolveAction({ failure: "error", status: "failed" }))
