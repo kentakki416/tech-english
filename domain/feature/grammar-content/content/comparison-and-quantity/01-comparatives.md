@@ -142,7 +142,7 @@ than it did in v2 の did は、前の動詞 starts を受ける語。戻すと 
 
 as + 形容詞・副詞 + as は「〜と同じくらい」。`The fallback server is as fast as the main one.` は、予備のサーバーが、主のサーバーと同じくらい速いこと。not を付けた not as ... as は「〜ほど…ない」で、後ろの相手のほうが上。
 
-数の前の as many as は、比べる相手を取らずに、数が多いことを強める。`as many as 2,000 users` は「2,000 人もの利用者」。量なら as much as（`as much as 40 GB` は 40 GB も）。
+数の前の as many as は、比べる相手を取らずに、数が多いことを強める。`as many as 2,000 users` は「2,000 人もの利用者」。`You can connect as many as 5 devices.`（5 台までつなげる）のように、上限を言うこともある。量なら as much as（`as much as 40 GB` は 40 GB も）。
 
 ::example{#staging-not-as-large}
 

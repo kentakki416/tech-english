@@ -116,7 +116,7 @@ exercises:
 
 ## 手順：数の境と、比べる相手を読む
 
-1. 数の前の語を見て、上限（up to・at most・no more than・less than・fewer than）か、下限（at least・no fewer than・more than・or later）かを決める。no・not が付くと向きが逆になるので、more・fewer の語だけで決めない
+1. 数の前後の語を見て、上限（up to・at most・no more than・less than・fewer than）か、下限（at least・or more・no fewer than・more than・or later）かを決める。no・not が付くと向きが逆になるので、more・fewer の語だけで決めない
 2. その数を含むかを決める。at least・at most・no more than・no fewer than・or later は含み、more than・less than・fewer than は含まない。up to は、ふつう含むと読むが、端がちょうどの値で問題になる所は、文書のほかの所や実際の値で確かめる
 3. 比べる文なら、than・as の後ろに省かれた語を前から戻して、比べる相手を決め、どちらが上かを決める。not as ... as と less ... than は、後ろの相手のほうが上
 4. 倍・割合なら、倍数の後ろの語（fast・long・many・size）で何が何倍かを決め、元の値（as・than・of の後ろ）から計算する。up to が付いていれば、その倍は上限

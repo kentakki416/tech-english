@@ -75,7 +75,7 @@ exercises:
     accepted: ["fewer", "less"]
     hint_ja: "この節の最初の表と、そのすぐ後ろの段落で、no が付く形を見直す。"
     explanation_ja: "no fewer than 12 は「12 より少なくない」、つまり「12 以上」で、12 を含む下限。fewer は「より少ない」だが、前に no が付いて向きが逆になる。less を入れた no less than 12 も、文書でよく見る同じ意味の形（characters は数えられる名詞なので、fewer を使うことが多い）。more を入れた no more than 12 は「12 以下」の上限で、12 文字より長いパスワードが使えないことになり、和文と逆になる。"
-    mistake_ja: "和文の「以上」から more を入れやすい。no more than は上限（〜以下）。下限の「〜以上」は、no を付けた no fewer than（no less than）で言う。"
+    mistake_ja: "和文の「以上」から more を入れやすい。no more than は上限（〜以下）。この文のように no ____ than の形で「〜以上」と言うときは、no fewer than（no less than）。"
   - key: fewer-than-two-approvals
     type: reorder
     source: docs
@@ -85,7 +85,7 @@ exercises:
     answers:
       - ["Pull", "requests", "with", "fewer", "than", "two", "approvals", "cannot", "be", "merged."]
     hint_ja: "「less と fewer」の見出しを見直す。大文字で始まる語とピリオドの付いた語から、文の頭と終わりを決める。"
-    explanation_ja: "主語は Pull requests with fewer than two approvals（承認が 2 つ未満の PR）。with のかたまりが、後ろから Pull requests を説明する。fewer than two は「2 つ未満」で、2 を含まない（承認が 0 か 1）。approvals は数えられる名詞の複数なので、fewer を使う。文の動詞は cannot be merged（マージできない）。ピリオドの付いた merged. が文の終わり。承認が 2 つある PR は、この決まりではマージを止められない。"
+    explanation_ja: "主語は Pull requests with fewer than two approvals（承認が 2 つ未満の PR）。with のかたまりが、後ろから Pull requests を説明する。fewer than two は「2 つ未満」で、2 を含まない（承認が 0 か 1）。approvals は数えられる名詞の複数なので、fewer を使うことが多い。文の動詞は cannot be merged（マージできない）。ピリオドの付いた merged. が文の終わり。承認が 2 つある PR は、この決まりではマージを止められない。"
     mistake_ja: "和文の「2 つ未満」の語順につられて、two を fewer than の前に置きやすい。fewer than は数の前に置き、fewer than two approvals の順にする。"
 ---
 
@@ -108,7 +108,7 @@ exercises:
 
 ::example{#at-least-two-approvals}
 
-at least は下限で、その数を含む。承認が 2 つそろえば、マージできる。
+at least は下限で、その数を含む。承認が 2 つちょうどでも、この決まりは満たす。
 
 ::example{#more-than-three-failures}
 

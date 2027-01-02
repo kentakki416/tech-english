@@ -71,7 +71,7 @@ exercises:
     prompt_ja: "「この障害は、2,000 人ものユーザーに影響した。」という意味になるように、空所に入る 1 語を入れてください。"
     sentence: "The outage affected as ____ as 2,000 users."
     accepted: ["many"]
-    explanation_ja: "as many as 2,000 users は「2,000 人もの利用者」。数の前に置いた as many as は、比べる相手を取らずに、数が多いことを強める（24-1）。users は数えられる名詞なので many。much は数えない名詞の量に使う（as much as 40 GB）。few を入れた as few as 2,000 users は「たった 2,000 人」で、少ないことを強め、和文の「〜も」と合わない。"
+    explanation_ja: "as many as 2,000 users は「2,000 人もの利用者」。数の前に置いた as many as は、比べる相手を取らずに、数が多いことを強める（24-1）。見積もりの文（as many as 2,000 users may have been affected）では「多くて 2,000 人」と上限を言うこともあるが、この文は和文のとおり、多さを強めている。users は数えられる名詞なので many。much は数えない名詞の量に使う（as much as 40 GB）。few を入れた as few as 2,000 users は「たった 2,000 人」で、少ないことを強め、和文の「〜も」と合わない。"
     mistake_ja: "多さを強める和文から、much を入れやすい。数えられる名詞（users）の前は as many as、量なら as much as。"
   - key: free-half-as-much-memory
     type: choice
@@ -97,7 +97,7 @@ exercises:
       - ["The", "pipeline", "stops", "if", "three", "or", "more", "jobs", "fail."]
       - ["The", "pipeline", "stops", "if", "three", "jobs", "or", "more", "fail."]
     explanation_ja: "主語 The pipeline の後ろに stops（止まる）を置き、if のかたまりで条件を続ける。three or more jobs は「3 つ以上のジョブ」で、3 を含む（24-2）。or more は数の後ろに置く。three jobs or more の順でも同じ意味になる。more than three jobs（3 つより多い）なら 3 を含まず、和文の「3 つ以上」と合わないが、語に than は無い。ピリオドの付いた fail. が文の終わり。"
-    mistake_ja: "or more を three から離して、more を three の前に置きやすい。「3 つ以上」は three or more で、or more を数のすぐ後ろに続ける。"
+    mistake_ja: "or more を three から離して、more を three の前に置きやすい。「3 つ以上」は three or more で、or more は、数（か、数 + 名詞）の後ろに続ける。"
   - key: rfc-no-later-than-within
     type: choice
     source: docs
