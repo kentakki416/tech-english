@@ -61,7 +61,7 @@ exercises:
     accepted: ["i.e.", "ie", "that is", "in other words", "namely"]
     hint_ja: "「e.g. は例、i.e. は言い換え」の表で、前の言い換えを言う語を見直す。"
     explanation_ja: "空所の後ろの running it twice has the same result as running it once（2 回動かしても、1 回と結果が同じ）は、前の idempotent（冪等）の意味を言い直したもの。言い換えを言うのは i.e.（that is・in other words・namely）。e.g. を入れると「たとえば」になり、後ろが冪等の例の 1 つ、と読める。ここは語の意味の説明なので、i.e. が合う。"
-    mistake_ja: "和文の「つまり」を so と読みやすい。so は「だから」で、後ろは前から起きる結果。後ろが前の語の意味の言い直しなら、i.e.・that is を使う。"
+    mistake_ja: "和文の「つまり」を so と読みやすい。so は「だから」で、後ろは前から起きる結果。後ろが前の語の意味の言い直しなら、i.e.・that is が合う。"
   - key: generated-file-colon
     type: choice
     source: code_comment
@@ -170,7 +170,7 @@ three kinds of errors が予告した 3 つが、コロンの後ろに並ぶ。�
 項目の中にカンマがある並びは、項目の区切りにセミコロンを使うことがある。この文の項目は、export, which reads the tables のように、which の付け足し（10-3）でカンマを含む。カンマで区切ると、項目の区切りと付け足しのカンマが混ざるので、区切りをセミコロンにしている。
 
 :::note{tone="pitfall"}
-セミコロンがあっても、前後が文とは限らない。前後が、それぞれ単独で言い切れる文かを見る。文なら、2 つの文をつないでいることが多い。API リファレンスの、主語を省いた説明の文（`Returns the user if one is found; otherwise, returns null.`。26-1）も、ここでは文に数える。`export, which reads the tables` のように、名詞と which・who の付け足し（10-3）だけのかたまりは、which・who の後ろに動詞があっても、単独の文ではないので、項目の区切り。コロンの後ろの並びの中のセミコロンは、項目の区切りのことが多い。
+セミコロンがあっても、前後が文とは限らない。前後が、それぞれ単独で言い切れる文かを見る。文なら、2 つの文をつないでいることが多い。API リファレンスの、主語を省いた説明の文（`Returns the user if one is found; otherwise, returns null.`。26-1）も、ここでは文に数える。`export, which reads the tables` のように、名詞と which・who の付け足し（10-3）だけのかたまりは、which・who の後ろに動詞があっても、単独の文ではないので、項目の区切りと読むことが多い。コロンの後ろの並びの中のセミコロンは、項目の区切りのことが多い。
 :::
 
 値・コマンド・コードの中のセミコロンは、それぞれの書き方の決まりの区切りで、文をつなぐ・項目を区切る、の 2 つとは別に読む。

@@ -160,5 +160,5 @@ exercises:
 8000–8010 は、8000 番から 8010 番までのポート。ダッシュの前後に空白が無く、数と数をつないでいる。
 
 :::note{tone="pitfall"}
-カンマが 2 つあっても、差し込みとは限らない。`Create, update, or delete a user.` のカンマの間の update は、前の Create と同じ形（動詞）で、並びのカンマ。`The cache, which is shared across workers, and the queue are cleared.` のカンマの間の which is shared across workers は、前の The cache と形の違う付け足しで、差し込み（後ろの and the queue は The cache と並ぶ）。カンマの間が前と同じ形なら、並びか、前の名詞の言い直し（27-1。数の語や意味で見分ける）。形の違う説明なら差し込み、と読むことが多い。
+カンマが 2 つあっても、差し込みとは限らない。`Create, update, or delete a user.` のカンマの間の update は、前の Create と同じ形（動詞）で、並びのカンマ。`The cache, which is shared across workers, and the queue are cleared.` のカンマの間の which is shared across workers は、前の The cache と形の違う付け足しで、差し込み（後ろの and the queue は The cache と並ぶ）。カンマの間が前と同じ形なら、並びか、前の名詞の言い直しのことが多い（27-1。数の語や意味で見分ける）。形の違う説明なら、差し込みのことが多い。
 :::
