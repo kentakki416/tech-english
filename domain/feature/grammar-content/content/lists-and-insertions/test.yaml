@@ -90,7 +90,7 @@ exercises:
       - "書き出しのエンドポイントへのリクエストは本文の全部と一緒に記録され、検索のエンドポイントへのリクエストは、そうは記録されない"
       - "書き出しと検索のエンドポイントへのリクエストは、どちらも本文の全部と一緒には記録されない"
     answer: 2
-    explanation_ja: "かっこの中の but not to the search endpoint は、かっこの前の Requests to the export endpoint に続けて、検索のエンドポイントへのリクエストを外している。くくると Requests to the export endpoint are logged with the full request body. が残り、本文の全部と一緒に記録されるのは、書き出しのエンドポイントへのリクエスト。検索のエンドポイントへのリクエストは、その形では記録されない。「どちらも本文の全部と一緒に記録される」は、かっこの中を外したまま読んだもの。「検索の…記録され、書き出しの…そうは記録されない」は、but not の向きを逆にしたもの。「どちらも…記録されない」は、かっこの中の not を、文の全体に掛けたもの。"
+    explanation_ja: "かっこの中の but not to the search endpoint は、かっこの前の Requests to the export endpoint に続けて、検索のエンドポイントへのリクエストを外している。17-3 の not A but B とは順が逆で、A (but not B) は「A だが、B はそうではない」。but のすぐ後ろの not が、B を打ち消している。くくると Requests to the export endpoint are logged with the full request body. が残り、本文の全部と一緒に記録されるのは、書き出しのエンドポイントへのリクエスト。検索のエンドポイントへのリクエストは、その形では記録されない。「どちらも本文の全部と一緒に記録される」は、かっこの中を外したまま読んだもの。「検索の…記録され、書き出しの…そうは記録されない」は、but not の向きを逆にしたもの。「どちらも…記録されない」は、かっこの中の not を、文の全体に掛けたもの。"
     mistake_ja: "かっこの中を補足と考えて外したまま読み、検索のエンドポイントへのリクエストも同じく記録されると読みやすい。かっこの中の but not は、外の文から検索のエンドポイントを外していて、意味を変える。"
   - key: owners-pause-resume-cancel
     type: choice

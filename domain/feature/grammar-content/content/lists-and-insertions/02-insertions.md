@@ -135,7 +135,7 @@ exercises:
 (in seconds) は、値の単位。外すと、既定の 3600 が秒かミリ秒か分からない。秒なので、3600 は 1 時間。
 
 :::note{tone="tip"}
-1-3 の「飾りは後回しにするもので、読み飛ばすものではない」と同じ。差し込みの中の except・not・only・単位・断り（as far as I know・I think）は、骨組みをつかんだら戻して読む。
+1-3 の「飾りは後回しにするもので、読み飛ばすものではない」と同じ。差し込みの中の except・not・only・単位・断り（as far as I know・I think）は、骨組みをつかんだら戻して読む。`A (but not B)` の but not も、かっこの外の A から B を外している。17-3 の not A but B とは順が逆で、打ち消されるのは but の後ろの B。
 :::
 
 ## ダッシュが 1 つだけのとき
