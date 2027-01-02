@@ -2324,7 +2324,7 @@ flowchart LR
 | M9-R2b | ソースを足す（frontend の Hard・足りない話題と文書の種類） | 中・M9-R5 の前 | なし | ✅ |
 | M9-R5（改めた） | 月の補充の 1 回目を Hard 寄りにする | 2027-02 | M9-R2b・M9-R8 ほか | ― |
 | M9-R9 | 抽出で FastAPI のコードの取り込みと定義の一覧を扱う | 低 | なし | ✅ |
-| M9-V1a | 単語の見出し語と例文の直し | 高・本番の `import:starter-vocabulary` の前 | なし | ✅ |
+| M9-V1a | 単語の見出し語と例文の直し（**#548 でマージ済み。D369**） | 高・本番の `import:starter-vocabulary` の前 | なし | ✅ |
 | M9-V2a | 略語と、品詞で読みが変わる語の発音 | 高・本番の `generate:word-audio` の前 | なし | ✅ |
 | M9-V3 | 単語の 3 つめの束（読解によく出る語） | 中 | M9-V1a | ✅ |
 | M9-V4 | 単語のカードで例文の和訳を開ける | 中・オーナーの返事の後 | オーナーの返事 | ✅ |
@@ -2459,7 +2459,7 @@ flowchart LR
   - I4：signature の意味を「シグネチャ（関数の名前・引数・戻り値の型の組）」に
   - N1：culprit の例文を別の原因（期限の切れた証明書など）に。N2：misconfigure の和訳を「誤って設定されたファイアウォールのルール」に。N3：upsert の和訳を「外部の ID で探して、レコードがあれば更新し、無ければ挿入します」に。N4：elevated の和訳を「管理者の権限」、意味を「（ふだんより）高い、（権限が）昇格した」に。N5：lazy の意味を「遅延の（必要になるまで後回しにする）」に。N6：abstraction の例文の S3 を「object storage」に（provision の Terraform・via の Homebrew は一般の道具の名前として残す）。N7：surface が不規則な活用の 4 語（broke・caught・ran out of・went through）と Reopening を、原形が出る例文に
 - 完了条件：`check` の ERROR 0・WARN 0。自分の DB（オーナーの DB の写し）に package を build してから取り込み、517 語（refer・correspond が消えて refer to・correspond to が入る）。alice で refer to を含む読解の問題を読んだ後に、refer to のカードが 1 枚だけ出る。直した語を別のモデルが読む（M9-V1 の (a)。統括が頼む）
-- 依存：なし ／ 並行：✅（M9-V2a と触るファイルが違う）。オーナーの DB への取り込みはマージの後に統括（package の build が先。D327）
+- 依存：なし ／ 並行：✅（M9-V2a と触るファイルが違う）。オーナーの DB への取り込みはマージの後に統括（package の build が先。D327）。**#548 でマージ済み（2027-01-02 18:58。合格。D369）**。16 語を直し、refer・correspond は refer to・correspond to（`句動詞`・phrasal-verbs）になった。517 語・12 分野のまま。follow-up：(1) 統括がオーナーの DB に取り込む（package の build → `import:starter-vocabulary`。refer・correspond の 2 行が消え、ほかの語の `position` カラムが振り直される） (2) 本番の `import:starter-vocabulary` は M9-V2a のマージの後、`generate:word-audio` はその後（並びは変えない） (3) M9-V3 はこれで着手できる
 - 優先度：**高（本番の `import:starter-vocabulary` の前。見出し語を変えられるのは取り込みの前だけ）**
 
 ### M9-V2a 略語と、品詞で読みが変わる語の発音を直す（監査の must 1・imo 6。cron）
@@ -2478,7 +2478,7 @@ flowchart LR
 - 目的：単語帳の 517 語のうち、読解の本文に出るのは 277 語（54%）。読解によく出る文書の基本の動詞とつなぎの句が抜けている（handle 46 本・define 42・require 36・integrate 32・based on 30 など。監査の表の 40 語で出現は約 910 回）。エラーメッセージとログの語も 517 語のうち 8 語と少ない
 - 範囲：M9-V2 と同じ形で分野のファイルを 3〜4 つ足す（分野のキーは PR で決める。推奨：文書の基本の動詞・読むときのつなぎの句・エラーメッセージとログの語）。候補：handle・define・require・integrate・store・execute・declare・maintain・implement・represent・identify・transform・adopt・modify・inspect・restrict・inherit・leverage・equivalent・unique・identical・built-in・synchronous・asynchronous・trade-off、based on・instead of・make sure・depend on・result in・due to・lead to・deal with・keep in mind・take advantage of・in response to・come with・depending on・in other words・in practice・on the other hand・differ from・apart from、denied・refused・unsupported・fatal・conflict・missing・unable to・stack trace など。カタカナで通じる語（configure・render・optimize など）と、今の本文にほとんど出ない言語と型の語（mutate・iterate・narrow など）は入れない。最初と 2 つめの束と見出し語が重ならない（検査が止める）。確かめは M9-V1 の (a)(b)。`status: published`
 - 完了条件：M9-V1 と同じ。PR 本文に、語を選んだ根拠（読解の本文に出る本数）。足した後に監査と同じ数え方で測り直し、単語帳の語が本文に出る回数（今 1,665 回）が増えたことを示す
-- 依存：M9-V1a（同じ package の教材。refer to・correspond to と重ねない） ／ 並行：✅
+- 依存：M9-V1a（同じ package の教材。refer to・correspond to と重ねない。#548 でマージ済みで、着手できる） ／ 並行：✅
 - 優先度：中（取り込みで足せるので、本番の後でよい）
 
 ### M9-V4 単語のカードで、例文の和訳を開けるようにする（監査の imo 5。api・web。オーナーの返事の後）
@@ -2486,6 +2486,7 @@ flowchart LR
 - 目的：単語の例文の和訳（`starter_vocabulary_entries` テーブルの `sentence_ja` カラム）を api が読まず、カードに出ない（D257）。単語の学習は、めくって自分で「覚えた・まだ」を選ぶカードだけなので、英語が苦手な人は例文の意味を確かめる手段が無い
 - 推奨（画面の判断なので、オーナーに確かめる。handoff の「オーナーにお願いしていること」のデザイン）：出す。カードの裏の例文の下に「和訳を見る」を置いて開く形にし、既定は閉じる（すぐ見えると英文を読まずに和訳を読むため）。用語集のカードは、本文の `translationJa` の同じ文を出す
 - 範囲：api の単語のカードに例文の和訳の項目を足す（項目を足すだけ。mobile の型チェックが通る）。web のカードの裏で開く（既存の部品を使う）
+  - 出すと決まったら、和訳の言い方もそろえる：data の分野で bulk の和訳は records を「記録」、upsert は「レコード」と訳し分かれている（#548 のレビュアーの参考。D369 (4)）
 - 完了条件：最初の束と用語集のカードの両方で和訳が開ける。375px・1280px と C14 の幅で崩れない。api と web のテスト。H（alice で単語帳を 1 回分）
 - 依存：オーナーの返事（出さないと決まったら閉じる） ／ 並行：✅
 - 優先度：中（オーナーの返事の後）
