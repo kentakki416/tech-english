@@ -147,11 +147,11 @@ describe("resolveHomePrimaryAction", () => {
     })
 
     it.each([
-      [true, 2, "今日の分は終わりました", "もう 1 マス進める"],
-      [true, 0, "今日の分は終わりました", "もう 1 マス進める"],
-      [false, 2, "今日の 1 マスを進めましょう", "続きから"],
-      [false, 0, "今日の 1 マスを進めましょう", "続きから"],
-    ] as const)("今日マスを進めた（%s）・単語の復習が %i 枚なら、カードの見出しは「%s」・ボタンは「%s」で、説明と行き先は現在地のマスのまま", (hasAdvancedTileToday, vocabularyDueCount, heading, label) => {
+      ["進めた", 2, "今日の分は終わりました", "もう 1 マス進める", true],
+      ["進めた", 0, "今日の分は終わりました", "もう 1 マス進める", true],
+      ["進めていない", 2, "今日の 1 マスを進めましょう", "続きから", false],
+      ["進めていない", 0, "今日の 1 マスを進めましょう", "続きから", false],
+    ] as const)("今日マスを%s・単語の復習が %i 枚なら、カードの見出しは「%s」・ボタンは「%s」で、説明と行き先は現在地のマスのまま", (_advancedLabel, vocabularyDueCount, heading, label, hasAdvancedTileToday) => {
       // マスを進めた日は学習した日でもあり、進めていない日はほかの学習もしていない日にする
       const state = determineHomeState({ hasAdvancedTileToday, hasStarted: true, hasStudiedToday: hasAdvancedTileToday, vocabularyDueCount })
       expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state })).toEqual({
