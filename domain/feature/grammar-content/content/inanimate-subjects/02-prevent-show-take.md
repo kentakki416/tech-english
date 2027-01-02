@@ -83,7 +83,7 @@ exercises:
       - ["This", "guide", "walks", "you", "through", "moving", "production", "data", "to", "another", "region."]
     hint_ja: "この節の「分かる・説明する：show・tell・mean・walk you through」の表を見直す。"
     explanation_ja: "和文の「このガイドでは、〜を順を追って説明する」は、ガイドを主語にした This guide walks you through + 名詞・-ing で書く。through の後ろは、説明する手順の moving production data to another region（本番のデータを別のリージョンに移すこと）。前置詞の後ろなので、動詞は -ing の moving（13-2）。region. が文の終わり。you は読む人で、日本語では訳さないことが多い。production を guide・region の前に置いた並び（This production guide walks you through moving data ...、... moving data to another production region.）も語からは組めるが、どちらも「本番のデータ」を移す手順にならず、和文と合わない。"
-    mistake_ja: "walk を「歩く」と読み、you をどこに置くかで迷いやすい。walk you through は、「あなたを〜の中を通して歩かせる」＝「〜の手順を順に説明する」で、walks の後ろに you、その後ろに through を置く。"
+    mistake_ja: "walk を「歩く」と読み、you をどこに置くかで迷いやすい。walk you through は、「あなたに付いて、〜の中を一緒に歩く」＝「〜の手順を順に説明する」で、walks の後ろに you、その後ろに through を置く。"
   - key: email-link-takes-you
     type: choice
     source: docs
