@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 const RANGE_OPTIONS = [
   { label: "1 年", value: "year" },
@@ -40,6 +41,12 @@ describe("SegmentedControl", () => {
 
       expect(screen.getByRole("button", { name: "今月" })).toBe(document.activeElement)
       expect(onChange).toHaveBeenCalledWith("month")
+    })
+
+    it("どの項目も、押せる範囲を幅と高さとも 44px 以上に広げる", () => {
+      render(<SegmentedControl label="表示の期間" options={RANGE_OPTIONS} value="year" onChange={vi.fn()} />)
+
+      for (const button of screen.getAllByRole("button")) expect(button.className).toContain(TAP_TARGET_CLASS)
     })
   })
 })

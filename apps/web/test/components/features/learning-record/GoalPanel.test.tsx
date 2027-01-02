@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react"
 import type { GetUserStatsResponse } from "@repo/api-schema"
 
 import { GoalPanel } from "@/components/features/learning-record/GoalPanel"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
 
@@ -27,6 +28,12 @@ describe("GoalPanel", () => {
 
       expect(screen.getByText("公式ドキュメントを辞書なしで読む")).toBeTruthy()
       expect(screen.getByRole("link", { name: "編集" }).getAttribute("href")).toBe("/settings")
+    })
+
+    it("「編集」の押せる範囲を 44px 四方に広げる", () => {
+      render(<GoalPanel goal={buildGoal({ goal_text: "公式ドキュメントを辞書なしで読む" })} />)
+
+      expect(screen.getByRole("link", { name: "編集" }).className).toContain(TAP_TARGET_CLASS)
     })
   })
 
