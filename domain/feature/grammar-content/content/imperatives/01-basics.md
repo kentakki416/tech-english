@@ -71,7 +71,7 @@ exercises:
       - ["Remove", "old", "tests", "for", "the", "parser"]
     hint_ja: "「コミットメッセージも命令形」の例文 `Add retry logic to the upload client` と同じ順に組む。文の頭に来る語を決めてから、「何を」と、それを説明するかたまりの順を考える。"
     explanation_ja: "コミットメッセージの 1 行目は、動詞の原形から始める。Remove（消す）→ 何を old tests（古いテスト）→ for the parser（パーサー用の）の順。"
-    mistake_ja: "日本語の「パーサーの」を先に置いて for the parser から始めたくなるが、英語では「何の」を表す for のかたまりを tests の後ろに置く。文の頭は大文字の Remove。"
+    mistake_ja: "日本語の「パーサーの」を先に置いて for the parser から始めたくなるが、英語では「何の」を表す for のかたまりを tests の後ろに置く。文の頭は大文字の Remove。the は、例文の to the upload client と同じく、前置詞の後ろの parser に付ける。"
   - key: open-terminal
     type: fill_blank
     source: docs
