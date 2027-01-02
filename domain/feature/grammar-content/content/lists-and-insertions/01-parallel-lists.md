@@ -156,7 +156,7 @@ and の後ろの sends は、-s の付いた動詞。前から同じ形を探す
 
 ::example{#restarts-two-services}
 
-two services の後ろのカンマからの the scheduler and the worker は、3 つめ・4 つめのサービスではなく、2 つのサービスの中身を言い直したもの。数の two と、後ろに並んだ 2 つが合う。数の語が無いときは、並びの 1 つか、前の名詞の言い直しかを、意味と前後の文で判断する。
+two services の後ろのカンマからの the scheduler and the worker は、3 つめ・4 つめのサービスではなく、2 つのサービスの中身を言い直したもの。数の two と、後ろに並んだ 2 つが合い、スケジューラーもワーカーもサービスの名前。数の語があっても、後ろの語が前の名詞の種類に入るかを、意味で確かめる。`The stack has two web servers, a database, and a cache.` は、two の後ろに 2 つ並ぶが、データベースとキャッシュは web サーバーの種類に入らないので、3 つの並び。数の語が無いときは、並びの 1 つか、前の名詞の言い直しかを、意味と前後の文で判断する。
 
 ::example{#arguments-respectively}
 
