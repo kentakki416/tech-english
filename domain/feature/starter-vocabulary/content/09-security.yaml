@@ -302,7 +302,7 @@ entries:
 
   - lemma: elevated
     part_of_speech: 形容詞
-    meaning_ja: "（ふだんより）高い、（権限が）昇格した"
+    meaning_ja: "（権限が）昇格した、（ふだんより）高い"
     note_ja: "一般の英語では「高い所にある」。elevated privileges は管理者の権限、障害の報告の elevated error rates は「エラー率がふだんより高い」。"
     difficulty: 2
     surface: elevated
