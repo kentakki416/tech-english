@@ -62,7 +62,7 @@ exercises:
     tokens: ["region", "can", "the", "later;", "Most", "cannot.", "be", "settings", "changed"]
     answers:
       - ["Most", "settings", "can", "be", "changed", "later;", "the", "region", "cannot."]
-    explanation_ja: "大文字の Most から、Most settings can be changed later（ほとんどの設定は、後から変えられる）を組み、セミコロンの付いた later; で前の文を閉じる。セミコロンの後ろに、もう 1 つの文の the region cannot（リージョンは変えられない）を置く。cannot の後ろの be changed later は、前の文と同じなので省いている。the region cannot だけでも、主語と助動詞がそろい、単独で言い切れる文。前の文と対比のつながりが強いので、ピリオドで分けずに、セミコロンで 1 つにしている（27-3）。"
+    explanation_ja: "大文字の Most から、Most settings can be changed later（ほとんどの設定は、後から変えられる）を組み、セミコロンの付いた later; で前の文を閉じる。セミコロンの後ろに、もう 1 つの文の the region cannot（リージョンは変えられない）を置く。cannot の後ろの be changed later は、前の文と同じなので省いている。the region cannot は、省いた所を前の文から補うと、単独で言い切れる文。前の文と対比のつながりが強いので、ピリオドで分けずに、セミコロンで 1 つにしている（27-3）。"
     mistake_ja: "the region を、前の文の主語の並びに入れやすい。セミコロンの付いた later; で 1 つめの文が閉じ、後ろは小文字の the から始まる、もう 1 つの文。"
   - key: old-bucket-single-dash
     type: choice
