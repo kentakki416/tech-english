@@ -3,53 +3,53 @@ title: 章末テスト：否定の範囲
 minutes: 10
 status: draft
 exercises:
-  - key: import-not-exist-or-empty
+  - key: retry-not-200-or-empty
     type: choice
     source: docs
-    context_ja: 取り込みのコマンドの説明
+    context_ja: API のクライアントの作り方の説明
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "The import fails if the file does not exist or is empty."
+    sentence: "Retry the request if the response is not `200` or the body is empty."
     choices:
-      - "ファイルが無いか、あっても中が空なら、失敗する"
-      - "ファイルが無いか、中身が入っていれば、失敗する"
-      - "ファイルがあれば、中が空でも失敗しない"
-      - "ファイルが無いときだけ失敗し、空なら何も取り込まずに終わる"
+      - "200 以外が返るか、本文が空なら、やり直す"
+      - "200 以外が返り、しかも本文も空のときだけ、やり直す"
+      - "200 以外が返るか、本文が空でなければ、やり直す"
+      - "200 が返らず、本文も空でないときに、やり直す"
     answer: 0
-    explanation_ja: "or が並べているのは、does not exist（無い）と is empty（空だ）の 2 つの動詞。is は、does not exist と同じく主語の the file に続く、時制を持つ動詞で、この文の not は is empty には掛からない（25-1）。だから「ファイルが無いか、空なら失敗する」。「中身が入っていれば失敗する」は、not を is empty にも掛けて、is not empty と読んだもの。「あれば、空でも失敗しない」は、or の後ろの is empty を読み落としたもの。「空なら何も取り込まずに終わる」は、is empty を失敗の条件から外したもの。"
-    mistake_ja: "Do not edit or delete のように、not が or の後ろにも掛かると考えて、is empty を is not empty と読みやすい。この文の or の後ろの is は、does not exist と並ぶ別の動詞で、not は掛からない。"
-  - key: neither-v1-nor-v2
+    explanation_ja: "or が並べているのは、the response is not 200（200 以外が返る）と the body is empty（本文が空だ）の 2 つの文で、or の後ろには、主語の the body と動詞の is がある。not は 1 つめの文の中にあり、or の後ろの文には掛からない（25-1）。だから「200 以外が返るか、本文が空なら」。「しかも本文も空のときだけ」は、or を and（両方そろったとき）と読んだもの。「本文が空でなければ」は、not を or の後ろの文にも掛けたもの。「200 が返らず、本文も空でない」は、not を後ろの文にも掛け、or を and と読んだもの。"
+    mistake_ja: "Do not edit or delete のように、not が or の後ろにも掛かると考えて、the body is empty を「空でない」と読みやすい。この文の or の後ろは、主語と動詞を持つ別の文で、not は掛からない。"
+  - key: deploy-without-approved-review
     type: fill_blank
-    source: changelog
-    context_ja: 古い API の終わりのお知らせ
-    prompt_ja: "「v1 も v2 も、もう対応していません。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "____ v1 nor v2 is supported anymore. Please move to v3."
-    accepted: ["Neither"]
-    explanation_ja: "neither A nor B は「A も B も〜ない」で、両方を打ち消す（25-1）。空所の後ろに nor があるので、入るのは neither。not ... anymore は no longer と同じく「前は対応していたが、もう〜ない」（25-3）。either は or と組む語で、この文の nor とは組まない。both は and と組み、「両方とも」と打ち消しの無い形になるので、この文の nor の前には来ない。"
-    mistake_ja: "和文の「〜も〜も」から both を入れやすい。この文は nor で並べていて、両方を打ち消す 1 語は neither。"
-  - key: green-ci-not-necessarily
+    source: docs
+    context_ja: 本番へのデプロイの決まり
+    prompt_ja: "「承認されたレビューが無いと、本番にはデプロイできません。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "You cannot deploy to production ____ an approved review."
+    accepted: ["without"]
+    explanation_ja: "cannot ... without X は「X が無いと〜できない」で、打ち消しが 2 つ重なり、X が要ることを言う（25-1）。ここでは、承認されたレビューが要る。with を入れた cannot deploy ... with an approved review は「承認されたレビューがあると、デプロイできない」になり、和文と逆になる。unless の後ろには、unless the review is approved のような文か、unless approved のような短い形を続けることが多く、an approved review のような名詞だけを続ける形は、ふつう使わない。"
+    mistake_ja: "和文の「〜が無いと」から no を入れたくなる。cannot と組んで「〜が無いと〜できない」と言う 1 語は without。"
+  - key: not-only-because-long
     type: choice
     source: code_review
     context_ja: PR のレビューのコメント
-    prompt_ja: "レビュアーの言いたいことはどれですか。"
-    sentence: "A green CI run doesn't necessarily mean this is safe to deploy. The migration hasn't been tested on production-sized data yet."
+    prompt_ja: "レビュアーが変更を勧める理由について、正しいものはどれですか。"
+    sentence: "I'm not suggesting this change only because the function is long. Its name also hides what it really does."
     choices:
-      - "CI が緑なので、マイグレーションも含めて、このままデプロイしてよい"
-      - "CI が緑でも安全とは限らず、マイグレーションはまだ確かめが要る"
-      - "CI が緑なのは、マイグレーションが安全でないしるしで、デプロイしてはいけない"
-      - "CI の結果がどうでも、このマイグレーションはデプロイしてはいけない"
+      - "関数が長いことは理由ではなく、名前が中身を隠していることだけが理由だ"
+      - "関数が長いことも理由の 1 つで、名前が中身を隠していることも理由だ"
+      - "関数が長いことだけが理由で、名前のことは参考に書き足した"
+      - "関数は長くないが、名前が中身を隠しているので、変更を勧める"
     answer: 1
-    explanation_ja: "doesn't necessarily mean は「必ずしも〜ということではない」（25-2）。CI が緑でも、デプロイして安全だとは限らない。2 つめの文が、その理由として、マイグレーションを本番の大きさのデータでまだ試していない（hasn't been tested ... yet。20-1）ことを挙げている。「このままデプロイしてよい」は、not を読み落としたもの。「安全でないしるし」は、not necessarily を「必ず〜ない」と読み、緑を危ない印に逆にしたもの。「CI の結果がどうでも、デプロイしてはいけない」は、「必ずしも安全ではない」を「デプロイしてはいけない」と、全部を打ち消す禁止に広げたもの。"
-    mistake_ja: "not necessarily を「必ず〜ない」と訳して、CI が緑なら危ない、と逆に読みやすい。この文は「緑でも安全とは限らない」で、まだ確かめることがある、と言っている。"
-  - key: orders-not-shipped-until
+    explanation_ja: "not ... only because A は「A だから、というだけではない」で、打ち消しているのは only（だけ）の方（25-2）。A の「関数が長い」は理由の 1 つとして当たっていて、2 つめの文の also（〜も）が、もう 1 つの理由（名前が、関数が本当にしていることを隠している）を足している。「関数が長いことは理由ではなく」は、not only because を not because と同じに読み、A を取り下げたもの。「関数が長いことだけが理由」は、not を読み落としたもの。「関数は長くない」は、not を because の後ろの is long に掛けたもの。"
+    mistake_ja: "not と because が並んでいるので、not because A but because B と同じに読み、関数が長いことは理由ではない、と取り下げやすい。この文の not は only を打ち消していて、関数が長いことも理由に入る。"
+  - key: not-uncommon-first-build
     type: reorder
     source: docs
-    context_ja: 注文の仕組みの説明
-    prompt_ja: "「支払いが確かめられるまで、注文は発送されません。」という意味になるように並べ替えてください。"
-    tokens: ["until", "Orders", "the", "not", "shipped", "are", "payment", "is", "confirmed."]
+    context_ja: CI の説明
+    prompt_ja: "「最初のビルドに 10 分かかるのは、珍しくありません。」という意味になるように並べ替えてください。"
+    tokens: ["uncommon", "It", "for", "not", "is", "take", "the", "build", "first", "minutes.", "to", "ten"]
     answers:
-      - ["Orders", "are", "not", "shipped", "until", "the", "payment", "is", "confirmed."]
-    explanation_ja: "主語は Orders（注文）、動詞は受け身の are not shipped（発送されない）。not ... until B は「B までは〜ない」で、until の後ろに the payment is confirmed（支払いが確かめられる）を置く（25-3）。支払いが確かめられるまでは発送されず、確かめられた後に発送される、と読める。ピリオドの付いた confirmed. が文の終わり。"
-    mistake_ja: "和文の「〜まで」が文の前の方にあるので、until のかたまりを文の頭に置きたくなる。この語の並びでは、大文字の Orders で始め、until のかたまりを後ろに置く。"
+      - ["It", "is", "not", "uncommon", "for", "the", "first", "build", "to", "take", "ten", "minutes."]
+    explanation_ja: "not uncommon は「珍しくない」で、打ち消しが 2 つ重なり、「よくある」に近い意味になる（25-1）。形だけの主語の It で始め、It is not uncommon for A to B（A が B するのは、珍しくない）とする。A は the first build（最初のビルド）、B は take ten minutes（10 分かかる）。ピリオドの付いた minutes. が文の終わり。"
+    mistake_ja: "和文の「〜のは」から、the first build を文の頭に置きたくなる。語に for と to があるので、この文では It is not uncommon で始め、for A to B を後ろに続ける。"
   - key: admins-only-delete-archived
     type: choice
     source: docs
@@ -59,8 +59,8 @@ exercises:
     choices:
       - "プロジェクトを消せるのは管理者だけで、アーカイブ済みかは関係ない"
       - "アーカイブ済みのものは消すことしかできず、元に戻すことはできない"
-      - "アーカイブ済みのものは消せず、動いているものだけを消せる"
-      - "アーカイブ済みのものしか消せず、動いているものは消せない"
+      - "アーカイブ済みのものは消せず、動いているものだけを、そのまま消せる"
+      - "アーカイブ済みのものしか消せず、動いているものは先にアーカイブが要る"
     answer: 3
     explanation_ja: "only は delete の前にあるが、2 つめの文が、動いているプロジェクトを消すには先にアーカイブする、と言うので、「だけ」が掛かるのは archived projects（アーカイブ済みのもの）と決まる（25-3）。「消せるのは管理者だけ」は、only を主語の Admins に掛けたもの（Only admins can ... の形）。「消すことしかできず、元に戻すことはできない」は、only を動詞の delete に掛け、書かれていない「戻す」と比べたもの。2 つめの文は、消すこと以外の動作ではなく、消せるプロジェクトの種類を言っている。「アーカイブ済みのものは消せず」は、only を not のように読み、逆にしたもの。"
     mistake_ja: "only が delete の前にあるので、「消すことしかできない」と動詞を限っていると読みやすい。この文では、2 つめの文で、only は後ろの archived projects を限っていると決まる。"
@@ -71,22 +71,27 @@ exercises:
     prompt_ja: "この API について、正しいものはどれですか。"
     sentence: "This endpoint never returns deleted users, and it does not always return users in the same order."
     choices:
-      - "消したユーザーは返らず、並び順は呼ぶたびに違うことがある"
-      - "消したユーザーも返ることがあり、並び順はいつも同じ"
+      - "消したユーザーは返らず、並び順は同じときも違うときもある"
+      - "消したユーザーはいつも返るわけではなく、並び順は呼ぶたびに違う"
       - "消したユーザーは返らず、並び順は呼ぶたびに必ず違う"
-      - "消したユーザーはときどき返り、並び順も呼ぶたびに違うことがある"
+      - "消したユーザーも返ることがあり、並び順は同じときも違うときもある"
     answer: 0
-    explanation_ja: "never returns deleted users は「消したユーザーは、どんなときも返さない」（25-1）。does not always return users in the same order は「いつも同じ順で返すわけではない」で、同じ順のときも、違う順のときもある。「返ることがあり、いつも同じ」は、never と not always の打ち消しを取り違えたもの。「呼ぶたびに必ず違う」は、not always を「いつも〜ない」（いつも違う順）と読んだもの。「ときどき返り」は、never を not always と同じく「いつも〜というわけではない」と読んだもの。"
+    explanation_ja: "never returns deleted users は「消したユーザーは、どんなときも返さない」（25-1）。does not always return users in the same order は「いつも同じ順で返すわけではない」で、同じ順のときも、違う順のときもある。「いつも返るわけではなく」は、never を not always と同じく一部の打ち消しと読み、not always を「いつも違う」と読んだもの。「呼ぶたびに必ず違う」は、not always を「いつも〜ない」（いつも違う順）と読んだもの。「返ることがあり」は、並び順は読めているが、never を一部の打ち消しと読んだもの。"
     mistake_ja: "not always を「いつも〜ない」と訳して、いつも違う順で返すと読みやすい。not always は「いつも〜というわけではない」で、この文では、同じ順のこともある。"
-  - key: cleanup-never-not-even
-    type: fill_blank
+  - key: job-not-until-both-uploaded
+    type: choice
     source: docs
-    context_ja: 古いファイルを消すジョブの説明
-    prompt_ja: "「このジョブは、backups/ の下のファイルを決して消しません。ディスクがいっぱいのときでさえ消しません。」という意味になるように、空所に入る 1 語を入れてください。"
-    sentence: "The cleanup job never deletes files under `backups/`, not ____ when the disk is full."
-    accepted: ["even"]
-    explanation_ja: "not even は「〜でさえ〜ない」で、いちばん消しそうな場合（ディスクがいっぱいのとき）まで打ち消し、never（どんなときも〜ない）を強める（25-1）。only を入れた not only when the disk is full は「ディスクがいっぱいのときだけではない」で、ほかのときにも消すように読め、never と合わない。just も同じ。"
-    mistake_ja: "和文の「〜のときでさえ」に当たる語が思い浮かばず、only や just を入れやすい。not only・not just は「〜だけではない」（25-2）で、never の後ろに置くと意味が合わない。"
+    context_ja: データを取り込むジョブの説明
+    prompt_ja: "ファイルが 1 つだけアップロードされた時点で、ジョブはどうなりますか。"
+    sentence: "The import job does not start until both files have been uploaded."
+    choices:
+      - "アップロードされた 1 つの分だけ、先に取り込みが始まる"
+      - "まだ始まらず、もう 1 つのファイルが届くのを待つ"
+      - "始まるが、もう 1 つのファイルが届くまでは終わらない"
+      - "始まらず、このジョブは取り消される"
+    answer: 1
+    explanation_ja: "not ... until B は「B までは〜ない」（25-3）。B は both files have been uploaded（2 つとも、アップロードされ終わった）で、1 つだけでは B はそろっていないので、まだ始まらない。2 つそろった後に始まる、と読む。「1 つの分だけ、先に始まる」は、both を読み落とし、ファイルごとの条件と読んだもの。「始まるが、…終わらない」は、not を start ではなく、終わる方に掛けたもの。「取り消される」は、not ... until を「そろわなければ、やめる」と読み、待つことを読み落としたもの。"
+    mistake_ja: "until の後ろの both を読み落として、最初のファイルが届いた時に始まると読みやすい。この文の until の後ろは both files で、2 つそろうまでは始まらない。"
   - key: rollback-comma-because
     type: choice
     source: pull_request
@@ -99,8 +104,8 @@ exercises:
       - "修正がもうデプロイの途中だったので、ロールバックはしなかった"
       - "ロールバックも、修正のデプロイも、しなかった"
     answer: 2
-    explanation_ja: "because の前にカンマがあるので、not は did not roll back までで止まっている、と読む（25-2）。because の後ろは、ロールバックしなかった理由で、修正がもうデプロイされている途中だった（was being deployed は受け身の進行形。21-1）。「ロールバックはしたが、…からではない」は、not を because のかたまりまで掛けたもの。その読みなら、カンマを打たずに、後ろに本当の理由を続けることが多い。「ロールバックした」は、not を読み落としたもの。「修正のデプロイも、しなかった」は、not を because の後ろの was being deployed にも掛けたもの。"
-    mistake_ja: "not と because が 1 つの文にあると、理由を打ち消す読みを先に思いつきやすい。この文では、because の前にカンマがあり、ほかの理由も続かないので、ロールバックしなかった理由と読む。"
+    explanation_ja: "because の前にカンマがあると、not は did not roll back までで止まっている読みが多い（25-2）。because の後ろの「修正がもうデプロイされている途中だった」（was being deployed は受け身の進行形。21-1）も、ロールバックしなかった理由として自然に合う。「ロールバックはしたが、…からではない」は、not を because のかたまりまで掛けたもの。その読みなら、後ろに本当の理由（but because ... や次の文）が続くことが多いが、この文には無い。「ロールバックした」は、not を読み落としたもの。「修正のデプロイも、しなかった」は、not を because の後ろの was being deployed にも掛けたもの。"
+    mistake_ja: "not と because が 1 つの文にあると、理由を打ち消す読みを先に思いつきやすい。この文では、because の前にカンマがあり、本当の理由も続かないので、ロールバックしなかった理由と読むのが自然。"
   - key: fast-query-not-necessarily-cheap
     type: reorder
     source: code_review
@@ -119,9 +124,9 @@ exercises:
     sentence: "Each screen recording can be no longer than 30 minutes."
     choices:
       - "1 回の録画は、前と違って、もう 30 分の長さではない"
-      - "1 回の録画は、30 分より長いものに限られる"
+      - "1 回の録画は、30 分より短いものに限られ、30 分ちょうどは録れない"
       - "1 回の録画は、30 分までの長さのものに限られる"
       - "1 回の録画は、30 分より短いものにはできない"
     answer: 2
-    explanation_ja: "no longer の後ろに than があるので、ここの no longer は「もう〜ない」ではなく、24-2 の no more than と同じ比べる形（25-3）。no longer than 30 minutes は「30 分より長くない」、つまり 30 分以内で、30 分ちょうども入る。「もう 30 分の長さではない」は、no longer を「もう〜ない」と読み、than を読み落としたもの。「30 分より長いものに限られる」は、no を読み落とし、longer than と読んだもの。「30 分より短いものにはできない」は、no longer than を下限と読み、向きを逆にしたもの。"
-    mistake_ja: "no longer を見て「もう〜ない」と読みやすい。この文では後ろに than があり、no longer than は「〜より長くない（〜以内）」。"
+    explanation_ja: "no longer の直後に than が続くので、ここの no longer は「もう〜ない」ではなく、24-2 の no more than と同じ比べる形（25-3）。no longer than 30 minutes は「30 分より長くない」、つまり 30 分以内で、30 分ちょうども入る。「もう 30 分の長さではない」は、no longer を「もう〜ない」と読み、than を読み落としたもの。「30 分ちょうどは録れない」は、no longer than を less than（〜より短い）と読み、30 分ちょうどを外したもの（no more than と同じく、その数は入る。24-2）。「30 分より短いものにはできない」は、no longer than を下限と読み、向きを逆にしたもの。"
+    mistake_ja: "no longer を見て「もう〜ない」と読みやすい。この文では no longer の直後に than があり、no longer than は「〜より長くない（〜以内）」。"

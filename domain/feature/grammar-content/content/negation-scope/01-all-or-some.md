@@ -69,13 +69,13 @@ exercises:
     prompt_ja: "この説明から言えるものはどれですか。"
     sentence: "Webhook events are not always delivered in order. Use the `sequence` field to sort them."
     choices:
-      - "順に届くことは一度も無く、どのイベントも入れ替わって届く"
-      - "いつも順に届き、sequence は届いた順を確かめるための値"
-      - "sequence で並べ直すように頼んだときだけ、順に届く"
-      - "順に届くこともあれば、入れ替わって届くこともある"
+      - "順に届くことは無いので、受け取った側で sequence を使って並べ直す"
+      - "いつも順に届くので、sequence は届いた順を確かめるためだけに使う"
+      - "順に届くとは限らないので、送る側に sequence の順で送るように頼む"
+      - "順に届くとは限らないので、受け取った側で sequence を使って並べ直す"
     answer: 3
     hint_ja: "「always・never・not always」の見出しの後ろの段落を見直す。"
-    explanation_ja: "not always delivered in order は「いつも順に届くわけではない」で、順に届くことも、入れ替わって届くこともある。だから 2 つめの文が、受け取った側で sequence（イベントの通し番号）を使って並べ直すように言っている。「順に届くことは一度も無く」は、not always を never（どんなときも〜ない）と読んだもの。「いつも順に届き」は、not を読み落としたもの。「並べ直すように頼んだときだけ」は、2 つめの文の Use ... to sort them を、送る側への頼みと読み、届く順の条件にしたもの。並べ直すのは受け取る側。"
+    explanation_ja: "not always delivered in order は「いつも順に届くわけではない」で、順に届くことも、入れ替わって届くこともある。2 つめの文の Use ... to sort them は、受け取った側への指示で、sequence（イベントの通し番号）を使って並べ直すように言っている。「順に届くことは無い」は、not always を never（どんなときも〜ない）と読んだもの。「いつも順に届く」は、not を読み落としたもの。「送る側に sequence の順で送るように頼む」は、1 つめの文は読めているが、2 つめの文を、送る側への頼みと読んだもの。並べ直すのは受け取る側。"
     mistake_ja: "not always を「いつも〜ない」と訳して、一度も順に届かないと読みやすい。not always は「いつも〜というわけではない」で、この文では、順に届くときも、入れ替わるときもある。"
   - key: every-setting-without-restart
     type: reorder
@@ -127,6 +127,16 @@ never は「どんなときも〜ない」で、POST のリクエストは、失
 
 過去の 1 回のことを言う文では、never は「最後まで〜しなかった」のこともある。`I sent a test event, but the webhook never fired.` は、その 1 回で、webhook が最後まで呼ばれなかったこと。いつもそうなる、とまでは言っていない。
 
+never と近い形も、ドキュメントによく出る。
+
+| 書かれている形 | 読み方 |
+| --- | --- |
+| `do not ever` | never と同じく「どんなときも〜ない」。never より強く言うときに使うことが多い |
+| `cannot` ... `without X` | X が無いと〜できない（X が要る） |
+| `not uncommon` | 珍しくない（打ち消しが 2 つ重なり、「よくある」に近い） |
+
+`Do not ever commit your API key.` は「API キーを、どんなときもコミットしない」。`The CLI cannot run without a config file.` は「設定ファイルが無いと、CLI は動かない」で、設定ファイルが要る、と言っている。`Timeouts are not uncommon on the free plan.` は「無料のプランでは、タイムアウトは珍しくない」で、ときどき起きる、と読む。
+
 ## all ... not は、2 つに読めることがある
 
 `All tests did not pass.` のように、主語に all（every）があって、動詞に not が付く文は、「1 つも通らなかった」とも「全部は通らなかった（一部は落ちた）」とも読める。話し言葉やチャットでは、「全部は〜ない」の意味で書くこともある。書き手が区別して書くときは、一部なら `Not all tests passed.`、全部なら `No tests passed.`・`None of the tests passed.` と書くことが多い。all ... not を見たら、数（`3 of 120 failed`）や次の文で、どちらかを決める。
@@ -141,4 +151,4 @@ cannot be used together は「一緒には使えない」で、打ち消して�
 
 not の後ろで or が 2 つの動詞を並べると、ふつう not は両方に掛かり、「A も B もしない」になる。この文では、書き換えることも、削除することもしない。日本語の「〜か〜を」に引かれて、「どちらか 1 つはしない」と読まない。`The name must not be empty or contain spaces.` も、空でもいけないし、空白を含んでもいけない。
 
-ただ、or が並べているのが not の後ろの語どうしではなく、not の付いた動詞のかたまりと、別の動詞のかたまりのときは、not は後ろのかたまりに掛からない。`The build stops if the lock file is not found or has changed.` の or は、is not found（見つからない）と has changed（変わった）を並べていて、has changed には not が付いていない。「ロックファイルが見つからないか、変わっていたら、ビルドは止まる」と読む。or が何と何を並べているかを、形で確かめる（edit と delete は、どちらも Do not の後ろの原形。is not found と has changed は、どちらも主語の the lock file に続く、時制を持つ動詞で、has は not の後ろには来ない形）。
+ただ、or が並べているのが not の後ろの語どうしではなく、not の付いた動詞のかたまりと、別の動詞のかたまりのときは、not は後ろのかたまりに掛からない。`The build stops if the lock file is not found or has changed.` の or は、is not found（見つからない）と has changed（変わった）を並べていて、has changed には not が付いていない。「ロックファイルが見つからないか、変わっていたら、ビルドは止まる」と読む。or が何と何を並べているかを、形で確かめる（edit と delete は、どちらも Do not の後ろの原形。is not found と has changed は、どちらも主語の the lock file に続く、時制を持つ動詞で、has は not の後ろには来ない形）。or の後ろに、主語と動詞を持つ別の文が続くとき（`... if the key is not set or the file is missing`）も、not はその文には掛からない。

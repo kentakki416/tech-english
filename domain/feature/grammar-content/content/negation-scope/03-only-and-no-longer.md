@@ -39,13 +39,13 @@ exercises:
     prompt_ja: "承認がまだ 1 つも無い PR について、この文から言えるものはどれですか。"
     sentence: "A pull request can be merged only if it has at least one approval."
     choices:
-      - "ほかの決まりを満たしていれば、マージできる"
-      - "マージできるかどうかは、この文からは決まらない"
+      - "承認が無くても、マージはでき、後から承認を付ければよい"
+      - "承認が無くても、ほかの決まりを満たしていれば、マージできる"
       - "承認が 2 つ以上付くまでは、マージできない"
       - "承認が 1 つ付くまでは、マージできない"
     answer: 3
     hint_ja: "この節の最初の表で、if と only if の行を見比べる。"
-    explanation_ja: "only if it has at least one approval は「承認が 1 つ以上あるときだけ」。only if がはっきり言っているのは、その条件が無いときはマージできない、という方なので、承認が 0 の PR はマージできない。承認が 1 つ付けば、この条件は満たす。「ほかの決まりを満たしていれば」は、only if を if と読み、承認の条件をほかの決まりで補えると考えたもの。「この文からは決まらない」は、only を読み落とし、条件が無いときのことを言っていない if の文と読んだもの。「2 つ以上」は、at least one を「1 より多く」と読んだもの（at least はその数を含む。24-2）。"
+    explanation_ja: "only if it has at least one approval は「承認が 1 つ以上あるときだけ」。only if がはっきり言っているのは、その条件が無いときはマージできない、という方なので、承認が 0 の PR はマージできない。承認が 1 つ付けば、この条件は満たす。「ほかの決まりを満たしていれば、マージできる」は、only if を if と読み、承認が無いときのことはこの文では言っていないと考えて、ほかの決まりで決めたもの。「後から承認を付ければよい」は、承認をマージの前に要る条件と読まず、いつか付けばよいと読んだもの。「2 つ以上」は、at least one を「1 より多く」と読んだもの（at least はその数を含む。24-2）。"
     mistake_ja: "only if を if と同じに読んで、承認が無いときのことはこの文では言っていない、と考えやすい。この文の only if は、承認が無ければマージできない、と言い切っている。"
   - key: free-plan-only-keeps-logs
     type: choice
@@ -60,7 +60,7 @@ exercises:
       - "ログもメトリクスも、7 日までしか残らない"
     answer: 0
     hint_ja: "「only が限る語」の表の下の、2 つの例文の段落を見直す。"
-    explanation_ja: "only は keeps の前にあるが、2 つめの文が、メトリクスはどのプランでも 30 日残ると言うので、1 つめの文の「だけ」が掛かるのは for 7 days（7 日だけ）。無料のプランでは、ログは 7 日までしか残らない。「残るのはログだけ」は、only を logs に掛け、2 つめの文を読み落としたもの。「残すだけで、検索できない」は、only を動詞の keeps に掛け、書かれていない「検索」と比べたもの。「ログもメトリクスも 7 日まで」は、2 つめの文の on every plan（どのプランでも）を読み落としたもの。"
+    explanation_ja: "only は keeps の前にあるが、2 つめの文が、メトリクスはどのプランでも 30 日残ると言うので、1 つめの文の「だけ」が掛かるのは for 7 days（7 日だけ）。無料のプランでは、ログは 7 日までしか残らない。「残るのはログだけ」は、only を logs に掛け、2 つめの文を読み落としたもの。「残すだけで、検索できない」は、only を動詞の keeps に掛け、書かれていない「検索」と比べたもの。「ログもメトリクスも 7 日まで」は、2 つめの文の on every plan（どのプランでも）を読み落としたもの。料金のプランの説明では、only を後ろに回して keeps logs for only 7 days と書くことも多い。"
     mistake_ja: "only が動詞の前にあるので、すぐ後ろの logs を限っていると読み、「ログだけ」と訳しやすい。この文では、2 つめの文で、only が 7 日という長さを限っていると決まる。"
   - key: keys-not-until-activated
     type: choice
@@ -72,10 +72,10 @@ exercises:
       - "ダッシュボードで有効にするまでは使えず、有効にした後に使える"
       - "ダッシュボードで有効にするまでは使え、有効にした後は使えなくなる"
       - "ダッシュボードで有効にした後も、使えないまま変わらない"
-      - "ダッシュボードを開いているあいだだけ、使える"
+      - "ダッシュボードで有効にするまでは、試しの呼び出しにだけ使える"
     answer: 0
     hint_ja: "「no longer と not ... until」の見出しの表を見直す。"
-    explanation_ja: "not ... until B は「B までは〜ない」。ダッシュボードで有効にされるまでは、新しいキーは使えない。有効にした後に使える、と読む。「有効にするまでは使え」は、not を読み落とし、until を区切りの時と読んだもの。「有効にした後も、使えないまま」は、not を until の後ろまで掛けたもの。「開いているあいだだけ」は、until を while（〜のあいだ）と読んだもの。"
+    explanation_ja: "not ... until B は「B までは〜ない」。ダッシュボードで有効にされるまでは、新しいキーは使えない。有効にした後に使える、と読む。「有効にするまでは使え」は、not を読み落とし、until を区切りの時と読んだもの。「有効にした後も、使えないまま」は、not を until の後ろまで掛けたもの。「試しの呼び出しにだけ使える」は、do not work を「全部には使えない」と、一部だけの打ち消しに読んだもの。"
     mistake_ja: "do not work と until が離れているので、「有効にされるまで使えない」を「有効にされても使えない」と、not を until の後ろまで広げて読みやすい。この文の not ... until は、有効にされる時までの間を打ち消す。"
   - key: logs-only-if-debug
     type: reorder
@@ -86,9 +86,19 @@ exercises:
     answers:
       - ["Logs", "are", "written", "only", "if", "debug", "mode", "is", "on."]
       - ["Logs", "are", "only", "written", "if", "debug", "mode", "is", "on."]
-    hint_ja: "「only が限る語」の表を見直す。"
+    hint_ja: "この節の最初の表の only if の行と、その下の例文の only if の位置を見直す。"
     explanation_ja: "本体は Logs are written（ログが書き出される）で、条件は if debug mode is on（デバッグのモードがオンなら）。「〜のときだけ」は、only を if の前に置いた only if。only を動詞の前に置いた are only written if ... も、「だけ」が if のかたまりに掛かって同じ意味に読めるので、正解にしている。only を if の後ろに置いた if only debug mode is on は、「デバッグのモードだけがオンなら」と読め、和文と合わない。"
     mistake_ja: "和文の「〜のときだけ」の「だけ」につられて、only を文の終わり近くに回しやすい。この文では、only を if のかたまりの前か、動詞の前に置く。"
+  - key: sdk-v1-not-maintained-anymore
+    type: fill_blank
+    source: changelog
+    context_ja: SDK の保守の終わりのお知らせ
+    prompt_ja: "「SDK の 1 版は、もう保守していません。2 版に上げてください。」という意味になるように、空所に入る 1 語を入れてください。"
+    sentence: "Version 1 of the SDK is not maintained ____. Please upgrade to version 2."
+    accepted: ["anymore"]
+    hint_ja: "「no longer と not ... until」の見出しの表で、no longer と同じ意味の行を見直す。"
+    explanation_ja: "not ... anymore は、no longer と同じく「前はそうだったが、今はもう〜ない」で、文の終わりに置くことが多い（is no longer maintained と言い換えられる）。yet を入れた not maintained yet は「まだ保守していない（これから始める）」で、向きが逆になる（20-1）。still は「今もそう」（21-1）で、not と組んでも「もう〜ない」にはならない。"
+    mistake_ja: "和文の「もう」から already を入れやすい。already は「もう〜した」と、打ち消しの無い文で使うことが多い。not と組んで「もう〜ない」と言う 1 語は anymore。"
 ---
 
 ## only if は、B が無いときのことを言い切る
@@ -148,5 +158,5 @@ no longer は「もう〜ない」で、前は対応していたことが前提�
 not ... until B は「B までは〜ない」。worker.yaml を書き換えただけでは反映されず、再起動した後に反映される、と読める。4-4 の `Do not close this window until ...` は、同じ形を命令に使い、それまでの間は閉じないでほしい、という禁止の期間を言っている。
 
 :::note{tone="pitfall"}
-no longer の後ろに than があると、24-2 の no more than と同じ、比べる形になる。`Each session lasts no longer than 8 hours.` は「1 回のセッションは、8 時間より長くは続かない（8 時間以内）」で、「もう 8 時間ではない」ではない。no longer を見たら、後ろに than があるかを確かめる。
+no longer の直後に than が続くと、24-2 の no more than と同じ、比べる形になる。`Each session lasts no longer than 8 hours.` は「1 回のセッションは、8 時間より長くは続かない（8 時間以内）」で、「もう 8 時間ではない」ではない。no longer を見たら、直後に than が続くかを確かめる。
 :::

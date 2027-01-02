@@ -41,11 +41,11 @@ exercises:
     choices:
       - "キャッシュに当たったときのデータは、いつも古い"
       - "キャッシュに当たったときのデータは、いつも新しい"
-      - "キャッシュに当たったときのデータは、新しいことも古いこともある"
-      - "キャッシュに当たらなかったときのデータは、新しいとは限らない"
+      - "キャッシュに当たっても、データが新しいとは限らない"
+      - "データが新しくても、キャッシュに当たるとは限らない"
     answer: 2
     hint_ja: "この節の最初の表の下の「気をつけること」を見直す。"
-    explanation_ja: "does not necessarily mean は「必ずしも〜ということではない」。キャッシュに当たっても、データが新しいとは限らず、新しいこともあれば、古いこともある。「いつも古い」は、not necessarily を「必ず〜ない」と読み、逆の言い切りにしたもの。「いつも新しい」は、not を読み落としたもの。「当たらなかったとき」は、打ち消しを主語の a cache hit の方に移して読んだもの。"
+    explanation_ja: "does not necessarily mean は「必ずしも〜ということではない」。キャッシュに当たっても、データが新しいとは限らず、新しいこともあれば、古いこともある。「いつも古い」は、not necessarily を「必ず〜ない」と読み、逆の言い切りにしたもの。「いつも新しい」は、not を読み落としたもの。「データが新しくても、キャッシュに当たるとは限らない」は、「とは限らない」の読み方は合っているが、キャッシュに当たることと、データが新しいことを入れ替えたもの。この文が言うのは、当たったときに新しいかどうかの方。"
     mistake_ja: "not necessarily を「必ず〜ない」と訳して、「いつも古い」と読みやすい。打ち消しているのは necessarily（必ず）で、この文は「必ず新しいとは限らない」。"
   - key: deploy-not-delayed-migration
     type: choice
@@ -70,7 +70,7 @@ exercises:
     tokens: ["because", "The", "it", "job", "ran", "stopped", "out", "of", "not", "memory", "but", "because", "it", "timed", "out."]
     answers:
       - ["The", "job", "stopped", "not", "because", "it", "ran", "out", "of", "memory", "but", "because", "it", "timed", "out."]
-    hint_ja: "「not ... because は 2 つに読める」の見出しの下の手がかりで、but because の形を見直す。"
+    hint_ja: "「not ... because は 2 つに読める」の見出しの下の、手がかりの 1 つめの項目を見直す。"
     explanation_ja: "本体は The job stopped（ジョブは止まった）で、止まったことは打ち消さない。打ち消すのは理由の方なので、not を because の前に置き、not because A but because B（A だからではなく、B だから）にする。A は it ran out of memory（メモリが足りなくなった）、B は it timed out（タイムアウトした）。ピリオドの付いた out. が文の終わりなので、timed out. が最後に来る。17-3 の not A but B と同じく、not の後ろが打ち消されたほうで、but の後ろが本当の理由。stopped と ran out of memory を入れ替えた The job ran out of memory not because it stopped ... も語は並ぶが、「メモリが足りなくなったのは、止まったからではなく」になり、和文と合わない。"
     mistake_ja: "和文の「〜からではなく」につられて、not を stopped の前に回しやすい（語に did が無いので、The job not stopped とはならない）。止まったことは本当なので、この文では not を because の前に置き、理由だけを打ち消す。"
   - key: migration-not-fully-finished
@@ -81,7 +81,7 @@ exercises:
     sentence: "The migration is not ____ finished yet: 3 of the 40 tables are still being copied."
     accepted: ["fully", "completely", "entirely", "totally", "quite"]
     hint_ja: "この節の最初の表で、「全部は〜ていない」と読む行を見直す。"
-    explanation_ja: "not fully finished は「全部は終わっていない」で、一部（37 の表）は終わっているが、残りがある。打ち消しているのは fully（全部）の方で、終わっていない所がある、という意味になる。completely・entirely・totally も同じく「全部は〜ない」、quite を入れた not quite finished は「もう少しで終わるが、まだ」で、どれも和文に合う。not finished yet だけだと、どこまで終わっているかは言わない。"
+    explanation_ja: "not fully finished は「全部は終わっていない」で、一部は終わっていて、3 つが残っている、と読むのがふつう。打ち消しているのは fully（全部）の方で、終わっていない所がある、という意味になる。completely・entirely・totally も同じく「全部は〜ない」、quite を入れた not quite finished は「もう少しで終わるが、まだ」で、どれも和文に合う。not finished yet だけだと、どこまで終わっているかは言わない。"
     mistake_ja: "和文の「まだ」から still を入れやすいが、「まだ」は文の終わりの yet が言っている。空所には、「〜きっていない」と、全部ではないことを言う 1 語を入れる。"
 ---
 
@@ -123,8 +123,7 @@ not fully は「全部は〜ていない」。v3 の API に対応している�
 
 どちらかは、次のような手がかりで決める。
 
-- 後ろに `but because ...` が続く。または次の文で、本体のこと（失敗した）が起きたと分かり、別の理由が書いてある（`It failed because ...`）→ 理由を打ち消している
-- `not just because` / `not only because` / `not simply because` → 理由を打ち消していることが多い（〜だからというだけではない）
+- 後ろに `but because ...` が続く。または次の文で、本体のこと（失敗した）が起きたと分かり、別の理由が書いてある（`It failed because ...`）→ 理由を打ち消している（その理由は当たっていない）
 - because の前にカンマがある（`was not retried, because ...`）→「〜なので、しなかった」のことが多い
 - どれも無い → 本体のこと（失敗したか）が起きたかを、前後の文で確かめる
 
@@ -138,6 +137,10 @@ because の前にカンマがあるので、not は was retried までで止ま�
 
 `This is not because the cache is slow.`（これは、キャッシュが遅いからではない）のように、because のかたまりが is の後ろにある形は、理由を打ち消している。後ろに `but because it is too small` と、本当の理由を続けることが多い。
 
+`not just because` / `not only because` / `not simply because` は、これとは違う。`The page is slow not only because the cache is small.` は「ページが遅いのは、キャッシュが小さいから、というだけではない」で、打ち消しているのは only（だけ）の方と読むことが多い。キャッシュが小さいことは理由の 1 つとして当たっていて、ほかにも理由がある（17-3 の not only A but also B と同じ向き）。
+
 :::note{tone="pitfall"}
 「キャッシュのせいで、失敗しなかった」と訳すと、どちらの読みなのかが決まらないまま進みやすい。先に、本体のこと（失敗したか）が起きたかを決めてから、because を読む。
+
+また、not only because を not because と同じに読んで、「その理由は当たっていない」と取り下げない。not only because は、その理由も当たっていて、ほかにもある、と言う。
 :::
