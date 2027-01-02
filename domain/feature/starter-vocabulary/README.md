@@ -15,6 +15,7 @@
 
 - `content/` の YAML が教材の正本。build のときに検査して、語を出す順に並べた `dist/catalog.json` を作る。検査に落ちたら build とテストが失敗する
 - cron の `import:starter-vocabulary` が `loadStarterVocabularyCatalog()` で `dist/catalog.json` を読み、`starter_vocabulary_entries` テーブルに取り込む。api はそのテーブルを読む（この package を直接読まない）
+- 単語帳の発音を作るときの見出し語の読み方（1 文字ずつ読む略語・品詞で読みが変わる語・句の読み）も、教材の知識としてここで決める（`determineWordPronunciation`）。cron の `generate:word-audio` が、これを音声合成の SSML にする。最初の束に無い語（調べた単語・用語集の語）にも使う
 - **例文は自作する。** 実在の製品の文書・エラーメッセージ・ライセンスの文を写さない。会社名・人名・特定のサービスの名前は使わない。言語・OS・データベース・パッケージ管理などの一般の技術名（TypeScript・Node.js・PostgreSQL・Windows・npm など）は使ってよい
 
 ```mermaid
@@ -97,5 +98,5 @@ pnpm --filter @repo/starter-vocabulary build   # 検査して dist/catalog.json 
 
 `#` の後ろは見出し語（項目の形が通らないときは、ファイルの中の 0 から数えた番号）。通ると、語の数（公開・下書き）と難しさごとの数が出る。
 
-- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`）だけ**（`tsconfig.build.json`）。検査（`src/schema`・`src/builder`）は build のときにだけ動かすので、yaml・zod は `devDependencies` にあり、cron の本番のイメージに入らない
+- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`・`src/pronunciation.ts`）だけ**（`tsconfig.build.json`）。検査（`src/schema`・`src/builder`）は build のときにだけ動かすので、yaml・zod は `devDependencies` にあり、cron の本番のイメージに入らない
 - 値の集合（品詞・出どころ・状態・難しさ）は `@repo/domain` の定数から作る。カタログの型（`StarterVocabularyCatalog`）の正本も `@repo/domain`

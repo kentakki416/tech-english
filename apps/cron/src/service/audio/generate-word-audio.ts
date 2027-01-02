@@ -1,5 +1,6 @@
 import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
+import { determineWordPronunciation } from "@repo/starter-vocabulary"
 import type { Storage } from "@repo/storage"
 
 import type { TtsClient } from "../../client/polly"
@@ -110,7 +111,7 @@ const deletePreviousWordAudio = async (
 
 /**
  * 単語帳に出うる見出し語の発音の mp3 を、確保した語ごとにトランザクションの外で作って結果を書き、件数を返す。
- * 読ませ方（buildWordSpeechText）は最初の束の品詞と表記から決める。1 語の失敗では止めず、設定の誤りでは throw し、
+ * 読み方は見出し語と最初の束の品詞・表記から決める。1 語の失敗では止めず、設定の誤りでは throw し、
  * 月の上限を超えるときは残りの確保を外して止める
  */
 export const generateWordAudio = async (
@@ -147,7 +148,8 @@ export const generateWordAudio = async (
   const pronunciationSourceByLemma = new Map(pronunciationSources.map((source) => [source.lemma, source]))
 
   for (const [index, claim] of claims.entries()) {
-    const speech = buildWordSpeechText({ lemma: claim.lemma, starterEntry: pronunciationSourceByLemma.get(claim.lemma) })
+    const pronunciation = determineWordPronunciation({ lemma: claim.lemma, starterEntry: pronunciationSourceByLemma.get(claim.lemma) })
+    const speech = buildWordSpeechText(claim.lemma, pronunciation)
     const usedCharacters = await repo.audioSynthesisUsageRepository.sumCharactersSinceFromPrimary(getBillingMonthStart(deps.now()))
     // Polly は文字数で課金するので、渡す文の文字数を見込みにする（SSML のタグは課金されないので、SSML の語は実際より多く見込む）
     if (usedCharacters + speech.text.length > input.monthlyCharacterLimit) {
