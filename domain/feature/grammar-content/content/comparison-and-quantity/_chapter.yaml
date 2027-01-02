@@ -1,0 +1,15 @@
+key: comparison-and-quantity
+title: 比較と数量
+description: "`faster than` / `at least` / `up to` / `no more than` / `twice as`。何と何を比べているかと、数の境（その数を含むか）を読み違えずに、上限・下限・倍を取り出す"
+required_plan: pro
+goals_ja:
+  - 比較級 + than の文で、何と何を比べているかを、than の後ろ（省かれた語・than usual・than it did）から取り出せる
+  - as ... as・not as ... as・less ... than を、どちらが上かを逆にせずに読める
+  - at least・at most・no more than・no fewer than・or later（その数を含む）と、more than・less than・fewer than（その数を含まない）を読み分け、up to の端が文書で決まっているかを確かめられる
+  - twice as ... as・three times faster・twice the size of・30% less ... than を、何が何倍か・元の値は何かを決めて読める
+  - 制限・料金・対応する版・期限の文から、上限と下限、その数が入るかを取り出せる
+sections:
+  - comparison-and-quantity.comparatives
+  - comparison-and-quantity.bounds
+  - comparison-and-quantity.multiples
+  - comparison-and-quantity.practice

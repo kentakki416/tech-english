@@ -32,6 +32,7 @@ const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = [
   { chapterKey: "progressive-and-future", tileKeys: ["progressive-and-future.in-progress", "progressive-and-future.will-and-going-to", "progressive-and-future.schedules", "progressive-and-future.practice", "progressive-and-future.test"] },
   { chapterKey: "subjunctive-and-politeness", tileKeys: ["subjunctive-and-politeness.unreal-if", "subjunctive-and-politeness.would-have", "subjunctive-and-politeness.soft-reviews", "subjunctive-and-politeness.practice", "subjunctive-and-politeness.test"] },
   { chapterKey: "inanimate-subjects", tileKeys: ["inanimate-subjects.allow-and-make", "inanimate-subjects.prevent-show-take", "inanimate-subjects.formal-it", "inanimate-subjects.practice", "inanimate-subjects.test"] },
+  { chapterKey: "comparison-and-quantity", tileKeys: ["comparison-and-quantity.comparatives", "comparison-and-quantity.bounds", "comparison-and-quantity.multiples", "comparison-and-quantity.practice", "comparison-and-quantity.test"] },
 ]
 
 /**
