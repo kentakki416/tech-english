@@ -6,6 +6,7 @@ import {
   formatDateHeading,
   formatDateTimeInTimeZone,
   formatDayLabel,
+  formatIsoDateInTimeZone,
   formatMonthDayInTimeZone,
   formatScrollRegionLabel,
   formatSeconds,
@@ -137,6 +138,16 @@ describe("formatMonthDayInTimeZone", () => {
     it("利用者のタイムゾーンの日付にする（UTC では前の日でも、東京では次の日）", () => {
       expect(formatMonthDayInTimeZone("2026-12-02T16:30:00.000Z", "Asia/Tokyo")).toBe("12月3日")
       expect(formatMonthDayInTimeZone("2026-12-02T16:30:00.000Z", "UTC")).toBe("12月2日")
+    })
+  })
+})
+
+describe("formatIsoDateInTimeZone", () => {
+  describe("正常系", () => {
+    it("利用者のタイムゾーンの日付を、月と日を 2 桁にした `YYYY-MM-DD` にする（UTC では前の日でも、東京では次の日）", () => {
+      expect(formatIsoDateInTimeZone("2027-01-01T14:59:59.000Z", "Asia/Tokyo")).toBe("2027-01-01")
+      expect(formatIsoDateInTimeZone("2027-01-01T15:00:00.000Z", "Asia/Tokyo")).toBe("2027-01-02")
+      expect(formatIsoDateInTimeZone("2027-01-01T15:00:00.000Z", "UTC")).toBe("2027-01-01")
     })
   })
 })

@@ -30,7 +30,7 @@ import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { resolveStudyPlanSetupHref } from "@/features/learning-record/weekly-plan"
 import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
-import { countCompletedTiles, findCurrentTile, hasLockedTile } from "@/features/path/path-labels"
+import { countCompletedTiles, findCurrentTile, hasCompletedTileOnDate, hasLockedTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
 import { getUserPlan } from "@/features/plan/get-user-plan"
 import { buildPlanPageHref, describePromoEndingNotice, describeTrialEndingHomeNotice } from "@/features/plan/plan-page"
@@ -67,8 +67,8 @@ const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
  */
 export default async function HomePage() {
   // 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
-  // ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢と、全員 Pro の期間の終わりの日時）にだけ使うので、
-  // 取れなければルミを `idle` にし、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
+  // ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢・今日マスを進めたか・全員 Pro の期間と無料体験の終わりの日時）にだけ使うので、
+  // 取れなければルミを `idle` にし、今日マスを進めていないとして扱い、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
   const [userStats, vocabularySummary, inProgressAttempts, path, user, userPlan] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
@@ -87,6 +87,7 @@ export default async function HomePage() {
   // ボードと一覧で次の一手を食い違わせない。読めなければ、全部の章を終えたときの読解の案内のままにする
   const retakeTest = pathStatus === "completed" ? await loadGrammarRetakeTest().catch(() => null) : null
   const state = determineHomeState({
+    hasAdvancedTileToday: path !== null && user !== null && hasCompletedTileOnDate({ date: userStats.today, timeZone: user.timezone, units: path.units }),
     hasStarted: path ? countCompletedTiles(path.units) > 0 : userStats.totals.attempt_count > 0,
     hasStudiedToday: isTodayStudied,
     vocabularyDueCount,
@@ -104,6 +105,7 @@ export default async function HomePage() {
     recommendedPassageId: recommendedPassage?.id ?? null,
     retakeTest,
     state,
+    vocabularyDueCount,
   })
   const resumableAttempt = inProgressAttempts ? findResumableAttempt(inProgressAttempts) : null
   const resumeNotice = resumableAttempt ? describeResumableAttempt(resumableAttempt) : null

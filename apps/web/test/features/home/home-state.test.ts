@@ -76,26 +76,34 @@ const buildPath = (overrides: Partial<GetLearningPathResponse> = {}): GetLearnin
 describe("determineHomeState", () => {
   describe("正常系", () => {
     it("ボードのマスが埋まっていなければ、読解を解いて今日学んでいても初めての人", () => {
-      expect(determineHomeState({ hasStarted: false, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("first_time")
-      expect(determineHomeState({ hasStarted: false, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("first_time")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: false, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("first_time")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: false, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("first_time")
     })
 
     it("今日学習し、今日の復習が 0 枚なら今日の分を終えた人", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("finished_today")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("finished_today")
     })
 
     it("今日学習していても、復習が残っていれば学習中", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("studying")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("studying")
     })
 
     it("今日まだ学習していなければ、復習が 0 枚でも学習中", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("studying")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("studying")
+    })
+
+    it("今日ボードのマスを進めていれば、単語の復習が残っていても今日の分を終えた人", () => {
+      expect(determineHomeState({ hasAdvancedTileToday: true, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("finished_today")
     })
   })
 
   describe("異常系", () => {
     it("復習の枚数が取れなかったときは、終えたと言わず学習中にする", () => {
-      expect(determineHomeState({ hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })).toBe("studying")
+      expect(determineHomeState({ hasAdvancedTileToday: false, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })).toBe("studying")
+    })
+
+    it("復習の枚数が取れなくても、今日ボードのマスを進めていれば今日の分を終えた人", () => {
+      expect(determineHomeState({ hasAdvancedTileToday: true, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })).toBe("finished_today")
     })
   })
 })
@@ -136,6 +144,22 @@ describe("resolveHomePrimaryAction", () => {
         href: "/grammar/passive-voice/basics",
         label,
       }))
+    })
+
+    it.each([
+      ["進めた", 2, "今日のマスは終わりました", "単語の復習が 2\u00a0枚残っています", "もう 1 マス進める", true],
+      ["進めた", 0, "今日の分は終わりました", "受動態の基本（約\u00a09\u00a0分）", "もう 1 マス進める", true],
+      ["進めていない", 2, "今日の 1 マスを進めましょう", "受動態の基本（約\u00a09\u00a0分）", "続きから", false],
+      ["進めていない", 0, "今日の 1 マスを進めましょう", "受動態の基本（約\u00a09\u00a0分）", "続きから", false],
+    ] as const)("今日マスを%s・単語の復習が %i 枚なら、カードの見出しは「%s」・説明は「%s」・ボタンは「%s」で、行き先は現在地のマスのまま", (_advancedLabel, vocabularyDueCount, heading, caption, label, hasAdvancedTileToday) => {
+      // マスを進めた日は学習した日でもあり、進めていない日はほかの学習もしていない日にする
+      const state = determineHomeState({ hasAdvancedTileToday, hasStarted: true, hasStudiedToday: hasAdvancedTileToday, vocabularyDueCount })
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state, vocabularyDueCount })).toEqual({
+        caption,
+        heading,
+        href: "/grammar/passive-voice/basics",
+        label,
+      })
     })
 
     it("全部の章を終えたとき・見える章が無いときは読解の一覧へ", () => {
@@ -202,6 +226,16 @@ describe("resolveHomePrimaryAction", () => {
     ] as const)("パスを読み込めなかったときは、%s の文言でおすすめの 1 問にする", (state, heading, label) => {
       expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "unavailable", recommendedPassageId: 42, state }))
         .toEqual(expect.objectContaining({ heading, href: "/passages/42", label }))
+    })
+
+    it("単語の復習の枚数が取れなければ、マスを進めた日も見出しは「今日の分は終わりました」で、説明は現在地のマスのまま", () => {
+      const state = determineHomeState({ hasAdvancedTileToday: true, hasStarted: true, hasStudiedToday: true, vocabularyDueCount: null })
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state, vocabularyDueCount: null })).toEqual({
+        caption: "受動態の基本（約\u00a09\u00a0分）",
+        heading: "今日の分は終わりました",
+        href: "/grammar/passive-voice/basics",
+        label: "もう 1 マス進める",
+      })
     })
 
     it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら読解の一覧へ向ける", () => {
