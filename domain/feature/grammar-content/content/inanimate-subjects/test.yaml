@@ -30,7 +30,7 @@ exercises:
       - "ワーカーが、ジョブを終えた後、成功を知らせる前に落ちると、同じジョブが 2 回動くことがある"
     answer: 3
     explanation_ja: "It は、後ろの for a job to run twice（ジョブが 2 回動くこと）の代わりの形だけの語で、for の後ろの a job が、to run twice の主語に当たる（23-3）。for の後ろが物で、起きてほしくないことなので、possible は「〜することがある（起きうる）」。if の後ろが、そうなる場合（終えた後、成功を知らせる前に落ちる）。「2 回動かしてよい」は、possible を、人がすることへの許しと読んだもの。2 回動くのは、ジョブに起きること。「ジョブが 2 回動くと、…落ちることがある」は、if の前後を入れ替え、どちらが先かを逆にしたもの。「必ず 2 回動く」は、possible を読み落とし、落ちたらいつもそうなると言い切ったもの。文は、起きうる、と言っている。"
-    mistake_ja: "It is possible for X to を、It is possible to と同じ「〜できる」と読んで、2 回動かしてよい、と読みやすい。for の後ろが物で、起きてほしくないこと（ジョブが 2 回動く）を言っているときは、「〜することがある」と読む。"
+    mistake_ja: "It is possible for X to を、for の無い It is possible to の多くの文と同じく「〜できる」と読んで、2 回動かしてよい、と読みやすい。起きてほしくないこと（ジョブが 2 回動く）を言っているときは、「〜することがある」と読むことが多い。"
   - key: page-shows-how-without
     type: choice
     source: docs

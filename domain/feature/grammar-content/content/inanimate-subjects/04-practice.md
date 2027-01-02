@@ -111,7 +111,7 @@ exercises:
 | `S means (that)` + 文、`S means` + -ing | S は〜ということだ、S すると〜することになる（23-2） |
 | `S walks you through`、`S takes you to` | S では〜を順に説明する、S を押すと〜に移る（23-2） |
 | `S takes` + 時間、`S saves` + 時間 | S には〜かかる、S で〜が省ける（23-2） |
-| `It is` + 形容詞・過去分詞 + `to` / `that` | 形容詞に合わせる。recommended は勧める、possible はできる、not necessary はしなくてよい、important は大事だ（23-3） |
+| `It is` + 形容詞・過去分詞 + `to` / `that` | 形容詞に合わせる。recommended は勧める、possible はできる（起きてほしくないことなら、することがある）、not necessary はしなくてよい、important は大事だ（23-3） |
 | `It takes (人)` + 時間 + `to` | 〜するのに、…かかる（23-3） |
 | `It seems that`、`It turns out that` | 〜らしい、〜と分かった・実は〜だった（23-3） |
 | `make it` + 形容詞 + `to` | 形容詞に合わせる。easy は〜しやすくなる、possible は〜できるようになる、difficult は〜しにくくなる（23-3） |
