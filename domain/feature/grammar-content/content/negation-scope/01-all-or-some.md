@@ -133,9 +133,9 @@ never と近い形も、ドキュメントによく出る。
 | --- | --- |
 | `do not ever` | never と同じく「どんなときも〜ない」。never より強く言うときに使うことが多い |
 | `cannot` ... `without X` | X が無いと〜できない（X が要る） |
-| `not uncommon` | 珍しくない（打ち消しが 2 つ重なり、「よくある」に近い） |
+| `not uncommon` | 珍しくない（打ち消しが 2 つ重なる。ときどき〜それなりによく起きる） |
 
-`Do not ever commit your API key.` は「API キーを、どんなときもコミットしない」。`The CLI cannot run without a config file.` は「設定ファイルが無いと、CLI は動かない」で、設定ファイルが要る、と言っている。`Timeouts are not uncommon on the free plan.` は「無料のプランでは、タイムアウトは珍しくない」で、ときどき起きる、と読む。
+`Do not ever commit your API key.` は「API キーを、どんなときもコミットしない」。`The CLI cannot run without a config file.` は「設定ファイルが無いと、CLI は動かない」で、設定ファイルが要る、と言っている。`Timeouts are not uncommon on the free plan.` は「無料のプランでは、タイムアウトは珍しくない」で、ときどき〜それなりによく起きる、と読む。
 
 ## all ... not は、2 つに読めることがある
 

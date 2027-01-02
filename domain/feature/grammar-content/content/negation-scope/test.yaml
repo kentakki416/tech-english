@@ -48,7 +48,7 @@ exercises:
     tokens: ["uncommon", "It", "for", "not", "is", "take", "the", "build", "first", "minutes.", "to", "ten"]
     answers:
       - ["It", "is", "not", "uncommon", "for", "the", "first", "build", "to", "take", "ten", "minutes."]
-    explanation_ja: "not uncommon は「珍しくない」で、打ち消しが 2 つ重なり、「よくある」に近い意味になる（25-1）。形だけの主語の It で始め、It is not uncommon for A to B（A が B するのは、珍しくない）とする。A は the first build（最初のビルド）、B は take ten minutes（10 分かかる）。ピリオドの付いた minutes. が文の終わり。"
+    explanation_ja: "not uncommon は「珍しくない」で、打ち消しが 2 つ重なり、「ときどき〜それなりによく起きる」くらいの意味になる（25-1）。形だけの主語の It で始め、It is not uncommon for A to B（A が B するのは、珍しくない）とする。A は the first build（最初のビルド）、B は take ten minutes（10 分かかる）。ピリオドの付いた minutes. が文の終わり。"
     mistake_ja: "和文の「〜のは」から、the first build を文の頭に置きたくなる。語に for と to があるので、この文では It is not uncommon で始め、for A to B を後ろに続ける。"
   - key: admins-only-delete-archived
     type: choice
