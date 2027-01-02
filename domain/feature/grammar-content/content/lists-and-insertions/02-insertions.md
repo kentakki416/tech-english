@@ -97,7 +97,7 @@ exercises:
       - ["The", "importer,", "as", "far", "as", "I", "can", "see,", "does", "not", "retry", "failed", "rows."]
     hint_ja: "「外すのは、骨組みを探すときだけ」の見出しの後ろの、最初の例文を見直す。カンマの付いた語から、差し込みの始まりと終わりを探す。"
     explanation_ja: "主語の The importer の後ろのカンマから、差し込みの as far as I can see（私が見た限りでは）を入れ、カンマの付いた see, で閉じる。その後ろに文の動詞の does not retry（やり直さない）と、何を の failed rows（失敗した行）を続ける。差し込みを外すと The importer does not retry failed rows. が残る。as far as I can see は、書き手が全部を確かめたわけではない、という断りなので、意味を読むときは戻す。"
-    mistake_ja: "差し込みを文の頭に置いて、as far as I can see から始めやすい。語の中で大文字で始まるのは The だけ。カンマの付いた importer, と see, が、差し込みの前後の印になる。"
+    mistake_ja: "差し込みを文の頭に置いて、as far as I can see から始めやすい。文の頭に置けるのは、大文字で始まる The（I は文の途中でも大文字で書く語）。カンマの付いた importer, と see, が、差し込みの前後の印になる。"
 ---
 
 ## 2 つの印で挟んだ部分は、差し込みのことが多い
@@ -116,7 +116,7 @@ exercises:
 
 差し込みの中は、3 つのワーカーの名前の並び（27-1）。外すと All three workers restart at 2 a.m. で、動詞の restart は、複数の workers に合う。
 
-ダッシュの書き方は、書き手や文書で揺れる。長いダッシュ（—）を空白なしで語につなぐ書き方（`workers—the importer`）、空白を挟む書き方（`workers — the importer`）、短いダッシュ（–）に空白を挟む書き方があり、ふだんの文字だけで書く所では `--` で代えることもある。どれも同じ働きと読んでよい。
+ダッシュの書き方は、書き手や文書で揺れる。長いダッシュ（—）を空白なしで語につなぐ書き方（`workers—the importer`）、空白を挟む書き方（`workers — the importer`）、短いダッシュ（–）に空白を挟む書き方があり、ふだんの文字だけで書く所では `--` で代えることもある。ふつう、どれも同じ働きと読んでよい。
 
 ## 外すのは、骨組みを探すときだけ
 
