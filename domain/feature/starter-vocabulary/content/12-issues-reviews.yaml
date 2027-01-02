@@ -162,9 +162,9 @@ entries:
     meaning_ja: "（閉じた Issue を）もう一度開く"
     note_ja: "直ったと思って閉じた Issue で、また同じ問題が起きたときなどに使う。"
     difficulty: 1
-    surface: Reopening
-    sentence: "Reopening because the bug still happens in version 1.8."
-    sentence_ja: "1.8 でもまだ不具合が起きるので、もう一度開きます。"
+    surface: reopen
+    sentence: "Closing as fixed in 1.8. Please reopen if you still see the bug."
+    sentence_ja: "1.8 で直ったので閉じます。まだ不具合が出るなら、もう一度開いてください。"
     source: issue
     citation: 自作
 

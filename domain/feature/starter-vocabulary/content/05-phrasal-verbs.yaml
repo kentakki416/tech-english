@@ -206,10 +206,10 @@ entries:
     meaning_ja: "〜を使い果たす、〜が足りなくなる"
     note_ja: "out of memory は「メモリ不足」。"
     difficulty: 2
-    surface: ran out of
-    sentence: "The worker crashed because it ran out of memory."
-    sentence_ja: "メモリが足りなくなったので、ワーカーが落ちました。"
-    source: issue
+    surface: run out of
+    sentence: "Delete old log files regularly so the server does not run out of disk space."
+    sentence_ja: "サーバーのディスクの空きが足りなくならないよう、古いログのファイルを定期的に消してください。"
+    source: docs
     citation: 自作
 
   - lemma: go through
@@ -217,10 +217,10 @@ entries:
     meaning_ja: "（一つずつ）目を通す、調べる"
     note_ja: "「（手続き・審査を）経る」の意味もある。"
     difficulty: 2
-    surface: went through
-    sentence: "I went through the logs but found nothing unusual."
-    sentence_ja: "ログに一通り目を通しましたが、変わったところはありませんでした。"
-    source: chat
+    surface: go through
+    sentence: "Before merging, please go through the checklist below."
+    sentence_ja: "マージの前に、下のチェックリストに一つずつ目を通してください。"
+    source: pull_request
     citation: 自作
 
   - lemma: walk through
