@@ -76,7 +76,7 @@ exercises:
     answers:
       - ["This", "script", "makes", "it", "possible", "to", "restore", "a", "single", "table", "from", "a", "backup."]
     hint_ja: "この節の「make it + 形容詞 + to」の見出しを見直す。"
-    explanation_ja: "主語は This script で、make it possible to ... で「〜できるようにする」。it は、後ろの to restore a single table from a backup（バックアップから 1 つのテーブルを戻すこと）の代わりに make の後ろに置いた形だけの語。make + X + 形容詞（23-1）の X が長い to のかたまりなので、it を先に置き、かたまりを後ろに回す。This script makes it possible to restore a table from a single backup.（1 つのバックアップからテーブルを戻す）も語からは組めるが、和文の「1 つのテーブルだけを戻せる」と合わない。"
+    explanation_ja: "主語は This script で、make it possible to ... で「〜できるようにする」。it は、後ろの to restore a single table from a backup（バックアップから 1 つのテーブルを戻すこと）の代わりに make の後ろに置いた形だけの語。make + X + 形容詞（23-1）の X が to のかたまりのときは、長さに関わらず it を先に置き、かたまりを後ろに回す。This script makes it possible to restore a table from a single backup.（1 つのバックアップからテーブルを戻す）も語からは組めるが、和文の「1 つのテーブルだけを戻せる」と合わない。"
     mistake_ja: "和文の「〜を戻せる」につられて、make の後ろに restore を続けたくなる。make の後ろには、先に形だけの it と possible を置き、戻すことは to のかたまりにして後ろに回す。"
   - key: turns-out-never-scheduled
     type: choice
@@ -170,7 +170,7 @@ it は、文の主語の位置だけでなく、make の後ろにも来る。
 
 ::example{#profile-makes-it-easy}
 
-`makes it easy to switch` の it は、後ろの to switch between accounts（アカウントを切り替えること）の代わり。23-1 の make + X + 形容詞 で、X が長い to のかたまりのときに it を先に置く形。「新しいオプションは、アカウントを切り替えることを簡単にする」より、オプションを「〜で」にして、「〜で、簡単に切り替えられる」と読む。
+`makes it easy to switch` の it は、後ろの to switch between accounts（アカウントを切り替えること）の代わり。23-1 の make + X + 形容詞 で、X が to のかたまりのときに、長さに関わらず it を先に置く形（`make to switch easy` とは言わない）。「新しいオプションは、アカウントを切り替えることを簡単にする」より、オプションを「〜で」にして、「〜で、簡単に切り替えられる」と読む。
 
 :::note{tone="pitfall"}
 `It was the retry logic that caused the outage.` のように、It is / was と that を外しても `The retry logic caused the outage.` と、元の文と同じことを言う文が残るときは、間の語句（the retry logic）を強める形のことが多い。「障害の原因は、やり直しの処理だった」と、強めた語句を最後に言うと自然。強めるのは名詞のほか、`It was after the deploy that errors began.`（エラーが出始めたのは、デプロイの後だった）のように、時を言う語句のこともある。`It is important that clients check the logs.` は、外すと `Important clients check the logs.`（大事な客がログを確かめる）と文の形は残るが、important が clients を説明する別の意味になり、元の「客がログを確かめることが大事だ」と合わない。It is の後ろが important・possible のような形容詞で、that・to のかたまりが続くなら、強める形ではなく、この節の初めの形。前を指すかは、手順 1 のとおり前の名詞とかたまりを入れて比べる（`It is likely to time out.` のように前の名詞で通れば、前を指す。19-1）。
