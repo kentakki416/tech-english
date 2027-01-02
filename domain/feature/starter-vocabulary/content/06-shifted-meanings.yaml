@@ -237,7 +237,7 @@ entries:
   - lemma: lazy
     part_of_speech: 形容詞
     meaning_ja: "遅延〜（必要になるまで後回しにする）"
-    note_ja: "一般の英語では「怠けた」。lazy loading は「使うときに初めて読み込むこと」。反対は eager（先に読み込む）。"
+    note_ja: "一般の英語では「怠けた」。lazy loading は「遅延読み込み」（使うときに初めて読み込むこと）。反対は eager（先に読み込む）。"
     difficulty: 2
     surface: lazy
     sentence: "Images further down the page use lazy loading, so they are not fetched until the user scrolls to them."
