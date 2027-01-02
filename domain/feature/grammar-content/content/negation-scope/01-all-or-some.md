@@ -67,15 +67,15 @@ exercises:
     source: api_reference
     context_ja: Webhook の説明
     prompt_ja: "この説明から言えるものはどれですか。"
-    sentence: "Webhook events are not always delivered in order. Use the `created_at` field to sort them."
+    sentence: "Webhook events are not always delivered in order. Use the `sequence` field to sort them."
     choices:
       - "順に届くことは一度も無く、どのイベントも入れ替わって届く"
-      - "いつも順に届き、created_at は届いた順を確かめるための値"
-      - "created_at で並べ直すように頼んだときだけ、順に届く"
+      - "いつも順に届き、sequence は届いた順を確かめるための値"
+      - "sequence で並べ直すように頼んだときだけ、順に届く"
       - "順に届くこともあれば、入れ替わって届くこともある"
     answer: 3
     hint_ja: "「always・never・not always」の見出しの後ろの段落を見直す。"
-    explanation_ja: "not always delivered in order は「いつも順に届くわけではない」で、順に届くことも、入れ替わって届くこともある。だから 2 つめの文が、受け取った側で created_at を使って並べ直すように言っている。「順に届くことは一度も無く」は、not always を never（どんなときも〜ない）と読んだもの。「いつも順に届き」は、not を読み落としたもの。「並べ直すように頼んだときだけ」は、2 つめの文の Use ... to sort them を、送る側への頼みと読み、届く順の条件にしたもの。並べ直すのは受け取る側。"
+    explanation_ja: "not always delivered in order は「いつも順に届くわけではない」で、順に届くことも、入れ替わって届くこともある。だから 2 つめの文が、受け取った側で sequence（イベントの通し番号）を使って並べ直すように言っている。「順に届くことは一度も無く」は、not always を never（どんなときも〜ない）と読んだもの。「いつも順に届き」は、not を読み落としたもの。「並べ直すように頼んだときだけ」は、2 つめの文の Use ... to sort them を、送る側への頼みと読み、届く順の条件にしたもの。並べ直すのは受け取る側。"
     mistake_ja: "not always を「いつも〜ない」と訳して、一度も順に届かないと読みやすい。not always は「いつも〜というわけではない」で、この文では、順に届くときも、入れ替わるときもある。"
   - key: every-setting-without-restart
     type: reorder
